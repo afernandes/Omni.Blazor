@@ -17,10 +17,11 @@ public class OmniTourTests : TestContextBase
 
     private static void Step(RenderTreeBuilder b, int seq, string target, string? title = null, TourPosition pos = TourPosition.Auto)
     {
-        b.OpenComponent<OmniTourStep>(seq);
-        b.AddAttribute(seq + 1, "Target", target);
-        if (title is not null) b.AddAttribute(seq + 2, "Title", title);
-        b.AddAttribute(seq + 3, "Position", pos);
+        b.OpenComponent<OmniTourStep>(0);
+        b.SetKey(target);
+        b.AddAttribute(1, "Target", target);
+        if (title is not null) b.AddAttribute(2, "Title", title);
+        b.AddAttribute(3, "Position", pos);
         b.CloseComponent();
     }
 

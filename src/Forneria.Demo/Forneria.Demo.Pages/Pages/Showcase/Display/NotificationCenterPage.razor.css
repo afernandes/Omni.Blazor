@@ -1,0 +1,14 @@
+.notification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    min-height: 3.5rem;
+}
+
+.notification-panel {
+    max-height: min(28rem, 50dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}

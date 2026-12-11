@@ -50,6 +50,17 @@ List<ComponentInfo> components = [];
 foreach (Assembly a in assemblies)
     components.AddRange(ManifestBuilder.Build(a, docs, categoryByName, sourceByName, descByName));
 components = [.. components.OrderBy(c => c.Category, StringComparer.Ordinal).ThenBy(c => c.Name, StringComparer.Ordinal)];
+using var showcase = JsonDocument.Parse(File.ReadAllText(Path.Combine(repoRoot, "tools", "Omni.Blazor.ManifestGen", "showcase.json")));
+var examples = showcase.RootElement.EnumerateArray().ToDictionary(entry => entry.GetProperty("name").GetString()!, StringComparer.Ordinal);
+components = components.Select(component =>
+{
+    var entry = examples[component.Name];
+    return component with
+    {
+        ShowcaseRoute = entry.GetProperty("route").GetString(),
+        Role = entry.GetProperty("role").GetString()
+    };
+}).ToList();
 Console.WriteLine($"[manifest-gen] components: {components.Count}");
 
 Dictionary<string, string> apiSourceByName = ScanCSharpTypes(

@@ -1,6 +1,6 @@
 # Omni.Blazor
 
-Biblioteca de componentes Blazor para **.NET 10** — 206 componentes prontos para
+Biblioteca de componentes Blazor para **.NET 10** — 215 componentes prontos para
 apps de negócio (PDV, CRUD, dashboards): DataGrid completo, DatePicker, Dialog,
 Stepper, AutoComplete, FileUpload, e muito mais. Design system cream/amber com
 dark mode e troca de acento em runtime.

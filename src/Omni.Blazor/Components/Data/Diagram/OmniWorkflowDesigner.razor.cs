@@ -57,7 +57,7 @@ public partial class OmniWorkflowDesigner<
     [Parameter]
     public DataFormSchema<TNode>? InspectorSchema { get; set; }
 
-    /// <summary>Projects an edited typed payload back into its Diagram node.</summary>
+    /// <summary>Projects an edited typed payload back into its Diagram node. When omitted, only Data is replaced.</summary>
     [Parameter]
     public Func<DiagramNode, TNode, DiagramNode>? UpdateNode { get; set; }
 
@@ -195,6 +195,16 @@ public partial class OmniWorkflowDesigner<
         .AddClass("omni-workflow-designer-with-palette", PaletteContent is not null)
         .Build();
 
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _selection = Selection;
+        RegisterParameter<DiagramSelection>(nameof(Selection))
+            .WithParameter(() => Selection)
+            .WithChangeHandler(() => _selection = Selection)
+            .Attach();
+    }
+
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
@@ -217,7 +227,6 @@ public partial class OmniWorkflowDesigner<
                 ClearHistory();
             }
         }
-        _selection = Selection;
         ValidateGraph();
     }
 
@@ -300,18 +309,19 @@ public partial class OmniWorkflowDesigner<
         await SelectionChangedAsync(DiagramSelection.Empty);
     }
 
-    private async Task InspectorChangedAsync(PropertyGridChangedEventArgs<TNode> args)
+    private async Task InspectorChangedAsync(PropertyGridChangedEventArgs<TNode> args, TNode sourceModel)
     {
-        if (ReadOnly) return;
-        if (UpdateNode is not null && _selection.NodeIds.Count == 1)
+        if (ReadOnly || !ReferenceEquals(sourceModel, SelectedModel)) return;
+        if (_selection.NodeIds.Count == 1)
         {
             string id = _selection.NodeIds[0];
             DiagramNode[] next = _workingNodes.ToArray();
             int index = Array.FindIndex(next, node => string.Equals(node.Id, id, StringComparison.Ordinal));
             if (index >= 0)
             {
-                DiagramNode updated = UpdateNode(next[index], args.Model)
-                    ?? throw new InvalidOperationException("Workflow UpdateNode returned null.");
+                DiagramNode updated = UpdateNode is null
+                    ? next[index] with { Data = args.Model }
+                    : UpdateNode(next[index], args.Model) ?? throw new InvalidOperationException("Workflow UpdateNode returned null.");
                 next[index] = updated;
                 _workingNodes = Array.AsReadOnly(next);
                 await NotifyNodesChangedAsync();

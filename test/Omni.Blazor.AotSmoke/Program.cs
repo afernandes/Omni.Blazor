@@ -117,7 +117,19 @@ Type[] rootedComponents =
 if (rootedComponents.Any(static component => !typeof(IComponent).IsAssignableFrom(component)))
     return 2;
 
-Console.WriteLine("Omni.Blazor Native AOT smoke test passed.");
+string sanitized = Omni.Blazor.Utilities.MarkdownRenderer.ToHtml("<a href='javascript&colon;alert(1)'>link</a><script>alert(2)</script>", allowHtml: true);
+if (sanitized.Contains("javascript", StringComparison.OrdinalIgnoreCase) || sanitized.Contains("<script", StringComparison.OrdinalIgnoreCase)
+    || !sanitized.Contains("href=\"#\"", StringComparison.Ordinal))
+    return 3;
+
+var workflow = Omni.Blazor.Utilities.WorkflowDocuments.Capture("smoke/v1",
+    [new DiagramNode { Id = "one", Data = new AotContact { Name = "AOT" } }], [], DiagramViewport.Default,
+    (AotContact contact) => new AotContact { Name = contact.Name });
+byte[] workflowJson = Omni.Blazor.Utilities.WorkflowDocuments.Serialize(workflow, AotWorkflowJsonContext.Default.WorkflowDocumentAotContact);
+var restoredWorkflow = Omni.Blazor.Utilities.WorkflowDocuments.Deserialize(workflowJson, "smoke/v1", AotWorkflowJsonContext.Default.WorkflowDocumentAotContact);
+if (restoredWorkflow.Nodes[0].Payload?.Name != "AOT") return 4;
+
+Console.WriteLine("Omni.Blazor Native AOT smoke test passed, including HTML sanitizer and typed workflow persistence.");
 return 0;
 
 internal sealed class AotContact

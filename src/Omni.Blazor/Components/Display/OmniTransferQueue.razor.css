@@ -1,0 +1,6 @@
+.omni-transfer-queue { padding:var(--omni-density-card-pad); border:1px solid var(--omni-line); border-radius:var(--omni-radius); color:var(--omni-fg); background:var(--omni-bg-elev); }
+header,li>div { display:flex; gap:var(--omni-density-row-gap); align-items:center; justify-content:space-between; }
+ul { list-style:none; margin:0; padding:0; }
+li { display:grid; gap:.5rem; padding:1rem 0; border-block-end:1px solid var(--omni-line); }
+progress { width:100%; accent-color:var(--omni-accent); }
+small { color:var(--omni-fg-muted); }

@@ -52,7 +52,14 @@ public sealed class BrowserFixture : IAsyncLifetime
         {
             await WaitForServerAsync();
             _playwright = await Playwright.CreateAsync();
-            _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+            IBrowserType browserType = (Environment.GetEnvironmentVariable("OMNI_BROWSER_ENGINE") ?? "chromium").ToLowerInvariant() switch
+            {
+                "chromium" => _playwright.Chromium,
+                "firefox" => _playwright.Firefox,
+                "webkit" => _playwright.Webkit,
+                var unsupported => throw new InvalidOperationException($"Unsupported browser engine: {unsupported}")
+            };
+            _browser = await browserType.LaunchAsync(new BrowserTypeLaunchOptions
             {
                 Headless = true
             });

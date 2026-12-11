@@ -182,7 +182,8 @@ internal sealed class OmniLocalizer<TResource>
             if (stopBefore is not null && ContainsCulture(stopBefore, candidate))
                 break;
 
-            var request = new OmniTranslationRequest(key, candidate, count, category);
+            var request = new OmniTranslationRequest(key, candidate, count,
+                count is { } number ? GetPluralCategory(candidate, number) : category);
             foreach (IOmniTranslationProvider<TResource> provider in _providers)
             {
                 if (provider.TryGetTranslation(in request, out translation) &&
@@ -284,43 +285,5 @@ internal sealed class OmniLocalizer<TResource>
             key,
             typeof(TResource).FullName,
             culture.Name);
-    }
-}
-
-/// <summary>Built-in CLDR-style plural selection for the cultures supported by Omni.</summary>
-public static class OmniPluralRules
-{
-    /// <summary>Returns the default plural category for a culture and count.</summary>
-    public static OmniPluralCategory GetCategory(CultureInfo culture, decimal count)
-    {
-        string language = culture.TwoLetterISOLanguageName;
-        decimal absolute = Math.Abs(count);
-        bool integer = decimal.Truncate(absolute) == absolute;
-        long value = integer && absolute <= long.MaxValue ? (long)absolute : -1;
-        long mod10 = value < 0 ? -1 : value % 10;
-        long mod100 = value < 0 ? -1 : value % 100;
-
-        return language switch
-        {
-            "ar" when value == 0 => OmniPluralCategory.Zero,
-            "ar" when value == 1 => OmniPluralCategory.One,
-            "ar" when value == 2 => OmniPluralCategory.Two,
-            "ar" when mod100 is >= 3 and <= 10 => OmniPluralCategory.Few,
-            "ar" when mod100 is >= 11 and <= 99 => OmniPluralCategory.Many,
-            "ru" or "uk" or "be" when mod10 == 1 && mod100 != 11 => OmniPluralCategory.One,
-            "ru" or "uk" or "be" when mod10 is >= 2 and <= 4 && mod100 is not (>= 12 and <= 14) => OmniPluralCategory.Few,
-            "ru" or "uk" or "be" when integer => OmniPluralCategory.Many,
-            "pl" when value == 1 => OmniPluralCategory.One,
-            "pl" when mod10 is >= 2 and <= 4 && mod100 is not (>= 12 and <= 14) => OmniPluralCategory.Few,
-            "pl" when integer => OmniPluralCategory.Many,
-            "cs" or "sk" when value == 1 => OmniPluralCategory.One,
-            "cs" or "sk" when value is >= 2 and <= 4 => OmniPluralCategory.Few,
-            "sl" when mod100 == 1 => OmniPluralCategory.One,
-            "sl" when mod100 == 2 => OmniPluralCategory.Two,
-            "sl" when mod100 is 3 or 4 => OmniPluralCategory.Few,
-            "fr" when absolute is 0 or 1 => OmniPluralCategory.One,
-            _ when absolute == 1 => OmniPluralCategory.One,
-            _ => OmniPluralCategory.Other
-        };
     }
 }

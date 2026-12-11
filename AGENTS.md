@@ -7,7 +7,7 @@ see [CLAUDE.md](CLAUDE.md) (architecture deep-dive) and
 
 ## What this is
 
-**Omni.Blazor** — a packable Razor Class Library for **.NET 10**. 210 components (authoritative count + full API: [`docs/components.json`](docs/components.json))
+**Omni.Blazor** — a packable Razor Class Library for **.NET 10**. 216 components (authoritative count + full API: [`docs/components.json`](docs/components.json))
 across AI, Buttons, Data, Display, Forms, Inputs, Layout, Marketing, Navigation and
 Overlay. One SCSS bundle, isolated feature ES modules, all theming via CSS custom properties.
 

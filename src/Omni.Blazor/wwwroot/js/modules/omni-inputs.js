@@ -1,7 +1,12 @@
 // Omni.Blazor input and gesture services — lazily imported ECMAScript module.
 import { invokeApi } from './omni-module.js';
+import { createMention, destroyMention, setMentionOpen, replaceMention } from './omni-mention.js';
 
 const ns = {};
+ns.mentionInputCreate = createMention;
+ns.mentionInputDestroy = destroyMention;
+ns.mentionInputSetOpen = setMentionOpen;
+ns.mentionInputReplace = replaceMention;
 
   // Mask helper — ported in spirit from Radzen.mask. Mask chars:
   //   9 = digit, A = letter, * = alphanumeric. Anything else is a literal.

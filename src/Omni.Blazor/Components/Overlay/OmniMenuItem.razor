@@ -23,11 +23,13 @@
         </span>
         @if (!string.IsNullOrWhiteSpace(Description))
         {
+            @(" ")
             <span class="omni-menu-item-description">@Description</span>
         }
     </span>
     @if (!string.IsNullOrEmpty(Shortcut))
     {
+        @(" ")
         <span class="omni-menu-item-kbd"><OmniKbd Text="@Shortcut" /></span>
     }
 </button>
@@ -53,7 +55,9 @@
         .AddClass(Class)
         .Build();
 
-    private string? AccessibleLabel => string.IsNullOrWhiteSpace(Text) ? null : Text;
+    private string? AccessibleLabel => ChildContent is null && !string.IsNullOrWhiteSpace(Text)
+        ? string.Join(" ", new[] { Text, Description, Shortcut }.Where(value => !string.IsNullOrWhiteSpace(value)))
+        : null;
 
     private async Task HandleClickAsync(MouseEventArgs args)
     {

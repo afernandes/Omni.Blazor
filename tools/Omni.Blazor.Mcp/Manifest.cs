@@ -33,7 +33,9 @@ public sealed record Component(
     bool HasChildContent,
     string? Summary,
     string Source,
-    List<Param> Parameters);
+    List<Param> Parameters,
+    string? ShowcaseRoute = null,
+    string? Role = null);
 
 /// <summary>A component parameter, event (<c>kind=event</c>) or slot (<c>kind=slot</c>).</summary>
 public sealed record Param(

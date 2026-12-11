@@ -385,6 +385,190 @@ public static class OmniTranslationKeys
     public const string DeleteNamedItem = nameof(OmniTexts.DeleteNamedItem);
     /// <summary>Translation key for <see cref="OmniTexts.Upload"/>.</summary>
     public const string Upload = nameof(OmniTexts.Upload);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceTime"/>.</summary>
+    public const string RecurrenceTime = nameof(OmniTexts.RecurrenceTime);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrencePreview"/>.</summary>
+    public const string RecurrencePreview = nameof(OmniTexts.RecurrencePreview);
+    /// <summary>Translation key for <see cref="OmniTexts.NetworkConnection"/>.</summary>
+    public const string NetworkConnection = nameof(OmniTexts.NetworkConnection);
+    /// <summary>Translation key for <see cref="OmniTexts.ApiConnection"/>.</summary>
+    public const string ApiConnection = nameof(OmniTexts.ApiConnection);
+    /// <summary>Translation key for <see cref="OmniTexts.CircuitConnection"/>.</summary>
+    public const string CircuitConnection = nameof(OmniTexts.CircuitConnection);
+    /// <summary>Translation key for <see cref="OmniTexts.ConnectionAvailable"/>.</summary>
+    public const string ConnectionAvailable = nameof(OmniTexts.ConnectionAvailable);
+    /// <summary>Translation key for <see cref="OmniTexts.ConnectionUnavailable"/>.</summary>
+    public const string ConnectionUnavailable = nameof(OmniTexts.ConnectionUnavailable);
+    /// <summary>Translation key for <see cref="OmniTexts.ConnectionReconnecting"/>.</summary>
+    public const string ConnectionReconnecting = nameof(OmniTexts.ConnectionReconnecting);
+    /// <summary>Translation key for <see cref="OmniTexts.ConnectionUnknown"/>.</summary>
+    public const string ConnectionUnknown = nameof(OmniTexts.ConnectionUnknown);
+    /// <summary>Translation key for <see cref="OmniTexts.NotificationInfo"/>.</summary>
+    public const string NotificationInfo = nameof(OmniTexts.NotificationInfo);
+    /// <summary>Translation key for <see cref="OmniTexts.NotificationSuccess"/>.</summary>
+    public const string NotificationSuccess = nameof(OmniTexts.NotificationSuccess);
+    /// <summary>Translation key for <see cref="OmniTexts.NotificationError"/>.</summary>
+    public const string NotificationError = nameof(OmniTexts.NotificationError);
+    /// <summary>Translation key for <see cref="OmniTexts.NotificationGroupRead"/>.</summary>
+    public const string NotificationGroupRead = nameof(OmniTexts.NotificationGroupRead);
+    /// <summary>Translation key for <see cref="OmniTexts.NotificationUnreadCount"/>.</summary>
+    public const string NotificationUnreadCount = nameof(OmniTexts.NotificationUnreadCount);
+    /// <summary>Translation key for <see cref="OmniTexts.NotificationActionFailed"/>.</summary>
+    public const string NotificationActionFailed = nameof(OmniTexts.NotificationActionFailed);
+    /// <summary>Translation key for <see cref="OmniTexts.NotificationActionDone"/>.</summary>
+    public const string NotificationActionDone = nameof(OmniTexts.NotificationActionDone);
+    /// <summary>Translation key for <see cref="OmniTexts.NotificationEmpty"/>.</summary>
+    public const string NotificationEmpty = nameof(OmniTexts.NotificationEmpty);
+    /// <summary>Translation key for <see cref="OmniTexts.NotificationsTitle"/>.</summary>
+    public const string NotificationsTitle = nameof(OmniTexts.NotificationsTitle);
+    /// <summary>Translation key for <see cref="OmniTexts.MarkPageRead"/>.</summary>
+    public const string MarkPageRead = nameof(OmniTexts.MarkPageRead);
+    /// <summary>Translation key for <see cref="OmniTexts.MarkRead"/>.</summary>
+    public const string MarkRead = nameof(OmniTexts.MarkRead);
+    /// <summary>Translation key for <see cref="OmniTexts.NotificationUnread"/>.</summary>
+    public const string NotificationUnread = nameof(OmniTexts.NotificationUnread);
+    /// <summary>Translation key for <see cref="OmniTexts.BeforeLineNumber"/>.</summary>
+    public const string BeforeLineNumber = nameof(OmniTexts.BeforeLineNumber);
+    /// <summary>Translation key for <see cref="OmniTexts.AfterLineNumber"/>.</summary>
+    public const string AfterLineNumber = nameof(OmniTexts.AfterLineNumber);
+    /// <summary>Translation key for <see cref="OmniTexts.BeforeContent"/>.</summary>
+    public const string BeforeContent = nameof(OmniTexts.BeforeContent);
+    /// <summary>Translation key for <see cref="OmniTexts.AfterContent"/>.</summary>
+    public const string AfterContent = nameof(OmniTexts.AfterContent);
+    /// <summary>Translation key for <see cref="OmniTexts.BeforeText"/>.</summary>
+    public const string BeforeText = nameof(OmniTexts.BeforeText);
+    /// <summary>Translation key for <see cref="OmniTexts.AfterText"/>.</summary>
+    public const string AfterText = nameof(OmniTexts.AfterText);
+    /// <summary>Translation key for <see cref="OmniTexts.DifferencesTitle"/>.</summary>
+    public const string DifferencesTitle = nameof(OmniTexts.DifferencesTitle);
+    /// <summary>Translation key for <see cref="OmniTexts.DiffAdded"/>.</summary>
+    public const string DiffAdded = nameof(OmniTexts.DiffAdded);
+    /// <summary>Translation key for <see cref="OmniTexts.DiffRemoved"/>.</summary>
+    public const string DiffRemoved = nameof(OmniTexts.DiffRemoved);
+    /// <summary>Translation key for <see cref="OmniTexts.DiffModified"/>.</summary>
+    public const string DiffModified = nameof(OmniTexts.DiffModified);
+    /// <summary>Translation key for <see cref="OmniTexts.DiffUnchanged"/>.</summary>
+    public const string DiffUnchanged = nameof(OmniTexts.DiffUnchanged);
+    /// <summary>Translation key for <see cref="OmniTexts.DocumentTitle"/>.</summary>
+    public const string DocumentTitle = nameof(OmniTexts.DocumentTitle);
+    /// <summary>Translation key for <see cref="OmniTexts.TransferQueueTitle"/>.</summary>
+    public const string TransferQueueTitle = nameof(OmniTexts.TransferQueueTitle);
+    /// <summary>Translation key for <see cref="OmniTexts.TransferQueued"/>.</summary>
+    public const string TransferQueued = nameof(OmniTexts.TransferQueued);
+    /// <summary>Translation key for <see cref="OmniTexts.TransferRunning"/>.</summary>
+    public const string TransferRunning = nameof(OmniTexts.TransferRunning);
+    /// <summary>Translation key for <see cref="OmniTexts.TransferCompleted"/>.</summary>
+    public const string TransferCompleted = nameof(OmniTexts.TransferCompleted);
+    /// <summary>Translation key for <see cref="OmniTexts.TransferCanceled"/>.</summary>
+    public const string TransferCanceled = nameof(OmniTexts.TransferCanceled);
+    /// <summary>Translation key for <see cref="OmniTexts.TransferFailed"/>.</summary>
+    public const string TransferFailed = nameof(OmniTexts.TransferFailed);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceSummaryDaily"/>.</summary>
+    public const string RecurrenceSummaryDaily = nameof(OmniTexts.RecurrenceSummaryDaily);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceSummaryWeekly"/>.</summary>
+    public const string RecurrenceSummaryWeekly = nameof(OmniTexts.RecurrenceSummaryWeekly);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceSummaryMonthly"/>.</summary>
+    public const string RecurrenceSummaryMonthly = nameof(OmniTexts.RecurrenceSummaryMonthly);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceAtTime"/>.</summary>
+    public const string RecurrenceAtTime = nameof(OmniTexts.RecurrenceAtTime);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceDailyOne"/>.</summary>
+    public const string RecurrenceDailyOne = nameof(OmniTexts.RecurrenceDailyOne);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceWeeklyOne"/>.</summary>
+    public const string RecurrenceWeeklyOne = nameof(OmniTexts.RecurrenceWeeklyOne);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceMonthlyOne"/>.</summary>
+    public const string RecurrenceMonthlyOne = nameof(OmniTexts.RecurrenceMonthlyOne);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceCronTimeHint"/>.</summary>
+    public const string RecurrenceCronTimeHint = nameof(OmniTexts.RecurrenceCronTimeHint);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceUnitDay"/>.</summary>
+    public const string RecurrenceUnitDay = nameof(OmniTexts.RecurrenceUnitDay);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceUnitWeek"/>.</summary>
+    public const string RecurrenceUnitWeek = nameof(OmniTexts.RecurrenceUnitWeek);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceUnitMonth"/>.</summary>
+    public const string RecurrenceUnitMonth = nameof(OmniTexts.RecurrenceUnitMonth);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceRepeat"/>.</summary>
+    public const string RecurrenceRepeat = nameof(OmniTexts.RecurrenceRepeat);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceDays"/>.</summary>
+    public const string RecurrenceDays = nameof(OmniTexts.RecurrenceDays);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceWeeks"/>.</summary>
+    public const string RecurrenceWeeks = nameof(OmniTexts.RecurrenceWeeks);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceMonths"/>.</summary>
+    public const string RecurrenceMonths = nameof(OmniTexts.RecurrenceMonths);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceSchedule"/>.</summary>
+    public const string RecurrenceSchedule = nameof(OmniTexts.RecurrenceSchedule);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceEnd"/>.</summary>
+    public const string RecurrenceEnd = nameof(OmniTexts.RecurrenceEnd);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceUseCount"/>.</summary>
+    public const string RecurrenceUseCount = nameof(OmniTexts.RecurrenceUseCount);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceUseUntil"/>.</summary>
+    public const string RecurrenceUseUntil = nameof(OmniTexts.RecurrenceUseUntil);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceBadZone"/>.</summary>
+    public const string RecurrenceBadZone = nameof(OmniTexts.RecurrenceBadZone);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceBadInterval"/>.</summary>
+    public const string RecurrenceBadInterval = nameof(OmniTexts.RecurrenceBadInterval);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceBadCount"/>.</summary>
+    public const string RecurrenceBadCount = nameof(OmniTexts.RecurrenceBadCount);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceBadUntil"/>.</summary>
+    public const string RecurrenceBadUntil = nameof(OmniTexts.RecurrenceBadUntil);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceLastDay"/>.</summary>
+    public const string RecurrenceLastDay = nameof(OmniTexts.RecurrenceLastDay);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceMonthHint"/>.</summary>
+    public const string RecurrenceMonthHint = nameof(OmniTexts.RecurrenceMonthHint);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceCountHint"/>.</summary>
+    public const string RecurrenceCountHint = nameof(OmniTexts.RecurrenceCountHint);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceUnavailable"/>.</summary>
+    public const string RecurrenceUnavailable = nameof(OmniTexts.RecurrenceUnavailable);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceNoDates"/>.</summary>
+    public const string RecurrenceNoDates = nameof(OmniTexts.RecurrenceNoDates);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceCronTitle"/>.</summary>
+    public const string RecurrenceCronTitle = nameof(OmniTexts.RecurrenceCronTitle);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceDialect"/>.</summary>
+    public const string RecurrenceDialect = nameof(OmniTexts.RecurrenceDialect);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceOutput"/>.</summary>
+    public const string RecurrenceOutput = nameof(OmniTexts.RecurrenceOutput);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceInput"/>.</summary>
+    public const string RecurrenceInput = nameof(OmniTexts.RecurrenceInput);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceInspect"/>.</summary>
+    public const string RecurrenceInspect = nameof(OmniTexts.RecurrenceInspect);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceUnsupported"/>.</summary>
+    public const string RecurrenceUnsupported = nameof(OmniTexts.RecurrenceUnsupported);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceNoExport"/>.</summary>
+    public const string RecurrenceNoExport = nameof(OmniTexts.RecurrenceNoExport);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceMetadata"/>.</summary>
+    public const string RecurrenceMetadata = nameof(OmniTexts.RecurrenceMetadata);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceDraft"/>.</summary>
+    public const string RecurrenceDraft = nameof(OmniTexts.RecurrenceDraft);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceExceptionLimit"/>.</summary>
+    public const string RecurrenceExceptionLimit = nameof(OmniTexts.RecurrenceExceptionLimit);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceFrequency"/>.</summary>
+    public const string RecurrenceFrequency = nameof(OmniTexts.RecurrenceFrequency);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceDaily"/>.</summary>
+    public const string RecurrenceDaily = nameof(OmniTexts.RecurrenceDaily);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceWeekly"/>.</summary>
+    public const string RecurrenceWeekly = nameof(OmniTexts.RecurrenceWeekly);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceMonthly"/>.</summary>
+    public const string RecurrenceMonthly = nameof(OmniTexts.RecurrenceMonthly);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceInterval"/>.</summary>
+    public const string RecurrenceInterval = nameof(OmniTexts.RecurrenceInterval);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceStart"/>.</summary>
+    public const string RecurrenceStart = nameof(OmniTexts.RecurrenceStart);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceUntil"/>.</summary>
+    public const string RecurrenceUntil = nameof(OmniTexts.RecurrenceUntil);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceCount"/>.</summary>
+    public const string RecurrenceCount = nameof(OmniTexts.RecurrenceCount);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceTimeZone"/>.</summary>
+    public const string RecurrenceTimeZone = nameof(OmniTexts.RecurrenceTimeZone);
+    /// <summary>Translation key for <see cref="OmniTexts.RecurrenceExceptions"/>.</summary>
+    public const string RecurrenceExceptions = nameof(OmniTexts.RecurrenceExceptions);
+    /// <summary>Translation key for <see cref="OmniTexts.MentionSuggestions"/>.</summary>
+    public const string MentionSuggestions = nameof(OmniTexts.MentionSuggestions);
+    /// <summary>Translation key for <see cref="OmniTexts.DataLimitExceeded"/>.</summary>
+    public const string DataLimitExceeded = nameof(OmniTexts.DataLimitExceeded);
+    /// <summary>Translation key for <see cref="OmniTexts.AiResponseTruncated"/>.</summary>
+    public const string AiResponseTruncated = nameof(OmniTexts.AiResponseTruncated);
+    /// <summary>Translation key for <see cref="OmniTexts.UploadFileCountExceeded"/>.</summary>
+    public const string UploadFileCountExceeded = nameof(OmniTexts.UploadFileCountExceeded);
+    /// <summary>Translation key for <see cref="OmniTexts.UploadFileSizeExceeded"/>.</summary>
+    public const string UploadFileSizeExceeded = nameof(OmniTexts.UploadFileSizeExceeded);
     /// <summary>Translation key for <see cref="OmniTexts.Download"/>.</summary>
     public const string Download = nameof(OmniTexts.Download);
     /// <summary>Translation key for <see cref="OmniTexts.Refresh"/>.</summary>
@@ -609,6 +793,14 @@ public static class OmniTranslationKeys
     public const string SkipTour = nameof(OmniTexts.SkipTour);
     /// <summary>Translation key for <see cref="OmniTexts.Chart"/>.</summary>
     public const string Chart = nameof(OmniTexts.Chart);
+    /// <summary>Translation key for <see cref="OmniTexts.ChartData"/>.</summary>
+    public const string ChartData = nameof(OmniTexts.ChartData);
+    /// <summary>Translation key for <see cref="OmniTexts.ChartCategory"/>.</summary>
+    public const string ChartCategory = nameof(OmniTexts.ChartCategory);
+    /// <summary>Translation key for <see cref="OmniTexts.ChartXValue"/>.</summary>
+    public const string ChartXValue = nameof(OmniTexts.ChartXValue);
+    /// <summary>Translation key for <see cref="OmniTexts.ChartSize"/>.</summary>
+    public const string ChartSize = nameof(OmniTexts.ChartSize);
     /// <summary>Translation key for <see cref="OmniTexts.Sparkline"/>.</summary>
     public const string Sparkline = nameof(OmniTexts.Sparkline);
     /// <summary>Translation key for <see cref="OmniTexts.SpeechConnecting"/>.</summary>
@@ -944,6 +1136,98 @@ public static class OmniTranslationKeys
         Delete,
         DeleteNamedItem,
         Upload,
+        RecurrenceTime,
+        RecurrencePreview,
+        NetworkConnection,
+        ApiConnection,
+        CircuitConnection,
+        ConnectionAvailable,
+        ConnectionUnavailable,
+        ConnectionReconnecting,
+        ConnectionUnknown,
+        NotificationInfo,
+        NotificationSuccess,
+        NotificationError,
+        NotificationGroupRead,
+        NotificationUnreadCount,
+        NotificationActionFailed,
+        NotificationActionDone,
+        NotificationEmpty,
+        NotificationsTitle,
+        MarkPageRead,
+        MarkRead,
+        NotificationUnread,
+        BeforeLineNumber,
+        AfterLineNumber,
+        BeforeContent,
+        AfterContent,
+        BeforeText,
+        AfterText,
+        DifferencesTitle,
+        DiffAdded,
+        DiffRemoved,
+        DiffModified,
+        DiffUnchanged,
+        DocumentTitle,
+        TransferQueueTitle,
+        TransferQueued,
+        TransferRunning,
+        TransferCompleted,
+        TransferCanceled,
+        TransferFailed,
+        RecurrenceSummaryDaily,
+        RecurrenceSummaryWeekly,
+        RecurrenceSummaryMonthly,
+        RecurrenceAtTime,
+        RecurrenceDailyOne,
+        RecurrenceWeeklyOne,
+        RecurrenceMonthlyOne,
+        RecurrenceCronTimeHint,
+        RecurrenceUnitDay,
+        RecurrenceUnitWeek,
+        RecurrenceUnitMonth,
+        RecurrenceRepeat,
+        RecurrenceDays,
+        RecurrenceWeeks,
+        RecurrenceMonths,
+        RecurrenceSchedule,
+        RecurrenceEnd,
+        RecurrenceUseCount,
+        RecurrenceUseUntil,
+        RecurrenceBadZone,
+        RecurrenceBadInterval,
+        RecurrenceBadCount,
+        RecurrenceBadUntil,
+        RecurrenceLastDay,
+        RecurrenceMonthHint,
+        RecurrenceCountHint,
+        RecurrenceUnavailable,
+        RecurrenceNoDates,
+        RecurrenceCronTitle,
+        RecurrenceDialect,
+        RecurrenceOutput,
+        RecurrenceInput,
+        RecurrenceInspect,
+        RecurrenceUnsupported,
+        RecurrenceNoExport,
+        RecurrenceMetadata,
+        RecurrenceDraft,
+        RecurrenceExceptionLimit,
+        RecurrenceFrequency,
+        RecurrenceDaily,
+        RecurrenceWeekly,
+        RecurrenceMonthly,
+        RecurrenceInterval,
+        RecurrenceStart,
+        RecurrenceUntil,
+        RecurrenceCount,
+        RecurrenceTimeZone,
+        RecurrenceExceptions,
+        MentionSuggestions,
+        DataLimitExceeded,
+        AiResponseTruncated,
+        UploadFileCountExceeded,
+        UploadFileSizeExceeded,
         Download,
         Refresh,
         ListView,
@@ -1056,6 +1340,10 @@ public static class OmniTranslationKeys
         GoToStep,
         SkipTour,
         Chart,
+        ChartData,
+        ChartCategory,
+        ChartXValue,
+        ChartSize,
         Sparkline,
         SpeechConnecting,
         SpeechStopping,
@@ -1322,6 +1610,98 @@ public static class OmniTranslationKeys
         "Delete",
         "DeleteNamedItem",
         "Upload",
+        "RecurrenceTime",
+        "RecurrencePreview",
+        "NetworkConnection",
+        "ApiConnection",
+        "CircuitConnection",
+        "ConnectionAvailable",
+        "ConnectionUnavailable",
+        "ConnectionReconnecting",
+        "ConnectionUnknown",
+        "NotificationInfo",
+        "NotificationSuccess",
+        "NotificationError",
+        "NotificationGroupRead",
+        "NotificationUnreadCount",
+        "NotificationActionFailed",
+        "NotificationActionDone",
+        "NotificationEmpty",
+        "NotificationsTitle",
+        "MarkPageRead",
+        "MarkRead",
+        "NotificationUnread",
+        "BeforeLineNumber",
+        "AfterLineNumber",
+        "BeforeContent",
+        "AfterContent",
+        "BeforeText",
+        "AfterText",
+        "DifferencesTitle",
+        "DiffAdded",
+        "DiffRemoved",
+        "DiffModified",
+        "DiffUnchanged",
+        "DocumentTitle",
+        "TransferQueueTitle",
+        "TransferQueued",
+        "TransferRunning",
+        "TransferCompleted",
+        "TransferCanceled",
+        "TransferFailed",
+        "RecurrenceSummaryDaily",
+        "RecurrenceSummaryWeekly",
+        "RecurrenceSummaryMonthly",
+        "RecurrenceAtTime",
+        "RecurrenceDailyOne",
+        "RecurrenceWeeklyOne",
+        "RecurrenceMonthlyOne",
+        "RecurrenceCronTimeHint",
+        "RecurrenceUnitDay",
+        "RecurrenceUnitWeek",
+        "RecurrenceUnitMonth",
+        "RecurrenceRepeat",
+        "RecurrenceDays",
+        "RecurrenceWeeks",
+        "RecurrenceMonths",
+        "RecurrenceSchedule",
+        "RecurrenceEnd",
+        "RecurrenceUseCount",
+        "RecurrenceUseUntil",
+        "RecurrenceBadZone",
+        "RecurrenceBadInterval",
+        "RecurrenceBadCount",
+        "RecurrenceBadUntil",
+        "RecurrenceLastDay",
+        "RecurrenceMonthHint",
+        "RecurrenceCountHint",
+        "RecurrenceUnavailable",
+        "RecurrenceNoDates",
+        "RecurrenceCronTitle",
+        "RecurrenceDialect",
+        "RecurrenceOutput",
+        "RecurrenceInput",
+        "RecurrenceInspect",
+        "RecurrenceUnsupported",
+        "RecurrenceNoExport",
+        "RecurrenceMetadata",
+        "RecurrenceDraft",
+        "RecurrenceExceptionLimit",
+        "RecurrenceFrequency",
+        "RecurrenceDaily",
+        "RecurrenceWeekly",
+        "RecurrenceMonthly",
+        "RecurrenceInterval",
+        "RecurrenceStart",
+        "RecurrenceUntil",
+        "RecurrenceCount",
+        "RecurrenceTimeZone",
+        "RecurrenceExceptions",
+        "MentionSuggestions",
+        "DataLimitExceeded",
+        "AiResponseTruncated",
+        "UploadFileCountExceeded",
+        "UploadFileSizeExceeded",
         "Download",
         "Refresh",
         "ListView",
@@ -1434,6 +1814,10 @@ public static class OmniTranslationKeys
         "GoToStep",
         "SkipTour",
         "Chart",
+        "ChartData",
+        "ChartCategory",
+        "ChartXValue",
+        "ChartSize",
         "Sparkline",
         "SpeechConnecting",
         "SpeechStopping",

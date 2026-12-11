@@ -1,0 +1,16 @@
+@page "/showcase/audit-regressions"
+@layout ShowcaseLayout
+<PageTitle>Regressões de interação — Showcase</PageTitle>
+<h1>Regressões de interação</h1>
+<OmniButton data-testid="rerender-editor" OnClick="@(_ => _renders++)">Atualizar painel</OmniButton>
+<span>@_renders</span>
+<OmniHtmlEditor Value="@_html" ValueChanged="@(value => _html = value)" data-testid="draft-editor" />
+<OmniFileUpload Multiple MaxFileCount="3" OnFilesSelected="ReadFilesAsync" data-testid="retained-upload" />
+<output data-testid="file-contents">@_contents</output>
+<OmniDataGrid TItem="string" Data="@_rows" AllowKeyboardNavigation AllowPaging="false" data-testid="editable-grid">
+    <Columns>
+    <OmniDataGridColumn TItem="string" Title="Campo" Property="@(value => value)">
+        <Template Context="row"><input aria-label="Campo da linha" value="AB" /></Template>
+    </OmniDataGridColumn>
+    </Columns>
+</OmniDataGrid>

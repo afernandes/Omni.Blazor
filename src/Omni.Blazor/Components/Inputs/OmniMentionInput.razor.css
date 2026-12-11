@@ -1,0 +1,5 @@
+.omni-mention-input { position:relative; color:var(--omni-fg); }
+textarea { display:block; width:100%; resize:vertical; padding:.75rem; border:1px solid var(--omni-line); border-radius:.5rem; color:inherit; background:var(--omni-bg-elev); font:inherit; }
+ul { position:absolute; z-index:10; inset-inline:0; margin:.25rem 0; padding:.25rem; list-style:none; border:1px solid var(--omni-line); border-radius:.5rem; background:var(--omni-bg-elev); max-height:16rem; overflow:auto; box-shadow:0 .5rem 1.5rem #0002; }
+li { padding:.6rem; cursor:pointer; border-radius:.25rem; overflow-wrap:anywhere; }
+li[aria-selected="true"] { background:color-mix(in srgb,var(--omni-accent) 15%,transparent); outline:1px solid var(--omni-accent); }

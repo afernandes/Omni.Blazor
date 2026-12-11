@@ -1,0 +1,24 @@
+@namespace Omni.Blazor.Components
+@inherits FormComponent<string>
+@implements IAsyncDisposable
+@inject IOmniInputsJsModule JS
+@* Multiline mention input with stable identities, cancellable suggestions, keyboard navigation and IME-safe insertion. *@
+<div class="@RootCss" style="@Style" @attributes="Attributes">
+    <textarea @ref="_input" id="@EffectiveInputId" rows="@Rows" maxlength="@MaxLength" value="@_text" data-omni-mention-query="@_text"
+              placeholder="@Placeholder" disabled="@Disabled" readonly="@(ReadOnly || !_ready)" role="combobox"
+              aria-label="@(AriaLabel ?? Texts.MentionSuggestions)" aria-autocomplete="list" aria-expanded="@((_items.Count > 0).ToString().ToLowerInvariant())"
+              aria-controls="@ListId" aria-activedescendant="@(_items.Count > 0 ? ListId + "-" + _highlighted : null)"></textarea>
+    @if (_loading) { <span role="status">@Texts.Loading</span> }
+    @if (_error) { <span role="alert">@Texts.SearchFailed</span> }
+    @if (_items.Count > 0)
+    {
+        <ul id="@ListId" role="listbox" aria-label="@Texts.MentionSuggestions">
+            @for (int index = 0; index < _items.Count; index++)
+            {
+                var item = _items[index];
+                <li @key="item.Id" id="@(ListId + "-" + index)" role="option" aria-selected="@((index == _highlighted).ToString().ToLowerInvariant())"
+                    @onmousedown:preventDefault @onclick="@(() => SelectAsync(item))">@item.Label</li>
+            }
+        </ul>
+    }
+</div>

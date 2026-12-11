@@ -29,6 +29,7 @@ public sealed class OmniChatClient : IAsyncDisposable, IDisposable
     private int _disposeState;
     private int _disposeClientPending;
     private int _ownedClientDisposeState;
+    private OmniChatError? _lastError;
 
     // Render coalescing: during streaming, tokens can arrive faster than the UI can
     // usefully repaint. Raising Changed per token forces a full Markdown reparse of the
@@ -88,6 +89,9 @@ public sealed class OmniChatClient : IAsyncDisposable, IDisposable
     /// <summary>Raised whenever the conversation changes (new turn, streamed token, cleared).</summary>
     public event Action? Changed;
 
+    /// <summary>Diagnostic details of the most recent failed send; cleared by a new send or Clear.</summary>
+    public OmniChatError? LastError => Volatile.Read(ref _lastError);
+
     /// <summary>
     /// Send a user message and stream the assistant's reply into a new turn. No-ops on blank
     /// input or while a response is already streaming (one turn at a time — it does not queue
@@ -98,6 +102,10 @@ public sealed class OmniChatClient : IAsyncDisposable, IDisposable
     {
         ThrowIfDisposed();
         if (string.IsNullOrWhiteSpace(userText) || IsStreaming) return;
+        OmniChatOptions options = Options;
+        ValidateLimits(options);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(userText.Length, options.MaxInputCharacters);
+        int responseLimit = options.MaxResponseCharacters;
 
         // The public contract says a concurrent send is ignored, not queued.
         // WaitAsync(0) closes the check/set race without creating a convoy.
@@ -115,9 +123,11 @@ public sealed class OmniChatClient : IAsyncDisposable, IDisposable
             {
                 ThrowIfDisposed();
                 _cts = cts;
+                Volatile.Write(ref _lastError, null);
                 _turns.Add(new OmniChatTurn(MessageRole.User, userText.Trim()));
                 assistant = new OmniChatTurn(MessageRole.Assistant) { IsStreaming = true };
                 _turns.Add(assistant);
+                TrimRetainedTurns(options.MaxRetainedTurns);
                 PublishTurnSnapshot();
                 Volatile.Write(ref _isStreaming, 1);
             }
@@ -125,12 +135,21 @@ public sealed class OmniChatClient : IAsyncDisposable, IDisposable
             Raise();
             _lastRaiseTicks = NowTicks() - RenderThrottleTicks - 1;
 
-            await foreach (ChatResponseUpdate update in _client.GetStreamingResponseAsync(BuildRequest(), Options.ChatOptions, token).ConfigureAwait(false))
+            await foreach (ChatResponseUpdate update in _client.GetStreamingResponseAsync(BuildRequest(), options.ChatOptions, token).ConfigureAwait(false))
             {
                 if (token.IsCancellationRequested) break;
                 string text = update.Text;
                 if (!string.IsNullOrEmpty(text))
                 {
+                    int remaining = responseLimit - assistant.Content.Length;
+                    if (text.Length > remaining)
+                    {
+                        // Do not split a UTF-16 surrogate pair at the boundary.
+                        if (remaining > 0 && char.IsHighSurrogate(text[remaining - 1])) remaining--;
+                        assistant.Content += text[..remaining];
+                        assistant.IsTruncated = true;
+                        break;
+                    }
                     assistant.Content += text;
                     long now = NowTicks();
                     if (now - _lastRaiseTicks >= RenderThrottleTicks)
@@ -148,8 +167,9 @@ public sealed class OmniChatClient : IAsyncDisposable, IDisposable
         catch (Exception ex) when (assistant is not null)
         {
             assistant.IsError = true;
+            Volatile.Write(ref _lastError, new(ex, DateTimeOffset.UtcNow));
             if (string.IsNullOrEmpty(assistant.Content))
-                assistant.Content = Options.ErrorMessage ?? $"⚠️ {ex.Message}";
+                assistant.Content = options.ErrorMessage ?? "Não foi possível concluir a resposta. Tente novamente.";
         }
         finally
         {
@@ -164,11 +184,14 @@ public sealed class OmniChatClient : IAsyncDisposable, IDisposable
             // The send owns its linked source. Dispose unregisters it from a
             // potentially long-lived caller token without racing active use.
             cts?.Dispose();
-            if (!IsDisposed) Raise();
             _sendGate.Release();
 
             if (IsDisposed && Volatile.Read(ref _disposeClientPending) != 0)
                 DisposeOwnedClientAfterSend();
+
+            // Consumer callbacks can throw or synchronously send again. The send
+            // must have relinquished ownership before publishing completion.
+            if (!IsDisposed) Raise();
         }
     }
 
@@ -177,9 +200,12 @@ public sealed class OmniChatClient : IAsyncDisposable, IDisposable
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(turn);
+        ValidateLimits(Options);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(turn.Content.Length, Options.MaxResponseCharacters);
         lock (_stateSync)
         {
             _turns.Add(turn);
+            TrimRetainedTurns(Options.MaxRetainedTurns);
             PublishTurnSnapshot();
         }
         Raise();
@@ -192,6 +218,7 @@ public sealed class OmniChatClient : IAsyncDisposable, IDisposable
         lock (_stateSync)
         {
             _turns.Clear();
+            Volatile.Write(ref _lastError, null);
             PublishTurnSnapshot();
         }
         Raise();
@@ -247,6 +274,24 @@ public sealed class OmniChatClient : IAsyncDisposable, IDisposable
 
     private void PublishTurnSnapshot()
         => Volatile.Write(ref _turnSnapshot, [.. _turns]);
+
+    private static void ValidateLimits(OmniChatOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentOutOfRangeException.ThrowIfLessThan(options.MaxRetainedTurns, 2);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxInputCharacters);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxResponseCharacters);
+    }
+
+    private void TrimRetainedTurns(int maximum)
+    {
+        while (_turns.Count > maximum)
+        {
+            int index = _turns.FindIndex(turn => !turn.IsStreaming);
+            if (index < 0) break;
+            _turns.RemoveAt(index);
+        }
+    }
 
     /// <inheritdoc />
     public void Dispose()

@@ -63,15 +63,15 @@
         </div>
 
         <aside class="omni-workflow-designer-inspector" aria-label="@(InspectorAriaLabel ?? Texts.Properties)">
-            @if (SelectedModel is not null)
+            @if (SelectedModel is { } selectedModel)
             {
                 <OmniPropertyGrid TModel="TNode"
-                                  Model="@SelectedModel"
+                                  Model="@selectedModel"
                                   Schema="@InspectorSchema"
                                   Title="@(InspectorTitle ?? Texts.Properties)"
                                   Editable="@(!ReadOnly)"
                                   ShowValidationSummary="true"
-                                  PropertyChanged="@InspectorChangedAsync" />
+                                  PropertyChanged="@(args => InspectorChangedAsync(args, selectedModel))" />
             }
             else if (InspectorEmptyContent is not null)
             {

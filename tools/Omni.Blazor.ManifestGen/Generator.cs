@@ -273,7 +273,7 @@ public static class Writers
             {
                 sb.AppendLine($"### {c.Name}");
                 if (!string.IsNullOrEmpty(c.Summary)) sb.AppendLine(c.Summary);
-                sb.AppendLine($"_base: {c.BaseType}{(c.HasChildContent ? " · accepts ChildContent" : "")}{(c.IsInput ? " · form input" : "")} · source: {c.Source}_");
+                sb.AppendLine($"_base: {c.BaseType}{(c.HasChildContent ? " · accepts ChildContent" : "")}{(c.IsInput ? " · form input" : "")} · source: {c.Source} · role: {c.Role} · showcase: {c.ShowcaseRoute}_");
                 sb.AppendLine();
 
                 Emit(sb, "Parameters", c.Parameters.Where(p => p.Kind == "parameter" && p.InheritedFrom is null));

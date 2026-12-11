@@ -82,7 +82,7 @@ jobs:
 
       - name: Coverage gate (>= 80% line)
         if: matrix.os == 'ubuntu-latest'
-        run: python3 scripts/check_coverage.py 80 coverage Omni.Blazor Omni.Blazor.Ai Omni.Blazor.ManifestGen Omni.Blazor.Mcp
+        run: python3 scripts/check_coverage.py 80 coverage Omni.Blazor Omni.Blazor.Ai Omni.Localization Omni.Localization.Json Omni.Localization.Po Omni.Blazor.ManifestGen Omni.Blazor.Mcp
 
       - name: Templates have no copy-paste drift
         if: matrix.os == 'ubuntu-latest'
@@ -94,7 +94,19 @@ jobs:
 
       - name: Localization literal gate
         if: matrix.os == 'ubuntu-latest'
-        run: python3 scripts/check_localization_literals.py
+        run: |
+          python3 scripts/check_localization_literals.py
+          python3 scripts/check_component_tokens.py
+
+      - name: Gate regression tests
+        if: matrix.os == 'ubuntu-latest'
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
+      - name: Pinned CLDR artifacts are up to date
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          python3 tools/generate-plural-rules.py
+          git diff --exit-code -- src/Omni.Localization/OmniPluralRules.Generated.cs test/Omni.Localization.Tests/cldr-plural-samples.tsv
 
       - name: Localization catalogs are up to date
         if: matrix.os == 'ubuntu-latest'
@@ -215,7 +227,7 @@ jobs:
         run: ./artifacts/localization-aot/Omni.Localization.AotSmoke
 
   browser:
-    name: Browser tests (${{ matrix.host }}, Chromium)
+    name: Browser tests (${{ matrix.host }}, ${{ matrix.engine }})
     runs-on: ubuntu-latest
     needs: build
     strategy:
@@ -224,8 +236,20 @@ jobs:
         include:
           - host: server
             project: src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj
+            engine: chromium
+            filter: FullyQualifiedName!~PublishedRouteSweepBrowserTests
           - host: wasm
             project: src/Forneria.Demo/Forneria.Demo.Wasm/Forneria.Demo.Wasm.csproj
+            engine: chromium
+            filter: FullyQualifiedName!~PublishedRouteSweepBrowserTests
+          - host: server
+            project: src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj
+            engine: firefox
+            filter: FullyQualifiedName~AuditEvolutionBrowserTests
+          - host: server
+            project: src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj
+            engine: webkit
+            filter: FullyQualifiedName~AuditEvolutionBrowserTests
 
     steps:
       - name: Checkout
@@ -246,13 +270,14 @@ jobs:
           dotnet build ${{ matrix.project }} --configuration Release --no-restore
           dotnet build test/Omni.Blazor.BrowserTests/Omni.Blazor.BrowserTests.csproj --configuration Release --no-restore
 
-      - name: Install Chromium
-        run: pwsh test/Omni.Blazor.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+      - name: Install browser
+        run: pwsh test/Omni.Blazor.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps ${{ matrix.engine }}
 
       - name: Run browser tests
         env:
           OMNI_BROWSER_HOST: ${{ matrix.host }}
           OMNI_BROWSER_CONFIGURATION: Release
+          OMNI_BROWSER_ENGINE: ${{ matrix.engine }}
         # The route sweep belongs to the Pages workflow, which runs it against the trimmed,
         # prepared artifact — the only build where it can find what it exists to find. Here
         # it would only duplicate coverage, add minutes to both matrix legs, and starve the
@@ -260,4 +285,13 @@ jobs:
         run: >-
           dotnet test test/Omni.Blazor.BrowserTests/Omni.Blazor.BrowserTests.csproj
           --configuration Release --no-build
-          --filter "FullyQualifiedName!~PublishedRouteSweepBrowserTests"
+          --filter "${{ matrix.filter }}"
+          --logger "trx;LogFileName=browser.trx" --results-directory ./artifacts/browser-results
+
+      - name: Preserve browser results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: browser-${{ matrix.host }}-${{ matrix.engine }}
+          path: ./artifacts/browser-results
+          retention-days: 14

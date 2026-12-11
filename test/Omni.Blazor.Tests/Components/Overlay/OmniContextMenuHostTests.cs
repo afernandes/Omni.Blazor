@@ -11,6 +11,16 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 public class OmniContextMenuHostTests : TestContextBase
 {
     [Fact]
+    public async Task DisposeAsync_NeverOpened_SkipsJavaScriptCleanup()
+    {
+        var cut = Render<OmniContextMenuHost>();
+
+        await cut.Instance.DisposeAsync();
+
+        Assert.Empty(JSInterop.Invocations);
+    }
+
+    [Fact]
     public void Renders_nothing_when_closed()
     {
         var cut = Render<OmniContextMenuHost>();
@@ -35,7 +45,7 @@ public class OmniContextMenuHostTests : TestContextBase
         Assert.NotNull(cut.Find(".omni-context-menu"));
         // Inner OmniMenu emits role="menu"
         Assert.NotNull(cut.Find(".omni-context-menu .omni-menu"));
-        Assert.Equal("Rename", cut.Find(".omni-menu-item").GetAttribute("aria-label"));
+        Assert.Equal("Rename", cut.Find(".omni-menu-item-label").TextContent.Trim());
     }
 
     [Fact]

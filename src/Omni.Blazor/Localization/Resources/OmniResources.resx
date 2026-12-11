@@ -585,6 +585,282 @@
   <data name="Upload" xml:space="preserve">
     <value>Enviar</value>
   </data>
+  <data name="RecurrenceTime" xml:space="preserve">
+    <value>Horário local</value>
+  </data>
+  <data name="RecurrencePreview" xml:space="preserve">
+    <value>Prévia da regra</value>
+  </data>
+  <data name="NetworkConnection" xml:space="preserve">
+    <value>Rede</value>
+  </data>
+  <data name="ApiConnection" xml:space="preserve">
+    <value>API</value>
+  </data>
+  <data name="CircuitConnection" xml:space="preserve">
+    <value>Sessão interativa</value>
+  </data>
+  <data name="ConnectionAvailable" xml:space="preserve">
+    <value>Disponível</value>
+  </data>
+  <data name="ConnectionUnavailable" xml:space="preserve">
+    <value>Indisponível</value>
+  </data>
+  <data name="ConnectionReconnecting" xml:space="preserve">
+    <value>Reconectando</value>
+  </data>
+  <data name="ConnectionUnknown" xml:space="preserve">
+    <value>Não verificado</value>
+  </data>
+  <data name="NotificationInfo" xml:space="preserve">
+    <value>Informação</value>
+  </data>
+  <data name="NotificationSuccess" xml:space="preserve">
+    <value>Sucesso</value>
+  </data>
+  <data name="NotificationError" xml:space="preserve">
+    <value>Falha</value>
+  </data>
+  <data name="NotificationGroupRead" xml:space="preserve">
+    <value>Marcar como lidas as notificações de {0}</value>
+  </data>
+  <data name="NotificationUnreadCount" xml:space="preserve">
+    <value>Não lidas: {0}</value>
+  </data>
+  <data name="NotificationActionFailed" xml:space="preserve">
+    <value>Não foi possível concluir a ação.</value>
+  </data>
+  <data name="NotificationActionDone" xml:space="preserve">
+    <value>Ação concluída.</value>
+  </data>
+  <data name="NotificationEmpty" xml:space="preserve">
+    <value>Nenhuma notificação.</value>
+  </data>
+  <data name="NotificationsTitle" xml:space="preserve">
+    <value>Notificações</value>
+  </data>
+  <data name="MarkPageRead" xml:space="preserve">
+    <value>Marcar página como lida</value>
+  </data>
+  <data name="MarkRead" xml:space="preserve">
+    <value>Marcar como lida</value>
+  </data>
+  <data name="NotificationUnread" xml:space="preserve">
+    <value>Não lida</value>
+  </data>
+  <data name="BeforeLineNumber" xml:space="preserve">
+    <value>Linha anterior</value>
+  </data>
+  <data name="AfterLineNumber" xml:space="preserve">
+    <value>Linha atual</value>
+  </data>
+  <data name="BeforeContent" xml:space="preserve">
+    <value>Texto anterior</value>
+  </data>
+  <data name="AfterContent" xml:space="preserve">
+    <value>Texto atual</value>
+  </data>
+  <data name="BeforeText" xml:space="preserve">
+    <value>Antes</value>
+  </data>
+  <data name="AfterText" xml:space="preserve">
+    <value>Depois</value>
+  </data>
+  <data name="DifferencesTitle" xml:space="preserve">
+    <value>Comparação de texto</value>
+  </data>
+  <data name="DiffAdded" xml:space="preserve">
+    <value>Adicionado</value>
+  </data>
+  <data name="DiffRemoved" xml:space="preserve">
+    <value>Removido</value>
+  </data>
+  <data name="DiffModified" xml:space="preserve">
+    <value>Modificado</value>
+  </data>
+  <data name="DiffUnchanged" xml:space="preserve">
+    <value>Sem alteração</value>
+  </data>
+  <data name="DocumentTitle" xml:space="preserve">
+    <value>Documento</value>
+  </data>
+  <data name="TransferQueueTitle" xml:space="preserve">
+    <value>Transferências</value>
+  </data>
+  <data name="TransferQueued" xml:space="preserve">
+    <value>Na fila</value>
+  </data>
+  <data name="TransferRunning" xml:space="preserve">
+    <value>Em andamento</value>
+  </data>
+  <data name="TransferCompleted" xml:space="preserve">
+    <value>Concluído</value>
+  </data>
+  <data name="TransferCanceled" xml:space="preserve">
+    <value>Cancelado</value>
+  </data>
+  <data name="TransferFailed" xml:space="preserve">
+    <value>Falhou</value>
+  </data>
+  <data name="RecurrenceSummaryDaily" xml:space="preserve">
+    <value>A cada {0} dias</value>
+  </data>
+  <data name="RecurrenceSummaryWeekly" xml:space="preserve">
+    <value>A cada {0} semanas, {1}</value>
+  </data>
+  <data name="RecurrenceSummaryMonthly" xml:space="preserve">
+    <value>Dia {1}, a cada {0} meses</value>
+  </data>
+  <data name="RecurrenceAtTime" xml:space="preserve">
+    <value>{0} às {1} ({2})</value>
+  </data>
+  <data name="RecurrenceDailyOne" xml:space="preserve">
+    <value>Todos os dias</value>
+  </data>
+  <data name="RecurrenceWeeklyOne" xml:space="preserve">
+    <value>Toda semana, {0}</value>
+  </data>
+  <data name="RecurrenceMonthlyOne" xml:space="preserve">
+    <value>Todo mês, no dia {0}</value>
+  </data>
+  <data name="RecurrenceCronTimeHint" xml:space="preserve">
+    <value>O editor aceita um horário fixo por dia, com precisão de minutos.</value>
+  </data>
+  <data name="RecurrenceUnitDay" xml:space="preserve">
+    <value>dia</value>
+  </data>
+  <data name="RecurrenceUnitWeek" xml:space="preserve">
+    <value>semana</value>
+  </data>
+  <data name="RecurrenceUnitMonth" xml:space="preserve">
+    <value>mês</value>
+  </data>
+  <data name="RecurrenceRepeat" xml:space="preserve">
+    <value>Repetir a cada</value>
+  </data>
+  <data name="RecurrenceDays" xml:space="preserve">
+    <value>dias</value>
+  </data>
+  <data name="RecurrenceWeeks" xml:space="preserve">
+    <value>semanas</value>
+  </data>
+  <data name="RecurrenceMonths" xml:space="preserve">
+    <value>meses</value>
+  </data>
+  <data name="RecurrenceSchedule" xml:space="preserve">
+    <value>Horário e fuso</value>
+  </data>
+  <data name="RecurrenceEnd" xml:space="preserve">
+    <value>Término</value>
+  </data>
+  <data name="RecurrenceUseCount" xml:space="preserve">
+    <value>Limitar por quantidade</value>
+  </data>
+  <data name="RecurrenceUseUntil" xml:space="preserve">
+    <value>Limitar por data</value>
+  </data>
+  <data name="RecurrenceBadZone" xml:space="preserve">
+    <value>Escolha um fuso válido, como America/Sao_Paulo.</value>
+  </data>
+  <data name="RecurrenceBadInterval" xml:space="preserve">
+    <value>Informe um intervalo entre 1 e 3650.</value>
+  </data>
+  <data name="RecurrenceBadCount" xml:space="preserve">
+    <value>Informe uma quantidade maior que zero.</value>
+  </data>
+  <data name="RecurrenceBadUntil" xml:space="preserve">
+    <value>A data final deve ser igual ou posterior ao início.</value>
+  </data>
+  <data name="RecurrenceLastDay" xml:space="preserve">
+    <value>Mantenha pelo menos um dia da semana selecionado.</value>
+  </data>
+  <data name="RecurrenceMonthHint" xml:space="preserve">
+    <value>Meses sem o dia escolhido são pulados.</value>
+  </data>
+  <data name="RecurrenceCountHint" xml:space="preserve">
+    <value>Datas excluídas consomem a contagem de ocorrências.</value>
+  </data>
+  <data name="RecurrenceUnavailable" xml:space="preserve">
+    <value>A prévia ficará disponível quando a regra for válida.</value>
+  </data>
+  <data name="RecurrenceNoDates" xml:space="preserve">
+    <value>Nenhuma ocorrência neste período.</value>
+  </data>
+  <data name="RecurrenceCronTitle" xml:space="preserve">
+    <value>Integração CRON</value>
+  </data>
+  <data name="RecurrenceDialect" xml:space="preserve">
+    <value>Dialeto</value>
+  </data>
+  <data name="RecurrenceOutput" xml:space="preserve">
+    <value>Expressão gerada</value>
+  </data>
+  <data name="RecurrenceInput" xml:space="preserve">
+    <value>Expressão para importar</value>
+  </data>
+  <data name="RecurrenceInspect" xml:space="preserve">
+    <value>Conferir importação</value>
+  </data>
+  <data name="RecurrenceUnsupported" xml:space="preserve">
+    <value>Use um único horário diário, dias da semana ou um dia fixo do mês. Confira os campos do dialeto escolhido.</value>
+  </data>
+  <data name="RecurrenceNoExport" xml:space="preserve">
+    <value>Este padrão de intervalo ou precisão não pode ser expresso sem perda.</value>
+  </data>
+  <data name="RecurrenceMetadata" xml:space="preserve">
+    <value>Configure separadamente início, fuso, término, exclusões e tratamento do horário de verão no agendador.</value>
+  </data>
+  <data name="RecurrenceDraft" xml:space="preserve">
+    <value>Prévia da importação</value>
+  </data>
+  <data name="RecurrenceExceptionLimit" xml:space="preserve">
+    <value>O limite é de 256 datas excluídas.</value>
+  </data>
+  <data name="RecurrenceFrequency" xml:space="preserve">
+    <value>Frequência</value>
+  </data>
+  <data name="RecurrenceDaily" xml:space="preserve">
+    <value>Diária</value>
+  </data>
+  <data name="RecurrenceWeekly" xml:space="preserve">
+    <value>Semanal</value>
+  </data>
+  <data name="RecurrenceMonthly" xml:space="preserve">
+    <value>Mensal</value>
+  </data>
+  <data name="RecurrenceInterval" xml:space="preserve">
+    <value>Intervalo</value>
+  </data>
+  <data name="RecurrenceStart" xml:space="preserve">
+    <value>Início</value>
+  </data>
+  <data name="RecurrenceUntil" xml:space="preserve">
+    <value>Até a data</value>
+  </data>
+  <data name="RecurrenceCount" xml:space="preserve">
+    <value>Quantidade de ocorrências</value>
+  </data>
+  <data name="RecurrenceTimeZone" xml:space="preserve">
+    <value>Fuso horário</value>
+  </data>
+  <data name="RecurrenceExceptions" xml:space="preserve">
+    <value>Datas excluídas</value>
+  </data>
+  <data name="MentionSuggestions" xml:space="preserve">
+    <value>Sugestões de menção</value>
+  </data>
+  <data name="DataLimitExceeded" xml:space="preserve">
+    <value>Os dados excedem o limite de processamento local. Refine os filtros.</value>
+  </data>
+  <data name="AiResponseTruncated" xml:space="preserve">
+    <value>A resposta foi interrompida ao atingir o limite de tamanho.</value>
+  </data>
+  <data name="UploadFileCountExceeded" xml:space="preserve">
+    <value>Selecione no máximo {0} arquivo(s) no total.</value>
+  </data>
+  <data name="UploadFileSizeExceeded" xml:space="preserve">
+    <value>"{0}" ({1}) ultrapassa o limite de {2}.</value>
+  </data>
   <data name="Download" xml:space="preserve">
     <value>Baixar</value>
   </data>
@@ -920,6 +1196,18 @@
   </data>
   <data name="Chart" xml:space="preserve">
     <value>Gráfico</value>
+  </data>
+  <data name="ChartData" xml:space="preserve">
+    <value>Ver dados do gráfico</value>
+  </data>
+  <data name="ChartCategory" xml:space="preserve">
+    <value>Categoria</value>
+  </data>
+  <data name="ChartXValue" xml:space="preserve">
+    <value>Posição X</value>
+  </data>
+  <data name="ChartSize" xml:space="preserve">
+    <value>Tamanho</value>
   </data>
   <data name="Sparkline" xml:space="preserve">
     <value>Minigráfico</value>

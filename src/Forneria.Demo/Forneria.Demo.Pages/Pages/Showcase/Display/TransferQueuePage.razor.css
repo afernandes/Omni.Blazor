@@ -1,0 +1,10 @@
+.transfer-selection {
+    display: grid;
+    gap: .75rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+}
+
+.transfer-selection ::deep .omni-btn { justify-self: start; }

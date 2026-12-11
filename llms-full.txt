@@ -1,12 +1,12 @@
 # Omni.Blazor — full API reference
 
-> 210 components. NuGet `AndersonN.Omni.Blazor`, namespace `Omni.Blazor`. Every component inherits the common Omni surface: `Class` (string), `Style` (string) and `Attributes` (HTML splat) — these are omitted per-component below and apply everywhere. Form inputs (FormComponent<T>) also expose `Value`/`ValueChanged`/`ValueExpression`, `Disabled`, `ReadOnly`, `Name`, `Required`.
+> 216 components. NuGet `AndersonN.Omni.Blazor`, namespace `Omni.Blazor`. Every component inherits the common Omni surface: `Class` (string), `Style` (string) and `Attributes` (HTML splat) — these are omitted per-component below and apply everywhere. Form inputs (FormComponent<T>) also expose `Value`/`ValueChanged`/`ValueExpression`, `Disabled`, `ReadOnly`, `Name`, `Required`.
 
 ## Ai
 
 ### OmniAiConversation
 Drop-in AI chat: binds to an OmniChatClient (which wraps any IChatClient) and composes the AI primitives — OmniMessage/OmniStreamingText for turns, OmniPromptInput for the composer.
-_base: OmniComponent · source: src/Omni.Blazor.Ai/Components/Ai/OmniAiConversation.razor_
+_base: OmniComponent · source: src/Omni.Blazor.Ai/Components/Ai/OmniAiConversation.razor · role: component · showcase: /showcase/ai-conversation_
 
 Parameters:
 - `AssistantInitials`: string = AI — Avatar initials for assistant turns. Default "AI".
@@ -14,18 +14,21 @@ Parameters:
 - `Client`: OmniChatClient *required* — The conversation orchestrator (wraps your IChatClient). Required.
 - `Disabled`: bool = false — Disable the composer (e.g. while offline). Streaming auto-disables it too.
 - `LogLabel`: string — Accessible label for the message log. Default "Conversation".
+- `MentionItemsProvider`: OmniItemsProvider<MentionItem> — Optional mention provider for the prompt composer. The AI client receives the resulting display text.
 - `Placeholder`: string — Placeholder for the composer.
 - `SendLabel`: string — Accessible label for the send button. Default "Send".
 - `ShowAuthor`: bool = false — Show the author name above each message. Default false.
 - `UserInitials`: string = U — Avatar initials for user turns. Default "U".
 - `UserName`: string — Author name shown above user turns when ShowAuthor is on.
+Events:
+- `MentionsChanged`: EventCallback<IReadOnlyList<MentionSelection>> — Structured mention identities for application attribution or validation.
 Slots:
 - `EmptyContent`: RenderFragment — Shown in the log while the conversation is empty.
 - `HeaderContent`: RenderFragment — Optional header slot (title, clear button, model picker — you own it).
 
 ### OmniCitation
 Inline source citation badge ([n]) for AI answers — links to the reference and exposes the title/snippet on hover and to screen readers.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Ai/OmniCitation.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Ai/OmniCitation.razor · role: component · showcase: /showcase/citation_
 
 Parameters:
 - `Index`: int = 0 — Reference number rendered as [n] unless Text overrides it.
@@ -36,7 +39,7 @@ Parameters:
 
 ### OmniMessage
 A single chat message (user / assistant / system) with avatar, author and content (Markdown or streaming via OmniStreamingText), plus a footer slot for citations, reasoning or actions.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Ai/OmniMessage.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Ai/OmniMessage.razor · role: component · showcase: /showcase/message_
 
 Parameters:
 - `Author`: string — Display name shown above the content.
@@ -50,22 +53,24 @@ Slots:
 - `Footer`: RenderFragment — Footer slot for citations (OmniCitation), reasoning (OmniThinkingBlock) or actions.
 
 ### OmniPromptInput
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Ai/OmniPromptInput.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Ai/OmniPromptInput.razor · role: component · showcase: /showcase/prompt-input_
 
 Parameters:
 - `AriaLabel`: string — Accessible label for the textarea (falls back to Placeholder).
 - `MaxLength`: int — Optional maximum length; when set the counter shows count/max.
+- `MentionItemsProvider`: OmniItemsProvider<MentionItem> — Optional cancellable mention provider. Enables structured mention composition.
 - `Placeholder`: string — Placeholder shown in the empty composer.
 - `Rows`: int = 3 — Initial visible rows of the textarea. Default 3.
 - `SendLabel`: string — Accessible label for the send button. Default "Send".
 Events:
+- `MentionsChanged`: EventCallback<IReadOnlyList<MentionSelection>> — Current mention identities and spans; OnSend continues to carry plain display text.
 - `OnSend`: EventCallback<string> — Fired with the prompt text when the user sends (Ctrl/Cmd+Enter or the send button).
 Slots:
 - `Actions`: RenderFragment — Extra action controls rendered left of the send button (e.g. a voice button).
 
 ### OmniStreamingText
 Renders an assistant response as it streams in — accumulating Markdown (or plain text) with a blinking caret while Streaming is true.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Ai/OmniStreamingText.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Ai/OmniStreamingText.razor · role: component · showcase: /showcase/streaming-text_
 
 Parameters:
 - `Caret`: bool = true — Show the blinking caret while streaming. Default true.
@@ -76,7 +81,7 @@ Parameters:
 
 ### OmniSuggestionChips
 A row of clickable suggestion chips (follow-up questions / quick replies) for an AI conversation.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Ai/OmniSuggestionChips.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Ai/OmniSuggestionChips.razor · role: component · showcase: /showcase/suggestion-chips_
 
 Parameters:
 - `AriaLabel`: string — Accessible label for the chip group. Default "Suggestions".
@@ -87,7 +92,7 @@ Events:
 
 ### OmniThinkingBlock
 Collapsible reasoning / "thinking" block for AI answers — collapsed by default; expand to reveal the model's chain of thought or tool steps.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Ai/OmniThinkingBlock.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Ai/OmniThinkingBlock.razor · role: component · showcase: /showcase/thinking-block_
 
 Parameters:
 - `Expanded`: bool = false — Expanded state; supports two-way binding via ExpandedChanged. Default collapsed.
@@ -99,7 +104,7 @@ Events:
 
 ### OmniButton
 The library's base button: leading/trailing icons, variants, sizes, block, icon-only and loading states.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Buttons/OmniButton.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Buttons/OmniButton.razor · role: component · showcase: /showcase/buttons_
 
 Parameters:
 - `Block`: bool = false — Stretches the button to full container width. Default false.
@@ -118,7 +123,7 @@ Events:
 
 ### OmniFab
 Floating Action Button (FAB) — botão circular ancorado num canto da viewport pra ação primária de uma tela.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Buttons/OmniFab.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Buttons/OmniFab.razor · role: component · showcase: /showcase/fab_
 
 Parameters:
 - `AriaLabel`: string — aria-label custom. Fallback: Title → Text.
@@ -134,7 +139,7 @@ Events:
 
 ### OmniFabMenu
 FAB com menu expansível — clique no botão principal pra mostrar/esconder itens (OmniFabMenuItem).
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Buttons/OmniFabMenu.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Buttons/OmniFabMenu.razor · role: component · showcase: /showcase/fab_
 
 Parameters:
 - `Animation`: FabMenuAnimation {Stagger | Linear | None} = Stagger — Modo de animação de abertura. Default Stagger (pop-in cascading, padrão Material). Linear = fade simples estilo Radzen. None = sem animação.
@@ -160,7 +165,7 @@ Slots:
 
 ### OmniFabMenuItem
 Item dentro de um OmniFabMenu — botão circular menor com label opcional ao lado (padrão Material: tooltip-style label flutuante).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Buttons/OmniFabMenuItem.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Buttons/OmniFabMenuItem.razor · role: component · showcase: /showcase/fab_
 
 Parameters:
 - `AriaLabel`: string — aria-label. Fallback: Title → Text.
@@ -176,7 +181,7 @@ Events:
 
 ### OmniScrollToTopButton
 Botão "Voltar ao topo" auto-show/hide baseado em scroll position.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Buttons/OmniScrollToTopButton.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Buttons/OmniScrollToTopButton.razor · role: component · showcase: /showcase/fab_
 
 Parameters:
 - `Hidden`: bool = false — Force-hide externo (override do auto). Default false.
@@ -193,7 +198,7 @@ Parameters:
 
 ### OmniSocialButton
 External-auth provider button (Google, Microsoft, Apple, GitHub, Facebook, Passkey).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Buttons/OmniSocialButton.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Buttons/OmniSocialButton.razor · role: component · showcase: /showcase/social-button_
 
 Parameters:
 - `AriaLabel`: string — Accessible label (defaults to the full text even when Compact).
@@ -207,7 +212,7 @@ Events:
 
 ### OmniSplitButton
 Split button: ação primária à esquerda + chevron de dropdown à direita.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Buttons/OmniSplitButton.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Buttons/OmniSplitButton.razor · role: component · showcase: /showcase/split-toggle-button_
 
 Parameters:
 - `Disabled`: bool = false — Desabilita ambos os botões.
@@ -225,7 +230,7 @@ Events:
 
 ### OmniToggleButton
 Botão com estado liga/desliga (pressed/unpressed).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Buttons/OmniToggleButton.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Buttons/OmniToggleButton.razor · role: component · showcase: /showcase/split-toggle-button_
 
 Parameters:
 - `Active`: bool = false — Estado pressed (true) / unpressed (false). Two-way: @bind-Active.
@@ -244,7 +249,7 @@ Events:
 
 ### OmniChat
 OmniChat — self-contained chat UI (RadzenChat port): header (title + roster + clear), a scrollable message list (avatar + bubble, aligned by author), and a compose box (Enter sends, Shift+Enter newline).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Chat/OmniChat.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Chat/OmniChat.razor · role: component · showcase: /showcase/chat_
 
 Parameters:
 - `ClearButtonText`: string — Label for the clear button. Default "Limpar".
@@ -283,7 +288,7 @@ Slots:
 
 ### OmniDataFilter
 OmniDataFilter — a typed visual query builder.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/DataFilter/OmniDataFilter.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/DataFilter/OmniDataFilter.razor · role: component · showcase: /showcase/datafilter_
 
 Parameters:
 - `AddFilterText`: string — Label of the "add condition" button. Default "Adicionar condição".
@@ -322,7 +327,7 @@ Events:
 
 ### OmniDataFilterItem
 OmniDataFilterItem — one node of an <OmniDataFilter> tree.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/DataFilter/OmniDataFilterItem.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/DataFilter/OmniDataFilterItem.razor · role: configuration · showcase: /showcase/datafilter_
 
 Parameters:
 - `IsRoot`: bool = false — True for the top-level group (hides the remove button, no group border).
@@ -331,7 +336,7 @@ Parameters:
 
 ### OmniDataGrid
 Rich data grid with sorting, filtering, grouping, editing, virtualization and optional hierarchical rows.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataGrid.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataGrid.razor · role: component · showcase: /showcase/card_
 
 Parameters:
 - `AllowColumnFilter`: bool — Habilita uma linha de filtros por coluna abaixo do header. Só colunas com Filterable exibem o input.
@@ -363,6 +368,7 @@ Parameters:
 - `ExportBatchSize`: int — Page size used while exporting through DataProvider.
 - `ExportFilename`: string — Nome do arquivo gerado pelo export CSV. Default "export.csv".
 - `ExportProvider`: GridExportProvider<TItem> — Optional streaming source used only by CSV export. When omitted, the grid pages through DataProvider or exports its in-memory source.
+- `ExportTextPolicy`: CsvTextPolicy {SpreadsheetSafe | PreserveText} — SpreadsheetSafe neutralizes formula-like text in CSV. PreserveText exports exact text for trusted machine consumers.
 - `GroupLimitReachedText`: string — Aviso exibido quando MaxGroups é atingido; {0} é o teto.
 - `GroupPanelText`: string — Placeholder text shown in the (empty) group panel.
 - `HasChildren`: Func<TItem, bool> — Predicate indicating whether a hierarchy item can be expanded.
@@ -384,6 +390,7 @@ Parameters:
 - `MaxDepth`: int — Maximum hierarchy depth traversed, protecting against cycles and pathological input.
 - `MaxExportRows`: int — Hard cap applied to every export, including custom streaming providers.
 - `MaxGroups`: int — Teto de nós de grupo montados numa passada (todos os níveis somados). Default 10.000. Agrupar por uma coluna quase-única — um id, um timestamp com segundos — renderia um grupo por linha, e a árvore de grupos passaria a custar mais que os próprios dados. Ao estourar, a árvore é cortada e a UI avisa, no mesmo desenho do MaxVisibleRows da hierarquia. Valores <= 0 são tratados como 1.
+- `MaxUnpagedItems`: int — Maximum remote rows requested and rendered when paging is disabled. Default 10,000.
 - `MaxVisibleRows`: int — Maximum hierarchy rows flattened before rendering or virtualization.
 - `OverscanCount`: int — Linhas extras renderizadas fora do viewport. Default 4.
 - `PageSize`: int — Quantidade de linhas por página. Default 10.
@@ -403,6 +410,7 @@ Parameters:
 - `Virtualize`: bool — Liga a virtualização do <tbody>: somente as linhas visíveis (e um overscan pequeno) são montadas no DOM. **Ignora AllowPaging** — paging e virtualize são mutuamente exclusivos. Requer Height definido (default 520px). Implementação via OmniVirtualize com SpacerElement="tr".
 Events:
 - `ColumnResized`: EventCallback<DataGridColumnResizedEventArgs> — Fired after a column is resized (drag of the header handle finished).
+- `DataLoadFailed`: EventCallback<Exception> — Diagnostic callback when a remote load fails. The grid displays a localized retry action.
 - `ExpandedKeysChanged`: EventCallback<IReadOnlyCollection<object>> — Raised with an immutable snapshot after hierarchy expansion changes.
 - `ExportFailed`: EventCallback<Exception> — Raised when an uncancelled export fails.
 - `ExportTruncated`: EventCallback<int> — Raised when an export reaches MaxExportRows.
@@ -424,7 +432,7 @@ Slots:
 
 ### OmniDataGridColumn
 Column definition for an <OmniDataGrid> — declares title, value selector, templates, sorting/filtering/aggregation/grouping/freezing behavior.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataGridColumn.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataGridColumn.razor · role: component · showcase: /showcase/datagrid_
 
 Parameters:
 - `Aggregate`: AggregateFunction {Sum | Average | Count | Min | Max} — Função agregadora aplicada nesta coluna no footer (e em group footers).
@@ -455,7 +463,7 @@ Slots:
 
 ### OmniDataGridForm
 Coordinates a generated OmniDataGrid`1, detached OmniDataForm`1 drafts and cancellable CRUD persistence.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataGridForm.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataGridForm.razor · role: component · showcase: /showcase/data-grid-form_
 
 Parameters:
 - `ActionsFrozen`: FrozenPosition {Left | Right} — Optionally freezes the generated row-actions column on the left or right edge.
@@ -498,7 +506,7 @@ Slots:
 
 ### OmniDataImport
 Reads bounded delimited text incrementally, maps it to a typed schema and exposes only validated snapshots to cancellable persistence handlers.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataImport.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataImport.razor · role: component · showcase: /showcase/data-import_
 
 Parameters:
 - `Accept`: string — HTML file input accept filter.
@@ -526,7 +534,7 @@ Slots:
 
 ### OmniDayView
 Single-day view with time slots.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniDayView.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniDayView.razor · role: component · showcase: /showcase/scheduler_
 
 Parameters:
 - `EndTime`: TimeSpan — Last time slot of the day (exclusive). Default 24:00.
@@ -538,7 +546,7 @@ Parameters:
 
 ### OmniDiagramCanvas
 OmniDiagramCanvas — generic infinite graph editor: pan/zoom, dotted grid, nodes with named ports, bezier edges, drag-to-connect, marquee selection, minimap, zoom controls and auto-layout.
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Data/Diagram/OmniDiagramCanvas.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Data/Diagram/OmniDiagramCanvas.razor · role: component · showcase: /showcase/diagram_
 
 Parameters:
 - `AutoLayoutText`: string — Tooltip text for the auto-layout button.
@@ -571,7 +579,7 @@ Slots:
 
 ### OmniDropZone
 A single drop bucket.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Data/OmniDropZone.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Data/OmniDropZone.razor · role: component · showcase: /showcase/dropzone_
 
 Parameters:
 - `Value`: object — Opaque value the container's ItemSelector uses to bucket items into this zone (e.g. a status enum).
@@ -580,7 +588,7 @@ Slots:
 
 ### OmniDropZoneContainer
 Kanban-style drag-and-drop container.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Data/OmniDropZoneContainer.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Data/OmniDropZoneContainer.razor · role: component · showcase: /showcase/dropzone_
 
 Parameters:
 - `CanDrop`: Func<DropZoneItemEventArgs<TItem>, bool> — Returns whether the current drag is allowed to drop on the target zone/item.
@@ -596,14 +604,14 @@ Slots:
 
 ### OmniDropZoneItem
 Internal draggable item rendered by <OmniDropZone>.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDropZoneItem.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDropZoneItem.razor · role: component · showcase: /showcase/dropzone_
 
 Parameters:
 - `ItemAttributes`: IReadOnlyDictionary<string, object> — ItemAttributes contributed by the container's ItemRender hook.
 
 ### OmniFileManager
 Provider-backed file manager with bounded loading, navigation and guarded mutations.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniFileManager.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniFileManager.razor · role: component · showcase: /showcase/file-manager_
 
 Parameters:
 - `AriaLabel`: string — Accessible label for the component.
@@ -651,7 +659,7 @@ Slots:
 
 ### OmniGantt
 OmniGantt — project timeline inspired by RadzenGantt.
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Data/Gantt/OmniGantt.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Data/Gantt/OmniGantt.razor · role: component · showcase: /showcase/gantt_
 
 Parameters:
 - `AllowColumnResize`: bool — Lets the user resize left-pane columns by dragging the right edge of a header cell. Default true.
@@ -685,7 +693,7 @@ Slots:
 
 ### OmniGanttColumn
 Left-pane column for an OmniGantt.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Gantt/OmniGanttColumn.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Gantt/OmniGanttColumn.razor · role: component · showcase: /showcase/gantt_
 
 Parameters:
 - `FormatString`: string — Optional composite format string (e.g. "{0:d}", "{0:P0}").
@@ -699,7 +707,7 @@ Slots:
 
 ### OmniGanttForm
 CRUD-enabled Gantt that edits detached tasks through OmniDataForm and the shared headless entity coordinator.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Gantt/OmniGanttForm.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Gantt/OmniGanttForm.razor · role: component · showcase: /showcase/gantt-form_
 
 Parameters:
 - `Disabled`: bool — Disables generated entity operations.
@@ -728,7 +736,7 @@ Slots:
 - `ToolbarContent`: RenderFragment — Additional generated toolbar content.
 
 ### OmniHtmlEditor
-_base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditor.razor_
+_base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditor.razor · role: component · showcase: /showcase/html-editor_
 
 Parameters:
 - `Height`: string = 320px — Height of the editor surface (CSS). Default 320px.
@@ -737,12 +745,13 @@ Parameters:
 Events:
 - `Execute`: EventCallback<string> — Fired whenever a command runs (carries the execCommand name).
 - `Input`: EventCallback<string> — Fired on every content change in design mode (per keystroke).
+- `ModeChanged`: EventCallback<HtmlEditorMode> — Fired when the user changes between design and source views.
 Slots:
 - `ChildContent`: RenderFragment — Custom toolbar content (OmniHtmlEditorButton tools). When null, a default toolbar renders.
 
 ### OmniHtmlEditorButton
 A toolbar tool for OmniHtmlEditor.
-_base: ComponentBase · source: src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditorButton.razor_
+_base: ComponentBase · source: src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditorButton.razor · role: component · showcase: /showcase/html-editor_
 
 Parameters:
 - `Command`: string *required* =  — The execCommand name (e.g. bold, justifyCenter, insertOrderedList).
@@ -753,7 +762,7 @@ Parameters:
 
 ### OmniKanban
 OmniKanban — quadro de colunas com cards arrastáveis.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniKanban.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniKanban.razor · role: component · showcase: /showcase/kanban_
 
 Parameters:
 - `AddCardText`: string — Label do botão de adicionar card. Default "Adicionar card".
@@ -809,7 +818,7 @@ Slots:
 
 ### OmniKanbanForm
 CRUD-enabled Kanban that edits detached cards through OmniDataForm and the shared headless entity coordinator.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniKanbanForm.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniKanbanForm.razor · role: component · showcase: /showcase/kanban-form_
 
 Parameters:
 - `BoardClass`: string — Additional CSS class applied directly to the board.
@@ -837,7 +846,7 @@ Slots:
 
 ### OmniMonthView
 Month grid (6 weeks × 7 days).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniMonthView.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniMonthView.razor · role: component · showcase: /showcase/scheduler_
 
 Parameters:
 - `Icon`: string = grid — Icon name shown on this view's switch tab. Default "grid".
@@ -847,7 +856,7 @@ Parameters:
 
 ### OmniMultiDayView
 N consecutive days side-by-side with time slots (mirrors RadzenMultiDayView).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniMultiDayView.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniMultiDayView.razor · role: component · showcase: /showcase/scheduler_
 
 Parameters:
 - `AdvanceDays`: int = 1 — How many days the next/prev buttons advance. Default 1.
@@ -862,23 +871,32 @@ Parameters:
 
 ### OmniPivotColumn
 A column dimension of an OmniPivotGrid`1. Multiple nest.
-_base: OmniPivotFieldBase<TItem> · source: src/Omni.Blazor/Components/Data/Pivot/OmniPivotColumn.cs_
+_base: OmniPivotFieldBase<TItem> · source: src/Omni.Blazor/Components/Data/Pivot/OmniPivotColumn.cs · role: component · showcase: /showcase/pivot_
 
 Parameters:
 - `Width`: string — Optional fixed width for the value columns under this group.
 
 ### OmniPivotGrid
 OmniPivotGrid — pivot table (RadzenPivotDataGrid port).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Pivot/OmniPivotGrid.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Pivot/OmniPivotGrid.razor · role: component · showcase: /showcase/pivot_
 
 Parameters:
+- `AggregatePageSize`: int — Maximum remote page size, from 1 to 1,000. Default 50.
+- `AggregateProvider`: Func<PivotAggregateRequest, CancellationToken, ValueTask<PivotAggregatePage>> — Optional cancellable provider of pre-aggregated matrices. Replaces local Data/dimension processing.
 - `AllowDrillDown`: bool — Lets the user expand/collapse row and column groups. Default true.
 - `Data`: IReadOnlyList<TItem> — Flat data source to pivot.
 - `EmptyText`: string — Text shown when there's nothing to pivot.
 - `GrandTotalText`: string — Label of the grand-total footer cell.
+- `LimitText`: string — Message displayed when local aggregation exceeds a configured limit.
+- `MaxAggregateColumns`: int — Maximum remote aggregate columns. Default 256.
+- `MaxCells`: int — Maximum materialized cells including measures. Default 100,000.
+- `MaxDataItems`: int — Maximum input records aggregated locally. Default 50,000.
+- `MaxDimensions`: int — Maximum dimension depth across both axes. Default 8.
 - `ShowColumnTotals`: bool — Shows a bottom totals row (per measure, per column group) + grand total.
 - `ShowRowTotals`: bool — Shows a right-hand totals column (per measure, per row group).
 - `TotalsText`: string — Label of the totals column/row headers.
+Events:
+- `AggregationFailed`: EventCallback<Exception> — Diagnostic callback for failed remote aggregation or local numeric overflow. UI messages remain localized.
 Slots:
 - `Columns`: RenderFragment — Column dimension declarations (OmniPivotColumn).
 - `Rows`: RenderFragment — Row dimension declarations (OmniPivotRow).
@@ -886,12 +904,12 @@ Slots:
 
 ### OmniPivotRow
 A row dimension of an OmniPivotGrid`1. Multiple nest.
-_base: OmniPivotFieldBase<TItem> · source: src/Omni.Blazor/Components/Data/Pivot/OmniPivotRow.cs_
+_base: OmniPivotFieldBase<TItem> · source: src/Omni.Blazor/Components/Data/Pivot/OmniPivotRow.cs · role: component · showcase: /showcase/pivot_
 
 
 ### OmniPivotValue
 A value/measure of an OmniPivotGrid`1 — an aggregate (AggregateFunction) of a property computed at each row×column intersection. Multiple values render side-by-side under every column group.
-_base: OmniPivotFieldBase<TItem> · source: src/Omni.Blazor/Components/Data/Pivot/OmniPivotValue.cs_
+_base: OmniPivotFieldBase<TItem> · source: src/Omni.Blazor/Components/Data/Pivot/OmniPivotValue.cs · role: component · showcase: /showcase/pivot_
 
 Parameters:
 - `Aggregate`: AggregateFunction {Sum | Average | Count | Min | Max} — Aggregate function. Default Sum.
@@ -902,7 +920,7 @@ Slots:
 
 ### OmniScheduler
 OmniScheduler — calendar/agenda component inspired by RadzenScheduler.
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniScheduler.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniScheduler.razor · role: component · showcase: /showcase/scheduler_
 
 Parameters:
 - `AppointmentRender`: Action<SchedulerAppointmentRenderEventArgs<TItem>> — Sync per-appointment render hook (add CSS classes / styles / data-* attributes).
@@ -939,7 +957,7 @@ Slots:
 
 ### OmniSchedulerForm
 CRUD-enabled Scheduler that edits detached drafts through OmniDataForm and the shared headless entity coordinator.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniSchedulerForm.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniSchedulerForm.razor · role: component · showcase: /showcase/scheduler-form_
 
 Parameters:
 - `AppointmentRender`: Action<SchedulerAppointmentRenderEventArgs<TItem>> — Per-appointment render hook.
@@ -977,7 +995,7 @@ Slots:
 
 ### OmniTree
 OmniTree — hierarchical tree view (RadzenTree port).
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Data/Tree/OmniTree.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Data/Tree/OmniTree.razor · role: component · showcase: /showcase/tree_
 
 Parameters:
 - `AllowCheckChildren`: bool = true — When checking a node also checks all its descendants. Default true.
@@ -998,7 +1016,7 @@ Slots:
 
 ### OmniTreeGrid
 Accessible hierarchical data table with bounded lazy loading and selection.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniTreeGrid.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniTreeGrid.razor · role: component · showcase: /showcase/tree-grid_
 
 Parameters:
 - `AriaLabel`: string — Accessible label for the tree grid.
@@ -1036,7 +1054,7 @@ Slots:
 
 ### OmniTreeGridColumn
 Declarative column definition registered with a parent OmniTreeGrid.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniTreeGridColumn.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniTreeGridColumn.razor · role: component · showcase: /showcase/tree-grid_
 
 Parameters:
 - `Align`: TreeGridColumnAlign {Start | Center | End} — Horizontal cell alignment.
@@ -1050,7 +1068,7 @@ Slots:
 
 ### OmniTreeItem
 A single node of an OmniTree.
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Data/Tree/OmniTreeItem.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Data/Tree/OmniTreeItem.razor · role: component · showcase: /showcase/tree_
 
 Parameters:
 - `Checkable`: bool = true — Whether this node's checkbox is enabled. Default true.
@@ -1066,7 +1084,7 @@ Slots:
 
 ### OmniTreeLevel
 Declarative binding for one depth of a data-bound OmniTree.
-_base: ComponentBase · source: src/Omni.Blazor/Components/Data/Tree/OmniTreeLevel.razor_
+_base: ComponentBase · source: src/Omni.Blazor/Components/Data/Tree/OmniTreeLevel.razor · role: component · showcase: /showcase/tree_
 
 Parameters:
 - `Checkable`: Func<object, bool> — Whether a node's checkbox is enabled. Default: all checkable.
@@ -1081,7 +1099,7 @@ Slots:
 
 ### OmniVirtualize
 Thin wrapper over Blazor's built-in <Virtualize TItem="...">.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniVirtualize.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniVirtualize.razor · role: component · showcase: /showcase/virtualize_
 
 Parameters:
 - `DefaultEmptyText`: string — Text shown when Items is empty and EmptyContent isn't set.
@@ -1098,7 +1116,7 @@ Slots:
 
 ### OmniWeekView
 Seven-day week view with time slots.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniWeekView.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniWeekView.razor · role: component · showcase: /showcase/scheduler_
 
 Parameters:
 - `EndTime`: TimeSpan — Last time slot of the day (exclusive). Default 24:00.
@@ -1111,7 +1129,7 @@ Parameters:
 
 ### OmniWorkflowDesigner
 Workflow composition surface with Diagram editing, bounded undo/redo, graph validation and a typed PropertyGrid inspector.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Diagram/OmniWorkflowDesigner.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Diagram/OmniWorkflowDesigner.razor · role: component · showcase: /showcase/workflow-designer_
 
 Parameters:
 - `CanvasClass`: string — Additional CSS class applied to the Diagram canvas.
@@ -1135,7 +1153,7 @@ Parameters:
 - `ShowMinimap`: bool — Shows the canvas minimap.
 - `ToolbarAriaLabel`: string — Accessible toolbar label.
 - `UndoText`: string — Undo action text.
-- `UpdateNode`: Func<DiagramNode, TNode, DiagramNode> — Projects an edited typed payload back into its Diagram node.
+- `UpdateNode`: Func<DiagramNode, TNode, DiagramNode> — Projects an edited typed payload back into its Diagram node. When omitted, only Data is replaced.
 - `ValidationTitle`: string — Graph validation heading.
 - `Validator`: Func<IReadOnlyList<DiagramNode>, IReadOnlyList<DiagramEdge>, IReadOnlyList<string>> — Bounded synchronous graph validator.
 - `Viewport`: DiagramViewport — Controlled Diagram viewport.
@@ -1156,7 +1174,7 @@ Slots:
 
 ### OmniYearPlannerView
 Year planner: 12 month rows × day columns with appointment bars (mirrors RadzenYearPlannerView).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniYearPlannerView.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniYearPlannerView.razor · role: component · showcase: /showcase/scheduler_
 
 Parameters:
 - `Icon`: string = grid — Icon name shown on this view's switch tab. Default "grid".
@@ -1164,7 +1182,7 @@ Parameters:
 
 ### OmniYearTimelineView
 Year timeline: 12 month rows × day columns, connected timeline styling (mirrors RadzenYearTimelineView).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniYearTimelineView.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniYearTimelineView.razor · role: component · showcase: /showcase/scheduler_
 
 Parameters:
 - `Icon`: string = trending-up — Icon name shown on this view's switch tab. Default "trending-up".
@@ -1172,7 +1190,7 @@ Parameters:
 
 ### OmniYearView
 Twelve mini-month calendars (mirrors RadzenYearView).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniYearView.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniYearView.razor · role: component · showcase: /showcase/scheduler_
 
 Parameters:
 - `Icon`: string = calendar — Icon name shown on this view's switch tab. Default "calendar".
@@ -1182,14 +1200,14 @@ Parameters:
 
 ### OmniAccordion
 Group of collapsible panels.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniAccordion.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniAccordion.razor · role: component · showcase: /showcase/accordion_
 
 Parameters:
 - `Mode`: AccordionMode {Single | Multi} = Single — Expansion behavior: Single (default) keeps only one item open at a time; Multi lets items expand independently.
 
 ### OmniAccordionItem
 A single collapsible panel within an OmniAccordion, with a clickable header (icon + title) and an expandable body.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniAccordionItem.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniAccordionItem.razor · role: component · showcase: /showcase/accordion_
 
 Parameters:
 - `Disabled`: bool = false — When true, the header is disabled and the item cannot be toggled.
@@ -1203,7 +1221,7 @@ Slots:
 
 ### OmniAlert
 Inline banner — persists on the page (unlike Toast which auto-dismisses).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniAlert.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniAlert.razor · role: component · showcase: /showcase/alert_
 
 Parameters:
 - `Dismissible`: bool = false — When true, renders a close button that hides the alert.
@@ -1217,7 +1235,7 @@ Slots:
 
 ### OmniAvatar
 Circular (or square) user avatar showing an image when available, otherwise fallback initials.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniAvatar.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniAvatar.razor · role: component · showcase: /showcase/avatar_
 
 Parameters:
 - `ImageUrl`: string — URL of the avatar image; when set, the image replaces the initials.
@@ -1227,7 +1245,7 @@ Parameters:
 
 ### OmniAvatarGroup
 Overlapping stack of avatars with an optional "+N" overflow chip — for member lists, assignees, participants.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniAvatarGroup.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniAvatarGroup.razor · role: component · showcase: /showcase/avatar-group_
 
 Parameters:
 - `More`: int — Overflow count rendered as a trailing "+N" chip.
@@ -1235,7 +1253,7 @@ Parameters:
 
 ### OmniBadge
 Dual-mode badge:
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniBadge.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniBadge.razor · role: component · showcase: /showcase/card_
 
 Parameters:
 - `AriaLabel`: string — Override aria-label of the badge bubble.
@@ -1254,7 +1272,7 @@ Events:
 
 ### OmniBarcode
 Renders a 1D barcode (Code128 / Code39 / EAN-13 / EAN-8 / UPC-A) as inline SVG.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniBarcode.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniBarcode.razor · role: component · showcase: /showcase/barcode_
 
 Parameters:
 - `AriaLabel`: string — aria-label customizado. Default = Value.
@@ -1272,7 +1290,7 @@ Parameters:
 
 ### OmniCard
 Structural card container — a flex column whose direct children carry roles (header / body / media / footer), mirroring Bootstrap's `.card`.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniCard.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniCard.razor · role: component · showcase: /showcase/card_
 
 Parameters:
 - `Clickable`: bool = false — Applies pointer cursor + hover lift (card-as-link).
@@ -1295,7 +1313,7 @@ Slots:
 
 ### OmniCardBody
 Structural card part — an explicit padded body section.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniCardBody.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniCardBody.razor · role: component · showcase: /showcase/card_
 
 Parameters:
 - `Divided`: bool = false — Draws a divider line above this section (Metronic-style grouped card).
@@ -1303,7 +1321,7 @@ Parameters:
 
 ### OmniCardGroup
 OmniCardGroup — connects several <OmniCard> into one segmented set (RadzenCardGroup port): no gaps, squared inner corners, rounded outer ends, shared 1px dividers.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniCardGroup.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniCardGroup.razor · role: component · showcase: /showcase/card-group_
 
 Parameters:
 - `Orientation`: Orientation {Horizontal | Vertical} = Horizontal — Layout direction. Horizontal (default) connects side by side; Vertical stacks.
@@ -1311,7 +1329,7 @@ Parameters:
 
 ### OmniCardMedia
 Structural card part — a flush image / media block.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniCardMedia.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniCardMedia.razor · role: component · showcase: /showcase/card_
 
 Parameters:
 - `Alt`: string — Alternative text for the image.
@@ -1321,7 +1339,7 @@ Parameters:
 
 ### OmniCarousel
 OmniCarousel — a slideshow that cycles through <OmniCarouselItem> slides (RadzenCarousel port).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniCarousel.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniCarousel.razor · role: component · showcase: /showcase/carousel_
 
 Parameters:
 - `AllowNavigation`: bool = true — Whether the prev/next buttons are shown. Default true.
@@ -1349,14 +1367,14 @@ Events:
 
 ### OmniCarouselItem
 OmniCarouselItem — a single slide inside an <OmniCarousel>.
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniCarouselItem.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniCarouselItem.razor · role: component · showcase: /showcase/carousel_
 
 Slots:
 - `ChildContent`: RenderFragment — The slide content.
 
 ### OmniChart
 SVG chart supporting cartesian, stacked, scatter, bubble, radar, gauge, pie, donut and waterfall series.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniChart.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniChart.razor · role: component · showcase: /showcase/chart_
 
 Parameters:
 - `AriaLabel`: string — aria-label customizado.
@@ -1367,6 +1385,7 @@ Parameters:
 - `LegendPosition`: ChartLegendPosition {Top | Right | Bottom | Left | None} = Bottom — Posição da legenda. Default Bottom.
 - `Schema`: ChartSchema — Optional immutable fluent schema. When supplied, it provides series and presentation defaults.
 - `Series`: IEnumerable<ChartSeries> — As séries do chart. Para Pie/Donut, apenas a primeira é usada.
+- `ShowDataTable`: bool = true — Offers the plotted source values as keyboard-accessible tables alongside the SVG.
 - `ShowGrid`: bool = true — Mostra as linhas horizontais de grid. Default true.
 - `Title`: string — Título reservado para futuro header (atualmente não renderizado).
 - `ValueFormatter`: Func<double, string> — Formatador customizado para o eixo de valores. Default v.ToString("0.##").
@@ -1375,7 +1394,7 @@ Parameters:
 
 ### OmniChip
 Compact pill/tag button — optional dot and icon, with active/accent/static visual states.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniChip.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniChip.razor · role: component · showcase: /showcase/stack_
 
 Parameters:
 - `Accent`: bool = false — When true, applies the accent color styling.
@@ -1389,22 +1408,49 @@ Events:
 
 ### OmniDescriptionItem
 A single term/value pair for OmniDescriptionList.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniDescriptionItem.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniDescriptionItem.razor · role: component · showcase: /showcase/description-list_
 
 Parameters:
 - `Term`: string — The label (term).
 
 ### OmniDescriptionList
 Read-only key/value detail layout (term + value pairs) — the standard "detail / review / summary" primitive for entity pages, settings summaries and review-before-submit.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniDescriptionList.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniDescriptionList.razor · role: component · showcase: /showcase/description-list_
 
 Parameters:
 - `Bordered`: bool = false — Wrap the list in a bordered card surface.
 - `Columns`: int = 2 — Term/value pairs per row on wide containers. Collapses to 1 when narrow. Default 2.
 
+### OmniDiffViewer
+Bounded line, word or grapheme comparison with unified replacements and aligned side-by-side rows.
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniDiffViewer.razor · role: component · showcase: /showcase/diff-viewer_
+
+Parameters:
+- `After`: string — Resulting plain text. Markup is always encoded.
+- `AriaLabel`: string — Accessible title for the comparison region and table.
+- `Before`: string — Original plain text. Markup is always encoded.
+- `Granularity`: DiffGranularity {Line | Word | Character} = Line — Highlight complete lines (default), words or Unicode text elements.
+- `MaxCharacters`: int = 100000 — Maximum characters in each version. Default 100,000.
+- `MaxComparisonCells`: int = 1000000 — Maximum line comparison matrix cells. Also bounds the cumulative additional refinement work. Default 1,000,000.
+- `SideBySide`: bool = false — Show versions in separate columns, pairing related modified lines.
+
+### OmniDocumentViewer
+Cancellable document viewer with encoded text, images, sandboxed native PDF and a custom-renderer slot.
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniDocumentViewer.razor · role: component · showcase: /showcase/document-viewer_
+
+Parameters:
+- `MaxTextCharacters`: int = 1000000 — Maximum plain-text characters retained/rendered. Default 1,000,000.
+- `Provider`: Func<CancellationToken, ValueTask<DocumentSource>> — Cancellable provider for authorized document metadata. Do not combine with Source.
+- `Source`: DocumentSource — Document supplied directly. Do not combine with Provider.
+Events:
+- `LoadFailed`: EventCallback<Exception> — Diagnostic callback when metadata cannot be loaded or validated.
+Slots:
+- `ContentTemplate`: RenderFragment<DocumentSource> (context: DocumentSource) — Optional renderer adapter; heavy document engines can live in consumer packages.
+- `ZoomTemplate`: RenderFragment<DocumentViewContext> (context: DocumentViewContext) — Custom document renderer receiving the active zoom percentage.
+
 ### OmniEmptyState
 Empty / zero-data placeholder — for empty lists, no search results, first-run states, empty inboxes, cleared filters.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniEmptyState.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniEmptyState.razor · role: component · showcase: /showcase/empty-state_
 
 Parameters:
 - `Compact`: bool = false — Reduced padding for tight panels / dropdowns.
@@ -1418,7 +1464,7 @@ Slots:
 
 ### OmniIcon
 Render nothing when the icon name is unknown — emitting an empty wrapper span would (1) reserve layout space for a glyph that won't paint and (2) defeat CSS-only `:empty`/`:has()` consumers (e.g.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniIcon.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniIcon.razor · role: component · showcase: /showcase/buttons_
 
 Parameters:
 - `Name`: string *required* =  — Required icon name looked up in OmniIconLibrary; an unknown name renders nothing.
@@ -1426,7 +1472,7 @@ Parameters:
 
 ### OmniImage
 OmniImage — a thin, consistent <img> wrapper (RadzenImage port).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniImage.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniImage.razor · role: component · showcase: /showcase/image_
 
 Parameters:
 - `Alt`: string =  — Alt text — describe the image, or leave empty for purely decorative images.
@@ -1438,14 +1484,14 @@ Events:
 
 ### OmniKbd
 Renders a keyboard key/shortcut as a styled <kbd> element.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniKbd.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniKbd.razor · role: component · showcase: /showcase/kbd_
 
 Parameters:
 - `Text`: string — Key text to display, used when no ChildContent is supplied.
 
 ### OmniLabel
 Standalone <label> element for cases where OmniFormField is overkill (custom controls, plain text + value pairs, group of segmented buttons, etc.).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniLabel.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniLabel.razor · role: component · showcase: /showcase/taginput_
 
 Parameters:
 - `Disabled`: bool = false — Estado desabilitado — só altera a aparência (label não é interativa).
@@ -1457,7 +1503,7 @@ Parameters:
 
 ### OmniLink
 Styled <a> tag for navigation/text links.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniLink.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniLink.razor · role: component · showcase: /showcase/label-link_
 
 Parameters:
 - `Disabled`: bool = false — Estado desabilitado — renderiza como span sem href.
@@ -1474,17 +1520,37 @@ Events:
 
 ### OmniMarkdown
 OmniMarkdown — renders CommonMark-ish Markdown as HTML (RadzenMarkdown port).
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniMarkdown.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniMarkdown.razor · role: component · showcase: /showcase/markdown_
 
 Parameters:
-- `AllowHtml`: bool = false — When true, embedded raw HTML is sanitized and rendered; when false (default) it is escaped and shown literally. Only enable for trusted content — the sanitizer is best-effort.
+- `AllowHtml`: bool = false — When true, embedded raw HTML is sanitized and rendered; when false (default) it is escaped and shown literally. Raw HTML is restricted to the shared element, attribute, style and URL allow-list.
 - `Text`: string — The markdown source. Takes precedence over ChildContent.
 Slots:
 - `ChildContent`: RenderFragment — Markdown written raw between the tags (text frames are concatenated).
 
+### OmniNotificationCenter
+Chronological or grouped notification inbox with paged providers, severity, read acknowledgments and contextual actions.
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniNotificationCenter.razor · role: component · showcase: /showcase/notification-center_
+
+Parameters:
+- `ExecuteAction`: Func<string, string, CancellationToken, ValueTask> — Executes a command by notification ID and action ID. Links use native navigation.
+- `GroupItemsProvider`: Func<string, OmniItemsRequest, CancellationToken, ValueTask<OmniItemsPage<NotificationItem>>> — Loads a page within one group, newest first.
+- `Grouped`: bool = false — Displays expandable categories instead of the global chronological list.
+- `GroupsProvider`: Func<CancellationToken, ValueTask<IReadOnlyList<NotificationGroup>>> — Loads ordered categories with unread counts across all pages.
+- `ItemsProvider`: OmniItemsProvider<NotificationItem> — Loads one chronological page, newest first. Required in the default mode.
+- `MarkGroupRead`: Func<string, CancellationToken, ValueTask> — Acknowledges all items in a group, including unloaded pages.
+- `MarkRead`: Func<IReadOnlyList<string>, CancellationToken, ValueTask> — Acknowledges the specified notification IDs.
+- `PageSize`: int = 20 — Maximum notifications per page, from 1 to 100. Default 20.
+- `SelectedGroupId`: string — Preferred expanded group when opening the center. Defaults to the first available group.
+- `ShowSeverityBorder`: bool = true — Shows a semantic edge on error notifications. The icon and severity label remain visible independently.
+- `Title`: string — Inbox heading and accessible label.
+Events:
+- `OperationFailed`: EventCallback<Exception> — Reports provider and command errors without exposing backend messages in the UI.
+- `SelectedGroupIdChanged`: EventCallback<string> — Reports selection changes for restoring the last open category.
+
 ### OmniOptionCard
 Selectable option card (radio-style) — for choosing one option among several: plans, payment methods, shipping options, account types.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniOptionCard.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniOptionCard.razor · role: component · showcase: /showcase/option-card_
 
 Parameters:
 - `Badge`: string — Small badge after the title (e.g. "POPULAR").
@@ -1500,7 +1566,7 @@ Events:
 
 ### OmniProgress
 Horizontal progress bar, or a segmented variant (e.g.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniProgress.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniProgress.razor · role: component · showcase: /showcase/progress_
 
 Parameters:
 - `Active`: int = 0 — Number of filled segments (segmented mode); also drives the strength color via omni-s1..s4.
@@ -1513,7 +1579,7 @@ Parameters:
 
 ### OmniProgressCircular
 OmniProgressCircular — an SVG ring progress indicator (RadzenProgressBarCircular port).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniProgressCircular.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniProgressCircular.razor · role: component · showcase: /showcase/progress-circular_
 
 Parameters:
 - `AriaLabel`: string — Accessible label for the progressbar.
@@ -1529,7 +1595,7 @@ Parameters:
 
 ### OmniQRCode
 Renders a QR code as inline SVG.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniQRCode.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniQRCode.razor · role: component · showcase: /showcase/qrcode_
 
 Parameters:
 - `AriaLabel`: string — aria-label customizado (default = Value).
@@ -1549,7 +1615,7 @@ Parameters:
 
 ### OmniResult
 Full-page / full-panel status outcome block — the generic primitive behind 404 / 403 / 500 / "access denied" / "payment complete" / maintenance pages.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniResult.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniResult.razor · role: component · showcase: /showcase/result_
 
 Parameters:
 - `Compact`: bool = false — Render with reduced padding (inside a card/panel rather than full-page).
@@ -1564,7 +1630,7 @@ Slots:
 
 ### OmniSkeleton
 Animated placeholder for loading content.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniSkeleton.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniSkeleton.razor · role: component · showcase: /showcase/skeleton_
 
 Parameters:
 - `Height`: string — Inline CSS height — only used by Rect/Circle variants. Optional.
@@ -1574,7 +1640,7 @@ Parameters:
 
 ### OmniSparkline
 Mini chart inline em SVG — pra trends rápidos em Stat cards, células de tabela, headers de listas, parágrafos de texto.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniSparkline.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniSparkline.razor · role: component · showcase: /showcase/sparkline_
 
 Parameters:
 - `AreaOpacity`: double = 0.18 — Fill opacity for Area variant. 0–1, default 0.18.
@@ -1592,14 +1658,14 @@ Parameters:
 
 ### OmniSpinner
 Pure-CSS circular spinner.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniSpinner.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniSpinner.razor · role: component · showcase: /showcase/loading_
 
 Parameters:
 - `Label`: string — Accessible label for screen readers (aria-label). Defaults to "Carregando".
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} = Md — Spinner size (Md default): Sm, Md, Lg, or Xl.
 
 ### OmniStat
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniStat.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniStat.razor · role: component · showcase: /showcase/stat_
 
 Parameters:
 - `Card`: bool = false — Wraps the stat in a bordered card surface.
@@ -1614,14 +1680,14 @@ Slots:
 
 ### OmniStatGroup
 Responsive KPI strip — lays out a set of OmniStat cards in an even grid that collapses (Columns → 2 → 1) as the container narrows (container query, so it reacts to its own width, not the viewport).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniStatGroup.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniStatGroup.razor · role: component · showcase: /showcase/stat-group_
 
 Parameters:
 - `Columns`: int = 4 — Desired columns on wide containers. Collapses to 2 then 1 as it narrows. Default 4.
 
 ### OmniStatusBadge
 Pílula compacta de status — primitivo do design system para indicar estado operacional (caixa aberto, API online, sincronizando, fila vazia, etc.).
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniStatusBadge.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniStatusBadge.razor · role: component · showcase: /showcase/description-list_
 
 Parameters:
 - `AriaLabel`: string — Sinaliza ao screen-reader o significado do estado.
@@ -1634,7 +1700,7 @@ Slots:
 
 ### OmniTimeline
 OmniTimeline — vertical/horizontal sequence of events along a connecting line, inspired by RadzenTimeline.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniTimeline.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniTimeline.razor · role: component · showcase: /showcase/timeline_
 
 Parameters:
 - `LinePosition`: TimelineLinePosition {Center | Start | End | Alternate} = Center — Where the line sits relative to content (Center/Start/End/Alternate).
@@ -1643,7 +1709,7 @@ Parameters:
 
 ### OmniTimelineItem
 A single event on an <OmniTimeline>.
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniTimelineItem.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniTimelineItem.razor · role: component · showcase: /showcase/timeline_
 
 Parameters:
 - `Label`: string — Opposite-side text shorthand (rendered after LabelContent).
@@ -1656,11 +1722,19 @@ Slots:
 - `LabelContent`: RenderFragment — Opposite-side content (date/label). Rendered before Label.
 - `PointContent`: RenderFragment — Content rendered inside the dot (icon, letter, avatar…).
 
+### OmniTransferQueue
+Transfer queue presentation backed by bounded workers, measured progress and explicit cancellation/retry.
+_base: OmniComponent · source: src/Omni.Blazor/Components/Display/OmniTransferQueue.razor · role: component · showcase: /showcase/transfer-queue_
+
+Parameters:
+- `Controller`: TransferQueueController *required* — Queue owned and asynchronously disposed by the application; the view only subscribes to state.
+- `Title`: string — Heading and accessible label.
+
 ## Forms
 
 ### OmniCompareValidator
 Compara o valor de um campo com outro campo (lookup por nome) OU com um valor literal. Caso clássico: "confirmar senha". Cuidado especial: revalida automaticamente quando o campo de referência muda (não só quando o próprio campo muda). <OmniTextBox Name="password" @bind-Value="model.Password" /> <OmniTextBox Name="confirm" @bind-Value="model.Confirm" /> <OmniCompareValidator Component="confirm" Value="@model.Password" Text="Senhas não conferem." />
-_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniCompareValidator.cs_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniCompareValidator.cs · role: validator · showcase: /showcase/form-validation_
 
 Parameters:
 - `Operator`: CompareOperator {Equal | NotEqual | LessThan | LessThanEqual | GreaterThan | GreaterThanEqual} = Equal — Operador. Default Equal.
@@ -1669,14 +1743,14 @@ Parameters:
 
 ### OmniCustomValidator
 Validator custom com delegate Func`2 tipado. Diferença pro RadzenCustomValidator: Radzen usa Func<bool> (sem o valor), forçando closure sobre o model. Aqui o delegate recebe o valor atual do campo já tipado, fica mais reutilizável e testável. <OmniCustomValidator TValue="string" Component="username" Validator="@IsAvailable" Text="Usuário já existe." /> @code { bool IsAvailable(string? value) => !usedNames.Contains(value); } Pra lógica assíncrona (consulta server), prefira o Validation do FormComponent per-input que aceita Func<T, Task<string?>>.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniCustomValidator.cs_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniCustomValidator.cs · role: validator · showcase: /showcase/form-validation_
 
 Parameters:
 - `Validator`: Func<TValue, bool> *required* — Função de validação. Retorna true = OK, false = inválido.
 
 ### OmniDataAnnotationValidator
 Valida um único campo do model contra TODOS os ValidationAttributes declarados na propriedade ([Required], [StringLength], [EmailAddress], etc.). Diferente do <DataAnnotationsValidator /> nativo do Blazor (que valida o model inteiro), este focaliza um único campo — útil quando você está montando regras campo a campo no markup, junto com outros validators irmãos.<OmniDataAnnotationValidator Component="email" Property="@(() => model.Email)" />O OmniForm já tem AddDataAnnotationsValidator=true por default — você raramente precisa deste validator individual. Use quando quiser desligar o DataAnnotationsValidator global e ter controle fino por campo.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniDataAnnotationValidator.cs_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniDataAnnotationValidator.cs · role: validator · showcase: /showcase/form-validation_
 
 Parameters:
 - `MessageSeparator`: string = ;  — Separador quando múltiplos atributos falham. Default "; ".
@@ -1684,7 +1758,7 @@ Parameters:
 
 ### OmniDataForm
 Metadata-driven form that composes a reusable strongly typed field schema, generated Omni inputs, Blazor's EditContext and data annotation validators.
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Forms/OmniDataForm.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Forms/OmniDataForm.razor · role: component · showcase: /showcase/data-form_
 
 Parameters:
 - `AddDataAnnotationsValidator`: bool — Auto-attaches a DataAnnotationsValidator. Default true.
@@ -1722,7 +1796,7 @@ Slots:
 
 ### OmniDataFormWizard
 Coordinates explicit DataForm schemas as validated steps over one shared EditContext and cancellable navigation state.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/OmniDataFormWizard.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/OmniDataFormWizard.razor · role: component · showcase: /showcase/data-form-wizard_
 
 Parameters:
 - `ActiveStepIndex`: int — Zero-based visible step index.
@@ -1748,12 +1822,12 @@ Slots:
 
 ### OmniEmailValidator
 Valida e-mail usando o mesmo motor do EmailAddressAttribute (suficientemente permissivo, RFC 5322 simplificado — o que [EmailAddress] usa). Vazio passa. <OmniEmailValidator Component="email" Text="E-mail inválido." />
-_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniEmailValidator.cs_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniEmailValidator.cs · role: validator · showcase: /showcase/form-validation_
 
 
 ### OmniForm
 Async validation and submission orchestration for OmniForm`1. Kept out of the Razor file so cancellation, latest-wins and exception-safety invariants remain reviewable independently from the markup.
-_base: ComponentBase · accepts ChildContent · source: src/Omni.Blazor/Components/Forms/OmniForm.razor_
+_base: ComponentBase · accepts ChildContent · source: src/Omni.Blazor/Components/Forms/OmniForm.razor · role: component · showcase: /showcase/form-validation_
 
 Parameters:
 - `AddDataAnnotationsValidator`: bool — Auto-attach a DataAnnotationsValidator inside the form. Default true.
@@ -1776,7 +1850,7 @@ Slots:
 
 ### OmniLengthValidator
 Valida comprimento de string (ou tamanho de coleção ICollection). Vazio passa — componha com OmniRequiredValidator quando ambos forem necessários. <OmniLengthValidator Component="cnpj" Min="14" Max="14" Text="CNPJ deve ter 14 dígitos." />
-_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniLengthValidator.cs_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniLengthValidator.cs · role: validator · showcase: /showcase/form-validation_
 
 Parameters:
 - `Max`: int — Comprimento máximo (inclusive). Null = sem limite superior.
@@ -1784,7 +1858,7 @@ Parameters:
 
 ### OmniPropertyGrid
 Compact metadata-driven property inspector built on OmniDataForm and its typed schema extensibility.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/OmniPropertyGrid.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/OmniPropertyGrid.razor · role: component · showcase: /showcase/property-grid_
 
 Parameters:
 - `AddDataAnnotationsValidator`: bool — Adds DataAnnotations validation to the inspector.
@@ -1806,7 +1880,7 @@ Slots:
 
 ### OmniRangeValidator
 Valida faixa numérica (int / double / decimal / DateTime). Aceita qualquer tipo que implemente IComparable. Vazio passa — componha com Required quando precisar. <OmniRangeValidator Component="idade" Min="18" Max="120" Text="Idade entre 18 e 120." />
-_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniRangeValidator.cs_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniRangeValidator.cs · role: validator · showcase: /showcase/form-validation_
 
 Parameters:
 - `Max`: object — Valor máximo (inclusive).
@@ -1814,7 +1888,7 @@ Parameters:
 
 ### OmniRegexValidator
 Valida string contra um padrão regex. Vazio passa. <OmniRegexValidator Component="cep" Pattern="^\\d{5}-\\d{3}$" Text="CEP deve ser 00000-000." />
-_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniRegexValidator.cs_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniRegexValidator.cs · role: validator · showcase: /showcase/form-validation_
 
 Parameters:
 - `Options`: RegexOptions {None | IgnoreCase | Multiline | ExplicitCapture | Compiled | Singleline | IgnorePatternWhitespace | RightToLeft | ECMAScript | CultureInvariant | NonBacktracking} = None — Opções do regex. Default None.
@@ -1822,14 +1896,14 @@ Parameters:
 
 ### OmniRequiredValidator
 Falha quando o campo está vazio. Verifica via HasValue — que cobre null, string vazia, e default(T) pra structs. <OmniRequiredValidator Component="email" Text="Informe o e-mail." />
-_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniRequiredValidator.cs_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/Validators/OmniRequiredValidator.cs · role: validator · showcase: /showcase/form-validation_
 
 Parameters:
 - `DefaultValue`: object — Valor "default" customizado. Útil quando você quer que 0 seja válido pra um campo numérico (default), mas -1 não.
 
 ### OmniValidationMessage
 Per-field error display.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/OmniValidationMessage.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/OmniValidationMessage.razor · role: component · showcase: /showcase/form-validation_
 
 Parameters:
 - `For`: Expression<Func<TValue>> *required* — Lambda pointing at the field, e.g. () => model.Email.
@@ -1837,7 +1911,7 @@ Parameters:
 
 ### OmniValidationSummary
 Styled validation summary — like Blazor's <ValidationSummary> but uses the `omni-alert omni-alert-danger` look.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/OmniValidationSummary.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Forms/OmniValidationSummary.razor · role: component · showcase: /showcase/form-validation_
 
 Parameters:
 - `Title`: string — Heading shown above the error list; null/empty hides it. Default "Corrija os erros abaixo:".
@@ -1846,7 +1920,7 @@ Parameters:
 
 ### OmniAutoComplete
 Search-as-you-type selection with bounded local or cancellable server-side data.
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniAutoComplete.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniAutoComplete.razor · role: form-input · showcase: /showcase/select_
 
 Parameters:
 - `Clearable`: bool — Whether to show a clear button when a value is selected.
@@ -1866,12 +1940,13 @@ Parameters:
 - `TextSelector`: Func<TItem, string> *required* — Required mapping from an option to its display text.
 Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
+- `SearchTextCommitted`: EventCallback<string> — Reports manually entered text when the input commits a change. Selecting an option uses ValueChanged.
 Slots:
 - `ItemTemplate`: RenderFragment<TItem> (context: TItem) — Optional option template.
 
 ### OmniCalendar
 Calendar grid.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Inputs/OmniCalendar.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Inputs/OmniCalendar.razor · role: form-input · showcase: /showcase/datepicker_
 
 Parameters:
 - `AutoFocus`: bool = false — Auto-focus the grid on first render so keyboard nav works without a click. Set to false when the calendar is rendered statically on the page (Inline mode without an opening trigger).
@@ -1900,7 +1975,7 @@ Slots:
 - `Footer`: RenderFragment — Slot rendered below the day grid (e.g. a "Today" button).
 
 ### OmniCheckBox
-_base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniCheckBox.razor_
+_base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniCheckBox.razor · role: form-input · showcase: /showcase/chat_
 
 Parameters:
 - `AriaLabel`: string — Accessible input name used when the checkbox has no visible label.
@@ -1909,7 +1984,7 @@ Slots:
 - `ChildContent`: RenderFragment — Custom label content; rendered instead of Label when provided.
 
 ### OmniCheckBoxList
-_base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniCheckBoxList.razor_
+_base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniCheckBoxList.razor · role: form-input · showcase: /showcase/label-link_
 
 Parameters:
 - `AriaLabel`: string — aria-label do grupo.
@@ -1923,7 +1998,7 @@ Slots:
 - `ChildContent`: RenderFragment — Conteúdo customizado adicional (renderizado APÓS os itens).
 
 ### OmniColorPicker
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniColorPicker.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniColorPicker.razor · role: form-input · showcase: /showcase/colorpicker_
 
 Parameters:
 - `DefaultColor`: string = #d97706 — Cor usada quando Value é nulo/ inválido. Default #d97706 (amber).
@@ -1934,7 +2009,7 @@ Parameters:
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} = Md — Tamanho do trigger. Default Md (igual aos demais inputs).
 
 ### OmniDatePicker
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniDatePicker.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniDatePicker.razor · role: form-input · showcase: /showcase/datepicker_
 
 Parameters:
 - `Clearable`: bool — Show a clear (×) button when a value is set. Default true.
@@ -1962,7 +2037,7 @@ Slots:
 
 ### OmniDateRangePicker
 Date range picker with a single combined input.
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniDateRangePicker.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniDateRangePicker.razor · role: form-input · showcase: /showcase/datepicker_
 
 Parameters:
 - `ApplyText`: string — Label for the apply button (shown when AutoApply is off). Default "Aplicar".
@@ -1991,7 +2066,7 @@ Events:
 
 ### OmniEntityPicker
 Selects a local or server-side entity through OmniDataGrid`1 while binding only its stable key to the surrounding EditContext.
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniEntityPicker.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniEntityPicker.razor · role: form-input · showcase: /showcase/entity-picker_
 
 Parameters:
 - `AllowClear`: bool — Whether the selected value can be cleared. Default true.
@@ -2024,7 +2099,7 @@ Slots:
 
 ### OmniFileUpload
 Drag-and-drop file uploader.
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniFileUpload.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniFileUpload.razor · role: form-input · showcase: /showcase/upload_
 
 Parameters:
 - `Accept`: string — HTML accept filter passed to the file input (e.g. "image/*", ".pdf").
@@ -2041,7 +2116,7 @@ Events:
 
 ### OmniFormField
 Field wrapper around an input.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Inputs/OmniFormField.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Inputs/OmniFormField.razor · role: form-input · showcase: /showcase/grid_
 
 Parameters:
 - `Error`: string — Explicit error to display (wins over EditContext messages).
@@ -2055,7 +2130,7 @@ Slots:
 - `LabelContent`: RenderFragment — Custom label markup; rendered instead of Label when provided.
 
 ### OmniListBox
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniListBox.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniListBox.razor · role: form-input · showcase: /showcase/selection-extras_
 
 Parameters:
 - `AriaLabel`: string — aria-label do listbox.
@@ -2068,7 +2143,7 @@ Parameters:
 - `ValueSelector`: Func<TValue, TValue> — Extrai o valor de bind de cada item. Default = o próprio item (identidade).
 
 ### OmniMaskedTextBox
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMaskedTextBox.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMaskedTextBox.razor · role: form-input · showcase: /showcase/masked_
 
 Parameters:
 - `Autocomplete`: string — HTML autocomplete attribute for the input.
@@ -2077,8 +2152,22 @@ Parameters:
 - `Placeholder`: string — Placeholder text shown when the input is empty.
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} = Md — Visual size of the input. Default Md.
 
+### OmniMentionInput
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMentionInput.razor · role: form-input · showcase: /showcase/mention-input_
+
+Parameters:
+- `AriaLabel`: string — Accessible textarea label.
+- `ItemsProvider`: OmniItemsProvider<MentionItem> *required* — Cancellable provider receiving the text after @ as Search. Results must have unique stable IDs.
+- `MaxLength`: int = 32000 — Maximum input length in UTF-16 characters. Default 32,000.
+- `MaxSuggestions`: int = 8 — Maximum visible suggestions, from 1 to 50. Default 8.
+- `Placeholder`: string — Placeholder for the message composer.
+- `Rows`: int = 3 — Visible textarea rows. Default 3.
+Events:
+- `ItemsProviderFailed`: EventCallback<Exception> — Diagnostic callback when loading suggestions fails.
+- `MentionsChanged`: EventCallback<IReadOnlyList<MentionSelection>> — Current structured mentions. Editing a mention removes its identity; edits before it adjust its span.
+
 ### OmniMultiListBox
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMultiListBox.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMultiListBox.razor · role: form-input · showcase: /showcase/selection-extras_
 
 Parameters:
 - `AriaLabel`: string — aria-label for the listbox.
@@ -2092,7 +2181,7 @@ Parameters:
 
 ### OmniMultiSelect
 Multiple selection with chips and bounded local or cancellable server-side options.
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor · role: form-input · showcase: /showcase/selection-extras_
 
 Parameters:
 - `DebounceMs`: int — Debounce applied to provider-backed searches.
@@ -2119,7 +2208,7 @@ Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
 
 ### OmniNumeric
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniNumeric.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniNumeric.razor · role: form-input · showcase: /showcase/numeric_
 
 Parameters:
 - `AutoDecimalSeparator`: bool — When true, typed digits are treated as a fixed-scale number and the culture-specific decimal separator is inserted automatically. For example, with Decimals="2", typing 1234 produces 12,34 in pt-BR. Default false.
@@ -2136,7 +2225,7 @@ Parameters:
 - `Wrap`: bool — When true, stepping past Max wraps to Min and vice versa. Useful for cyclical inputs (hours, minutes, day of week). Requires both Min and Max to be set.
 
 ### OmniPassword
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniPassword.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniPassword.razor · role: form-input · showcase: /showcase/stepper_
 
 Parameters:
 - `Autocomplete`: string = current-password — HTML autocomplete attribute. Default "current-password".
@@ -2147,7 +2236,7 @@ Parameters:
 
 ### OmniPasswordStrength
 Password strength meter + configurable requirement checklist.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Inputs/OmniPasswordStrength.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Inputs/OmniPasswordStrength.razor · role: form-input · showcase: /showcase/password-strength_
 
 Parameters:
 - `LabelText`: string — Caption text on the label line. Default "Força da senha".
@@ -2164,7 +2253,7 @@ Parameters:
 
 ### OmniPickList
 OmniPickList — a dual-list "transfer" picker (RadzenPickList port).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Inputs/OmniPickList.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Inputs/OmniPickList.razor · role: form-input · showcase: /showcase/picklist_
 
 Parameters:
 - `AllowFiltering`: bool — Show a search box above each list. Default false.
@@ -2194,7 +2283,7 @@ Slots:
 - `TargetHeader`: RenderFragment — Custom markup for the target pane header; overrides TargetTitle.
 
 ### OmniQtyStepper
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniQtyStepper.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniQtyStepper.razor · role: form-input · showcase: /showcase/qty-stepper_
 
 Parameters:
 - `Max`: int — Limite superior (inclusivo). Opcional; quando definido, o botão + desabilita ao atingir.
@@ -2203,7 +2292,7 @@ Parameters:
 
 ### OmniRadio
 Single radio button; registers with the enclosing OmniRadioGroup via cascading parameter.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Inputs/OmniRadio.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Inputs/OmniRadio.razor · role: form-input · showcase: /showcase/checkbox-switch-radio_
 
 Parameters:
 - `Disabled`: bool — Disables this radio (also disabled when the group is disabled). Default false.
@@ -2211,7 +2300,7 @@ Parameters:
 - `Value`: TValue *required* — Value this radio represents; the group is selected when it equals the group's bound value. Required.
 
 ### OmniRadioGroup
-_base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniRadioGroup.razor_
+_base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniRadioGroup.razor · role: form-input · showcase: /showcase/checkbox-switch-radio_
 
 Parameters:
 - `Orientation`: Orientation {Horizontal | Vertical} — Layout direction of the radios. Default Vertical.
@@ -2219,7 +2308,7 @@ Slots:
 - `ChildContent`: RenderFragment — The OmniRadio children that make up the group.
 
 ### OmniRating
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniRating.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniRating.razor · role: form-input · showcase: /showcase/slider-rating_
 
 Parameters:
 - `AllowClear`: bool = false — Clique na estrela já selecionada limpa o valor (volta a 0). Default false.
@@ -2233,8 +2322,15 @@ Parameters:
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} = Md — Tamanho do ícone das estrelas.
 - `ValueFormatter`: Func<double, string> — Formatador customizado do label numérico. Default v.ToString("0.#").
 
+### OmniRecurrenceEditor
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniRecurrenceEditor.razor · role: form-input · showcase: /showcase/recurrence-editor_
+
+Parameters:
+- `PreviewCount`: int = 10 — Maximum occurrences in the preview, from 1 to 256. Default 10.
+- `ShowCron`: bool = false — Shows optional Unix and Quartz CRON import and export controls.
+
 ### OmniSecurityCode
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniSecurityCode.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniSecurityCode.razor · role: form-input · showcase: /showcase/security-code_
 
 Parameters:
 - `AriaLabel`: string — Accessible label prefix for each cell (e.g. "Dígito 1"). Default "Dígito".
@@ -2244,7 +2340,7 @@ Parameters:
 
 ### OmniSelect
 Single-choice select with bounded local or cancellable server-side options.
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniSelect.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniSelect.razor · role: form-input · showcase: /showcase/select_
 
 Parameters:
 - `AriaLabel`: string — Accessible name applied to the combobox trigger. When omitted, the component falls back to Name, Placeholder or the selected option text, in that order.
@@ -2272,7 +2368,7 @@ Slots:
 
 ### OmniSignaturePad
 Canvas-based signature input with undo, clear and PNG/JPEG/SVG export.
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniSignaturePad.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniSignaturePad.razor · role: form-input · showcase: /showcase/signature-pad_
 
 Parameters:
 - `AriaLabel`: string — Accessible label announced for the drawing canvas.
@@ -2291,7 +2387,7 @@ Events:
 - `StrokeCompleted`: EventCallback<string> — Raised after the user completes, removes or clears a stroke.
 
 ### OmniSlider
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniSlider.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniSlider.razor · role: form-input · showcase: /showcase/slider-rating_
 
 Parameters:
 - `AriaLabel`: string — aria-label do thumb (modo single).
@@ -2312,7 +2408,7 @@ Events:
 
 ### OmniSpeechToText
 Wrapper headless da Web Speech API (SpeechRecognition + webkit variant).
-_base: ComponentBase · accepts ChildContent · source: src/Omni.Blazor/Components/Inputs/OmniSpeechToText.razor_
+_base: ComponentBase · accepts ChildContent · source: src/Omni.Blazor/Components/Inputs/OmniSpeechToText.razor · role: form-input · showcase: /showcase/speech-to-text_
 
 Parameters:
 - `Continuous`: bool = true — Quando true (default), continua reconhecendo até o user parar. false = para automaticamente após o primeiro silêncio longo.
@@ -2331,7 +2427,7 @@ Slots:
 
 ### OmniSpeechToTextButton
 Botão pronto pra falar — wrapper visual de conveniência por cima do headless OmniSpeechToText.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Inputs/OmniSpeechToTextButton.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Inputs/OmniSpeechToTextButton.razor · role: form-input · showcase: /showcase/speech-to-text_
 
 Parameters:
 - `AllowInterrupt`: bool = false — Permite clicar o botão mesmo em estado Busy (Starting/Stopping). Default false — espera transição completar. true = cliques rápidos passam pro JS (que já tem debounce de 250ms).
@@ -2363,7 +2459,7 @@ Events:
 - `OnStateChange`: EventCallback<SpeechRecognitionState> — Disparado a cada transição da state machine de reconhecimento.
 
 ### OmniSwitch
-_base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniSwitch.razor_
+_base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniSwitch.razor · role: form-input · showcase: /showcase/tour_
 
 Parameters:
 - `Label`: string — Text label shown next to the switch when no ChildContent is provided.
@@ -2371,7 +2467,7 @@ Slots:
 - `ChildContent`: RenderFragment — Custom label content; rendered instead of Label when provided.
 
 ### OmniTagInput
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniTagInput.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniTagInput.razor · role: form-input · showcase: /showcase/taginput_
 
 Parameters:
 - `AllowCustom`: bool = true — Permite criar valores livres (fora das Suggestions). Default true. Quando false, só valores presentes em Suggestions são aceitos.
@@ -2387,7 +2483,7 @@ Events:
 - `OnTagRemoved`: EventCallback<string> — Disparado após uma tag ser removida, com o texto da tag.
 
 ### OmniTextArea
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniTextArea.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniTextArea.razor · role: form-input · showcase: /showcase/textbox_
 
 Parameters:
 - `MaxLength`: int — Maximum number of characters allowed (via maxlength). Default null (no limit).
@@ -2395,7 +2491,7 @@ Parameters:
 - `Rows`: int = 4 — Visible number of text rows. Default 4.
 
 ### OmniTextBox
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniTextBox.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniTextBox.razor · role: form-input · showcase: /showcase/grid_
 
 Parameters:
 - `Autocomplete`: string — HTML autocomplete attribute for the input.
@@ -2415,7 +2511,7 @@ Events:
 
 ### OmniTimePicker
 Time picker.
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniTimePicker.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniTimePicker.razor · role: form-input · showcase: /showcase/datepicker_
 
 Parameters:
 - `HourFormat`: string = 24 — "24" (default) or "12" — adds AM/PM toggle inline with the hour.
@@ -2429,7 +2525,7 @@ Events:
 - `TimeChanged`: EventCallback<TimeOnly> — Fires when the time changes. Two-way via @bind-Time.
 
 ### OmniVirtualKeyboard
-_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboard.razor_
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboard.razor · role: form-input · showcase: /showcase/virtual-keyboard_
 
 Parameters:
 - `AriaLabel`: string — Accessible name of the keyboard as a whole. Defaults to the localized text.
@@ -2444,7 +2540,7 @@ Events:
 
 ### OmniAppBar
 Barra superior/inferior do <c>OmniLayout</c>.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniAppBar.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniAppBar.razor · role: component · showcase: /showcase/a11y_
 
 Parameters:
 - `Bordered`: bool = true — Borda inferior. Default true.
@@ -2456,7 +2552,7 @@ Parameters:
 
 ### OmniAppearanceToggle
 Theme mode switcher — Light / Dark / System.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniAppearanceToggle.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniAppearanceToggle.razor · role: component · showcase: /showcase/appearance-toggle_
 
 Parameters:
 - `AriaLabel`: string — aria-label do grupo. Default "Modo de aparência".
@@ -2475,7 +2571,7 @@ Events:
 
 ### OmniAuthLayout
 Auth page scaffold — centered card by default; pass a Brand fragment to get the split layout (dark brand panel + form panel).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniAuthLayout.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniAuthLayout.razor · role: component · showcase: /showcase/auth-layout_
 
 Parameters:
 - `Decor`: bool = true — Subtle grid + accent-glow background on the form area. Default true.
@@ -2484,7 +2580,7 @@ Slots:
 
 ### OmniBanner
 Persistent, app-wide message bar — sits above the layout chrome and stays until dismissed (unlike OmniAlert which lives inline in page content, and toasts which auto-dismiss).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniBanner.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniBanner.razor · role: component · showcase: /showcase/banner_
 
 Parameters:
 - `Dismissible`: bool = false — Show a dismiss (×) button.
@@ -2498,7 +2594,7 @@ Slots:
 
 ### OmniBento
 OmniBento — grade 2D densa (Bento).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniBento.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniBento.razor · role: component · showcase: /showcase/bento_
 
 Parameters:
 - `AlignItems`: StackAlign {Start | Center | End | Stretch | Baseline} = Stretch — Alinhamento vertical dos tiles na célula (align-items do grid). Default Stretch.
@@ -2517,7 +2613,7 @@ Parameters:
 
 ### OmniBentoItem
 OmniBentoItem — tile tipado de um <c>OmniBento</c>.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniBentoItem.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniBentoItem.razor · role: component · showcase: /showcase/bento_
 
 Parameters:
 - `AlignContent`: StackAlign {Start | Center | End | Stretch | Baseline} — Alinhamento (cross-axis) do conteúdo dentro do tile — torna o tile um flex column.
@@ -2542,7 +2638,7 @@ Events:
 
 ### OmniBrand
 Logo/marca do app: quadrado com inicial + nome (e tenant opcional); vira link quando Href é definido.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniBrand.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniBrand.razor · role: component · showcase: /showcase/layout_
 
 Parameters:
 - `Href`: string — Quando definido, renderiza a marca como link (<a href>); senão como <div>. Default null.
@@ -2553,7 +2649,7 @@ Parameters:
 
 ### OmniBreakpointProvider
 Cascades the current <see cref="Breakpoint"/> to descendants so they can branch their markup on viewport size from C# (no CSS-only conditionals).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniBreakpointProvider.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniBreakpointProvider.razor · role: component · showcase: /showcase/breakpoints_
 
 Parameters:
 - `Breakpoint`: Breakpoint {Xs | Sm | Md | Lg | Xl | Xxl} = Xs — Current breakpoint, cascaded to descendants. Two-way bindable via @bind-Breakpoint; updated on every viewport change. Default Md.
@@ -2562,7 +2658,7 @@ Events:
 
 ### OmniCol
 Coluna do grid 12-colunas.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniCol.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniCol.razor · role: component · showcase: /showcase/grid_
 
 Parameters:
 - `Size`: int = 12 — Span padrão (mobile-first, sempre aplicado). 1–12. Default 12.
@@ -2572,7 +2668,7 @@ Parameters:
 
 ### OmniContainer
 Wrapper centralizado com largura máxima responsiva.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniContainer.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniContainer.razor · role: component · showcase: /showcase/container_
 
 Parameters:
 - `Fluid`: bool = false — Atalho para Full (sem limite). Default false.
@@ -2581,7 +2677,7 @@ Parameters:
 
 ### OmniCulturePicker
 OmniCulturePicker — a flag dropdown for switching the application's language.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniCulturePicker.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniCulturePicker.razor · role: component · showcase: /showcase/culture-picker_
 
 Parameters:
 - `Cultures`: IReadOnlyList<OmniCultureOption> — Languages to offer, in the order they should be listed.
@@ -2597,7 +2693,7 @@ Slots:
 
 ### OmniCultureScope
 Provides formatting, UI culture, language and text direction to a component subtree.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniCultureScope.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniCultureScope.razor · role: component · showcase: /showcase/localization_
 
 Parameters:
 - `Culture`: CultureInfo — Culture used to format numbers, dates and currencies.
@@ -2606,7 +2702,7 @@ Parameters:
 
 ### OmniDrawer
 Drawer / sidebar genérico — equivalente ao <c>MudDrawer</c> (MudBlazor),
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniDrawer.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniDrawer.razor · role: component · showcase: /showcase/wireframes/appbar-left-drawer-persistent_
 
 Parameters:
 - `Anchor`: DrawerAnchor {Left | Right} = Left — Ancoragem do drawer no layout. Default Left.
@@ -2628,7 +2724,7 @@ Slots:
 
 ### OmniDrawerToggle
 Botão hamburger que alterna o estado de um <c>OmniDrawer</c>.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniDrawerToggle.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniDrawerToggle.razor · role: component · showcase: /showcase/wireframes/left-right-drawer_
 
 Parameters:
 - `Anchor`: DrawerAnchor {Left | Right} — Filtra drawers por âncora quando há mais de um no layout. Default null.
@@ -2638,7 +2734,7 @@ Parameters:
 
 ### OmniFooter
 Footer slot do <c>OmniLayout</c>.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniFooter.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniFooter.razor · role: component · showcase: /showcase/wireframes/marketing_
 
 Parameters:
 - `Bordered`: bool = true — Borda superior fina. Default true.
@@ -2646,7 +2742,7 @@ Parameters:
 
 ### OmniHidden
 Renderiza condicionalmente subárvore baseado no breakpoint atual da viewport.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniHidden.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniHidden.razor · role: component · showcase: /showcase/hidden_
 
 Parameters:
 - `Breakpoint`: Breakpoint {Xs | Sm | Md | Lg | Xl | Xxl} = Md — Breakpoint que serve de pivô para a regra de visibilidade. Default Md.
@@ -2655,7 +2751,7 @@ Parameters:
 
 ### OmniLayout
 Container raiz do shell.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniLayout.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniLayout.razor · role: component · showcase: /showcase/layout_
 
 Parameters:
 - `SkipLabel`: string — Texto do link de skip. Default "Pular para o conteúdo".
@@ -2664,7 +2760,7 @@ Parameters:
 
 ### OmniMain
 Área principal de conteúdo do <c>OmniLayout</c>.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniMain.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniMain.razor · role: component · showcase: /showcase/a11y_
 
 Parameters:
 - `Container`: ContainerMaxWidth {Sm | Md | Lg | Xl | Xxl | Full} — Envelopa em OmniContainer com o max-width indicado. Default null (sem container).
@@ -2672,7 +2768,7 @@ Parameters:
 
 ### OmniMasonry
 OmniMasonry — layout em cascata (Pinterest): colunas de largura igual onde cada item mantém a altura natural e empilha na coluna mais curta, sem alinhar linhas.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniMasonry.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniMasonry.razor · role: component · showcase: /showcase/masonry_
 
 Parameters:
 - `Columns`: int = 3 — Número de colunas. Default 3. Ignorado quando MinColumnWidth é definido.
@@ -2684,7 +2780,7 @@ Parameters:
 
 ### OmniMediaQuery
 Componente "headless" (sem render visual próprio) que escuta uma CSS media query e dispara um callback / two-way bind quando o estado muda. Equivalente ao RadzenMediaQuery, mas com APIs adicionais:Two-way @bind-Matches além do Change callback.Atalho Breakpoint que traduz para (min-width: …) usando os mesmos thresholds do OmniHidden/BreakpointService.ChildContent como render-prop opcional — recebe o bool atual pra você renderizar condicionalmente sem precisar de um campo no @code.Usage — callback: <OmniMediaQuery Query="(max-width: 768px)" Change="OnMobileChange" /> @code { void OnMobileChange(bool isMobile) { _isMobile = isMobile; } } Usage — two-way bind: <OmniMediaQuery Query="(prefers-color-scheme: dark)" @bind-Matches="_isDark" /> Usage — render-prop: <OmniMediaQuery Breakpoint="Breakpoint.Md" Context="atMd"> @if (atMd) { <DesktopNav /> } else { <MobileNav /> } </OmniMediaQuery>
-_base: ComponentBase · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniMediaQuery.cs_
+_base: ComponentBase · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniMediaQuery.cs · role: component · showcase: /showcase/media-query_
 
 Parameters:
 - `Breakpoint`: Breakpoint {Xs | Sm | Md | Lg | Xl | Xxl} — Atalho conveniente: traduz para (min-width: Npx) usando os mesmos thresholds dos outros componentes (sm=576, md=768, lg=992, xl=1200, xxl=1400). Útil quando você quer "viewport ≥ Md". Ignorado quando Query está definido.
@@ -2698,7 +2794,7 @@ Slots:
 
 ### OmniPaneHeader
 Fixed (non-scrolling) header band at the top of a pane — typically a
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniPaneHeader.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniPaneHeader.razor · role: component · showcase: /showcase_
 
 Parameters:
 - `Subtitle`: string — Subtítulo — renderizado como p com classe .omni-view-sub.
@@ -2711,12 +2807,12 @@ Slots:
 
 ### OmniPaneToolbar
 Fixed (non-scrolling) toolbar band — typically below <OmniPaneHeader>.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniPaneToolbar.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniPaneToolbar.razor · role: component · showcase: /cadastros/categorias_
 
 
 ### OmniParallax
 OmniParallax — cena de parallax com camadas de profundidade.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniParallax.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniParallax.razor · role: component · showcase: /showcase/parallax_
 
 Parameters:
 - `Axis`: ParallaxAxis {Vertical | Horizontal | Both} = Vertical — Eixo da translação das camadas (cascata; a camada pode sobrescrever). Default Vertical.
@@ -2728,7 +2824,7 @@ Parameters:
 
 ### OmniParallaxLayer
 OmniParallaxLayer — uma camada de profundidade de um <OmniParallax>.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniParallaxLayer.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniParallaxLayer.razor · role: component · showcase: /showcase/parallax_
 
 Parameters:
 - `Axis`: ParallaxAxis {Vertical | Horizontal | Both} — Eixo da translação. null = herda da cena (OmniParallax.Axis). Default null.
@@ -2737,21 +2833,21 @@ Parameters:
 
 ### OmniRow
 Container grid 12-colunas responsivo.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniRow.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniRow.razor · role: component · showcase: /showcase/grid_
 
 Parameters:
 - `Gap`: int = 16 — Espaçamento entre colunas e linhas (px). Default 16.
 
 ### OmniSplitAsideLabel
 Small uppercase label used to group sections inside a <OmniSplitView> aside.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniSplitAsideLabel.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniSplitAsideLabel.razor · role: component · showcase: /cadastros/categorias_
 
 Parameters:
 - `Text`: string — Label text. Used when no ChildContent is supplied. Default null.
 
 ### OmniSplitView
 Generic master/detail layout primitive: an aside (sub-navigation) + main content column inside a positioned parent (usually a <OmniMain>).
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniSplitView.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniSplitView.razor · role: component · showcase: /showcase/layout_
 
 Parameters:
 - `AsideRight`: bool = false — Place the aside on the right instead of the default left.
@@ -2766,7 +2862,7 @@ Slots:
 
 ### OmniSplitter
 N-pane resizable splitter.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniSplitter.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniSplitter.razor · role: component · showcase: /showcase/splitter_
 
 Parameters:
 - `Height`: string = 100% — Altura CSS do container. Default "100%".
@@ -2781,7 +2877,7 @@ Events:
 
 ### OmniSplitterPane
 Pane child of <OmniSplitter>.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniSplitterPane.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniSplitterPane.razor · role: component · showcase: /showcase/splitter_
 
 Parameters:
 - `Collapsed`: bool = false — Two-way: is the pane currently collapsed?
@@ -2795,7 +2891,7 @@ Events:
 
 ### OmniStack
 Container flex declarativo — equivalente a <c>MudStack</c> (MudBlazor) e
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniStack.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniStack.razor · role: component · showcase: /showcase/stack_
 
 Parameters:
 - `AlignItems`: StackAlign {Start | Center | End | Stretch | Baseline} = Stretch — Alinhamento dos filhos no eixo cross (mapeia para align-items). Default Stretch.
@@ -2809,7 +2905,7 @@ Parameters:
 
 ### OmniSwipeArea
 Detecta gestos de swipe (deslize) e dispara eventos com a direção e a distância.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniSwipeArea.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniSwipeArea.razor · role: component · showcase: /showcase/swipearea_
 
 Parameters:
 - `LiveTransform`: SwipeAreaLiveTransform {None | X | Y | Both} = None — Live drag direto pelo JS (60fps, bypassa Blazor SignalR). Quando setado (≠ None), o JS atualiza transform: translate(...) no elemento via CSS variable a cada pointermove. OnSwipeEnd continua disparando normalmente — você decide se faz snap, dismiss ou volta pra origem. Em None (default), só os eventos C# disparam (que ainda permitem live drag, mas via SignalR roundtrip).
@@ -2823,7 +2919,7 @@ Events:
 
 ### OmniTheme
 Theme bootstrap — drop into the <head> of your App.razor.
-_base: ComponentBase · source: src/Omni.Blazor/Components/Layout/OmniTheme.razor_
+_base: ComponentBase · source: src/Omni.Blazor/Components/Layout/OmniTheme.razor · role: component · showcase: /showcase/theme-picker_
 
 Parameters:
 - `Accent`: string = amber — Initial accent. 12 cores suportadas: amber (default), emerald, blue, violet, crimson, rose, orange, teal, cyan, indigo, fuchsia, lime. Unknown values fall back to amber.
@@ -2831,7 +2927,7 @@ Parameters:
 
 ### OmniThemePicker
 Dropdown pronto para trocar accent + dark/light/system.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniThemePicker.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniThemePicker.razor · role: component · showcase: /showcase/theme-picker_
 
 Parameters:
 - `Accents`: IReadOnlyList<string> — Cores de accent oferecidas. Default: as 5 já suportadas (amber/emerald/blue/violet/crimson).
@@ -2840,7 +2936,7 @@ Parameters:
 
 ### OmniToolBar
 Faixa horizontal abaixo do <c>OmniAppBar</c>.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniToolBar.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniToolBar.razor · role: component · showcase: /showcase/wireframes/appbar-toolbar_
 
 Parameters:
 - `Bordered`: bool = true — Borda inferior. Default true.
@@ -2849,7 +2945,7 @@ Parameters:
 
 ### OmniEyebrow
 Small uppercase kicker/label rendered above a heading, optionally preceded by an accent dot.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Marketing/OmniEyebrow.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Marketing/OmniEyebrow.razor · role: component · showcase: /showcase/marketing_
 
 Parameters:
 - `ShowDot`: bool = true — Renders the leading accent dot before the text. Defaults to true.
@@ -2857,7 +2953,7 @@ Parameters:
 
 ### OmniHero
 Marketing hero section composing an eyebrow, title, subtitle and a CTA row above arbitrary child content.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Marketing/OmniHero.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Marketing/OmniHero.razor · role: component · showcase: /showcase/marketing_
 
 Parameters:
 - `Eyebrow`: string — Eyebrow text rendered in an OmniEyebrow; ignored when EyebrowContent is set.
@@ -2870,12 +2966,12 @@ Slots:
 
 ### OmniMosaic
 Grid container that lays out OmniMosaicCard children into a responsive mosaic.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Marketing/OmniMosaic.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Marketing/OmniMosaic.razor · role: component · showcase: /showcase/marketing_
 
 
 ### OmniMosaicCard
 Single mosaic tile showing an optional icon plus a name and meta line, for use inside an OmniMosaic.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Marketing/OmniMosaicCard.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Marketing/OmniMosaicCard.razor · role: component · showcase: /showcase/marketing_
 
 Parameters:
 - `Featured`: bool = false — When true, renders the card with inverted (filled accent) styling for emphasis. Defaults to false.
@@ -2888,14 +2984,14 @@ Parameters:
 
 ### OmniBreadcrumb
 Breadcrumb trail (`<nav>`): renders Items as "/"-separated links, with the last (or path-less) item shown as the current page.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniBreadcrumb.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniBreadcrumb.razor · role: component · showcase: /showcase/breadcrumb_
 
 Parameters:
 - `Items`: IEnumerable<Item> — Ordered trail of crumbs; each Item is a Text plus an optional Path (link). The last item renders as the current page.
 
 ### OmniExitPrompt
 Intercepts navigation attempts when `When` returns true and asks the user to confirm.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniExitPrompt.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniExitPrompt.razor · role: component · showcase: /showcase/exit-prompt_
 
 Parameters:
 - `CancelText`: string — Label of the cancel (stay) button in the dialog.
@@ -2907,7 +3003,7 @@ Parameters:
 
 ### OmniGlobalSearch
 Embedded global search surface with local/remote providers and keyboard navigation.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniGlobalSearch.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniGlobalSearch.razor · role: component · showcase: /showcase/global-search_
 
 Parameters:
 - `AriaLabel`: string — Accessible label for the search landmark.
@@ -2935,7 +3031,7 @@ Slots:
 
 ### OmniHotkey
 Drop-in keyboard shortcut.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniHotkey.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniHotkey.razor · role: component · showcase: /showcase/hotkeys_
 
 Parameters:
 - `Combo`: string — Full combo spec string (e.g. "Ctrl+K", or "Ctrl+K|Meta+K" for alternatives). Takes precedence over Key/Modifiers when set.
@@ -2949,7 +3045,7 @@ Events:
 
 ### OmniMenuBar
 Horizontal navigation bar — tab-style root items with rich dropdowns.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniMenuBar.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniMenuBar.razor · role: component · showcase: /showcase/menubar_
 
 Parameters:
 - `AriaLabel`: string — Accessible label for the navigation landmark.
@@ -2959,7 +3055,7 @@ Slots:
 
 ### OmniMenuBarItem
 One node of a OmniMenuBar.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniMenuBarItem.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniMenuBarItem.razor · role: component · showcase: /showcase/menubar_
 
 Parameters:
 - `ChildrenLabel`: string — Optional section label rendered at the top of this item's flyout (when it has children).
@@ -2984,7 +3080,7 @@ Slots:
 
 ### OmniPagination
 Standalone pager — use anywhere outside of DataGrid (cards, timelines, custom lists).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniPagination.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniPagination.razor · role: component · showcase: /showcase/pagination_
 
 Parameters:
 - `Compact`: bool = false — If true, hides numeric buttons and shows just "N / Total" between the arrows.
@@ -2998,14 +3094,14 @@ Events:
 
 ### OmniPanelMenu
 Vertical navigation list (`<nav>`).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniPanelMenu.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniPanelMenu.razor · role: component · showcase: /showcase/panel-menu_
 
 Parameters:
 - `SectionLabel`: string — Optional section label rendered above the menu (e.g. "WORKSPACE").
 
 ### OmniPanelMenuItem
 One node of a OmniPanelMenu.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniPanelMenuItem.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniPanelMenuItem.razor · role: component · showcase: /showcase/panel-menu_
 
 Parameters:
 - `Count`: int — Numeric count pill (e.g. unread, items in queue).
@@ -3025,14 +3121,14 @@ Slots:
 
 ### OmniPanelMenuSection
 Groups panel-menu items under an optional section heading.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniPanelMenuSection.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniPanelMenuSection.razor · role: component · showcase: /showcase/panel-menu_
 
 Parameters:
 - `Label`: string — Optional uppercase section heading rendered above the grouped items; when empty, no heading is shown.
 
 ### OmniSegmentedControl
 Single-select segmented button group: renders Items as toggle buttons, highlighting the one matching Value.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniSegmentedControl.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniSegmentedControl.razor · role: component · showcase: /showcase/card_
 
 Parameters:
 - `Items`: IEnumerable<Item<TValue>> — The selectable segments; each Item pairs a Value with its display Label.
@@ -3042,7 +3138,7 @@ Events:
 
 ### OmniStep
 A single step inside an OmniStepper; renders no markup itself and registers with the parent stepper, which draws its header and body.
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniStep.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniStep.razor · role: component · showcase: /showcase/stepper_
 
 Parameters:
 - `Description`: string — Optional secondary line shown under the title in the header.
@@ -3055,7 +3151,7 @@ Slots:
 
 ### OmniStepper
 Multi-step container.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniStepper.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniStepper.razor · role: component · showcase: /showcase/stepper_
 
 Parameters:
 - `ActiveStep`: int = 0 — Zero-based index of the active step. Two-way bindable via @bind-ActiveStep.
@@ -3069,7 +3165,7 @@ Events:
 
 ### OmniTabItem
 A single tab inside an OmniTabs; renders no markup itself and registers with the parent, which draws the tab button and shows its body when active.
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniTabItem.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniTabItem.razor · role: component · showcase: /showcase/tabs_
 
 Parameters:
 - `Icon`: string — Optional icon name shown before the title on the tab button.
@@ -3079,7 +3175,7 @@ Slots:
 
 ### OmniTabs
 Tab container: renders a tab bar from its OmniTabItem children and shows the active tab's body.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniTabs.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniTabs.razor · role: component · showcase: /showcase/tabs_
 
 Parameters:
 - `ActiveIndex`: int = -1 — Zero-based index of the active tab. Two-way bindable via @bind-ActiveIndex. Default -1 — uncontrolled: the first registered tab becomes active, unchanged from before this parameter existed.
@@ -3090,7 +3186,7 @@ Events:
 
 ### AlertDialog
 Conteúdo interno do dialog de alerta (mensagem + ícone opcional + botão OK) aberto via DialogService.Alert.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/AlertDialog.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/AlertDialog.razor · role: component · showcase: /showcase/dialog_
 
 Parameters:
 - `Message`: string *required* =  — Texto da mensagem exibida no corpo do alerta.
@@ -3098,7 +3194,7 @@ Parameters:
 
 ### ConfirmDialog
 Conteúdo interno do dialog de confirmação (mensagem + botões Cancelar/OK) aberto via DialogService.Confirm; retorna true/false.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/ConfirmDialog.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/ConfirmDialog.razor · role: component · showcase: /showcase/dialog_
 
 Parameters:
 - `Message`: string *required* =  — Texto da mensagem exibida no corpo da confirmação.
@@ -3106,7 +3202,7 @@ Parameters:
 
 ### OmniBottomSheet
 Material 3 Bottom Sheet — surface slides up from the bottom edge with optional drag handle + snap points.
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniBottomSheet.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniBottomSheet.razor · role: component · showcase: /showcase/bottom-sheet_
 
 Parameters:
 - `Adaptive`: BottomSheetAdaptive {Always | DrawerOnDesktop | DialogOnDesktop} = Always — Comportamento em desktop. Default Always (sempre bottom). DrawerOnDesktop/DialogOnDesktop = adapta em telas largas (M3 desaconselha bottom sheet em desktop).
@@ -3131,7 +3227,7 @@ Slots:
 
 ### OmniCommandPalette
 ⌘K command palette — a global, searchable, keyboard-driven action menu.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniCommandPalette.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniCommandPalette.razor · role: component · showcase: /showcase/command-palette_
 
 Parameters:
 - `CommandSource`: Func<string, Task<IEnumerable<OmniCommand>>> — Optional async source for server-side results. Called (debounced) with the query; its results are merged with the local Commands. Only queried at the root level (not inside a sub-page).
@@ -3152,7 +3248,7 @@ Events:
 
 ### OmniConfirmPrompt
 Destructive-action confirmation that requires the user to TYPE a matching phrase before the confirm button enables (GitHub/Stripe/AWS pattern).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniConfirmPrompt.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniConfirmPrompt.razor · role: component · showcase: /showcase/confirm-prompt_
 
 Parameters:
 - `ButtonText`: string — Confirm button text. Default "Confirmar".
@@ -3165,22 +3261,22 @@ Events:
 
 ### OmniContextMenuHost
 Portal host for pointer or trigger-anchored menus with keyboard navigation and deterministic listener cleanup.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniContextMenuHost.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniContextMenuHost.razor · role: host · showcase: /showcase/context-menu_
 
 
 ### OmniDialogHost
 Portal host that renders modal and side dialogs opened via DialogService (stacked, with backdrop, focus trap, scroll lock and Esc); place once in the root layout.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniDialogHost.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniDialogHost.razor · role: host · showcase: /showcase/dialog_
 
 
 ### OmniMenu
 Reusable menu list — a panel of <OmniMenuItem>s (and optional separators).
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniMenu.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniMenu.razor · role: component · showcase: /showcase/popover_
 
 
 ### OmniMenuItem
 A single clickable row inside an <OmniMenu>: optional icon, label, and keyboard-shortcut hint.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniMenuItem.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniMenuItem.razor · role: component · showcase: /showcase/popover_
 
 Parameters:
 - `Description`: string — Optional secondary description rendered below the label.
@@ -3194,17 +3290,17 @@ Events:
 
 ### OmniMenuSeparator
 Horizontal divider between groups of <OmniMenuItem>s.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniMenuSeparator.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniMenuSeparator.razor · role: component · showcase: /showcase/popover_
 
 
 ### OmniNotificationHost
 Portal host that renders the stack of toast notifications pushed via NotificationService (positioned, auto-dismissing); place once in the root layout.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniNotificationHost.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniNotificationHost.razor · role: host · showcase: /showcase/notification_
 
 
 ### OmniOverlay
 Componente standalone de overlay/backdrop reutilizável.
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniOverlay.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniOverlay.razor · role: component · showcase: /showcase/overlay_
 
 Parameters:
 - `Absolute`: bool = false — Position absolute em vez de fixed. Use quando o overlay deve preencher um container específico (não a viewport). O container precisa ter position: relative. Quando true, LockScroll é ignorado (não faz sentido bloquear scroll do body num overlay local).
@@ -3223,12 +3319,12 @@ Slots:
 
 ### OmniOverlayHosts
 Conveniência: monta de uma vez os 4 hosts de overlay da lib (Dialog, Notification, Tooltip, ContextMenu).
-_base: ComponentBase · source: src/Omni.Blazor/Components/Overlay/OmniOverlayHosts.razor_
+_base: ComponentBase · source: src/Omni.Blazor/Components/Overlay/OmniOverlayHosts.razor · role: component · showcase: /showcase/dialog_
 
 
 ### OmniPopover
 Interactive popover — like Tooltip but with arbitrary content (links, forms, menus).
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniPopover.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniPopover.razor · role: component · showcase: /showcase/popover_
 
 Parameters:
 - `AlignEnd`: bool = false — Alinha o popover ao FIM (direita) do trigger ao invés do começo (esquerda). Útil para split buttons cujo trigger fica à direita: AlignEnd=true faz o popover crescer para a esquerda, evitando overflow no canto direito da tela.
@@ -3246,12 +3342,12 @@ Slots:
 
 ### OmniTooltipHost
 Portal host that renders the single active tooltip positioned by TooltipService; place once in the root layout.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniTooltipHost.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniTooltipHost.razor · role: host · showcase: /showcase/tooltip_
 
 
 ### OmniTour
 Container declarativo de um tour.
-_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniTour.razor_
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniTour.razor · role: component · showcase: /showcase/tour_
 
 Parameters:
 - `AutoStart`: bool = false — Inicia automaticamente na primeira renderização.
@@ -3266,12 +3362,12 @@ Events:
 
 ### OmniTourHost
 Host único do OmniTour (portal).
-_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniTourHost.razor_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Overlay/OmniTourHost.razor · role: host · showcase: /showcase/tour_
 
 
 ### OmniTourStep
 Passo declarativo de um <OmniTour>.
-_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniTourStep.razor_
+_base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Overlay/OmniTourStep.razor · role: component · showcase: /showcase/tour_
 
 Parameters:
 - `Position`: TourPosition {Auto | Top | Bottom | Left | Right} = Auto — Lado preferido do coachmark. Default Auto.

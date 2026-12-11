@@ -1,21 +1,13 @@
 # Roadmap — Omni.Blazor
 
-> Estado em **2026-08-19** · versão publicada **v0.9.0** (`AndersonN.Omni.Blazor`, `.Ai`, `.Mcp`, `.Localization`, `.Localization.Json`, `.Localization.Po`)
-> 209 componentes catalogados · **2.514 testes passando** (1 ignorado, 0 falhas — suíte completa: lib, AI/MCP/gerador, localização, browser) · pacotes com validação de compatibilidade e warnings como erro
->
-> *(Cobertura por projeto — %, não só contagem — não foi remedida nesta revisão; a última leitura confiável dessa métrica é a da auditoria 2026-07-31 abaixo, tratar como desatualizada.)*
+> Estado do código em **2026-09-09** · **216 componentes no catálogo** (215 no pacote principal e 1 no pacote de IA).
+> Esta revisão não cria uma release. Versões de pacotes continuam derivadas das tags pelo MinVer.
 
-Consolida três fontes: a **auditoria de hardening** (2026-07-01, 7 PRs), a **análise de biblioteca + templates** (2026-07-28) e as **pendências de roadmaps anteriores** (gaps de componentes/telas, AI-Ready).
+A execução da auditoria acrescentou os componentes de conexão, notificações, transferências, recorrência, diff, documentos e menções; corrigiu os achados F01–F13 e ampliou os contratos de Pivot e workflows. O registro verificável está em [implementação da auditoria](docs/implementacao-auditoria-2026-09-09.md), com escopo, testes e limites de validação. As mudanças de comportamento estão no [guia de migração](docs/migracao-auditoria-2026-09-09.md).
 
-**Leitura do momento.** As três travas da análise anterior — Quick-start, templates
-consumíveis e seam de i18n — foram endereçadas. A auditoria de 2026-07-31 elevou
-também o piso de engenharia: catálogo completo, SDK estável, validação assíncrona
-latest-wins, descarte cancelável, snapshots seguros e gates de vulnerabilidade e
-sync-over-async. O P0 de providers e distribuição também foi concluído: fontes remotas
-canceláveis, export CSV limitado/streaming e smoke tests dos pacotes reais. O próximo
-salto de maturidade depende de **testes reais de browser e acessibilidade**,
-**benchmarks com orçamento de alocação** e **migração gradual do JS global para módulos tipados**.
+Os marcos abaixo são históricos. Para o estado atual, use o manifesto gerado, o registro de implementação e as medições datadas em [benchmarks](benchmarks/README.md). Contagem de componentes e quantidade de testes não substituem cobertura, profundidade de cenários ou validação de produção.
 
+A baseline de compatibilidade 1.0 permanece condicionada ao congelamento de API e à escolha de uma versão efetivamente publicada. Migrações futuras de documentos e views devem reconhecer explicitamente versões anteriores; versões desconhecidas continuam sendo rejeitadas. Autorização, persistência de notificações, materialização de séries e retomada de transferências pertencem aos providers das aplicações consumidoras.
 ## Marco de engenharia — auditoria 2026-07-31
 
 | Área | Resultado |

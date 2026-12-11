@@ -1,0 +1,63 @@
+@page "/showcase/notification-center"
+@attribute [ShowcaseInfo(Title = "Notification Center", Category = Cat.Display, Icon = "bell", Aliases = "notificações,central,grupos")]
+@layout ShowcaseLayout
+
+<PageTitle>Notification Center — Showcase</PageTitle>
+<ShowcasePage Title="Notification Center" Subtitle="Histórico paginado de eventos com leitura, ações e categorias opcionais.">
+    <Overview><p>O provider controla a ordem, os totais e a persistência. Os exemplos usam caixas independentes em memória. Marcar uma falha como lida preserva sua severidade.</p></Overview>
+    <WhenToUse><ul><li>Lista cronológica para acompanhar eventos recentes.</li><li>Grupos para consultar assuntos distintos, como aprovações, menções e integrações.</li></ul></WhenToUse>
+    <WhenNotToUse><p>Para confirmações passageiras, use uma notificação transitória. Para uma decisão imediata que bloqueia o fluxo, use um diálogo.</p></WhenNotToUse>
+    <ChildContent>
+        <ShowcaseSection Title="Sino no cabeçalho" Description="Com o sino fechado, simule a chegada de uma notificação. O contador aumenta na hora. Abra a central para ver o novo pedido no início da lista." Code="@CodigoSino">
+            <OmniAppBar Fixed="false" Elevated="false">
+                <div class="notification-header">
+                    <strong>Central de operações</strong>
+                    <OmniPopover @bind-Open="_sinoAberto" @bind-Open:after="RestaurarFocoSinoAsync" AlignEnd="true" ShowArrow="false" Width="min(24rem, calc(100vw - 6rem))">
+                        <Trigger>
+                            <OmniBadge Content="@_cabecalho.NaoLidas" Visible="@(_cabecalho.NaoLidas > 0)"
+                                       Variant="BadgeVariant.Accent" Overlap="true" Bordered="true">
+                                <OmniButton @ref="_botaoSino" Icon="bell" IconOnly="true" Variant="ButtonVariant.Ghost"
+                                            aria-label="@RotuloSino" aria-haspopup="dialog" aria-expanded="@_sinoAberto.ToString().ToLowerInvariant()" />
+                            </OmniBadge>
+                        </Trigger>
+                        <ChildContent>
+                            <div class="notification-panel">
+                                <OmniNotificationCenter ItemsProvider="_cabecalho.ConsultarAsync" MarkRead="LerPeloSinoAsync"
+                                                        ExecuteAction="_cabecalho.ExecutarAsync" PageSize="2" />
+                            </div>
+                        </ChildContent>
+                    </OmniPopover>
+                </div>
+            </OmniAppBar>
+            <OmniButton Icon="plus" Disabled="@_sinoAberto" OnClick="@(_ => _cabecalho.ReceberPedido())">
+                Simular chegada de notificação
+            </OmniButton>
+        </ShowcaseSection>
+        <ShowcaseSection Title="Lista cronológica" Description="Reprocesse o pedido para simular uma falha recuperável. A segunda tentativa confirma a sincronização." Code="@CodigoLista">
+            <OmniNotificationCenter @ref="_central" ItemsProvider="_cronologica.ConsultarAsync" MarkRead="_cronologica.LerAsync"
+                                    ExecuteAction="_cronologica.ExecutarAsync" PageSize="3" />
+            <OmniButton Variant="ButtonVariant.Ghost" OnClick="@(_ => AlternarVaziaAsync())">@(_cronologica.Vazia ? "Restaurar eventos" : "Simular caixa vazia")</OmniButton>
+            <OmniButton Variant="ButtonVariant.Ghost" OnClick="@(_ => SimularErroAsync())">Simular erro de consulta</OmniButton>
+        </ShowcaseSection>
+        <ShowcaseSection Title="Por categoria" Description="Integrações contém três eventos em duas páginas. Marcar o grupo como lido atualiza as duas páginas e o contador da categoria." Code="@CodigoGrupos">
+            <OmniNotificationCenter Title="Atividade por categoria" Grouped="true" GroupsProvider="_agrupada.GruposAsync"
+                                    GroupItemsProvider="_agrupada.ConsultarGrupoAsync" MarkGroupRead="_agrupada.LerGrupoAsync"
+                                    MarkRead="_agrupada.LerAsync" ExecuteAction="_agrupada.ExecutarAsync" PageSize="2" />
+        </ShowcaseSection>
+    </ChildContent>
+    <Api>
+        <ShowcaseApiTable Title="OmniNotificationCenter">
+            <ShowcaseApiRow Name="ShowSeverityBorder" Type="bool" Default="true" Description="Destaca a lateral dos itens com falha. Ícone e texto continuam visíveis ao desativar." />
+            <ShowcaseApiRow Name="ItemsProvider / PageSize" Type="Provider / int" Description="Página cronológica com total global. Tamanho de 1 a 100, padrão 20." />
+            <ShowcaseApiRow Name="Grouped / GroupsProvider / GroupItemsProvider" Type="bool / delegates" Description="Ativa categorias com resumos globais e busca paginada no grupo aberto." />
+            <ShowcaseApiRow Name="SelectedGroupId / SelectedGroupIdChanged" Type="string / EventCallback" Description="Use vinculação bidirecional para restaurar a categoria escolhida." />
+            <ShowcaseApiRow Name="MarkRead / MarkGroupRead" Type="delegates" Description="Confirmam IDs explícitos ou toda uma categoria no backend." />
+            <ShowcaseApiRow Name="ExecuteAction" Type="delegate" Description="Recebe o ID do item, o ID do comando e um token de cancelamento. O aplicativo autoriza e executa a operação." />
+            <ShowcaseApiRow Name="Title / ReloadAsync / OperationFailed" Type="string / método / evento" Description="Personaliza o cabeçalho, atualiza a página e comunica falhas à aplicação." />
+        </ShowcaseApiTable>
+        <ShowcaseApiTable Title="NotificationItem">
+            <ShowcaseApiRow Name="Icon / Severity" Type="string / NotificationSeverity?" Description="Ícone Omni opcional e severidade independente da leitura. Aceita Info, Success, Warning e Error." />
+            <ShowcaseApiRow Name="Actions" Type="IReadOnlyList&lt;NotificationAction&gt;" Description="ID e rótulo por ação. Href navega. Sem Href, ExecuteAction executa o comando. CanRetry permite uma nova tentativa após falha." />
+        </ShowcaseApiTable>
+    </Api>
+</ShowcasePage>

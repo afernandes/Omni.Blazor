@@ -32,6 +32,13 @@ public sealed class ChartDataPoint
 /// apenas uma série.</summary>
 public sealed class ChartSeries
 {
+    internal ChartSeries SnapshotPoints()
+    {
+        var snapshot = (ChartSeries)MemberwiseClone();
+        snapshot.Points = Points.ToArray();
+        return snapshot;
+    }
+
     /// <summary>Nome exibido na legenda e no tooltip.</summary>
     public string Title { get; set; } = "";
 

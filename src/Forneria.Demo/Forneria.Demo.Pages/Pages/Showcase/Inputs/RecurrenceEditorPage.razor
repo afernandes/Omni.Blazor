@@ -1,0 +1,61 @@
+@page "/showcase/recurrence-editor"
+@attribute [ShowcaseInfo(Title = "Recurrence Editor", Category = Cat.Inputs, Icon = "calendar", Aliases = "recorrência,agenda,cron")]
+@layout ShowcaseLayout
+@using Omni.Blazor.Utilities
+
+<PageTitle>Recurrence Editor — Showcase</PageTitle>
+<ShowcasePage Title="Recurrence Editor" Subtitle="Configure uma repetição e confira as datas no fuso escolhido.">
+    <Overview>
+        <p>Use <code>OmniRecurrenceEditor</code> para editar uma <code>RecurrenceRule</code>.
+            A prévia começa na data inicial da regra. Cabe à aplicação salvar a regra e agendar a execução.</p>
+    </Overview>
+    <WhenToUse><ul><li>Agendas semanais, lembretes diários e rotinas mensais em horário local.</li>
+        <li>Séries com data final, quantidade limitada ou exceções individuais.</li></ul></WhenToUse>
+    <WhenNotToUse><ul><li>Para um compromisso único, use o DatePicker.</li>
+        <li>Para execuções a cada poucos minutos ou expressões arbitrárias, use o editor do agendador.</li></ul></WhenNotToUse>
+    <ChildContent>
+        <ShowcaseSection Title="Agenda semanal" Description="Edite os dias e confira a prévia. Em Integração CRON, experimente 30 8 * * MON,FRI no dialeto Unix e confira a alteração antes de aplicar." Code="@WeeklyCode">
+            <OmniRecurrenceEditor @bind-Value="_rule" PreviewCount="6" ShowCron="true" />
+        </ShowcaseSection>
+        <ShowcaseSection Title="Próximas execuções" Description="Consulta a agenda semanal acima a partir do instante em que esta página foi aberta. Os horários abaixo estão em UTC." Code="@NextCode">
+            <p>Referência UTC: <time datetime="@_reference.ToString("O")">@_reference.ToString("dd/MM/yyyy HH:mm:ss")</time></p>
+            @{ var nextDates = _rule.GetNextOccurrences(_reference, 3); }
+            @if (nextDates.Count == 0)
+            {
+                <p>A série terminou para esta referência.</p>
+            }
+            else
+            {
+                <ol>
+                    @foreach (var date in nextDates)
+                    {
+                        <li @key="date"><time datetime="@date.ToString("O")">@date.ToString("dd/MM/yyyy HH:mm") UTC</time></li>
+                    }
+                </ol>
+            }
+        </ShowcaseSection>
+        <ShowcaseSection Title="Dia 31 e exclusões" Description="Janeiro, março e maio contam para o limite de três ocorrências. Ao excluir 31 de março, a prévia conserva janeiro e maio." Code="@MonthlyCode">
+            <OmniRecurrenceEditor @bind-Value="_monthly" />
+        </ShowcaseSection>
+    </ChildContent>
+    <Api>
+        <ShowcaseApiTable Title="OmniRecurrenceEditor">
+            <ShowcaseApiRow Name="Value / ValueChanged" Type="RecurrenceRule / EventCallback" Description="Regra controlada. Use a vinculação bidirecional para receber as alterações válidas." />
+            <ShowcaseApiRow Name="PreviewCount" Type="int" Default="10" Description="Quantidade máxima de datas na prévia, de 1 a 256." />
+            <ShowcaseApiRow Name="Disabled / ReadOnly" Type="bool" Default="false" Description="Protegem a regra contra alterações." />
+            <ShowcaseApiRow Name="ShowCron" Type="bool" Default="false" Description="Habilita importação com prévia e exportação do padrão em Unix ou Quartz. Início, limites, fuso e exceções são configurados à parte no destino." />
+        </ShowcaseApiTable>
+        <ShowcaseApiTable Title="Consultas de RecurrenceRule">
+            <ShowcaseApiRow Name="GetNextOccurrence(after)" Type="DateTimeOffset?" Description="Primeiro instante UTC posterior à referência. Retorna null quando a série termina." />
+            <ShowcaseApiRow Name="GetNextOccurrences(after, count)" Type="IReadOnlyList&lt;DateTimeOffset&gt;" Description="Até count instantes UTC posteriores à referência, em ordem. Use uma quantidade positiva e a última data retornada para continuar a consulta." />
+        </ShowcaseApiTable>
+        <ShowcaseApiTable Title="RecurrenceRule">
+            <ShowcaseApiRow Name="Start / Time" Type="DateOnly / TimeOnly" Description="Data inicial inclusiva e horário civil. O dia de Start define o dia mensal." />
+            <ShowcaseApiRow Name="Frequency / Interval" Type="RecurrenceFrequency / int" Default="Weekly / 1" Description="Frequência diária, semanal ou mensal e intervalo de 1 a 3650 unidades." />
+            <ShowcaseApiRow Name="TimeZoneId" Type="string" Default="UTC" Description="Fuso da regra. Horários inexistentes são pulados. Na ambiguidade, vale o primeiro instante UTC." />
+            <ShowcaseApiRow Name="WeekDays" Type="IReadOnlySet&lt;DayOfWeek&gt;" Description="Dias da semana. Vazio ou ausente usa o dia da semana inicial." />
+            <ShowcaseApiRow Name="Count / Until" Type="int? / DateOnly?" Description="Limite de ocorrências e data final inclusiva. Quando ambos existem, vale o primeiro limite atingido." />
+            <ShowcaseApiRow Name="ExcludedDates" Type="IReadOnlySet&lt;DateOnly&gt;" Description="Até 256 datas removidas depois da contagem." />
+        </ShowcaseApiTable>
+    </Api>
+</ShowcasePage>

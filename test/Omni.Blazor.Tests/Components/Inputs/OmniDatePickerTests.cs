@@ -33,6 +33,7 @@ public class OmniDatePickerTests : TestContextBase
         var cut = Render<OmniDatePicker<DateOnly?>>();
 
         // Um aria-expanded ausente não é "fechado": é "não abre nada".
+        Assert.Equal("combobox", cut.Find("input.omni-datepicker-input").GetAttribute("role"));
         Assert.Equal("false", cut.Find("input.omni-datepicker-input").GetAttribute("aria-expanded"));
         Assert.Equal("false", cut.Find("button.omni-datepicker-trigger").GetAttribute("aria-expanded"));
     }

@@ -35,9 +35,10 @@ public static class OmniTranslationCatalogValidator
         bool requireCompleteCatalog = false)
     {
         ArgumentNullException.ThrowIfNull(referenceTranslations);
-        OmniTranslationCatalogValidationResult basic = ValidateBasic(cultureName, translations);
-        var issues = new List<OmniTranslationCatalogIssue>(basic.Issues);
+        ArgumentNullException.ThrowIfNull(translations);
         KeyValuePair<string, string>[] snapshot = translations.ToArray();
+        OmniTranslationCatalogValidationResult basic = ValidateBasic(cultureName, snapshot);
+        var issues = new List<OmniTranslationCatalogIssue>(basic.Issues);
         var seen = new HashSet<string>(snapshot.Select(static pair => pair.Key), StringComparer.Ordinal);
 
         foreach (KeyValuePair<string, string> pair in snapshot)

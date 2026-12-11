@@ -67,6 +67,7 @@
 
     private bool _open;
     private bool _flipPending;
+    private bool _requiresJsCleanup;
     private ElementReference _wrapRef;
     private string _id = $"pp-{Guid.NewGuid():N}";
     private DotNetObjectReference<OmniPopover>? _dotnetRef;
@@ -125,11 +126,14 @@
         _open = true;
         _flipPending = true;
         if (OpenChanged.HasDelegate) await OpenChanged.InvokeAsync(true);
+        if (!_open || _disposeState != 0) return;
         StateHasChanged();
+        _requiresJsCleanup = true;
         try
         {
             await JS.InvokeVoidAsync("registerClickOutside",
                 _id, $"[data-omni-ppid=\"{_id}\"]", _dotnetRef, "OnClickOutsideAsync");
+            if (!_open || _disposeState != 0) return;
             await JS.InvokeVoidAsync("registerEsc", _id, _dotnetRef, "OnEscAsync");
         }
         catch { }
@@ -142,6 +146,7 @@
         if (_open && _flipPending)
         {
             _flipPending = false;
+            _requiresJsCleanup = true;
             try
             {
                 await JS.InvokeVoidAsync("popoverRegister", _wrapRef);
@@ -162,6 +167,14 @@
         if (!_open) return;
         _open = false;
         if (OpenChanged.HasDelegate) await OpenChanged.InvokeAsync(false);
+        await ReleaseRegistrationsAsync();
+        if (_disposeState == 0) StateHasChanged();
+    }
+
+    private async ValueTask ReleaseRegistrationsAsync()
+    {
+        if (!_requiresJsCleanup) return;
+        _requiresJsCleanup = false;
         try
         {
             await JS.InvokeVoidAsync("unregisterClickOutside", _id);
@@ -169,7 +182,6 @@
             await JS.InvokeVoidAsync("popoverUnregister", _wrapRef);
         }
         catch { }
-        StateHasChanged();
     }
 
     public async ValueTask DisposeAsync()
@@ -178,11 +190,8 @@
         _open = false;
         try
         {
-            await JS.InvokeVoidAsync("unregisterClickOutside", _id);
-            await JS.InvokeVoidAsync("unregisterEsc", _id);
-            await JS.InvokeVoidAsync("popoverUnregister", _wrapRef);
+            await ReleaseRegistrationsAsync();
         }
-        catch { /* circuit already gone */ }
         finally
         {
             Interlocked.Exchange(ref _dotnetRef, null)?.Dispose();

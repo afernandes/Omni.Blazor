@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Fail when library Razor markup introduces obvious hard-coded UI text."""
+"""Catch obvious UI literals in Razor and common C# presentation assignments.
+
+This is a targeted heuristic, not a complete C#/Razor data-flow analysis.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +13,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 COMPONENTS = ROOT / "src" / "Omni.Blazor" / "Components"
+AI_COMPONENTS = ROOT / "src" / "Omni.Blazor.Ai" / "Components"
 RAZOR_COMMENT = re.compile(r"@\*.*?\*@", re.DOTALL)
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 VISIBLE_TEXT = re.compile(r">([^<>]+)<")
@@ -17,6 +21,19 @@ LITERAL_ATTRIBUTE = re.compile(
     r"\b(aria-label|placeholder|title)\s*=\s*\"([^\"@]+)\"", re.IGNORECASE
 )
 WORDS = re.compile(r"[^\W\d_]", re.UNICODE)
+PRESENTATION_ASSIGNMENT = re.compile(
+    r'\b(_?error(?:Message)?|_?validationMessage|ErrorText|Placeholder|AriaLabel)\s*=\s*\$?"((?:\\.|[^"\\])*)"', re.IGNORECASE
+)
+
+
+def presentation_literals(source: str):
+    for number, line in enumerate(source.splitlines(), 1):
+        if line.lstrip().startswith(("//", "*")):
+            continue
+        for match in PRESENTATION_ASSIGNMENT.finditer(line):
+            value = match.group(2)
+            if value and not value.startswith("@") and WORDS.search(value):
+                yield number, match.group(1), value
 
 
 def line_number(source: str, offset: int) -> int:
@@ -25,9 +42,14 @@ def line_number(source: str, offset: int) -> int:
 
 def main() -> int:
     findings: list[str] = []
-    for path in sorted(COMPONENTS.rglob("*.razor")):
+    paths = sorted(path for root in (COMPONENTS, AI_COMPONENTS) for path in root.rglob("*") if path.suffix in {".cs", ".razor"})
+    for path in paths:
         source = path.read_text(encoding="utf-8")
-        clean = HTML_COMMENT.sub("", RAZOR_COMMENT.sub("", source))
+        clean = HTML_COMMENT.sub(lambda match: "\n" * match.group().count("\n"), RAZOR_COMMENT.sub(lambda match: "\n" * match.group().count("\n"), source))
+        for number, name, value in presentation_literals(clean):
+            findings.append(f"{path.relative_to(ROOT)}:{number}: presentation assignment {name}={value!r}")
+        if path.suffix != ".razor":
+            continue
         for code_marker in ("@code", "@functions"):
             clean = clean.split(code_marker, 1)[0]
 

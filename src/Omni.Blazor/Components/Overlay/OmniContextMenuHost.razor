@@ -111,7 +111,8 @@
         Menu.OnChange -= Refresh;
         try
         {
-            await Interop.CloseAsync(Menu.Id, restoreFocus: false);
+            if (_wasOpen)
+                await Interop.CloseAsync(Menu.Id, restoreFocus: false);
         }
         catch { /* circuit already gone */ }
         finally

@@ -85,8 +85,8 @@ public class OmniChipTests : TestContextBase
         Assert.True(ruleEnd > ruleStart, $"The shipped CSS rule for '{selector}' is incomplete.");
 
         var rule = css[ruleStart..ruleEnd];
-        Assert.Contains("background: var(--omni-accent-soft)", rule, StringComparison.Ordinal);
-        Assert.Contains("color: var(--omni-accent)", rule, StringComparison.Ordinal);
+        Assert.Matches(@"background\s*:\s*var\(--omni-accent-soft\)", rule);
+        Assert.Matches(@"color\s*:\s*var\(--omni-accent\)", rule);
     }
 
     [Fact]

@@ -12,6 +12,7 @@ public sealed class OmniChatTurn
     private string _content;
     private int _isStreaming;
     private int _isError;
+    private int _isTruncated;
 
     public OmniChatTurn(MessageRole role, string content = "")
     {
@@ -41,6 +42,13 @@ public sealed class OmniChatTurn
     {
         get => Volatile.Read(ref _isError) != 0;
         set => Volatile.Write(ref _isError, value ? 1 : 0);
+    }
+
+    /// <summary>True when the configured response size limit stopped the stream.</summary>
+    public bool IsTruncated
+    {
+        get => Volatile.Read(ref _isTruncated) != 0;
+        internal set => Volatile.Write(ref _isTruncated, value ? 1 : 0);
     }
 
     /// <summary>When the turn was created (UTC).</summary>

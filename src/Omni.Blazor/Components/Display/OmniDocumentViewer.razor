@@ -1,0 +1,31 @@
+@namespace Omni.Blazor.Components
+@inherits OmniComponent
+@implements IDisposable
+@* Cancellable document viewer with encoded text, images, sandboxed native PDF and a custom-renderer slot. *@
+<section class="@RootCss" style="@Style" @attributes="Attributes" aria-label="@(_document?.Name ?? Texts.DocumentTitle)" aria-busy="@_loading.ToString().ToLowerInvariant()">
+    <header>
+        <strong>@(_document?.Name ?? Texts.DocumentTitle)</strong>
+        <div>
+            @if (!_loading && !_error && _document is not null && (ZoomTemplate is not null || ContentTemplate is null))
+            {
+                <OmniButton OnClick="@(_ => ChangeZoom(-25))" Disabled="@(_zoom <= 50)" aria-label="@Texts.ZoomOut">−</OmniButton>
+                <span>@_zoom%</span>
+                <OmniButton OnClick="@(_ => ChangeZoom(25))" Disabled="@(_zoom >= 200)" aria-label="@Texts.ZoomIn">+</OmniButton>
+            }
+            @if (!_error && !_loading && ResourceUrl is { } url) { <a href="@url" download="@_document!.Name" rel="noopener noreferrer">@Texts.Download</a> }
+        </div>
+    </header>
+    @if (_loading) { <p role="status">@Texts.Loading</p> }
+    else if (_error) { <div role="alert">@Texts.FileOperationFailed @if (Provider is not null) { <OmniButton OnClick="@(_ => ReloadAsync())">@Texts.Retry</OmniButton> }</div> }
+    else if (_document is not null)
+    {
+        <div class="omni-document-content">
+            @if (ZoomTemplate is not null) { @ZoomTemplate(new DocumentViewContext(_document, _zoom)) }
+            else if (ContentTemplate is not null) { @ContentTemplate(_document) }
+            else if (_document.Kind == DocumentKind.Text) { <pre style="font-size:@(_zoom)%">@_document.Text</pre> }
+            else if (_document.Kind == DocumentKind.Image) { <img src="@ResourceUrl" alt="@_document.Name" style="width:@(_zoom)%" @onerror="OnResourceError" /> }
+            else { <iframe @key="PdfUrl" src="@PdfUrl" title="@_document.Name" sandbox="allow-downloads" referrerpolicy="no-referrer"></iframe> }
+        </div>
+    }
+    else { <p>@Texts.NoRecords</p> }
+</section>

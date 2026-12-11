@@ -1,7 +1,15 @@
+import { sanitizeHtml as omniSanitizeEditorHtml, sanitizeUrl } from './omni-html-sanitizer.js';
 // Omni.Blazor data component and rich editor services — lazily imported ECMAScript module.
 import { invokeApi } from './omni-module.js';
 
 const ns = {};
+let cancelGesture = null;
+
+function notifyReceiver(receiver, method, ...args) {
+  try {
+    Promise.resolve(receiver.invokeMethodAsync(method, ...args)).catch(error => console.error('Omni data callback failed:', method, error));
+  } catch (error) { console.error('Omni data callback failed:', method, error); }
+}
 
 
   // ─── DataGrid column resize ───────────────────────────────────────────
@@ -11,28 +19,42 @@ const ns = {};
   // on a single <col> element (via <colgroup>), so one node changes per frame
   // instead of every cell.
   ns.gridStartColumnResize = function (colId, dotnetRef, index, startClientX, minWidth) {
+    cancelGesture?.();
     const col = document.getElementById(colId);
     if (!col) return;
     const startWidth = col.getBoundingClientRect().width;
     const min = minWidth || 40;
     let lastWidth = startWidth;
+    let finished = false;
+    const originalCursor = document.body.style.cursor;
+    const observer = new MutationObserver(() => { if (!col.isConnected) finish(false); });
 
     const move = (e) => {
       lastWidth = Math.max(min, startWidth + (e.clientX - startClientX));
       col.style.width = lastWidth + 'px';
     };
-    const up = () => {
+    const finish = (commit) => {
+      if (finished) return;
+      finished = true;
+      observer.disconnect();
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mouseup', up);
-      document.body.style.cursor = '';
+      window.removeEventListener('blur', cancel);
+      document.body.style.cursor = originalCursor;
       document.body.classList.remove('omni-grid-resizing');
-      try { dotnetRef.invokeMethodAsync('OnColumnResized', index, Math.round(lastWidth)); } catch { }
+      cancelGesture = null;
+      if (commit && col.isConnected) notifyReceiver(dotnetRef, 'OnColumnResized', index, Math.round(lastWidth));
     };
+    const up = () => finish(true);
+    const cancel = () => finish(false);
+    cancelGesture = cancel;
 
     document.body.style.cursor = 'col-resize';
     document.body.classList.add('omni-grid-resizing');
     document.addEventListener('mousemove', move);
     document.addEventListener('mouseup', up);
+    window.addEventListener('blur', cancel);
+    observer.observe(document.body, { childList: true, subtree: true });
   };
 
   // ─── DataGrid drag-to-group ───────────────────────────────────────────
@@ -47,6 +69,7 @@ const ns = {};
   // gesture (ghost chip, panel highlight, hit-test) and .NET only hears about
   // the final drop. No per-move Blazor traffic — that matters on Server.
   ns.gridStartGroupDrag = function (panelId, dotnetRef, title) {
+    cancelGesture?.();
     const panel = document.getElementById(panelId);
     if (!panel) return;
 
@@ -54,6 +77,8 @@ const ns = {};
     // is suppressed by the gesture), so one rect up front is enough.
     const rect = panel.getBoundingClientRect();
     let over = false;
+    let finished = false;
+    const observer = new MutationObserver(() => { if (!panel.isConnected) finish(false); });
 
     // Ghost chip under the cursor so the user sees what they are carrying.
     const ghost = document.createElement('div');
@@ -72,22 +97,30 @@ const ns = {};
     };
 
     const finish = (commit) => {
+      if (finished) return;
+      finished = true;
+      observer.disconnect();
       document.removeEventListener('pointermove', place);
       document.removeEventListener('pointerup', up);
       document.removeEventListener('pointercancel', cancel);
+      window.removeEventListener('blur', cancel);
       ghost.remove();
       panel.classList.remove('omni-grid-group-drop-armed', 'omni-grid-group-drop-over');
       document.body.classList.remove('omni-grid-group-dragging');
-      if (commit) { try { dotnetRef.invokeMethodAsync('OnGroupGripDropped'); } catch { /* disposed */ } }
+      cancelGesture = null;
+      if (commit && panel.isConnected) notifyReceiver(dotnetRef, 'OnGroupGripDropped');
     };
     const up = (e) => { place(e); finish(over); };
     const cancel = () => finish(false);
+    cancelGesture = cancel;
 
     panel.classList.add('omni-grid-group-drop-armed');
     document.body.classList.add('omni-grid-group-dragging');
     document.addEventListener('pointermove', place);
     document.addEventListener('pointerup', up);
     document.addEventListener('pointercancel', cancel);
+    window.addEventListener('blur', cancel);
+    observer.observe(document.body, { childList: true, subtree: true });
   };
 
   // ─── DataGrid row keyboard navigation ────────────────────────────────
@@ -105,6 +138,8 @@ const ns = {};
     if (!enabled) return;
 
     grid.__omniGridKeyboard = function (event) {
+      if (!(event.target instanceof Element) || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (event.target.closest('input, textarea, select, button, a[href], [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="slider"], [role="spinbutton"]')) return;
       if (!event.target.closest('[data-omni-grid-row-index]')) return;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp'
           || event.key === 'Home' || event.key === 'End' || event.key === ' ') {
@@ -180,58 +215,37 @@ const ns = {};
     };
   }
 
-  function omniDecodeNumericEntities(s) {
-    return s.replace(/&#(\d{1,7});|&#[xX]([0-9a-fA-F]{1,6});/g, function (m, dec, hex) {
-      var code = dec ? parseInt(dec, 10) : parseInt(hex, 16);
-      if (!(code > 0) || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) return m;
-      try { return String.fromCodePoint(code); } catch (e) { return m; }
-    });
-  }
-  function omniSafeDataImage(p) {
-    return p.indexOf('data:image/png') === 0 || p.indexOf('data:image/jpeg') === 0
-      || p.indexOf('data:image/jpg') === 0 || p.indexOf('data:image/gif') === 0
-      || p.indexOf('data:image/webp') === 0;
-  }
-  function omniSanitizeEditorHtml(html) {
-    // Decode numeric entities (&#9;/&#x09;) the browser resolves before the scheme check;
-    // loop (capped) to defeat double-encoding. Regex is best-effort — prefer a real
-    // sanitizer (DOMPurify / DOMParser) for hostile input.
-    for (var i = 0; i < 5; i++) { var d = omniDecodeNumericEntities(html); if (d === html) break; html = d; }
-    html = html.replace(/[\u0000-\u001F\u007F]/g, ' ');
-    html = html.replace(/<(script|style|iframe|object|embed|form|svg|math)\b[\s\S]*?<\/\1\s*>/gi, '');
-    html = html.replace(/<\/?(script|style|iframe|object|embed|form|svg|math|link|meta|base)\b[^>]*>/gi, '');
-    html = html.replace(/[\s/]on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-    html = html.replace(/(href|src)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, function (m, attr, val) {
-      var quote = (val && (val[0] === '"' || val[0] === "'")) ? val[0] : '';
-      var inner = quote ? val.slice(1, -1) : val;
-      var probe = inner.replace(/\s/g, '').toLowerCase();
-      var bad = probe.indexOf('javascript:') === 0 || probe.indexOf('vbscript:') === 0
-        || (probe.indexOf('data:') === 0 && !omniSafeDataImage(probe));
-      return bad ? (attr + '=' + quote + '#' + quote) : m;
-    });
-    return html;
-  }
-
   ns.htmlEditorCreate = function (ref, dotnetRef, shortcuts) {
     if (!ref) return;
+    ns.htmlEditorDestroy(ref);
+    let destroyed = false;
     var selTimer = null;
-    ref.__omniInput = function () { try { dotnetRef.invokeMethodAsync('OnContentChanged', ref.innerHTML); } catch (e) { } };
+    const notify = (method, value) => {
+      if (destroyed) return;
+      try {
+        Promise.resolve(dotnetRef.invokeMethodAsync(method, value)).catch(error => {
+          if (!destroyed) console.error('OmniHtmlEditor callback failed:', method, error);
+        });
+      } catch (error) { if (!destroyed) console.error('OmniHtmlEditor callback failed:', method, error); }
+    };
+    ref.__omniDestroy = () => { destroyed = true; clearTimeout(selTimer); };
+    ref.__omniInput = function () { notify('OnContentChanged', ref.innerHTML); };
     ref.__omniKeydown = function (e) {
       var key = '';
       if (e.ctrlKey || e.metaKey) key += 'Ctrl+';
       if (e.altKey) key += 'Alt+';
       if (e.shiftKey) key += 'Shift+';
       key += (e.code || '').replace('Key', '').replace('Digit', '').replace('Numpad', '');
-      if (shortcuts && shortcuts.indexOf(key) > -1) {
+      if ((ref.dataset.shortcuts?.split(' ') ?? shortcuts ?? []).includes(key)) {
         e.preventDefault();
-        try { dotnetRef.invokeMethodAsync('OnShortcut', key); } catch (er) { }
+        notify('OnShortcut', key);
       }
     };
     ref.__omniSel = function () {
       if (document.activeElement !== ref) return;
       if (selTimer) clearTimeout(selTimer);
       selTimer = setTimeout(function () {
-        try { dotnetRef.invokeMethodAsync('OnSelectionChanged', omniEditorState(ref)); } catch (e) { }
+        notify('OnSelectionChanged', omniEditorState(ref));
       }, 120);
     };
     ref.__omniPaste = function (e) {
@@ -253,6 +267,9 @@ const ns = {};
   };
 
   ns.htmlEditorExec = function (ref, name, value) {
+    if (name.toLowerCase() === 'createlink') value = sanitizeUrl(value);
+    if (name.toLowerCase() === 'insertimage') value = sanitizeUrl(value, true);
+    if (name.toLowerCase() === 'inserthtml') value = omniSanitizeEditorHtml(value);
     if (ref && document.activeElement !== ref) ref.focus();
     try { document.execCommand(name, false, value); } catch (e) { }
     return omniEditorState(ref);
@@ -271,12 +288,13 @@ const ns = {};
   // and reports the typed value so the value never lags behind a fast keystroke.
   ns.chatEnterToSend = function (ta, dotnetRef) {
     if (!ta) return;
+    ns.chatDetach(ta);
     ta.__omniEnter = function (e) {
-      if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
         var v = ta.value;
         ta.value = '';
-        try { dotnetRef.invokeMethodAsync('OnEnterPressed', v); } catch (er) { }
+        notifyReceiver(dotnetRef, 'OnEnterPressed', v);
       }
     };
     ta.addEventListener('keydown', ta.__omniEnter);
@@ -308,10 +326,12 @@ const ns = {};
 
   ns.htmlEditorDestroy = function (ref) {
     if (!ref) return;
+    ref.__omniDestroy?.();
     ref.removeEventListener('input', ref.__omniInput);
     ref.removeEventListener('keydown', ref.__omniKeydown);
     ref.removeEventListener('paste', ref.__omniPaste);
     document.removeEventListener('selectionchange', ref.__omniSel);
+    for (const key of ['__omniInput', '__omniKeydown', '__omniPaste', '__omniSel', '__omniRange', '__omniDestroy']) delete ref[key];
   };
 
 export function invoke(identifier, args) {

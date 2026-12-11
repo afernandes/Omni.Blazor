@@ -22,6 +22,7 @@
            aria-expanded="@(_open ? "true" : "false")"
            aria-busy="@_loading"
            @oninput="OnInputAsync"
+           @onchange="CommitSearchTextAsync"
            @onfocus="@(_ => OpenAsync())"
            @onkeydown="OnKeyDownAsync" />
     @if (Clearable && Value is not null && !Disabled && !ReadOnly)

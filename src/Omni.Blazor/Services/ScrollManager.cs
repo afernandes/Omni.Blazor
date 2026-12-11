@@ -138,6 +138,7 @@ public sealed class ScrollManager
             _handler = handler;
         }
 
+        [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors, typeof(ScrollPositionInfo))]
         [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(ScrollObserverPayload))]
         public async Task StartAsync(string selector)
         {

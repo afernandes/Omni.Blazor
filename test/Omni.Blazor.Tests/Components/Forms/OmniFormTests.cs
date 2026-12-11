@@ -23,6 +23,24 @@ public class OmniFormTests : TestContextBase
     }
 
     [Fact]
+    public void Render_SemElementoFormETrocaDeContexto_RecriaValidacao()
+    {
+        var previous = new EditContext(new Person());
+        var current = new EditContext(new Person { Name = "Atual" });
+        var view = Render<OmniForm<Person>>(p => p
+            .Add(x => x.EditContext, previous)
+            .Add(x => x.RenderFormElement, false));
+
+        view.Render(p => p.Add(x => x.EditContext, current));
+
+        Assert.Empty(view.FindAll("form"));
+        Assert.True(current.Validate());
+        ((Person)current.Model).Name = null;
+        Assert.False(current.Validate());
+        Assert.True(previous.Validate());
+    }
+
+    [Fact]
     public void Renders_form_element_with_child_content()
     {
         var model = new Person();

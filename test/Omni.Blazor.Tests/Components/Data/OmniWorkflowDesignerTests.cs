@@ -12,6 +12,58 @@ public sealed class OmniWorkflowDesignerTests : TestContextBase
     }
 
     [Fact]
+    public async Task InspectorChanged_SemUpdateNode_PublicaPayloadEditadoEmNovoSnapshot()
+    {
+        var original = new Step { Name = "Antes" };
+        var edited = new Step { Name = "Depois" };
+        IReadOnlyList<DiagramNode>? published = null;
+        var node = new DiagramNode { Id = "start", Data = original };
+        var view = Render<OmniWorkflowDesigner<Step>>(p => p.Add(x => x.Nodes, new[] { node })
+            .Add(x => x.Selection, new DiagramSelection(["start"]))
+            .Add(x => x.NodesChanged, nodes => published = nodes));
+        await view.InvokeAsync(() => view.FindComponent<OmniPropertyGrid<Step>>().Instance.PropertyChanged.InvokeAsync(new(edited, new Microsoft.AspNetCore.Components.Forms.FieldIdentifier(edited, nameof(Step.Name)), true)));
+        Assert.NotNull(published);
+        Assert.Same(edited, published[0].Data);
+        Assert.Same(original, node.Data);
+    }
+
+    [Fact]
+    public async Task Selection_RenderDoPai_PreservaSelecaoAteParametroMudar()
+    {
+        DiagramNode node = new() { Id = "start", Data = new Step { Name = "Start" } };
+        var view = Render<OmniWorkflowDesigner<Step>>(p => p.Add(x => x.Nodes, new[] { node }));
+        await view.InvokeAsync(() => view.FindComponent<OmniDiagramCanvas>().Instance.SelectionChanged.InvokeAsync(new DiagramSelection(["start"])));
+        Assert.Single(view.FindComponents<OmniPropertyGrid<Step>>());
+
+        view.Render(p => p.Add(x => x.Class, "parent-updated"));
+        Assert.Single(view.FindComponents<OmniPropertyGrid<Step>>());
+
+        view.Render(p => p.Add(x => x.Selection, new DiagramSelection(["start"])));
+        view.Render(p => p.Add(x => x.Selection, DiagramSelection.Empty));
+        Assert.Empty(view.FindComponents<OmniPropertyGrid<Step>>());
+    }
+
+    [Fact]
+    public async Task InspectorChanged_DocumentoSubstituido_IgnoraEventoDoInspectorAnterior()
+    {
+        var oldModel = new Step { Name = "Anterior" };
+        var restoredModel = new Step { Name = "Restaurado" };
+        var notifications = 0;
+        var view = Render<OmniWorkflowDesigner<Step>>(p => p
+            .Add(x => x.Nodes, new[] { new DiagramNode { Id = "start", Data = oldModel } })
+            .Add(x => x.Selection, new DiagramSelection(["start"]))
+            .Add(x => x.NodesChanged, _ => notifications++));
+        var oldCallback = view.FindComponent<OmniPropertyGrid<Step>>().Instance.PropertyChanged;
+
+        view.Render(p => p.Add(x => x.Nodes, new[] { new DiagramNode { Id = "start", Data = restoredModel } }));
+        await view.InvokeAsync(() => oldCallback.InvokeAsync(new(oldModel,
+            new Microsoft.AspNetCore.Components.Forms.FieldIdentifier(oldModel, nameof(Step.Name)), true)));
+
+        Assert.Equal(0, notifications);
+        Assert.Same(restoredModel, view.FindComponent<OmniPropertyGrid<Step>>().Instance.Model);
+    }
+
+    [Fact]
     public void Renders_typed_inspector_validation_and_cross_cutting_attributes()
     {
         DiagramNode node = new() { Id = "start", Title = "Start", Data = new Step { Name = "Start" } };

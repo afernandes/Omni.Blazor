@@ -1,0 +1,24 @@
+@namespace Omni.Blazor.Components
+@inherits OmniComponent
+@implements IDisposable
+@* Transfer queue presentation backed by bounded workers, measured progress and explicit cancellation/retry. *@
+<section class="@RootCss" style="@Style" @attributes="Attributes" aria-label="@(Title ?? Texts.TransferQueueTitle)">
+    <header><strong>@(Title ?? Texts.TransferQueueTitle)</strong><span>@_items.Count</span></header>
+    @if (_items.Count == 0) { <p>@Texts.NoRecords</p> }
+    <ul>
+        @foreach (var item in _items)
+        {
+            <li @key="item.Id">
+                <div><strong>@item.Name</strong><span role="status">@Describe(item.State)</span></div>
+                @if (item.State == TransferState.Running)
+                { <progress aria-label="@item.Name" max="@(item.TotalBytes ?? 1)" value="@(item.TotalBytes is > 0 ? item.CompletedBytes : null)"></progress> }
+                <small>@item.CompletedBytes.ToString("N0", FormattingCulture) B @if (item.TotalBytes is { } total) { <text>/ @total.ToString("N0", FormattingCulture) B</text> }</small>
+                <div>
+                    @if (item.State is TransferState.Queued or TransferState.Running) { <OmniButton OnClick="@(_ => Controller?.Cancel(item.Id))">@Texts.Cancel</OmniButton> }
+                    @if (item.CanRetry) { <OmniButton OnClick="@(_ => Retry(item.Id))">@Texts.Retry</OmniButton> }
+                    @if (item.State == TransferState.Completed || item.CanRetry) { <OmniButton OnClick="@(_ => Remove(item.Id))">@Texts.Remove</OmniButton> }
+                </div>
+            </li>
+        }
+    </ul>
+</section>

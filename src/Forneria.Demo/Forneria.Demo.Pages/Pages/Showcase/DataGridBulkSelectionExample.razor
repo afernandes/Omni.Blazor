@@ -10,11 +10,13 @@
 </OmniDataGrid>")">
     @if (_selected.Count > 0)
     {
-        <OmniAlert Severity="NotificationSeverity.Info" Title="@($"{_selected.Count} pedidos selecionados")"
-                   Dismissible Closed="@(() => _selected.Clear())">
-            <OmniButton Text="Cancelar selecionados" Icon="x-circle" Variant="ButtonVariant.Danger" Size="ComponentSize.Sm"
-                        OnClick="OnBulkCancel" />
-        </OmniAlert>
+        <OmniPaneToolbar role="group" aria-label="Ações para os pedidos selecionados">
+            <span aria-live="polite">@_selected.Count pedidos selecionados</span>
+            <OmniButton Text="Cancelar selecionados" Icon="x-circle" Variant="ButtonVariant.Danger"
+                        Size="ComponentSize.Sm" OnClick="OnBulkCancel" />
+            <OmniButton Text="Limpar seleção" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+                        OnClick="@(_ => _selected = [])" />
+        </OmniPaneToolbar>
     }
     <OmniDataGrid TItem="Order" Data="@_inMemory" AllowMultiSelection
                   @bind-SelectedItems="_selected" AllowPaging PageSize="8">
@@ -33,17 +35,3 @@
         </Columns>
     </OmniDataGrid>
 </ShowcaseSection>
-
-@code {
-    private List<Order> _inMemory = [];
-    private HashSet<Order> _selected = [];
-
-    protected override void OnInitialized() => _inMemory = CreateInMemoryOrders();
-
-    private void OnBulkCancel()
-    {
-        Toast.Notify(NotificationSeverity.Success, "Bulk action",
-            $"{_selected.Count} pedidos marcados como cancelados.");
-        _selected.Clear();
-    }
-}

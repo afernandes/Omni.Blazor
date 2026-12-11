@@ -6,6 +6,46 @@ namespace Omni.Blazor.Tests.Ai;
 public class OmniChatClientTests
 {
     [Fact]
+    public async Task SendAsync_RespostaAcimaDoLimite_TruncaSemDividirEmoji()
+    {
+        await using var client = new OmniChatClient(new FakeChatClient("abc😀fim"), new OmniChatOptions { MaxResponseCharacters = 4 });
+        await client.SendAsync("texto", Xunit.TestContext.Current.CancellationToken);
+        Assert.Equal("abc", client.Turns[^1].Content);
+        Assert.True(client.Turns[^1].IsTruncated);
+        Assert.False(client.IsStreaming);
+    }
+
+    [Fact]
+    public async Task SendAsync_HistoricoAcimaDoLimite_RetemUltimosTurnos()
+    {
+        await using var client = new OmniChatClient(new FakeChatClient("ok"), new OmniChatOptions { MaxRetainedTurns = 4 });
+        for (int i = 0; i < 5; i++) await client.SendAsync(i.ToString(), Xunit.TestContext.Current.CancellationToken);
+        Assert.Equal(4, client.Turns.Count);
+        Assert.Equal("3", client.Turns[0].Content);
+    }
+
+    [Fact]
+    public async Task SendAsync_EntradaAcimaDoLimite_RejeitaAntesDeAlterarConversa()
+    {
+        await using var client = new OmniChatClient(new FakeChatClient("ok"), new OmniChatOptions { MaxInputCharacters = 3 });
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.SendAsync("quatro", Xunit.TestContext.Current.CancellationToken));
+        Assert.Empty(client.Turns);
+    }
+
+    [Fact]
+    public async Task SendAsync_CallbackFinalLanca_LiberaProximoEnvioEDescarte()
+    {
+        await using var client = new OmniChatClient(new FakeChatClient("ok"), disposeClient: true);
+        Action callback = () => { if (!client.IsStreaming) throw new InvalidOperationException("observer"); };
+        client.Changed += callback;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.SendAsync("primeira", Xunit.TestContext.Current.CancellationToken));
+        client.Changed -= callback;
+        await client.SendAsync("segunda", Xunit.TestContext.Current.CancellationToken);
+        Assert.Equal(4, client.Turns.Count);
+        await client.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
     public void Constructor_null_client_throws()
         => Assert.Throws<ArgumentNullException>(() => new OmniChatClient(null!));
 
@@ -160,7 +200,8 @@ public class OmniChatClientTests
         OmniChatTurn assistant = client.Turns[1];
         Assert.True(assistant.IsError);
         Assert.False(assistant.IsStreaming);
-        Assert.Contains("boom", assistant.Content);
+        Assert.DoesNotContain("boom", assistant.Content);
+        Assert.Equal("boom", client.LastError?.Exception.Message);
         Assert.False(client.IsStreaming);
     }
 

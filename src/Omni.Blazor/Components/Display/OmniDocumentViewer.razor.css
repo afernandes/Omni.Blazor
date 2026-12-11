@@ -1,0 +1,7 @@
+.omni-document-viewer { border:1px solid var(--omni-line); border-radius:var(--omni-radius); overflow:hidden; color:var(--omni-fg); background:var(--omni-bg-elev); }
+header,header>div { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; }
+header { justify-content:space-between; padding:.75rem 1rem; border-block-end:1px solid var(--omni-line); }
+.omni-document-content { max-height:70vh; overflow:auto; padding:var(--omni-density-card-pad); }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+img { display:block; max-width:none; height:auto; }
+iframe { width:100%; min-height:60vh; border:0; }

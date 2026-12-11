@@ -206,9 +206,33 @@
     </svg>
 
     @if (LegendPosition is ChartLegendPosition.Bottom && _series.Count > 0) { @LegendFragment }
+    @if (ShowDataTable && _series.Count > 0)
+    {
+        <details class="omni-chart-data">
+            <summary>@Texts.ChartData</summary>
+            <div class="omni-chart-data-content">
+                @foreach (var series in ((_isPie || _isGauge) ? _series.Take(1) : _series))
+                {
+                    <table @key="series">
+                        <caption>@series.Title</caption>
+                        <thead><tr><th scope="col">@Texts.ChartCategory</th><th scope="col">@Texts.Value</th><th scope="col">@Texts.ChartXValue</th><th scope="col">@Texts.ChartSize</th></tr></thead>
+                        <tbody>
+                            @foreach (var point in series.Points)
+                            {
+                                <tr tabindex="-1"><th scope="row">@point.Category</th><td>@(ValueFormatter?.Invoke(point.Value) ?? point.Value.ToString(CultureInfo.CurrentCulture))</td><td>@point.X</td><td>@point.Size</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </details>
+    }
 </div>
 
 @code {
+    /// <summary>Offers the plotted source values as keyboard-accessible tables alongside the SVG.</summary>
+    [Parameter] public bool ShowDataTable { get; set; } = true;
+
     /// <summary>Optional immutable fluent schema. When supplied, it provides series and presentation defaults.</summary>
     [Parameter] public ChartSchema? Schema { get; set; }
 
@@ -263,19 +287,13 @@
     // ParameterState: filtered series + categories + Y range only re-derive
     // when the Series reference itself changes. ColorScheme/Height/etc. flow
     // through their own getters.
-    private ParameterState<IEnumerable<ChartSeries>> _seriesState = null!;
-    private ParameterState<ChartSchema?> _schemaState = null!;
     private ChartSeries[] _schemaSeries = Array.Empty<ChartSeries>();
 
     protected override void OnInitialized()
     {
-        _schemaState = RegisterParameter<ChartSchema?>(nameof(Schema))
-            .WithParameter(() => Schema)
+        RegisterParameter<(ChartSchema?, IEnumerable<ChartSeries>?)>(nameof(Series))
+            .WithParameter(() => (Schema, Schema is null ? Series : null))
             .WithChangeHandler(ApplySchemaConfiguration)
-            .Attach();
-        _seriesState = RegisterParameter<IEnumerable<ChartSeries>>(nameof(Series))
-            .WithParameter(() => Series)
-            .WithChangeHandler(RecomputeFromSeries)
             .Attach();
     }
 
@@ -295,7 +313,8 @@
     private void RecomputeFromSeries()
     {
         IEnumerable<ChartSeries> source = Schema is null ? Series ?? Array.Empty<ChartSeries>() : _schemaSeries;
-        _series = source.Where(static series => series.Points.Any()).ToList();
+        _series = source.Select(static series => series.SnapshotPoints())
+            .Where(static series => series.Points.Any()).ToList();
         _marginL = 50;
         _marginR = 16;
         _marginT = 16;
@@ -390,26 +409,21 @@
 
         _categories = DistinctCategories(_series);
 
-        List<double> extents = _series
+        var stacked = _series.Where(static series => series.Type is ChartSeriesType.StackedColumn or ChartSeriesType.StackedBar).ToArray();
+        IEnumerable<double> extents = _series
             .Where(static series => series.Type is not (ChartSeriesType.StackedColumn or ChartSeriesType.StackedBar))
             .SelectMany(static series => series.Points.Select(static point => point.Value))
-            .ToList();
-        foreach (string category in _categories)
+            .Prepend(0);
+        if (stacked.Length > 0)
+            extents = extents.Concat(StackedExtents(stacked));
+
+        _yMin = 0;
+        _yMax = 0;
+        foreach (double extent in extents)
         {
-            double positive = 0;
-            double negative = 0;
-            foreach (ChartSeries series in _series.Where(static item => item.Type is ChartSeriesType.StackedColumn or ChartSeriesType.StackedBar))
-            {
-                ChartDataPoint? point = series.Points.FirstOrDefault(item => item.Category == category);
-                if (point is null) continue;
-                if (point.Value >= 0) positive += point.Value;
-                else negative += point.Value;
-            }
-            extents.Add(positive);
-            extents.Add(negative);
+            _yMin = Math.Min(_yMin, extent);
+            if (extent > _yMax) _yMax = extent;
         }
-        _yMin = Math.Min(0, extents.Min());
-        _yMax = extents.Max();
         if (_yMax - _yMin < 1e-9) _yMax = _yMin + 1;
         _yMax += (_yMax - _yMin) * 0.05;
         var range = _yMax - _yMin;
@@ -419,6 +433,24 @@
 
         // Horizontal Bar needs more room on the left for category labels.
         if (_series.Any(static series => series.Type is ChartSeriesType.Bar or ChartSeriesType.StackedBar)) _marginL = 80;
+    }
+
+    private IEnumerable<double> StackedExtents(ChartSeries[] stacked)
+    {
+        foreach (string category in _categories)
+        {
+            double positive = 0;
+            double negative = 0;
+            foreach (ChartSeries series in stacked)
+            {
+                ChartDataPoint? point = series.Points.FirstOrDefault(item => item.Category == category);
+                if (point is null) continue;
+                if (point.Value >= 0) positive += point.Value;
+                else negative += point.Value;
+            }
+            yield return positive;
+            yield return negative;
+        }
     }
 
     private static string[] DistinctCategories(IEnumerable<ChartSeries> series)
@@ -743,9 +775,13 @@
 
     private IEnumerable<(double X, double Y, ChartDataPoint Pt)> SeriePoints(ChartSeries s)
     {
+        int nextCategory = 0;
         foreach (var pt in s.Points)
         {
-            var idx = Array.IndexOf(_categories, pt.Category);
+            int idx = nextCategory < _categories.Length && _categories[nextCategory] == pt.Category
+                ? nextCategory
+                : Array.IndexOf(_categories, pt.Category);
+            nextCategory = idx + 1;
             if (idx < 0) continue;
             yield return (CategoryX(idx), ValueY(pt.Value), pt);
         }

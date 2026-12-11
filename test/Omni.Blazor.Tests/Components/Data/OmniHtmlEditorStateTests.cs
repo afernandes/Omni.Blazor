@@ -1,0 +1,42 @@
+using Omni.Blazor.Models;
+
+namespace Omni.Blazor.Tests.Components.Data;
+
+public sealed class OmniHtmlEditorStateTests : TestContextBase
+{
+    [Fact]
+    public void OnAfterRenderAsync_CargaInicialPendente_BloqueiaEdicaoAteHtmlEstarPronto()
+    {
+        var initialHtml = JSInterop.SetupVoid("omniBlazor.htmlEditorSetHtml", _ => true);
+        var editor = Render<OmniHtmlEditor>(p => p.Add(x => x.Value, "original"));
+        Assert.Equal("false", editor.Find(".omni-he-content").GetAttribute("contenteditable"));
+        initialHtml.SetVoidResult();
+        editor.WaitForAssertion(() => Assert.Equal("true", editor.Find(".omni-he-content").GetAttribute("contenteditable")));
+    }
+
+    [Fact]
+    public async Task SetParametersAsync_ValorExternoInalterado_PreservaRascunho()
+    {
+        var editor = Render<OmniHtmlEditor>(p => p.Add(x => x.Value, "original"));
+        await editor.InvokeAsync(() => editor.Instance.OnContentChanged("digitado"));
+        int previous = JSInterop.Invocations.Count;
+        editor.Render(p => p.Add(x => x.Value, "original"));
+        Assert.DoesNotContain(JSInterop.Invocations.Skip(previous), x => x.Identifier.EndsWith("htmlEditorSetHtml", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SetParametersAsync_ModoExternoAlterado_AtualizaVista()
+    {
+        var editor = Render<OmniHtmlEditor>();
+        editor.Render(p => p.Add(x => x.Mode, HtmlEditorMode.Source));
+        Assert.Single(editor.FindAll("textarea.omni-he-source"));
+    }
+
+    [Fact]
+    public void SetParametersAsync_ValorExternoNoModoFonte_AtualizaTexto()
+    {
+        var editor = Render<OmniHtmlEditor>(p => p.Add(x => x.Mode, HtmlEditorMode.Source).Add(x => x.Value, "antigo"));
+        editor.Render(p => p.Add(x => x.Value, "novo"));
+        Assert.Equal("novo", editor.Find("textarea").GetAttribute("value"));
+    }
+}

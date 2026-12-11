@@ -5,6 +5,97 @@ namespace Omni.Blazor.BrowserTests;
 [Collection(BrowserCollection.Name)]
 public sealed class GitHubPagesBrowserTests(BrowserFixture fixture)
 {
+    [Theory]
+    [InlineData(390)]
+    [InlineData(1280)]
+    public async Task Showcase_TituloERetornoAoTopo_PreservaConteudoENavegacao(int width)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.SetViewportSizeAsync(width, 900);
+        await context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true });
+        try
+        {
+            await page.GotoAsync($"{fixture.BaseUrl}/showcase/marketing");
+            await BrowserFixture.WaitForNavigationFocusAsync(page);
+            await Assertions.Expect(page.Locator(".omni-hero h1").First)
+                .ToHaveTextAsync("Componentes Blazor feitos para você.");
+
+            await page.GotoAsync($"{fixture.BaseUrl}/showcase/fab");
+            await BrowserFixture.WaitForNavigationFocusAsync(page);
+            var pane = page.Locator(".omni-showcase-body");
+            var button = page.Locator(".omni-scroll-top-btn");
+            await pane.HoverAsync();
+            await page.Mouse.WheelAsync(0, 800);
+            await Assertions.Expect(button).ToHaveAttributeAsync("tabindex", "0");
+            Assert.True(await pane.EvaluateAsync<bool>("element => element.scrollTop > 300"));
+            await button.ClickAsync();
+            await Assertions.Expect(button).ToHaveAttributeAsync("tabindex", "-1");
+            await page.WaitForFunctionAsync("document.querySelector('.omni-showcase-body').scrollTop === 0");
+        }
+        catch
+        {
+            string directory = Path.Combine("TestResults", "showcase", width.ToString());
+            Directory.CreateDirectory(directory);
+            await page.ScreenshotAsync(new() { Path = Path.Combine(directory, "failure.png") });
+            await context.Tracing.StopAsync(new() { Path = Path.Combine(directory, "trace.zip") });
+            throw;
+        }
+    }
+
+    [Theory]
+    [InlineData("quantity", "11", "1", "Escolha de 1 a 10 unidades.")]
+    [InlineData("reference", "123456789", "ABC", "Use até 8 caracteres na referência.")]
+    public async Task Validador_ValorInvalidoSeguidoDeCorrecao_RemoveMensagem(
+        string field, string invalidValue, string validValue, string message)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/form-validation");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var form = page.Locator("form:has(input[name=cep])");
+        var input = form.Locator($"input[name={field}]");
+        var submit = form.GetByRole(AriaRole.Button, new() { Name = "Validar", Exact = true });
+        var error = form.GetByText(message, new() { Exact = true });
+        await input.FillAsync(invalidValue);
+        await input.PressAsync("Tab");
+        await submit.ClickAsync();
+        await Assertions.Expect(error.First).ToBeVisibleAsync();
+
+        await input.FillAsync(validValue);
+        await input.PressAsync("Tab");
+        await submit.ClickAsync();
+        await Assertions.Expect(error).ToHaveCountAsync(0);
+    }
+    [Fact]
+    public async Task Dialogo_Escape_DevolveFocoAntesDeRemoverModal()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var opener = page.GetByRole(AriaRole.Button, new() { Name = "Confirmar simples", Exact = true });
+        // Orca can move focus during activation, before Blazor opens the modal.
+        await opener.EvaluateAsync("""
+            button => button.addEventListener('click', () => {
+                document.querySelector('.omni-skip-link').focus();
+            }, { once: true })
+            """);
+        await opener.FocusAsync();
+        await opener.PressAsync("Enter");
+        var dialog = page.GetByRole(AriaRole.Dialog);
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Confirmar", Exact = true }))
+            .ToBeFocusedAsync();
+        await opener.EvaluateAsync("""
+            button => button.addEventListener('focus', () => {
+                window.dialogPresentAtFocusReturn = !!document.querySelector('[role=dialog]');
+            }, { once: true })
+            """);
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(dialog).ToHaveCountAsync(0);
+        await Assertions.Expect(opener).ToBeFocusedAsync();
+        Assert.True(await page.EvaluateAsync<bool>("window.dialogPresentAtFocusReturn === true"));
+    }
     [Fact]
     public async Task Confirm_dialog_is_activatable_in_the_published_WebAssembly()
     {

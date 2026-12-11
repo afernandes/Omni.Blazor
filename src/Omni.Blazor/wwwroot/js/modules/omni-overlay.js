@@ -744,6 +744,49 @@ ns.viewportHeight = function () {
   // setupOverlay returns a token (id) you must pass back to teardownOverlay
   // when the overlay closes. Stack: multiple overlays compose — the innermost
   // owns focus, all parents have their focus state preserved for restoration.
+  // Rendering aria-modal can move accessibility focus before setupOverlay runs.
+  const pendingFocus = new Map();
+  let focusObservers = 0;
+  let activatingControl = null;
+  let activationTimer;
+  function forgetActivation() {
+    activatingControl = null;
+    clearTimeout(activationTimer);
+  }
+  function rememberActivation(event) {
+    forgetActivation();
+    activatingControl = event.composedPath().find(node => node instanceof HTMLElement &&
+      node.matches('button, a[href], input, select, textarea, [tabindex], [role="button"]'));
+    // On Server, focus capture arrives after the SignalR round trip. Keep the
+    // opener across that turn, but never reuse it for the next user gesture.
+    activationTimer = setTimeout(forgetActivation, 2000);
+  }
+  ns.observeDialogActivation = function () {
+    if (++focusObservers === 1) {
+      document.addEventListener('click', rememberActivation, true);
+      document.addEventListener('pointerdown', forgetActivation, true);
+      document.addEventListener('keydown', forgetActivation, true);
+    }
+    return true;
+  };
+  ns.unobserveDialogActivation = function () {
+    if (focusObservers > 0 && --focusObservers === 0) {
+      document.removeEventListener('click', rememberActivation, true);
+      document.removeEventListener('pointerdown', forgetActivation, true);
+      document.removeEventListener('keydown', forgetActivation, true);
+      forgetActivation();
+    }
+    return true;
+  };
+  ns.captureOverlayFocus = function (id) {
+    if (!pendingFocus.has(id)) {
+      pendingFocus.set(id, activatingControl?.isConnected ? activatingControl : document.activeElement);
+      forgetActivation();
+    }
+    return true;
+  };
+  ns.forgetOverlayFocus = id => pendingFocus.delete(id);
+
   const overlayStack = new Map(); // id -> { el, prevFocus, keyHandler, focusHandler, onEsc }
 
   function focusableWithin(el) {
@@ -791,7 +834,8 @@ ns.viewportHeight = function () {
     // Already set up? tear down first (defensive).
     if (overlayStack.has(id)) ns.teardownOverlay(id);
 
-    const prevFocus = document.activeElement;
+    const prevFocus = pendingFocus.get(id) ?? document.activeElement;
+    pendingFocus.delete(id);
 
     // Smart autofocus.
     const initial = preferredAutofocus(el);

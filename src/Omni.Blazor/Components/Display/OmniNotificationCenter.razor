@@ -1,0 +1,166 @@
+@namespace Omni.Blazor.Components
+@inherits OmniComponent
+@implements IDisposable
+@* Chronological or grouped notification inbox with paged providers, severity, read acknowledgments and contextual actions. *@
+@{
+    RenderFragment<NotificationItem> actions = item => @<div class="notification-actions">
+        @{ var available = item.Actions.Where(Available).ToArray(); }
+        @if (available.FirstOrDefault() is { } primary)
+        {
+            @ActionControl(item, primary)
+        }
+        @if (available.Length > 1 || (available.Length > 0 && !item.IsRead && MarkRead is not null))
+        {
+            <OmniPopover AlignEnd="true" ShowArrow="false" Open="@(_menuId == item.Id)"
+                         OpenChanged="@(open => _menuId = open ? item.Id : null)">
+                <Trigger>
+                    <OmniButton Icon="more-horizontal" IconOnly="true" Variant="ButtonVariant.Ghost"
+                                aria-label="@($"{Texts.MoreOptions} · {item.Title}")" />
+                </Trigger>
+                <ChildContent>
+                    <div class="notification-options">
+                        @foreach (var action in available.Skip(1))
+                        {
+                            <div @key="action.Id">@ActionControl(item, action)</div>
+                        }
+                        @if (!item.IsRead && MarkRead is not null)
+                        {
+                            <OmniButton Variant="ButtonVariant.Ghost" Disabled="@(_mutation || _loading)"
+                                        OnClick="@(_ => MarkAsync([item.Id], item.Id))">@Texts.MarkRead</OmniButton>
+                        }
+                    </div>
+                </ChildContent>
+            </OmniPopover>
+        }
+        else if (!item.IsRead && MarkRead is not null)
+        {
+            <OmniButton Icon="check" IconOnly="true" Variant="ButtonVariant.Ghost"
+                        aria-label="@($"{Texts.MarkRead} · {item.Title}")" title="@Texts.MarkRead"
+                        Disabled="@(_mutation || _loading)" OnClick="@(_ => MarkAsync([item.Id], item.Id))" />
+        }
+    </div>;
+
+    RenderFragment pageContent = @<div class="notification-page">
+        @if (_loadError)
+        {
+            <div class="notice" role="alert">@Texts.HierarchyLoadError
+                <OmniButton OnClick="@(_ => ReloadAsync())">@Texts.Retry</OmniButton>
+            </div>
+        }
+        else if (_loading && _items.Count == 0)
+        {
+            <p class="notice" role="status">@Texts.Loading</p>
+        }
+        else if (_items.Count == 0)
+        {
+            <p class="notice">@Texts.NotificationEmpty</p>
+        }
+        <ul>
+            @foreach (var item in _items)
+            {
+                var appearance = Appearance(item);
+                <li @key="item.Id" class="@(item.IsRead ? "omni-notification-read" : "omni-notification-unread")"
+                    data-severity="@item.Severity">
+                    @if (appearance.Icon is { } icon)
+                    {
+                        <span class="notification-icon"><OmniIcon Name="@icon" /></span>
+                    }
+                    <div class="notification-content">
+                        <div class="notification-meta">
+                            @if (appearance.Label is not null) { <span>@appearance.Label</span> }
+                            <time datetime="@item.CreatedAt.ToString("O")">@item.CreatedAt.ToString("g", FormattingCulture)</time>
+                        </div>
+                        <div class="notification-title">
+                            @if (SafeHref(item.Href) is { } href) { <a href="@href">@item.Title</a> }
+                            else { @item.Title }
+                            @if (!item.IsRead) { <span class="unread-dot" title="@Texts.NotificationUnread" role="img" aria-label="@Texts.NotificationUnread"></span> }
+                        </div>
+                        @if (item.Body is not null) { <p>@item.Body</p> }
+                        @if (_feedbackItem == item.Id && _feedback is not null)
+                        {
+                            <span role="@(_failed ? "alert" : "status")">@_feedback</span>
+                        }
+                    </div>
+                    @actions(item)
+                </li>
+            }
+        </ul>
+        @if (_total > PageSize)
+        {
+            <footer>
+                <OmniButton Disabled="@(_loading || _mutation || _page == 0)" OnClick="@(_ => MovePageAsync(-1))">@Texts.Previous</OmniButton>
+                <span>@(_page + 1) / @(((_total - 1) / PageSize) + 1)</span>
+                <OmniButton Disabled="@(_loading || _mutation || (_page + 1L) * PageSize >= _total)" OnClick="@(_ => MovePageAsync(1))">@Texts.Next</OmniButton>
+            </footer>
+        }
+    </div>;
+}
+<section class="@RootCss" style="@Style" @attributes="Attributes" aria-label="@Heading" aria-busy="@_loading.ToString().ToLowerInvariant()"
+         data-severity-border="@ShowSeverityBorder.ToString().ToLowerInvariant()">
+    <header>
+        <h3>@Heading</h3>
+        @if (MarkRead is not null && _items.Any(x => !x.IsRead))
+        {
+            <OmniButton Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm" Disabled="@(_loading || _mutation)"
+                        OnClick="@(_ => MarkAsync(_items.Where(x => !x.IsRead).Select(x => x.Id).ToArray()))">@Texts.MarkPageRead</OmniButton>
+        }
+    </header>
+    @if (_feedbackItem is null && _feedback is not null)
+    {
+        <p class="notice" role="@(_failed ? "alert" : "status")">@_feedback</p>
+    }
+    @if (Grouped && _groups.Count > 0)
+    {
+        @foreach (var group in _groups)
+        {
+            var expanded = _groupId == group.Id;
+            var panelId = $"{Id}-{Uri.EscapeDataString(group.Id)}";
+            <div class="notification-group" @key="group.Id">
+                <button type="button" class="group-heading" aria-expanded="@expanded.ToString().ToLowerInvariant()"
+                        aria-controls="@panelId" @onclick="@(async () => { if (!expanded) await SelectGroupAsync(group.Id, true); })">
+                    <OmniIcon Name="@(expanded ? "chevron-down" : "chevron-right")" Size="ComponentSize.Sm" />
+                    <span>@group.Title</span>
+                    @if (group.UnreadCount > 0)
+                    {
+                        <span class="group-count" aria-label="@string.Format(FormattingCulture, Texts.NotificationUnreadCount, group.UnreadCount)">@group.UnreadCount</span>
+                    }
+                </button>
+                <div id="@panelId" hidden="@(!expanded)">
+                    @if (expanded)
+                    {
+                        @if (group.UnreadCount > 0 && MarkGroupRead is not null)
+                        {
+                            <div class="group-action">
+                                <OmniButton Size="ComponentSize.Sm" Variant="ButtonVariant.Link" Disabled="@(_loading || _mutation)"
+                                            OnClick="@(_ => MutateAsync(null, null, token => MarkGroupRead(group.Id, token)))">
+                                    @string.Format(FormattingCulture, Texts.NotificationGroupRead, group.Title)
+                                </OmniButton>
+                            </div>
+                        }
+                        @pageContent
+                    }
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        @pageContent
+    }
+</section>
+
+@code {
+    private RenderFragment ActionControl(NotificationItem item, NotificationAction action) => @<text>
+        @if (SafeHref(action.Href) is { } href)
+        {
+            <a class="notification-link" href="@href">@action.Label</a>
+        }
+        else
+        {
+            var failed = _feedbackItem == item.Id && _failedAction == action.Id;
+            <OmniButton Size="ComponentSize.Sm" Loading="@(_busyItem == item.Id && _runningAction == action.Id)"
+                        Disabled="@(_loading || _mutation || (failed && !action.CanRetry))"
+                        OnClick="@(_ => RunAsync(item, action))">@(failed && action.CanRetry ? Texts.Retry : action.Label)</OmniButton>
+        }
+    </text>;
+}

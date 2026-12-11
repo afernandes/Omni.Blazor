@@ -1,0 +1,8 @@
+.diff-exemplo, .diff-entradas, .diff-entradas label {
+    display: grid;
+    min-width: 0;
+    gap: .5rem;
+}
+.diff-exemplo { gap: 1rem; }
+.diff-entradas { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.diff-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }

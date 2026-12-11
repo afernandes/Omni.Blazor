@@ -1,0 +1,1082 @@
+[
+  {
+    "name": "OmniAiConversation",
+    "role": "component",
+    "route": "/showcase/ai-conversation"
+  },
+  {
+    "name": "OmniCitation",
+    "role": "component",
+    "route": "/showcase/citation"
+  },
+  {
+    "name": "OmniMessage",
+    "role": "component",
+    "route": "/showcase/message"
+  },
+  {
+    "name": "OmniPromptInput",
+    "role": "component",
+    "route": "/showcase/prompt-input"
+  },
+  {
+    "name": "OmniStreamingText",
+    "role": "component",
+    "route": "/showcase/streaming-text"
+  },
+  {
+    "name": "OmniSuggestionChips",
+    "role": "component",
+    "route": "/showcase/suggestion-chips"
+  },
+  {
+    "name": "OmniThinkingBlock",
+    "role": "component",
+    "route": "/showcase/thinking-block"
+  },
+  {
+    "name": "OmniButton",
+    "role": "component",
+    "route": "/showcase/buttons"
+  },
+  {
+    "name": "OmniFab",
+    "role": "component",
+    "route": "/showcase/fab"
+  },
+  {
+    "name": "OmniFabMenu",
+    "role": "component",
+    "route": "/showcase/fab"
+  },
+  {
+    "name": "OmniFabMenuItem",
+    "role": "component",
+    "route": "/showcase/fab"
+  },
+  {
+    "name": "OmniScrollToTopButton",
+    "role": "component",
+    "route": "/showcase/fab"
+  },
+  {
+    "name": "OmniSocialButton",
+    "role": "component",
+    "route": "/showcase/social-button"
+  },
+  {
+    "name": "OmniSplitButton",
+    "role": "component",
+    "route": "/showcase/split-toggle-button"
+  },
+  {
+    "name": "OmniToggleButton",
+    "role": "component",
+    "route": "/showcase/split-toggle-button"
+  },
+  {
+    "name": "OmniChat",
+    "role": "component",
+    "route": "/showcase/chat"
+  },
+  {
+    "name": "OmniDataFilter",
+    "role": "component",
+    "route": "/showcase/datafilter"
+  },
+  {
+    "name": "OmniDataFilterItem",
+    "role": "configuration",
+    "route": "/showcase/datafilter"
+  },
+  {
+    "name": "OmniDataGrid",
+    "role": "component",
+    "route": "/showcase/card"
+  },
+  {
+    "name": "OmniDataGridColumn",
+    "role": "component",
+    "route": "/showcase/datagrid"
+  },
+  {
+    "name": "OmniDataGridForm",
+    "role": "component",
+    "route": "/showcase/data-grid-form"
+  },
+  {
+    "name": "OmniDataImport",
+    "role": "component",
+    "route": "/showcase/data-import"
+  },
+  {
+    "name": "OmniDayView",
+    "role": "component",
+    "route": "/showcase/scheduler"
+  },
+  {
+    "name": "OmniDiagramCanvas",
+    "role": "component",
+    "route": "/showcase/diagram"
+  },
+  {
+    "name": "OmniDropZone",
+    "role": "component",
+    "route": "/showcase/dropzone"
+  },
+  {
+    "name": "OmniDropZoneContainer",
+    "role": "component",
+    "route": "/showcase/dropzone"
+  },
+  {
+    "name": "OmniDropZoneItem",
+    "role": "component",
+    "route": "/showcase/dropzone"
+  },
+  {
+    "name": "OmniFileManager",
+    "role": "component",
+    "route": "/showcase/file-manager"
+  },
+  {
+    "name": "OmniGantt",
+    "role": "component",
+    "route": "/showcase/gantt"
+  },
+  {
+    "name": "OmniGanttColumn",
+    "role": "component",
+    "route": "/showcase/gantt"
+  },
+  {
+    "name": "OmniGanttForm",
+    "role": "component",
+    "route": "/showcase/gantt-form"
+  },
+  {
+    "name": "OmniHtmlEditor",
+    "role": "component",
+    "route": "/showcase/html-editor"
+  },
+  {
+    "name": "OmniHtmlEditorButton",
+    "role": "component",
+    "route": "/showcase/html-editor"
+  },
+  {
+    "name": "OmniKanban",
+    "role": "component",
+    "route": "/showcase/kanban"
+  },
+  {
+    "name": "OmniKanbanForm",
+    "role": "component",
+    "route": "/showcase/kanban-form"
+  },
+  {
+    "name": "OmniMonthView",
+    "role": "component",
+    "route": "/showcase/scheduler"
+  },
+  {
+    "name": "OmniMultiDayView",
+    "role": "component",
+    "route": "/showcase/scheduler"
+  },
+  {
+    "name": "OmniPivotColumn",
+    "role": "component",
+    "route": "/showcase/pivot"
+  },
+  {
+    "name": "OmniPivotGrid",
+    "role": "component",
+    "route": "/showcase/pivot"
+  },
+  {
+    "name": "OmniPivotRow",
+    "role": "component",
+    "route": "/showcase/pivot"
+  },
+  {
+    "name": "OmniPivotValue",
+    "role": "component",
+    "route": "/showcase/pivot"
+  },
+  {
+    "name": "OmniScheduler",
+    "role": "component",
+    "route": "/showcase/scheduler"
+  },
+  {
+    "name": "OmniSchedulerForm",
+    "role": "component",
+    "route": "/showcase/scheduler-form"
+  },
+  {
+    "name": "OmniTree",
+    "role": "component",
+    "route": "/showcase/tree"
+  },
+  {
+    "name": "OmniTreeGrid",
+    "role": "component",
+    "route": "/showcase/tree-grid"
+  },
+  {
+    "name": "OmniTreeGridColumn",
+    "role": "component",
+    "route": "/showcase/tree-grid"
+  },
+  {
+    "name": "OmniTreeItem",
+    "role": "component",
+    "route": "/showcase/tree"
+  },
+  {
+    "name": "OmniTreeLevel",
+    "role": "component",
+    "route": "/showcase/tree"
+  },
+  {
+    "name": "OmniVirtualize",
+    "role": "component",
+    "route": "/showcase/virtualize"
+  },
+  {
+    "name": "OmniWeekView",
+    "role": "component",
+    "route": "/showcase/scheduler"
+  },
+  {
+    "name": "OmniWorkflowDesigner",
+    "role": "component",
+    "route": "/showcase/workflow-designer"
+  },
+  {
+    "name": "OmniYearPlannerView",
+    "role": "component",
+    "route": "/showcase/scheduler"
+  },
+  {
+    "name": "OmniYearTimelineView",
+    "role": "component",
+    "route": "/showcase/scheduler"
+  },
+  {
+    "name": "OmniYearView",
+    "role": "component",
+    "route": "/showcase/scheduler"
+  },
+  {
+    "name": "OmniAccordion",
+    "role": "component",
+    "route": "/showcase/accordion"
+  },
+  {
+    "name": "OmniAccordionItem",
+    "role": "component",
+    "route": "/showcase/accordion"
+  },
+  {
+    "name": "OmniAlert",
+    "role": "component",
+    "route": "/showcase/alert"
+  },
+  {
+    "name": "OmniAvatar",
+    "role": "component",
+    "route": "/showcase/avatar"
+  },
+  {
+    "name": "OmniAvatarGroup",
+    "role": "component",
+    "route": "/showcase/avatar-group"
+  },
+  {
+    "name": "OmniBadge",
+    "role": "component",
+    "route": "/showcase/card"
+  },
+  {
+    "name": "OmniBarcode",
+    "role": "component",
+    "route": "/showcase/barcode"
+  },
+  {
+    "name": "OmniCard",
+    "role": "component",
+    "route": "/showcase/card"
+  },
+  {
+    "name": "OmniCardBody",
+    "role": "component",
+    "route": "/showcase/card"
+  },
+  {
+    "name": "OmniCardGroup",
+    "role": "component",
+    "route": "/showcase/card-group"
+  },
+  {
+    "name": "OmniCardMedia",
+    "role": "component",
+    "route": "/showcase/card"
+  },
+  {
+    "name": "OmniCarousel",
+    "role": "component",
+    "route": "/showcase/carousel"
+  },
+  {
+    "name": "OmniCarouselItem",
+    "role": "component",
+    "route": "/showcase/carousel"
+  },
+  {
+    "name": "OmniChart",
+    "role": "component",
+    "route": "/showcase/chart"
+  },
+  {
+    "name": "OmniChip",
+    "role": "component",
+    "route": "/showcase/stack"
+  },
+  {
+    "name": "OmniDescriptionItem",
+    "role": "component",
+    "route": "/showcase/description-list"
+  },
+  {
+    "name": "OmniDescriptionList",
+    "role": "component",
+    "route": "/showcase/description-list"
+  },
+  {
+    "name": "OmniDiffViewer",
+    "role": "component",
+    "route": "/showcase/diff-viewer"
+  },
+  {
+    "name": "OmniDocumentViewer",
+    "role": "component",
+    "route": "/showcase/document-viewer"
+  },
+  {
+    "name": "OmniEmptyState",
+    "role": "component",
+    "route": "/showcase/empty-state"
+  },
+  {
+    "name": "OmniIcon",
+    "role": "component",
+    "route": "/showcase/buttons"
+  },
+  {
+    "name": "OmniImage",
+    "role": "component",
+    "route": "/showcase/image"
+  },
+  {
+    "name": "OmniKbd",
+    "role": "component",
+    "route": "/showcase/kbd"
+  },
+  {
+    "name": "OmniLabel",
+    "role": "component",
+    "route": "/showcase/taginput"
+  },
+  {
+    "name": "OmniLink",
+    "role": "component",
+    "route": "/showcase/label-link"
+  },
+  {
+    "name": "OmniMarkdown",
+    "role": "component",
+    "route": "/showcase/markdown"
+  },
+  {
+    "name": "OmniNotificationCenter",
+    "role": "component",
+    "route": "/showcase/notification-center"
+  },
+  {
+    "name": "OmniOptionCard",
+    "role": "component",
+    "route": "/showcase/option-card"
+  },
+  {
+    "name": "OmniProgress",
+    "role": "component",
+    "route": "/showcase/progress"
+  },
+  {
+    "name": "OmniProgressCircular",
+    "role": "component",
+    "route": "/showcase/progress-circular"
+  },
+  {
+    "name": "OmniQRCode",
+    "role": "component",
+    "route": "/showcase/qrcode"
+  },
+  {
+    "name": "OmniResult",
+    "role": "component",
+    "route": "/showcase/result"
+  },
+  {
+    "name": "OmniSkeleton",
+    "role": "component",
+    "route": "/showcase/skeleton"
+  },
+  {
+    "name": "OmniSparkline",
+    "role": "component",
+    "route": "/showcase/sparkline"
+  },
+  {
+    "name": "OmniSpinner",
+    "role": "component",
+    "route": "/showcase/loading"
+  },
+  {
+    "name": "OmniStat",
+    "role": "component",
+    "route": "/showcase/stat"
+  },
+  {
+    "name": "OmniStatGroup",
+    "role": "component",
+    "route": "/showcase/stat-group"
+  },
+  {
+    "name": "OmniStatusBadge",
+    "role": "component",
+    "route": "/showcase/description-list"
+  },
+  {
+    "name": "OmniTimeline",
+    "role": "component",
+    "route": "/showcase/timeline"
+  },
+  {
+    "name": "OmniTimelineItem",
+    "role": "component",
+    "route": "/showcase/timeline"
+  },
+  {
+    "name": "OmniTransferQueue",
+    "role": "component",
+    "route": "/showcase/transfer-queue"
+  },
+  {
+    "name": "OmniCompareValidator",
+    "role": "validator",
+    "route": "/showcase/form-validation"
+  },
+  {
+    "name": "OmniCustomValidator",
+    "role": "validator",
+    "route": "/showcase/form-validation"
+  },
+  {
+    "name": "OmniDataAnnotationValidator",
+    "role": "validator",
+    "route": "/showcase/form-validation"
+  },
+  {
+    "name": "OmniDataForm",
+    "role": "component",
+    "route": "/showcase/data-form"
+  },
+  {
+    "name": "OmniDataFormWizard",
+    "role": "component",
+    "route": "/showcase/data-form-wizard"
+  },
+  {
+    "name": "OmniEmailValidator",
+    "role": "validator",
+    "route": "/showcase/form-validation"
+  },
+  {
+    "name": "OmniForm",
+    "role": "component",
+    "route": "/showcase/form-validation"
+  },
+  {
+    "name": "OmniLengthValidator",
+    "role": "validator",
+    "route": "/showcase/form-validation"
+  },
+  {
+    "name": "OmniPropertyGrid",
+    "role": "component",
+    "route": "/showcase/property-grid"
+  },
+  {
+    "name": "OmniRangeValidator",
+    "role": "validator",
+    "route": "/showcase/form-validation"
+  },
+  {
+    "name": "OmniRegexValidator",
+    "role": "validator",
+    "route": "/showcase/form-validation"
+  },
+  {
+    "name": "OmniRequiredValidator",
+    "role": "validator",
+    "route": "/showcase/form-validation"
+  },
+  {
+    "name": "OmniValidationMessage",
+    "role": "component",
+    "route": "/showcase/form-validation"
+  },
+  {
+    "name": "OmniValidationSummary",
+    "role": "component",
+    "route": "/showcase/form-validation"
+  },
+  {
+    "name": "OmniAutoComplete",
+    "role": "form-input",
+    "route": "/showcase/select"
+  },
+  {
+    "name": "OmniCalendar",
+    "role": "form-input",
+    "route": "/showcase/datepicker"
+  },
+  {
+    "name": "OmniCheckBox",
+    "role": "form-input",
+    "route": "/showcase/chat"
+  },
+  {
+    "name": "OmniCheckBoxList",
+    "role": "form-input",
+    "route": "/showcase/label-link"
+  },
+  {
+    "name": "OmniColorPicker",
+    "role": "form-input",
+    "route": "/showcase/colorpicker"
+  },
+  {
+    "name": "OmniDatePicker",
+    "role": "form-input",
+    "route": "/showcase/datepicker"
+  },
+  {
+    "name": "OmniDateRangePicker",
+    "role": "form-input",
+    "route": "/showcase/datepicker"
+  },
+  {
+    "name": "OmniEntityPicker",
+    "role": "form-input",
+    "route": "/showcase/entity-picker"
+  },
+  {
+    "name": "OmniFileUpload",
+    "role": "form-input",
+    "route": "/showcase/upload"
+  },
+  {
+    "name": "OmniFormField",
+    "role": "form-input",
+    "route": "/showcase/grid"
+  },
+  {
+    "name": "OmniListBox",
+    "role": "form-input",
+    "route": "/showcase/selection-extras"
+  },
+  {
+    "name": "OmniMaskedTextBox",
+    "role": "form-input",
+    "route": "/showcase/masked"
+  },
+  {
+    "name": "OmniMentionInput",
+    "role": "form-input",
+    "route": "/showcase/mention-input"
+  },
+  {
+    "name": "OmniMultiListBox",
+    "role": "form-input",
+    "route": "/showcase/selection-extras"
+  },
+  {
+    "name": "OmniMultiSelect",
+    "role": "form-input",
+    "route": "/showcase/selection-extras"
+  },
+  {
+    "name": "OmniNumeric",
+    "role": "form-input",
+    "route": "/showcase/numeric"
+  },
+  {
+    "name": "OmniPassword",
+    "role": "form-input",
+    "route": "/showcase/stepper"
+  },
+  {
+    "name": "OmniPasswordStrength",
+    "role": "form-input",
+    "route": "/showcase/password-strength"
+  },
+  {
+    "name": "OmniPickList",
+    "role": "form-input",
+    "route": "/showcase/picklist"
+  },
+  {
+    "name": "OmniQtyStepper",
+    "role": "form-input",
+    "route": "/showcase/qty-stepper"
+  },
+  {
+    "name": "OmniRadio",
+    "role": "form-input",
+    "route": "/showcase/checkbox-switch-radio"
+  },
+  {
+    "name": "OmniRadioGroup",
+    "role": "form-input",
+    "route": "/showcase/checkbox-switch-radio"
+  },
+  {
+    "name": "OmniRating",
+    "role": "form-input",
+    "route": "/showcase/slider-rating"
+  },
+  {
+    "name": "OmniRecurrenceEditor",
+    "role": "form-input",
+    "route": "/showcase/recurrence-editor"
+  },
+  {
+    "name": "OmniSecurityCode",
+    "role": "form-input",
+    "route": "/showcase/security-code"
+  },
+  {
+    "name": "OmniSelect",
+    "role": "form-input",
+    "route": "/showcase/select"
+  },
+  {
+    "name": "OmniSignaturePad",
+    "role": "form-input",
+    "route": "/showcase/signature-pad"
+  },
+  {
+    "name": "OmniSlider",
+    "role": "form-input",
+    "route": "/showcase/slider-rating"
+  },
+  {
+    "name": "OmniSpeechToText",
+    "role": "form-input",
+    "route": "/showcase/speech-to-text"
+  },
+  {
+    "name": "OmniSpeechToTextButton",
+    "role": "form-input",
+    "route": "/showcase/speech-to-text"
+  },
+  {
+    "name": "OmniSwitch",
+    "role": "form-input",
+    "route": "/showcase/tour"
+  },
+  {
+    "name": "OmniTagInput",
+    "role": "form-input",
+    "route": "/showcase/taginput"
+  },
+  {
+    "name": "OmniTextArea",
+    "role": "form-input",
+    "route": "/showcase/textbox"
+  },
+  {
+    "name": "OmniTextBox",
+    "role": "form-input",
+    "route": "/showcase/grid"
+  },
+  {
+    "name": "OmniTimePicker",
+    "role": "form-input",
+    "route": "/showcase/datepicker"
+  },
+  {
+    "name": "OmniVirtualKeyboard",
+    "role": "form-input",
+    "route": "/showcase/virtual-keyboard"
+  },
+  {
+    "name": "OmniAppBar",
+    "role": "component",
+    "route": "/showcase/a11y"
+  },
+  {
+    "name": "OmniAppearanceToggle",
+    "role": "component",
+    "route": "/showcase/appearance-toggle"
+  },
+  {
+    "name": "OmniAuthLayout",
+    "role": "component",
+    "route": "/showcase/auth-layout"
+  },
+  {
+    "name": "OmniBanner",
+    "role": "component",
+    "route": "/showcase/banner"
+  },
+  {
+    "name": "OmniBento",
+    "role": "component",
+    "route": "/showcase/bento"
+  },
+  {
+    "name": "OmniBentoItem",
+    "role": "component",
+    "route": "/showcase/bento"
+  },
+  {
+    "name": "OmniBrand",
+    "role": "component",
+    "route": "/showcase/layout"
+  },
+  {
+    "name": "OmniBreakpointProvider",
+    "role": "component",
+    "route": "/showcase/breakpoints"
+  },
+  {
+    "name": "OmniCol",
+    "role": "component",
+    "route": "/showcase/grid"
+  },
+  {
+    "name": "OmniContainer",
+    "role": "component",
+    "route": "/showcase/container"
+  },
+  {
+    "name": "OmniCulturePicker",
+    "role": "component",
+    "route": "/showcase/culture-picker"
+  },
+  {
+    "name": "OmniCultureScope",
+    "role": "component",
+    "route": "/showcase/localization"
+  },
+  {
+    "name": "OmniDrawer",
+    "role": "component",
+    "route": "/showcase/wireframes/appbar-left-drawer-persistent"
+  },
+  {
+    "name": "OmniDrawerToggle",
+    "role": "component",
+    "route": "/showcase/wireframes/left-right-drawer"
+  },
+  {
+    "name": "OmniFooter",
+    "role": "component",
+    "route": "/showcase/wireframes/marketing"
+  },
+  {
+    "name": "OmniHidden",
+    "role": "component",
+    "route": "/showcase/hidden"
+  },
+  {
+    "name": "OmniLayout",
+    "role": "component",
+    "route": "/showcase/layout"
+  },
+  {
+    "name": "OmniMain",
+    "role": "component",
+    "route": "/showcase/a11y"
+  },
+  {
+    "name": "OmniMasonry",
+    "role": "component",
+    "route": "/showcase/masonry"
+  },
+  {
+    "name": "OmniMediaQuery",
+    "role": "component",
+    "route": "/showcase/media-query"
+  },
+  {
+    "name": "OmniPaneHeader",
+    "role": "component",
+    "route": "/showcase"
+  },
+  {
+    "name": "OmniPaneToolbar",
+    "role": "component",
+    "route": "/cadastros/categorias"
+  },
+  {
+    "name": "OmniParallax",
+    "role": "component",
+    "route": "/showcase/parallax"
+  },
+  {
+    "name": "OmniParallaxLayer",
+    "role": "component",
+    "route": "/showcase/parallax"
+  },
+  {
+    "name": "OmniRow",
+    "role": "component",
+    "route": "/showcase/grid"
+  },
+  {
+    "name": "OmniSplitAsideLabel",
+    "role": "component",
+    "route": "/cadastros/categorias"
+  },
+  {
+    "name": "OmniSplitView",
+    "role": "component",
+    "route": "/showcase/layout"
+  },
+  {
+    "name": "OmniSplitter",
+    "role": "component",
+    "route": "/showcase/splitter"
+  },
+  {
+    "name": "OmniSplitterPane",
+    "role": "component",
+    "route": "/showcase/splitter"
+  },
+  {
+    "name": "OmniStack",
+    "role": "component",
+    "route": "/showcase/stack"
+  },
+  {
+    "name": "OmniSwipeArea",
+    "role": "component",
+    "route": "/showcase/swipearea"
+  },
+  {
+    "name": "OmniTheme",
+    "role": "component",
+    "route": "/showcase/theme-picker"
+  },
+  {
+    "name": "OmniThemePicker",
+    "role": "component",
+    "route": "/showcase/theme-picker"
+  },
+  {
+    "name": "OmniToolBar",
+    "role": "component",
+    "route": "/showcase/wireframes/appbar-toolbar"
+  },
+  {
+    "name": "OmniEyebrow",
+    "role": "component",
+    "route": "/showcase/marketing"
+  },
+  {
+    "name": "OmniHero",
+    "role": "component",
+    "route": "/showcase/marketing"
+  },
+  {
+    "name": "OmniMosaic",
+    "role": "component",
+    "route": "/showcase/marketing"
+  },
+  {
+    "name": "OmniMosaicCard",
+    "role": "component",
+    "route": "/showcase/marketing"
+  },
+  {
+    "name": "OmniBreadcrumb",
+    "role": "component",
+    "route": "/showcase/breadcrumb"
+  },
+  {
+    "name": "OmniExitPrompt",
+    "role": "component",
+    "route": "/showcase/exit-prompt"
+  },
+  {
+    "name": "OmniGlobalSearch",
+    "role": "component",
+    "route": "/showcase/global-search"
+  },
+  {
+    "name": "OmniHotkey",
+    "role": "component",
+    "route": "/showcase/hotkeys"
+  },
+  {
+    "name": "OmniMenuBar",
+    "role": "component",
+    "route": "/showcase/menubar"
+  },
+  {
+    "name": "OmniMenuBarItem",
+    "role": "component",
+    "route": "/showcase/menubar"
+  },
+  {
+    "name": "OmniPagination",
+    "role": "component",
+    "route": "/showcase/pagination"
+  },
+  {
+    "name": "OmniPanelMenu",
+    "role": "component",
+    "route": "/showcase/panel-menu"
+  },
+  {
+    "name": "OmniPanelMenuItem",
+    "role": "component",
+    "route": "/showcase/panel-menu"
+  },
+  {
+    "name": "OmniPanelMenuSection",
+    "role": "component",
+    "route": "/showcase/panel-menu"
+  },
+  {
+    "name": "OmniSegmentedControl",
+    "role": "component",
+    "route": "/showcase/card"
+  },
+  {
+    "name": "OmniStep",
+    "role": "component",
+    "route": "/showcase/stepper"
+  },
+  {
+    "name": "OmniStepper",
+    "role": "component",
+    "route": "/showcase/stepper"
+  },
+  {
+    "name": "OmniTabItem",
+    "role": "component",
+    "route": "/showcase/tabs"
+  },
+  {
+    "name": "OmniTabs",
+    "role": "component",
+    "route": "/showcase/tabs"
+  },
+  {
+    "name": "AlertDialog",
+    "role": "component",
+    "route": "/showcase/dialog"
+  },
+  {
+    "name": "ConfirmDialog",
+    "role": "component",
+    "route": "/showcase/dialog"
+  },
+  {
+    "name": "OmniBottomSheet",
+    "role": "component",
+    "route": "/showcase/bottom-sheet"
+  },
+  {
+    "name": "OmniCommandPalette",
+    "role": "component",
+    "route": "/showcase/command-palette"
+  },
+  {
+    "name": "OmniConfirmPrompt",
+    "role": "component",
+    "route": "/showcase/confirm-prompt"
+  },
+  {
+    "name": "OmniContextMenuHost",
+    "role": "host",
+    "route": "/showcase/context-menu"
+  },
+  {
+    "name": "OmniDialogHost",
+    "role": "host",
+    "route": "/showcase/dialog"
+  },
+  {
+    "name": "OmniMenu",
+    "role": "component",
+    "route": "/showcase/popover"
+  },
+  {
+    "name": "OmniMenuItem",
+    "role": "component",
+    "route": "/showcase/popover"
+  },
+  {
+    "name": "OmniMenuSeparator",
+    "role": "component",
+    "route": "/showcase/popover"
+  },
+  {
+    "name": "OmniNotificationHost",
+    "role": "host",
+    "route": "/showcase/notification"
+  },
+  {
+    "name": "OmniOverlay",
+    "role": "component",
+    "route": "/showcase/overlay"
+  },
+  {
+    "name": "OmniOverlayHosts",
+    "role": "component",
+    "route": "/showcase/dialog"
+  },
+  {
+    "name": "OmniPopover",
+    "role": "component",
+    "route": "/showcase/popover"
+  },
+  {
+    "name": "OmniTooltipHost",
+    "role": "host",
+    "route": "/showcase/tooltip"
+  },
+  {
+    "name": "OmniTour",
+    "role": "component",
+    "route": "/showcase/tour"
+  },
+  {
+    "name": "OmniTourHost",
+    "role": "host",
+    "route": "/showcase/tour"
+  },
+  {
+    "name": "OmniTourStep",
+    "role": "component",
+    "route": "/showcase/tour"
+  }
+]

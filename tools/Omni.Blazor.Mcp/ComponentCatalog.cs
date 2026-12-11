@@ -209,6 +209,8 @@ public sealed class ComponentCatalog
         if (c.HasChildContent) sb.Append(" · accepts ChildContent");
         if (c.IsInput) sb.Append(" · form input");
         sb.Append(" · source: ").AppendLine(c.Source);
+        if (c.ShowcaseRoute is not null) sb.Append("Showcase: ").AppendLine(c.ShowcaseRoute);
+        if (c.Role is not null) sb.Append("Role: ").AppendLine(c.Role);
         sb.AppendLine();
 
         Section(sb, "Parameters", c.Parameters.Where(p => p.Kind == "parameter" && p.InheritedFrom is null));
