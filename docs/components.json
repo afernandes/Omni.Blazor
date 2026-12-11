@@ -10772,6 +10772,30 @@
           "summary": "Original plain text. Markup is always encoded."
         },
         {
+          "name": "CollapseUnchanged",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Fold unchanged regions, retaining context around each change."
+        },
+        {
+          "name": "ContextLines",
+          "kind": "parameter",
+          "type": "int",
+          "default": "3",
+          "required": false,
+          "summary": "Number of unchanged lines kept visible next to each change when folding."
+        },
+        {
+          "name": "DetectSimilarLines",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "true",
+          "required": false,
+          "summary": "Pair similar lines in detailed or side-by-side comparisons."
+        },
+        {
           "name": "Granularity",
           "kind": "parameter",
           "type": "DiffGranularity",
@@ -10792,6 +10816,22 @@
           "default": "Line",
           "required": false,
           "summary": "Highlight complete lines (default), words or Unicode text elements."
+        },
+        {
+          "name": "IgnoreCase",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Ignore case when comparing lines and their contents."
+        },
+        {
+          "name": "IgnoreLineBreaks",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Compare continuous text across physical lines. Wrapped whitespace acts as a word separator. Line and Word use word detail, Character uses graphemes. Line numbering, pairing and folding apply only to line-based comparisons."
         },
         {
           "name": "MaxCharacters",
@@ -10816,6 +10856,25 @@
           "default": "false",
           "required": false,
           "summary": "Show versions in separate columns, pairing related modified lines."
+        },
+        {
+          "name": "Whitespace",
+          "kind": "parameter",
+          "type": "DiffWhitespaceMode",
+          "enumValues": [
+            {
+              "name": "Exact"
+            },
+            {
+              "name": "TrimEdges"
+            },
+            {
+              "name": "NormalizeRuns"
+            }
+          ],
+          "default": "Exact",
+          "required": false,
+          "summary": "Compare whitespace exactly, trim line edges, or also normalize internal whitespace runs."
         },
         {
           "name": "Attributes",

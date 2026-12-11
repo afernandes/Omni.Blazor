@@ -3,7 +3,7 @@
 table { width:100%; border-collapse:collapse; }
 caption { text-align:start; padding:.75rem; font-weight:600; }
 th,td { text-align:start; padding:.3rem .6rem; border-block-start:1px solid var(--omni-line); vertical-align:top; }
-td:nth-child(-n+2) { width:3rem; color:var(--omni-fg-muted); font-variant-numeric:tabular-nums; }
+table:not(.omni-diff-flow) td:nth-child(-n+2) { width:3rem; color:var(--omni-fg-muted); font-variant-numeric:tabular-nums; }
 code { white-space:pre-wrap; overflow-wrap:anywhere; }
 .omni-diff-marker { display:inline-block; width:1.25rem; font-weight:700; }
 .omni-diff-added { background:color-mix(in srgb, var(--omni-good) 12%, transparent); }
@@ -12,3 +12,5 @@ code { white-space:pre-wrap; overflow-wrap:anywhere; }
 del { background:color-mix(in srgb, var(--omni-danger) 18%, transparent); text-decoration:line-through; }
 ins { background:color-mix(in srgb, var(--omni-good) 20%, transparent); text-decoration:underline; }
 @media(forced-colors:active) { .omni-diff-added,.omni-diff-removed { background:Canvas; } }
+
+.omni-diff-flow { table-layout:fixed; }

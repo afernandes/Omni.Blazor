@@ -11,18 +11,51 @@
         @foreach (var exemplo in _exemplos)
         {
             <ShowcaseSection @key="exemplo.Titulo" Title="@exemplo.Titulo" Description="@exemplo.Descricao"
-                             Code="@($"<OmniDiffViewer Before=\"@antes\" After=\"@depois\" Granularity=\"DiffGranularity.{exemplo.Granularidade}\" SideBySide=\"{exemplo.LadoALado.ToString().ToLowerInvariant()}\" />")">
-                <div class="diff-exemplo">
+                             Code="@exemplo.Codigo">
+                <div class="diff-exemplo" data-exemplo="@exemplo.Titulo">
                     <div class="diff-entradas">
                         <label>Texto anterior<OmniTextArea @bind-Value="exemplo.Antes" Rows="4" /></label>
                         <label>Texto atual<OmniTextArea @bind-Value="exemplo.Depois" Rows="4" /></label>
                     </div>
                     <div class="diff-controles">
                         <OmniSegmentedControl TValue="DiffGranularity" Items="@Modos" @bind-Value="exemplo.Granularidade" aria-label="Nível de detalhe" />
+                        <OmniCheckBox @bind-Value="exemplo.IgnorarQuebras" Label="Ignorar quebras de linha" />
                         <OmniCheckBox @bind-Value="exemplo.LadoALado" Label="Comparar lado a lado" />
                     </div>
+                    <fieldset class="diff-revisao">
+                        <legend>Opções de revisão</legend>
+                        <div class="diff-controles">
+                            <span>Espaços</span>
+                            <OmniSegmentedControl TValue="DiffWhitespaceMode" Items="@ModosDeEspaco" @bind-Value="exemplo.Espacos" aria-label="Tratamento de espaços" />
+                        </div>
+                        <div class="diff-controles">
+                            <OmniCheckBox @bind-Value="exemplo.IgnorarCaixa" Label="Ignorar maiúsculas e minúsculas" />
+                            <OmniCheckBox @bind-Value="exemplo.ParearLinhas" Disabled="@(exemplo.IgnorarQuebras || (!exemplo.LadoALado && exemplo.Granularidade == DiffGranularity.Line))" Label="Parear linhas similares" />
+                            <OmniCheckBox @bind-Value="exemplo.Recolher" Disabled="@exemplo.IgnorarQuebras" Label="Recolher trechos sem alterações" />
+                        </div>
+                    </fieldset>
+                    <details class="diff-revisao">
+                        <summary>Contexto, limites e título acessível</summary>
+                        <div class="diff-entradas">
+                            <label>Linhas de contexto
+                                <OmniNumeric TValue="int" @bind-Value="exemplo.Contexto" Min="0" ShowSpinButtons="false" Disabled="@(exemplo.IgnorarQuebras || !exemplo.Recolher)" />
+                            </label>
+                            <label>Máximo de caracteres por versão
+                                <OmniNumeric TValue="int" @bind-Value:get="exemplo.MaxCaracteres" @bind-Value:set="v => exemplo.MaxCaracteres = Math.Max(1, v)" Min="1" ShowSpinButtons="false" />
+                            </label>
+                            <label>Máximo de células de comparação
+                                <OmniNumeric TValue="int" @bind-Value:get="exemplo.MaxCelulas" @bind-Value:set="v => exemplo.MaxCelulas = Math.Max(1, v)" Min="1" ShowSpinButtons="false" />
+                            </label>
+                            <label>Título acessível
+                                <OmniTextBox @bind-Value="exemplo.Rotulo" />
+                            </label>
+                        </div>
+                    </details>
                     <OmniDiffViewer Before="@exemplo.Antes" After="@exemplo.Depois" SideBySide="@exemplo.LadoALado"
-                                    Granularity="@exemplo.Granularidade" AriaLabel="@($"Diferenças · {exemplo.Titulo}")" />
+                                    IgnoreLineBreaks="@exemplo.IgnorarQuebras" Whitespace="@exemplo.Espacos" IgnoreCase="@exemplo.IgnorarCaixa" DetectSimilarLines="@exemplo.ParearLinhas"
+                                    CollapseUnchanged="@exemplo.Recolher" ContextLines="@exemplo.Contexto"
+                                    MaxCharacters="@exemplo.MaxCaracteres" MaxComparisonCells="@exemplo.MaxCelulas"
+                                    Granularity="@exemplo.Granularidade" AriaLabel="@exemplo.TituloAcessivel" />
                 </div>
             </ShowcaseSection>
         }
@@ -32,6 +65,12 @@
             <ShowcaseApiRow Name="Before / After" Type="string" Description="Textos original e atualizado. O conteúdo é exibido literalmente." />
             <ShowcaseApiRow Name="Granularity" Type="DiffGranularity" Default="Line" Description="Line compara linhas inteiras. Word destaca palavras e pontuação. Character destaca caracteres visuais, incluindo emojis compostos." />
             <ShowcaseApiRow Name="SideBySide" Type="bool" Default="false" Description="Exibe as duas versões em colunas, com numeração própria." />
+            <ShowcaseApiRow Name="Whitespace" Type="DiffWhitespaceMode" Default="Exact" Description="TrimEdges ignora espaços nas pontas. NormalizeRuns também trata cada sequência interna de espaços ou tabulações como um espaço." />
+            <ShowcaseApiRow Name="IgnoreCase" Type="bool" Default="false" Description="Ignora diferenças de maiúsculas e minúsculas e preserva a grafia exibida." />
+            <ShowcaseApiRow Name="IgnoreLineBreaks" Type="bool" Default="false" Description="Compara texto contínuo, tratando quebras entre palavras como separadores. Cada coluna preserva a formatação original. Line e Word destacam palavras; Character destaca grafemas. Numeração, pareamento e recolhimento se aplicam à comparação por linhas físicas." />
+            <ShowcaseApiRow Name="DetectSimilarLines" Type="bool" Default="true" Description="Alinha linhas similares lado a lado ou no detalhamento por palavra e caractere. Desative para listar remoções e inclusões separadamente." />
+            <ShowcaseApiRow Name="CollapseUnchanged / ContextLines" Type="bool / int" Default="false / 3" Description="Recolhe linhas equivalentes e mantém o número indicado de linhas de contexto junto a cada alteração. Cada intervalo pode ser expandido individualmente." />
+            <ShowcaseApiRow Name="AriaLabel" Type="string" Description="Título da comparação, usado também como nome acessível da região." />
             <ShowcaseApiRow Name="MaxCharacters / MaxComparisonCells" Type="int" Description="Limitam o tamanho dos textos e o custo da comparação. O detalhamento pode ser reduzido em blocos grandes." />
         </ShowcaseApiTable>
     </Api>

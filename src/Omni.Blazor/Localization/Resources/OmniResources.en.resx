@@ -678,6 +678,12 @@
   <data name="DiffModified" xml:space="preserve">
     <value>Modified</value>
   </data>
+  <data name="DiffShowLines" xml:space="preserve">
+    <value>Show unchanged lines ({0})</value>
+  </data>
+  <data name="DiffHideLines" xml:space="preserve">
+    <value>Collapse unchanged lines ({0})</value>
+  </data>
   <data name="DiffUnchanged" xml:space="preserve">
     <value>Unchanged</value>
   </data>

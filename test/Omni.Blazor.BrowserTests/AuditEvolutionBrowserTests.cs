@@ -96,6 +96,77 @@ public sealed class AuditEvolutionBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(page.Locator("li").Filter(new() { HasTextString = "user-ana" })).ToHaveCountAsync(0);
     }
 
+    [Fact]
+    public async Task DiffViewer_ParagrafoReformatado_DestacaUmaPalavraNosDoisLayouts()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(fixture.BaseUrl + "/showcase/diff-viewer");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var exemplo = page.Locator("[data-exemplo='Parágrafo reformatado']");
+        var viewer = exemplo.Locator(".omni-diff-viewer");
+        await Assertions.Expect(viewer.Locator("code")).ToHaveCountAsync(2);
+        await Assertions.Expect(viewer.Locator("del")).ToHaveTextAsync("terça");
+        await Assertions.Expect(viewer.Locator("ins")).ToHaveTextAsync("quinta");
+        await exemplo.GetByText("Comparar lado a lado", new() { Exact = true }).ClickAsync();
+        await Assertions.Expect(viewer.Locator("code")).ToHaveCountAsync(1);
+        await Assertions.Expect(viewer.Locator("del")).ToHaveTextAsync("terça");
+        await Assertions.Expect(viewer.Locator("ins")).ToHaveTextAsync("quinta");
+        await exemplo.GetByText("Ignorar quebras de linha", new() { Exact = true }).ClickAsync();
+        await Assertions.Expect(viewer.Locator("tbody tr").Nth(1)).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task DiffViewer_RevisaoDoPedido_AtualizaRegioesEPareamento()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(fixture.BaseUrl + "/showcase/diff-viewer");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var pedido = page.Locator(".diff-exemplo").First;
+        var viewer = pedido.Locator(".omni-diff-viewer");
+        var fold = viewer.GetByRole(AriaRole.Button);
+        await Assertions.Expect(fold).ToHaveAttributeAsync("aria-expanded", "false");
+        await fold.FocusAsync();
+        await fold.PressAsync("Enter");
+        await Assertions.Expect(fold).ToHaveAttributeAsync("aria-expanded", "true");
+        await Assertions.Expect(viewer).ToContainTextAsync("PEDIDO 2048");
+        await Assertions.Expect(viewer.Locator("del")).ToHaveTextAsync("recebido");
+        await pedido.GetByText("Parear linhas similares", new() { Exact = true }).ClickAsync();
+        await Assertions.Expect(viewer.Locator("del")).ToHaveCountAsync(0);
+        await Assertions.Expect(viewer.Locator(".omni-diff-removed")).ToContainTextAsync("Status: recebido");
+        await pedido.GetByText("Ignorar maiúsculas e minúsculas", new() { Exact = true }).ClickAsync();
+        await Assertions.Expect(viewer.Locator(".omni-diff-removed")).ToHaveCountAsync(2);
+        await pedido.GetByText("Exatos", new() { Exact = true }).ClickAsync();
+        await Assertions.Expect(viewer.Locator(".omni-diff-removed")).ToHaveCountAsync(4);
+    }
+
+    [Fact]
+    public async Task DiffViewer_LimitesETitulo_AtualizaPreviaDoExemplo()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(fixture.BaseUrl + "/showcase/diff-viewer");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var exemplo = page.Locator("[data-exemplo='Horário e SKU']");
+        var viewer = exemplo.Locator(".omni-diff-viewer");
+        await exemplo.Locator("summary").ClickAsync();
+        foreach (string campo in new[] { "Máximo de caracteres por versão", "Máximo de células de comparação" })
+        {
+            var input = exemplo.GetByLabel(campo);
+            await input.FillAsync("1");
+            await input.PressAsync("Tab");
+            await Assertions.Expect(viewer.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
+            await input.FillAsync("1000");
+            await input.PressAsync("Tab");
+            await Assertions.Expect(viewer.Locator("table")).ToBeVisibleAsync();
+        }
+        var titulo = exemplo.GetByLabel("Título acessível");
+        await titulo.FillAsync("Revisão de SKU");
+        await titulo.PressAsync("Tab");
+        await Assertions.Expect(viewer.GetByRole(AriaRole.Region, new() { Name = "Revisão de SKU" })).ToBeVisibleAsync();
+    }
+
     [Theory]
     [InlineData("notification-center", ".omni-notification-center")]
     [InlineData("transfer-queue", ".omni-transfer-queue")]
