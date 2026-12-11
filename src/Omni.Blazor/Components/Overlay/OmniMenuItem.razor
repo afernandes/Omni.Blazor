@@ -10,6 +10,7 @@
         disabled="@Disabled"
         role="menuitem"
         tabindex="-1"
+        aria-label="@AccessibleLabel"
         @onclick="HandleClickAsync"
         @attributes="Attributes">
     @if (!string.IsNullOrEmpty(Icon))
@@ -51,6 +52,10 @@
         .AddClass("omni-menu-item-danger", IsDanger)
         .AddClass(Class)
         .Build();
+
+    private string? AccessibleLabel => ChildContent is null && !string.IsNullOrWhiteSpace(Text)
+        ? string.Join(" ", new[] { Text, Description, Shortcut }.Where(value => !string.IsNullOrWhiteSpace(value)))
+        : null;
 
     private async Task HandleClickAsync(MouseEventArgs args)
     {

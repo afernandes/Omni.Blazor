@@ -124,6 +124,7 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture)
 
         await moreActions.ClickAsync();
         await actionsMenu.WaitForAsync();
+        await Assertions.Expect(actionsMenu.GetByRole(AriaRole.Menuitem).First).ToBeFocusedAsync();
         AssertNoAxeViolations(await actionsMenu.RunAxe());
         await actionsMenu.GetByRole(AriaRole.Menuitem, new() { NameRegex = new(@"^Remover\b") }).ClickAsync();
         ILocator confirmation = scope.GetByRole(AriaRole.Alertdialog);
