@@ -81,8 +81,10 @@ public partial class OmniAutoComplete<TItem>
     /// <summary>Reports manually entered text when the input commits a change. Selecting an option uses ValueChanged.</summary>
     [Parameter] public EventCallback<string> SearchTextCommitted { get; set; }
 
-    private Task CommitSearchTextAsync(ChangeEventArgs args) =>
-        SearchTextCommitted.InvokeAsync(args.Value?.ToString() ?? string.Empty);
+    private Task CommitSearchTextAsync(ChangeEventArgs args)
+    {
+        return SearchTextCommitted.InvokeAsync(args.Value?.ToString() ?? string.Empty);
+    }
 
     /// <summary>Optional option template.</summary>
     [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }

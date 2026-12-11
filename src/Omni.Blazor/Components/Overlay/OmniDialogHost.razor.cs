@@ -40,7 +40,7 @@ public partial class OmniDialogHost
         _selfRef = null;
     }
 
-    private void Refresh() => _ = InvokeAsync(RefreshAsync);
+    private void Refresh() => ObserveTask(InvokeAsync(RefreshAsync), "OmniDialogHost.Refresh");
 
     private async Task RefreshAsync()
     {
