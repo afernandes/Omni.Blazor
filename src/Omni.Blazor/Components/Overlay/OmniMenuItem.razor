@@ -23,11 +23,13 @@
         </span>
         @if (!string.IsNullOrWhiteSpace(Description))
         {
+            @(" ")
             <span class="omni-menu-item-description">@Description</span>
         }
     </span>
     @if (!string.IsNullOrEmpty(Shortcut))
     {
+        @(" ")
         <span class="omni-menu-item-kbd"><OmniKbd Text="@Shortcut" /></span>
     }
 </button>
