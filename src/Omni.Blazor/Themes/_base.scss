@@ -7,3 +7,37 @@
 // Sem regras adicionais por enquanto: tudo o que era global (body, scrollbar,
 // selection, focus ring) migrou para _reset.scss. Mantido como ponto de
 // extensão futura para utilities globais antes dos componentes.
+
+.omni-grid-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem 1rem;
+  border-block-end: 1px solid var(--omni-line);
+}
+
+@media (forced-colors: active) {
+  :where([class^="omni-"], [class*=" omni-"]) {
+    --omni-bg: Canvas;
+    --omni-bg-elev: Canvas;
+    --omni-text: CanvasText;
+    --omni-muted: GrayText;
+    --omni-line: ButtonBorder;
+    --omni-accent: Highlight;
+  }
+
+  :where(.omni-btn, .omni-he-btn, .omni-pivot-toggle, .omni-grid-expand-btn) {
+    border: 1px solid ButtonText;
+  }
+
+  :where([class^="omni-"], [class*=" omni-"]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  :where(.omni-grid, .omni-listbox) [aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

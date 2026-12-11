@@ -1,0 +1,13 @@
+@page "/showcase/mention-input"
+@attribute [ShowcaseInfo(Title = "Mention Input", Category = Cat.Inputs, Icon = "layout")]
+@layout ShowcaseLayout
+
+<PageTitle>Mention Input — Showcase</PageTitle>
+<ShowcasePage Title="Mention Input" Subtitle="Digite @@ para consultar sugestões; use setas e Enter. IDs e posições acompanham as menções selecionadas.">
+<Overview><p>Digite @@ para consultar sugestões; use setas e Enter. IDs e posições acompanham as menções selecionadas.</p></Overview>
+<ChildContent><ShowcaseSection Title="EXEMPLO INTERATIVO">
+<OmniMentionInput @bind-Value="_text" ItemsProvider="SuggestAsync" MentionsChanged="@(mentions => _mentions = mentions)" Placeholder="Mensagem para a equipe — digite @@" />
+<p>@_text</p>
+<ul>@foreach (var mention in _mentions) { <li @key="mention.Start">@mention.Label — @mention.Id</li> }</ul>
+</ShowcaseSection></ChildContent>
+</ShowcasePage>

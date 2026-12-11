@@ -8,11 +8,11 @@
     <input type="checkbox"
            id="@InputId"
            class="omni-check-input"
-           checked="@Value"
+           @bind:get="Value"
+           @bind:set="SetValueAsync"
            disabled="@Disabled"
            name="@Name"
-           aria-label="@AriaLabel"
-           @onchange="OnChange" />
+           aria-label="@AriaLabel" />
     @if (ChildContent is not null) { <span class="omni-check-label">@ChildContent</span> }
     else if (!string.IsNullOrEmpty(Label)) { <span class="omni-check-label">@Label</span> }
 </label>
@@ -29,9 +29,4 @@
         .AddClass(Class)
         .Build();
 
-    private Task OnChange(ChangeEventArgs e)
-    {
-        var v = e.Value is bool b && b;
-        return SetValueAsync(v);
-    }
 }

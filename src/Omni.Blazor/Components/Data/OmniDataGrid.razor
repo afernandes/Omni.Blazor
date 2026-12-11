@@ -18,6 +18,17 @@
          style="@RootInlineStyle"
          aria-busy="@((IsDataLoading || (IsHierarchyMode && IsHierarchyLoading)) ? "true" : "false")"
          @attributes="Attributes">
+        @if (_loadError is not null)
+        {
+            <div class="omni-grid-feedback" role="alert">
+                <span>@_loadError</span>
+                <OmniButton OnClick="@(_ => RetryLoadAsync())" Disabled="@_loading">@Texts.Retry</OmniButton>
+            </div>
+        }
+        @if (DataLimitReached)
+        {
+            <div class="omni-grid-feedback" role="status">@string.Format(FormattingCulture, Texts.HierarchyLimitReached, MaxUnpagedItems)</div>
+        }
         @if (!Embed && (ToolbarContent is not null || AllowSearch || AllowExport || AllowColumnVisibility))
         {
             <div class="omni-grid-toolbar">
@@ -901,7 +912,7 @@
         {
             await Task.Delay(DebounceMs, token);
             token.ThrowIfCancellationRequested();
-            await InvokeAsync(ApplyAndRenderAsync);
+            await InvokeAsync(() => ApplyAndRenderAsync());
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -985,10 +996,16 @@
     public Task RefreshAsync()
     {
         _hasShape = false;
+        return ApplyAndRenderAsync(propagateLoadFailure: true);
+    }
+
+    private Task RetryLoadAsync()
+    {
+        _hasShape = false;
         return ApplyAndRenderAsync();
     }
 
-    private async Task ApplyAndRenderAsync()
+    private async Task ApplyAndRenderAsync(bool propagateLoadFailure = false)
     {
         // External loading needs only column registration and a cheap render.
         // Do not enumerate/filter/group application data until it is ready.
@@ -1004,7 +1021,7 @@
 
         if (DataProvider is not null)
         {
-            await ApplyServerSideAsync();
+            await ApplyServerSideAsync(propagateLoadFailure);
         }
         else
         {
@@ -1101,7 +1118,7 @@
         }
     }
 
-    private async Task ApplyServerSideAsync()
+    private async Task ApplyServerSideAsync(bool propagateFailure = false)
     {
         // Cancel previous in-flight load — só o último request vale.
         var currentCts = new CancellationTokenSource();
@@ -1116,7 +1133,8 @@
             .ToList();
 
         var skip = EffectivePaging ? _page * PageSize : 0;
-        var top  = EffectivePaging ? PageSize        : int.MaxValue;
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxUnpagedItems);
+        var top  = EffectivePaging ? PageSize : MaxUnpagedItems;
 
         var state = new GridState<TItem>(
             Skip: skip,
@@ -1127,6 +1145,8 @@
             GroupBy: Array.Empty<string>());
 
         _loading = true;
+        _loadError = null;
+        DataLimitReached = false;
         StateHasChanged();
         GridLoadResult<TItem>? result = null;
         try
@@ -1135,6 +1155,16 @@
             if (token.IsCancellationRequested || seq != Volatile.Read(ref _loadSeq)) return;
         }
         catch (OperationCanceledException) { return; }
+        catch (Exception exception)
+        {
+            if (token.IsCancellationRequested || seq != Volatile.Read(ref _loadSeq)) return;
+            _loadError = Texts.SearchFailed;
+            _view = new();
+            _totalCount = 0;
+            await DataLoadFailed.InvokeAsync(exception);
+            if (propagateFailure) throw;
+            return;
+        }
         finally
         {
             if (seq == Volatile.Read(ref _loadSeq)) _loading = false;
@@ -1148,7 +1178,8 @@
         _allGroups = null;
 
         if (result is null) { _view = new(); _totalCount = 0; _serverAggregates = null; return; }
-        _view = result.Items.ToList();
+        _view = result.Items.Take(top).ToList();
+        DataLimitReached = !EffectivePaging && result.TotalCount > MaxUnpagedItems;
         _totalCount = Count ?? result.TotalCount;
         _serverAggregates = result.Aggregates;
         if (EffectivePaging)
@@ -2213,7 +2244,7 @@
             @onkeydown="@(args => HandleHierarchyKeyDownAsync(tr, args))">
             @if (AllowMultiSelection)
             {
-                <td class="omni-grid-td-select" @onclick:stopPropagation>
+                <td class="omni-grid-td-select" @onkeydown:stopPropagation @onclick:stopPropagation>
                     <OmniCheckBox Value="isSelected"
                                   AriaLabel="@Texts.SelectRow"
                                   ValueChanged="@(v => OnRowSelectChangedAsync(row, v))" />
@@ -2221,7 +2252,7 @@
             }
             @if (DetailTemplate is not null)
             {
-                <td class="omni-grid-td-expand" @onclick:stopPropagation>
+                <td class="omni-grid-td-expand" @onkeydown:stopPropagation @onclick:stopPropagation>
                     <button type="button"
                             class="@($"omni-grid-expand-btn {(isDetailExpanded ? "omni-active" : "")}")"
                             aria-label="@(isDetailExpanded ? Texts.Collapse : Texts.Expand)"
@@ -2278,7 +2309,7 @@
             }
             @if (EditMode != DataGridEditMode.None)
             {
-                <td class="omni-grid-edit-actions" @onclick:stopPropagation>
+                <td class="omni-grid-edit-actions" @onkeydown:stopPropagation @onclick:stopPropagation>
                     @if (isEditing)
                     {
                         <OmniButton Icon="check" IconOnly Variant="ButtonVariant.Primary" Size="ComponentSize.Sm"
@@ -2332,7 +2363,7 @@
             @onkeydown="@(args => HandleFlatRowKeyDownAsync(row, rowIndex, args))">
             @if (AllowMultiSelection)
             {
-                <td class="omni-grid-td-select" @onclick:stopPropagation>
+                <td class="omni-grid-td-select" @onkeydown:stopPropagation @onclick:stopPropagation>
                     <OmniCheckBox Value="isSelected"
                                   AriaLabel="@Texts.SelectRow"
                                   ValueChanged="@(v => OnRowSelectChangedAsync(row, v))" />
@@ -2340,7 +2371,7 @@
             }
             @if (DetailTemplate is not null)
             {
-                <td class="omni-grid-td-expand" @onclick:stopPropagation>
+                <td class="omni-grid-td-expand" @onkeydown:stopPropagation @onclick:stopPropagation>
                     <button type="button"
                             class="@($"omni-grid-expand-btn {(isExpanded ? "omni-active" : "")}")"
                             aria-label="@(isExpanded ? Texts.Collapse : Texts.Expand)"
@@ -2353,6 +2384,7 @@
             @foreach (var c in VisibleColumns)
             {
                 <td role="@(FlatKeyboardNavigationEnabled ? "gridcell" : null)"
+                    @onkeydown:stopPropagation="@(c.Template is not null || (isEditing && c.EditTemplate is not null))"
                     class="@CellCss(c)" style="@CellStyle(c)">
                     @if (isEditing && c.EditTemplate is not null) { @c.EditTemplate(row) }
                     else if (c.Template is not null) { @c.Template(row) }
@@ -2361,7 +2393,7 @@
             }
             @if (EditMode != DataGridEditMode.None)
             {
-                <td class="omni-grid-edit-actions" @onclick:stopPropagation>
+                <td class="omni-grid-edit-actions" @onkeydown:stopPropagation @onclick:stopPropagation>
                     @if (isEditing)
                     {
                         <OmniButton Icon="check" IconOnly Variant="ButtonVariant.Primary" Size="ComponentSize.Sm"

@@ -121,7 +121,7 @@ public class OmniPasswordTests : TestContextBase
 
             int end = css.IndexOf('}', start);
             Assert.True(end > start, $"The shipped CSS rule for '{selector}' is incomplete.");
-            Assert.Contains("display: none", css[start..end], StringComparison.Ordinal);
+            Assert.Matches(@"display\s*:\s*none", css[start..end]);
         }
 
         // Deliberately two standalone rules: a selector list is dropped as a whole

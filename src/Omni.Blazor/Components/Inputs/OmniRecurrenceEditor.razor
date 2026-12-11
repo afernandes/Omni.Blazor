@@ -1,0 +1,164 @@
+@namespace Omni.Blazor.Components
+@inherits FormComponent<RecurrenceRule>
+@using Omni.Blazor.Utilities
+@* Civil-time recurrence editor with a localized schedule preview and optional CRON exchange. *@
+
+<div class="@RootCss" style="@Style" @attributes="Attributes">
+    <fieldset disabled="@Locked">
+        <legend>@Texts.RecurrenceFrequency</legend>
+        <div class="omni-recurrence-fields">
+            <div>
+                <label for="@(Id + "-frequency")">@Texts.RecurrenceFrequency</label>
+                <OmniSelect TValue="RecurrenceFrequency" InputId="@(Id + "-frequency")"
+                            AriaLabel="@Texts.RecurrenceFrequency" Items="@Frequencies" TextSelector="FrequencyText"
+                            Value="@_rule.Frequency" ValueChanged="frequency => ApplyAsync(_rule with { Frequency = frequency })"
+                            Disabled="@Locked" />
+            </div>
+            <div>
+                <label for="@(Id + "-interval")">@Texts.RecurrenceRepeat (@Units)</label>
+                <OmniNumeric TValue="int" InputId="@(Id + "-interval")" Min="1" Max="3650"
+                             Value="@_rule.Interval" ValueChanged="interval => ApplyAsync(_rule with { Interval = interval })"
+                             Disabled="@Locked" />
+            </div>
+        </div>
+        @if (_rule.Frequency == RecurrenceFrequency.Weekly)
+        {
+            <div class="omni-recurrence-options">
+                @foreach (var day in Enum.GetValues<DayOfWeek>())
+                {
+                    <OmniCheckBox @key="day" Label="@FormattingCulture.DateTimeFormat.GetAbbreviatedDayName(day)"
+                                  Value="@SelectedDay(day)" ValueChanged="value => ChangeDayAsync(day, value)"
+                                  Disabled="@Locked" />
+                }
+            </div>
+            @if (_dayMessage is not null) { <p role="status">@_dayMessage</p> }
+        }
+        @if (_rule.Frequency == RecurrenceFrequency.Monthly && _rule.Start.Day > 28)
+        {
+            <p>@Texts.RecurrenceMonthHint</p>
+        }
+    </fieldset>
+    <fieldset disabled="@Locked">
+        <legend>@Texts.RecurrenceSchedule</legend>
+        <div class="omni-recurrence-fields">
+            <div><label for="@(Id + "-start")">@Texts.RecurrenceStart</label>
+                <OmniDatePicker TValue="DateOnly?" InputId="@(Id + "-start")" Value="@_rule.Start" Disabled="@Locked" Clearable="false"
+                                DateFormat="@FormattingCulture.DateTimeFormat.ShortDatePattern" ValueChanged="d => d.HasValue ? ApplyAsync(_rule with { Start = d.Value }) : Task.CompletedTask" />
+            </div>
+            <div><label for="@(Id + "-time")">@Texts.RecurrenceTime</label>
+                <OmniDatePicker TValue="TimeOnly?" InputId="@(Id + "-time")" Value="@_rule.Time" Disabled="@Locked" Clearable="false"
+                                ValueChanged="t => t.HasValue ? ApplyAsync(_rule with { Time = t.Value }) : Task.CompletedTask" />
+            </div>
+            <div>
+                <label for="@(Id + "-zone")">@Texts.RecurrenceTimeZone</label>
+                <OmniAutoComplete TItem="string" InputId="@(Id + "-zone")" Items="@TimeZoneIds"
+                                  TextSelector="zone => zone" Value="@_rule.TimeZoneId" Disabled="@Locked"
+                                  MinSearchLength="1" Clearable="false" ValueChanged="ChangeZoneAsync"
+                                  SearchTextCommitted="ChangeZoneAsync"
+                                  aria-describedby="@(_error == Texts.RecurrenceBadZone ? Id + "-error" : null)" />
+            </div>
+        </div>
+        @if (_error == Texts.RecurrenceBadZone) { <p id="@(Id + "-error")" role="alert">@_error</p> }
+    </fieldset>
+    <fieldset disabled="@Locked">
+        <legend>@Texts.RecurrenceEnd</legend>
+        <div class="omni-recurrence-fields">
+            <div>
+                <OmniCheckBox Label="@Texts.RecurrenceUseCount" Value="@_rule.Count.HasValue"
+                              ValueChanged="enabled => ApplyAsync(_rule with { Count = enabled ? 10 : null })" Disabled="@Locked" />
+                @if (_rule.Count.HasValue)
+                {
+                    <label for="@(Id + "-count")">@Texts.RecurrenceCount</label>
+                    <OmniNumeric TValue="int" InputId="@(Id + "-count")" Min="1" Max="@int.MaxValue"
+                                 Value="@_rule.Count.Value" ValueChanged="count => ApplyAsync(_rule with { Count = count })"
+                                 Disabled="@Locked" />
+                }
+            </div>
+            <div>
+                <OmniCheckBox Label="@Texts.RecurrenceUseUntil" Value="@_rule.Until.HasValue"
+                              ValueChanged="enabled => ApplyAsync(_rule with { Until = enabled ? _rule.Start : null })" Disabled="@Locked" />
+                @if (_rule.Until.HasValue)
+                {
+                    <label for="@(Id + "-until")">@Texts.RecurrenceUntil</label>
+                    <OmniDatePicker TValue="DateOnly?" InputId="@(Id + "-until")" Disabled="@Locked" Value="@_rule.Until" MinDate="@_rule.Start" DateFormat="@FormattingCulture.DateTimeFormat.ShortDatePattern" ValueChanged="d => ApplyAsync(_rule with { Until = d })" />
+                }
+            </div>
+        </div>
+    </fieldset>
+    <fieldset disabled="@Locked">
+        <legend><label for="@(Id + "-exception")">@Texts.RecurrenceExceptions</label></legend>
+        <div class="omni-recurrence-options">
+            <OmniDatePicker TValue="DateOnly?" InputId="@(Id + "-exception")" Placeholder="@Texts.RecurrenceExceptions" @bind-Value="_exception" Disabled="@Locked" DateFormat="@FormattingCulture.DateTimeFormat.ShortDatePattern" />
+            <OmniButton Size="ComponentSize.Sm" Disabled="@(Locked || !_exception.HasValue)" OnClick="AddExceptionAsync" Text="@Texts.Add" />
+        </div>
+        @if (_exceptionError is not null) { <p role="alert">@_exceptionError</p> }
+        @if (_rule.ExcludedDates is { Count: > 0 } dates)
+        {
+            <div class="omni-recurrence-options">
+                @foreach (var date in dates.Order())
+                {
+                    <OmniButton @key="date" Size="ComponentSize.Sm" Disabled="@Locked"
+                                Text="@date.ToString("d", FormattingCulture)" TrailingIcon="x"
+                                aria-label="@($"{Texts.Remove} {date.ToString("d", FormattingCulture)}")"
+                                OnClick="() => ApplyAsync(_rule with { ExcludedDates = dates.Where(d => d != date).ToHashSet() })" />
+                }
+            </div>
+            @if (_rule.Count.HasValue) { <p>@Texts.RecurrenceCountHint</p> }
+        }
+    </fieldset>
+    <section class="omni-recurrence-preview">
+        <strong>@Texts.RecurrencePreview</strong>
+        @if (_error is not null)
+        {
+            @if (_error != Texts.RecurrenceBadZone) { <p role="alert">@_error</p> }
+            <p>@Texts.RecurrenceUnavailable</p>
+        }
+        else
+        {
+            <p>@Summary(_rule)</p>
+            <ol aria-label="@Texts.RecurrencePreview">
+                @foreach (var occurrence in _preview.Occurrences)
+                {
+                    <li @key="occurrence"><time datetime="@occurrence.ToString("O")">@LocalTime(occurrence)</time></li>
+                }
+            </ol>
+            @if (_preview.Occurrences.Count == 0) { <p>@Texts.RecurrenceNoDates</p> }
+            @if (_preview.HorizonReached) { <p role="status">@Texts.DataLimitExceeded</p> }
+        }
+    </section>
+    @if (ShowCron)
+    {
+        <details>
+            <summary>@Texts.RecurrenceCronTitle</summary>
+            <div>
+                <label for="@(Id + "-dialect")">@Texts.RecurrenceDialect</label>
+                <OmniSelect TValue="CronDialect" InputId="@(Id + "-dialect")" AriaLabel="@Texts.RecurrenceDialect"
+                            Items="@Dialects" @bind-Value="_dialect" @bind-Value:after="ClearCandidate" />
+            </div>
+            @if (_error is null && RecurrenceCron.Export(_rule, _dialect) is { } output)
+            {
+                <label for="@(Id + "-output")">@Texts.RecurrenceOutput</label>
+                <OmniTextBox InputId="@(Id + "-output")" Value="@output" ReadOnly="true" />
+                <p>@Texts.RecurrenceMetadata</p>
+            }
+            else { <p>@Texts.RecurrenceNoExport</p> }
+            @if (!Locked)
+            {
+                <label for="@(Id + "-expression")">@Texts.RecurrenceInput</label>
+                <OmniTextBox InputId="@(Id + "-expression")" MaxLength="256" @bind-Value="_expression" @bind-Value:after="ClearCandidate" />
+                <OmniButton Size="ComponentSize.Sm" Disabled="@(_error is not null)" OnClick="InspectCron" Text="@Texts.RecurrenceInspect" />
+                @if (_cronError is not null) { <p role="alert">@_cronError @Texts.RecurrenceCronTimeHint</p> }
+                @if (_candidate is { } draft && _candidatePreview is { } preview)
+                {
+                    <p><strong>@Texts.RecurrenceDraft</strong> · @Summary(draft)</p>
+                    <p>@Texts.RecurrenceStart · @draft.Start.ToString("d", FormattingCulture)</p>
+                    <ol>
+                        @foreach (var date in preview.Occurrences) { <li @key="date">@LocalTime(date)</li> }
+                    </ol>
+                    @if (preview.Occurrences.Count == 0) { <p>@Texts.RecurrenceNoDates</p> }
+                    <OmniButton Variant="ButtonVariant.Primary" OnClick="() => ApplyAsync(draft)" Text="@Texts.Apply" />
+                }
+            }
+        </details>
+    }
+</div>

@@ -40,6 +40,9 @@
     </WhenNotToUse>
 
     <ChildContent>
+        <ShowcaseSection Title="AGREGADOS POR PROVIDER" Description="O provider deste exemplo usa totais locais já calculados. Em produção, a API calcula a matriz e respeita os limites, a paginação e o CancellationToken da requisição.">
+            <OmniPivotGrid TItem="object" AggregateProvider="LoadAggregatePageAsync" AggregatePageSize="2" MaxCells="100" />
+        </ShowcaseSection>
         <ShowcaseSection Title="BÁSICO — CATEGORIA × ANO"
                          Description="Linhas = Categoria, Colunas = Ano, medida = Soma do total. Totais de linha e coluna ligados."
                          Code="@(@"<OmniPivotGrid Data=""@_sales"" TItem=""Sale"" ShowRowTotals ShowColumnTotals>

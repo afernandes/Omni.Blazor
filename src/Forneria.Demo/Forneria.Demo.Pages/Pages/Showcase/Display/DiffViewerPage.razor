@@ -1,0 +1,38 @@
+@page "/showcase/diff-viewer"
+@attribute [ShowcaseInfo(Title = "Diff Viewer", Category = Cat.Display, Icon = "file-text")]
+@layout ShowcaseLayout
+
+<PageTitle>Diff Viewer — Showcase</PageTitle>
+<ShowcasePage Title="Diff Viewer" Subtitle="Compare duas versões e escolha o nível de detalhe das alterações.">
+    <Overview><p>Edite os textos de cada exemplo. A visualização unificada combina remoções e inserções na mesma linha. Lado a lado, as linhas correspondentes ficam alinhadas.</p></Overview>
+    <WhenToUse><p>Revisar observações de pedidos, identificadores, horários, configurações ou trechos de código.</p></WhenToUse>
+    <WhenNotToUse><p>Para editar o resultado de um merge ou resolver conflitos entre três versões, use um editor de merge.</p></WhenNotToUse>
+    <ChildContent>
+        @foreach (var exemplo in _exemplos)
+        {
+            <ShowcaseSection @key="exemplo.Titulo" Title="@exemplo.Titulo" Description="@exemplo.Descricao"
+                             Code="@($"<OmniDiffViewer Before=\"@antes\" After=\"@depois\" Granularity=\"DiffGranularity.{exemplo.Granularidade}\" SideBySide=\"{exemplo.LadoALado.ToString().ToLowerInvariant()}\" />")">
+                <div class="diff-exemplo">
+                    <div class="diff-entradas">
+                        <label>Texto anterior<OmniTextArea @bind-Value="exemplo.Antes" Rows="4" /></label>
+                        <label>Texto atual<OmniTextArea @bind-Value="exemplo.Depois" Rows="4" /></label>
+                    </div>
+                    <div class="diff-controles">
+                        <OmniSegmentedControl TValue="DiffGranularity" Items="@Modos" @bind-Value="exemplo.Granularidade" aria-label="Nível de detalhe" />
+                        <OmniCheckBox @bind-Value="exemplo.LadoALado" Label="Comparar lado a lado" />
+                    </div>
+                    <OmniDiffViewer Before="@exemplo.Antes" After="@exemplo.Depois" SideBySide="@exemplo.LadoALado"
+                                    Granularity="@exemplo.Granularidade" AriaLabel="@($"Diferenças · {exemplo.Titulo}")" />
+                </div>
+            </ShowcaseSection>
+        }
+    </ChildContent>
+    <Api>
+        <ShowcaseApiTable Title="OmniDiffViewer">
+            <ShowcaseApiRow Name="Before / After" Type="string" Description="Textos original e atualizado. O conteúdo é exibido literalmente." />
+            <ShowcaseApiRow Name="Granularity" Type="DiffGranularity" Default="Line" Description="Line compara linhas inteiras. Word destaca palavras e pontuação. Character destaca caracteres visuais, incluindo emojis compostos." />
+            <ShowcaseApiRow Name="SideBySide" Type="bool" Default="false" Description="Exibe as duas versões em colunas, com numeração própria." />
+            <ShowcaseApiRow Name="MaxCharacters / MaxComparisonCells" Type="int" Description="Limitam o tamanho dos textos e o custo da comparação. O detalhamento pode ser reduzido em blocos grandes." />
+        </ShowcaseApiTable>
+    </Api>
+</ShowcasePage>

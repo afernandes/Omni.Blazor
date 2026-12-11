@@ -1,6 +1,6 @@
 # Omni.Blazor
 
-> Modern Blazor component library for .NET 10 — 210 components, warm cream/amber design system, dark mode, runtime accent swap, no Bootstrap/Tailwind. Published on NuGet as `AndersonN.Omni.Blazor` (namespace `Omni.Blazor`).
+> Modern Blazor component library for .NET 10 — 216 components, warm cream/amber design system, dark mode, runtime accent swap, no Bootstrap/Tailwind. Published on NuGet as `AndersonN.Omni.Blazor` (namespace `Omni.Blazor`).
 
 Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.AddOmniComponents();`, and put `<OmniTheme />` in `<head>`. The stylesheet is supplied by `OmniTheme`; isolated JavaScript modules load lazily with no consumer `<script>` tag or browser global. CSS class prefix `omni-`, design-token prefix `--omni-`. Theme via `<html data-theme="light|dark">`, `data-accent="amber|crimson|emerald|blue|violet|teal|cyan|indigo|fuchsia|lime|orange|rose">`, `data-density="compact|comfortable|spacious">`.
 
@@ -86,6 +86,8 @@ Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.
 - [OmniChip](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniChip.razor): Compact pill/tag button — optional dot and icon, with active/accent/static visual states.
 - [OmniDescriptionItem](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniDescriptionItem.razor): A single term/value pair for OmniDescriptionList.
 - [OmniDescriptionList](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniDescriptionList.razor): Read-only key/value detail layout (term + value pairs) — the standard "detail / review / summary" primitive for entity pages, settings summaries and review-befo…
+- [OmniDiffViewer](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniDiffViewer.razor): Bounded line, word or grapheme comparison with unified replacements and aligned side-by-side rows.
+- [OmniDocumentViewer](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniDocumentViewer.razor): Cancellable document viewer with encoded text, images, sandboxed native PDF and a custom-renderer slot.
 - [OmniEmptyState](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniEmptyState.razor): Empty / zero-data placeholder — for empty lists, no search results, first-run states, empty inboxes, cleared filters.
 - [OmniIcon](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniIcon.razor): Render nothing when the icon name is unknown — emitting an empty wrapper span would (1) reserve layout space for a glyph that won't paint and (2) defeat CSS-onl…
 - [OmniImage](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniImage.razor): OmniImage — a thin, consistent <img> wrapper (RadzenImage port).
@@ -93,6 +95,7 @@ Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.
 - [OmniLabel](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniLabel.razor): Standalone <label> element for cases where OmniFormField is overkill (custom controls, plain text + value pairs, group of segmented buttons, etc.).
 - [OmniLink](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniLink.razor): Styled <a> tag for navigation/text links.
 - [OmniMarkdown](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniMarkdown.razor): OmniMarkdown — renders CommonMark-ish Markdown as HTML (RadzenMarkdown port).
+- [OmniNotificationCenter](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniNotificationCenter.razor): Chronological or grouped notification inbox with paged providers, severity, read acknowledgments and contextual actions.
 - [OmniOptionCard](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniOptionCard.razor): Selectable option card (radio-style) — for choosing one option among several: plans, payment methods, shipping options, account types.
 - [OmniProgress](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniProgress.razor): Horizontal progress bar, or a segmented variant (e.g.
 - [OmniProgressCircular](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniProgressCircular.razor): OmniProgressCircular — an SVG ring progress indicator (RadzenProgressBarCircular port).
@@ -106,6 +109,7 @@ Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.
 - [OmniStatusBadge](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniStatusBadge.razor): Pílula compacta de status — primitivo do design system para indicar estado operacional (caixa aberto, API online, sincronizando, fila vazia, etc.).
 - [OmniTimeline](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniTimeline.razor): OmniTimeline — vertical/horizontal sequence of events along a connecting line, inspired by RadzenTimeline.
 - [OmniTimelineItem](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniTimelineItem.razor): A single event on an <OmniTimeline>.
+- [OmniTransferQueue](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniTransferQueue.razor): Transfer queue presentation backed by bounded workers, measured progress and explicit cancellation/retry.
 
 ## Forms
 
@@ -138,6 +142,7 @@ Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.
 - [OmniFormField](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniFormField.razor): Field wrapper around an input.
 - [OmniListBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniListBox.razor)
 - [OmniMaskedTextBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMaskedTextBox.razor)
+- [OmniMentionInput](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMentionInput.razor)
 - [OmniMultiListBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMultiListBox.razor)
 - [OmniMultiSelect](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor): Multiple selection with chips and bounded local or cancellable server-side options.
 - [OmniNumeric](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniNumeric.razor)
@@ -148,6 +153,7 @@ Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.
 - [OmniRadio](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniRadio.razor): Single radio button; registers with the enclosing OmniRadioGroup via cascading parameter.
 - [OmniRadioGroup](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniRadioGroup.razor)
 - [OmniRating](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniRating.razor)
+- [OmniRecurrenceEditor](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniRecurrenceEditor.razor)
 - [OmniSecurityCode](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSecurityCode.razor)
 - [OmniSelect](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSelect.razor): Single-choice select with bounded local or cancellable server-side options.
 - [OmniSignaturePad](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSignaturePad.razor): Canvas-based signature input with undo, clear and PNG/JPEG/SVG export.

@@ -31,6 +31,10 @@
                          Author="@AuthorFor(turn)"
                          AvatarInitials="@InitialsFor(turn)"
                          Class="@(turn.IsError ? "omni-message-error" : null)" />
+            @if (turn.IsTruncated)
+            {
+                <p role="status">@Texts.AiResponseTruncated</p>
+            }
         }
     </div>
 
@@ -39,6 +43,8 @@
                          Placeholder="@Placeholder"
                          SendLabel="@(SendLabel ?? Texts.Send)"
                          Disabled="@(Disabled || Client.IsStreaming)"
+                         MentionItemsProvider="@MentionItemsProvider"
+                         MentionsChanged="@MentionsChanged"
                          OnSend="HandleSendAsync" />
     </div>
 </div>
@@ -46,6 +52,12 @@
 @code {
     /// <summary>The conversation orchestrator (wraps your <c>IChatClient</c>). Required.</summary>
     [Parameter, EditorRequired] public OmniChatClient Client { get; set; } = null!;
+
+    /// <summary>Optional mention provider for the prompt composer. The AI client receives the resulting display text.</summary>
+    [Parameter] public OmniItemsProvider<MentionItem>? MentionItemsProvider { get; set; }
+
+    /// <summary>Structured mention identities for application attribution or validation.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<MentionSelection>> MentionsChanged { get; set; }
 
     /// <summary>Placeholder for the composer.</summary>
     [Parameter] public string? Placeholder { get; set; }

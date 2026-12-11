@@ -78,6 +78,12 @@ public partial class OmniAutoComplete<TItem>
     [Parameter, EditorRequired]
     public Func<TItem, string> TextSelector { get; set; } = item => item?.ToString() ?? string.Empty;
 
+    /// <summary>Reports manually entered text when the input commits a change. Selecting an option uses ValueChanged.</summary>
+    [Parameter] public EventCallback<string> SearchTextCommitted { get; set; }
+
+    private Task CommitSearchTextAsync(ChangeEventArgs args) =>
+        SearchTextCommitted.InvokeAsync(args.Value?.ToString() ?? string.Empty);
+
     /// <summary>Optional option template.</summary>
     [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
 

@@ -17,6 +17,9 @@ public sealed record ComponentInfo(
     string Name, string Category, string BaseType, bool IsInput, bool HasChildContent,
     string? Summary, string Source, ParamInfo[] Parameters)
 {
+    public string? ShowcaseRoute { get; init; }
+    public string? Role { get; init; }
+
     [JsonIgnore] public string BlobUrl => $"https://github.com/afernandes/Omni.Blazor/blob/main/{Source}";
 }
 

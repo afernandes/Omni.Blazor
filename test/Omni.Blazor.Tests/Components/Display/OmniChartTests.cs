@@ -10,6 +10,39 @@ namespace Omni.Blazor.Tests.Components.Display;
 /// </summary>
 public class OmniChartTests : TestContextBase
 {
+    [Fact]
+    public void Render_DadosAlternativos_ExpoeTodosOsPontosCodificadosENavegaveis()
+    {
+        var series = SampleLine();
+        series.Title = "<script>unsafe</script>";
+        var view = Render<OmniChart>(p => p.Add(x => x.Series, new[] { series }));
+        Assert.Equal(3, view.FindAll("details tbody tr[tabindex='-1']").Count);
+        Assert.Equal(series.Title, view.Find("caption").TextContent);
+        Assert.Empty(view.FindAll("script"));
+        view.Render(p => p.Add(x => x.ShowDataTable, false));
+        Assert.Empty(view.FindAll("details"));
+    }
+
+    [Fact]
+    public void Render_PontoRepetidoEmSequenciaDePassagemUnica_PreservaAmbasAsOcorrencias()
+    {
+        int reads = 0;
+        var repeated = new ChartDataPoint { Category = "A", Value = 4 };
+
+        IEnumerable<ChartDataPoint> ReadPoints()
+        {
+            Assert.Equal(1, ++reads);
+            yield return repeated;
+            yield return repeated;
+        }
+
+        var series = new ChartSeries { Points = ReadPoints() };
+        var view = Render<OmniChart>(parameters => parameters.Add(chart => chart.Series, new[] { series }));
+
+        Assert.Equal(2, view.FindAll("details tbody tr").Count);
+        Assert.Empty(view.FindAll("details tbody [tabindex='0']"));
+    }
+
     private static ChartSeries SampleLine() => new()
     {
         Title = "Sales",

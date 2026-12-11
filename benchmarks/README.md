@@ -34,6 +34,25 @@ fold the renderer, DI and the diff algorithm into the number.
 
 ## Measured — 2026-08-20, `--job short`
 
+For the current HTML sanitizer cost, use the 2026-09-09 measurement below. The August figures remain historical.
+
+## Markdown measured — 2026-09-09, HTML5 sanitizer
+
+Windows 11, Intel i7-12700H, .NET SDK 10.0.401 / runtime 10.0.12, BenchmarkDotNet 0.15.8; ShortRun with three warmups and three measurement iterations.
+
+| Benchmark | Mean | Allocated |
+|---|---:|---:|
+| ShortReply | 4.630 µs | 6.93 KB |
+| FullDocument | 106.921 µs | 217.38 KB |
+| StreamingChunk | 51.858 µs | 109.48 KB |
+| SanitizeHostileHtml | 33.713 µs | 71.16 KB |
+
+The raw-HTML path now pays for HTML5 parsing and an explicit allow-list instead of regex substitution. This is an intentional security cost; the prior 6.3 KB sanitizer allocation is not the current baseline. The allocation regression test allows 160 KiB for this hostile-HTML fixture. Existing plain-Markdown budgets remain unchanged. ShortRun timing confidence intervals are wide; these measurements do not establish a production latency SLA or a speedup over a different machine/run.
+
+Command: `dotnet run --project benchmarks/Omni.Blazor.Benchmarks -c Release -- --filter '*MarkdownBenchmarks*' --job short`.
+
+## Historical measurements — 2026-08-20
+
 Allocation figures are exact (not sampled); times carry the usual short-job variance.
 
 ### CssBuilder / StyleBuilder

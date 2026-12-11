@@ -255,14 +255,14 @@ public class OmniFormFieldTests : TestContextBase
             FindRepoRoot(), "src", "Omni.Blazor", "wwwroot", "css", "omni.css"));
 
         const string selector =
-            ".omni-field > .omni-field-hint,\n.omni-field > .omni-field-error,\n.omni-field > .omni-field-message-reserve";
-        int start = css.Replace("\r\n", "\n", StringComparison.Ordinal)
-            .IndexOf(selector, StringComparison.Ordinal);
+            ".omni-field>.omni-field-hint,.omni-field>.omni-field-error,.omni-field>.omni-field-message-reserve";
+        string compactCss = System.Text.RegularExpressions.Regex.Replace(css, @"\s+", "");
+        int start = compactCss.IndexOf(selector, StringComparison.Ordinal);
         Assert.True(start >= 0, "The shipped CSS does not size the three message states together.");
 
         // Scoped to direct children so HintRight, which sits in .omni-field-row
         // beside the label, keeps its own metrics.
-        Assert.DoesNotContain(".omni-field-row > .omni-field-hint {", css, StringComparison.Ordinal);
+        Assert.DoesNotContain(".omni-field-row>.omni-field-hint{", compactCss, StringComparison.Ordinal);
     }
 
     private static string FindRepoRoot()

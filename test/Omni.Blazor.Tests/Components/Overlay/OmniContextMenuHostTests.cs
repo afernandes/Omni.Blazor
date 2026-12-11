@@ -11,6 +11,16 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 public class OmniContextMenuHostTests : TestContextBase
 {
     [Fact]
+    public async Task DisposeAsync_NeverOpened_SkipsJavaScriptCleanup()
+    {
+        var cut = Render<OmniContextMenuHost>();
+
+        await cut.Instance.DisposeAsync();
+
+        Assert.Empty(JSInterop.Invocations);
+    }
+
+    [Fact]
     public void Renders_nothing_when_closed()
     {
         var cut = Render<OmniContextMenuHost>();

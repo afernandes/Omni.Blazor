@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="cldr-plural-samples.tsv" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\Omni.Localization\Omni.Localization.csproj" />
     <ProjectReference Include="..\..\src\Omni.Localization.Json\Omni.Localization.Json.csproj" />
   </ItemGroup>

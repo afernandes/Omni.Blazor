@@ -1,0 +1,332 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Components;
+using Omni.Blazor.Models;
+using Omni.Blazor.Utilities;
+
+namespace Omni.Blazor.Components;
+
+public partial class OmniPivotGrid<TItem>
+{
+    /// <summary>Flat data source to pivot.</summary>
+    [Parameter] public IReadOnlyList<TItem>? Data { get; set; }
+
+    /// <summary>Maximum input records aggregated locally. Default 50,000.</summary>
+    [Parameter] public int MaxDataItems { get; set; } = 50_000;
+
+    /// <summary>Maximum dimension depth across both axes. Default 8.</summary>
+    [Parameter] public int MaxDimensions { get; set; } = 8;
+
+    /// <summary>Maximum materialized cells including measures. Default 100,000.</summary>
+    [Parameter] public int MaxCells { get; set; } = 100_000;
+
+    /// <summary>Message displayed when local aggregation exceeds a configured limit.</summary>
+    [Parameter] public string? LimitText { get; set; }
+
+    /// <summary>True when the current input exceeds local aggregation limits.</summary>
+    public bool LimitExceeded { get; private set; }
+
+    /// <summary>Row dimension declarations (<c>OmniPivotRow</c>).</summary>
+    [Parameter] public RenderFragment? Rows { get; set; }
+
+    /// <summary>Column dimension declarations (<c>OmniPivotColumn</c>).</summary>
+    [Parameter] public RenderFragment? Columns { get; set; }
+
+    /// <summary>Value/measure declarations (<c>OmniPivotValue</c>).</summary>
+    [Parameter] public RenderFragment? Values { get; set; }
+
+    /// <summary>Shows a right-hand totals column (per measure, per row group).</summary>
+    [Parameter] public bool ShowRowTotals { get; set; }
+
+    /// <summary>Shows a bottom totals row (per measure, per column group) + grand total.</summary>
+    [Parameter] public bool ShowColumnTotals { get; set; }
+
+    /// <summary>Lets the user expand/collapse row and column groups. Default true.</summary>
+    [Parameter] public bool AllowDrillDown { get; set; } = true;
+
+    /// <summary>Text shown when there's nothing to pivot.</summary>
+    [Parameter] public string? EmptyText { get; set; }
+
+    /// <summary>Label of the totals column/row headers.</summary>
+    [Parameter] public string? TotalsText { get; set; }
+
+    /// <summary>Label of the grand-total footer cell.</summary>
+    [Parameter] public string? GrandTotalText { get; set; }
+
+    private readonly List<OmniPivotRow<TItem>> _rows = new();
+    private readonly List<OmniPivotColumn<TItem>> _cols = new();
+    private readonly List<OmniPivotValue<TItem>> _values = new();
+    private readonly HashSet<string> _collapsedRows = new();
+    private readonly HashSet<string> _collapsedCols = new();
+    private bool _dirty = true;
+
+    private string RootCss => CssBuilder.Default("omni-pivot").AddClass(Class).Build();
+
+    // ─── Registration ──────────────────────────────────────────────────────
+    internal void AddRow(OmniPivotRow<TItem> f) { if (!_rows.Contains(f)) { _rows.Add(f); MarkDirty(); } }
+    internal void RemoveRow(OmniPivotRow<TItem> f) { if (_rows.Remove(f)) MarkDirty(); }
+    internal void AddColumn(OmniPivotColumn<TItem> f) { if (!_cols.Contains(f)) { _cols.Add(f); MarkDirty(); } }
+    internal void RemoveColumn(OmniPivotColumn<TItem> f) { if (_cols.Remove(f)) MarkDirty(); }
+    internal void AddValue(OmniPivotValue<TItem> f) { if (!_values.Contains(f)) { _values.Add(f); MarkDirty(); } }
+    internal void RemoveValue(OmniPivotValue<TItem> f) { if (_values.Remove(f)) MarkDirty(); }
+
+    private void MarkDirty() { _dirty = true; StateHasChanged(); }
+
+    protected override void OnParametersSet() => _dirty = true;
+
+    private void ToggleCol(string pathKey) { if (!_collapsedCols.Remove(pathKey)) _collapsedCols.Add(pathKey); MarkDirty(); }
+    private void ToggleRow(string pathKey) { if (!_collapsedRows.Remove(pathKey)) _collapsedRows.Add(pathKey); MarkDirty(); }
+
+    // ─── Model (render-ready) ──────────────────────────────────────────────
+    private bool _empty;
+    private bool _localAggregationError;
+    private int _rowLevels, _colLevels;
+    private List<List<PivotColumnCell>> _colHeaderRows = new();
+    private List<PivotNode<TItem>> _visibleColLeaves = new();
+    private List<PivotBodyRow> _bodyRows = new();
+    private object?[][] _colTotals = System.Array.Empty<object?[]>();
+    private object?[] _grand = System.Array.Empty<object?>();
+
+    private void EnsureModel()
+    {
+        if (!_dirty) return;
+        _dirty = false;
+        _localAggregationError = false;
+        try { BuildModel(); }
+        catch (OverflowException error)
+        {
+            _localAggregationError = true;
+            ClearModel();
+            TaskObserver.Observe(InvokeAsync(() => AggregationFailed.InvokeAsync(error)), operation: "OmniPivotGrid.AggregationFailed");
+        }
+    }
+
+    private bool IsColCollapsed(PivotNode<TItem> n) => AllowDrillDown && !n.IsLeaf && _collapsedCols.Contains(n.PathKey);
+
+    private void RejectModel()
+    {
+        LimitExceeded = true;
+        ClearModel();
+    }
+
+    private void ClearModel()
+    {
+        _bodyRows.Clear();
+        _visibleColLeaves.Clear();
+        _colHeaderRows.Clear();
+        _colTotals = [];
+        _grand = [];
+    }
+    private bool IsRowCollapsed(PivotNode<TItem> n) => AllowDrillDown && !n.IsLeaf && _collapsedRows.Contains(n.PathKey);
+
+    private void BuildModel()
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDataItems);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDimensions);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxCells);
+        LimitExceeded = false;
+        var data = Data ?? System.Array.Empty<TItem>();
+        _rowLevels = _rows.Count;
+        _colLevels = _cols.Count;
+        var V = _values.Count;
+
+        _empty = data.Count == 0 || _rows.Count == 0 || _values.Count == 0;
+        if (_empty) { _bodyRows = new(); _visibleColLeaves = new(); _colHeaderRows = new(); return; }
+        if (data.Count > MaxDataItems || _rows.Count + _cols.Count > MaxDimensions || _values.Count > MaxCells)
+        {
+            RejectModel();
+            return;
+        }
+
+        // Build trees.
+        var rowTree = BuildLevel(data, _rows.Cast<OmniPivotFieldBase<TItem>>().ToList(), 0, "", null);
+        var colTree = _cols.Count == 0
+            ? new List<PivotNode<TItem>>()
+            : BuildLevel(data, _cols.Cast<OmniPivotFieldBase<TItem>>().ToList(), 0, "", null);
+
+        // Visible (frontier) leaves.
+        var rowLeaves = new List<PivotNode<TItem>>();
+        foreach (var r in rowTree) CollectRowLeaves(r, rowLeaves);
+
+        _visibleColLeaves = new();
+        if (_cols.Count == 0)
+        {
+            _visibleColLeaves.Add(new PivotNode<TItem> { Items = data.ToList(), PathKey = "" }); // single virtual column
+        }
+        else
+        {
+            foreach (var c in colTree) CollectColLeaves(c, _visibleColLeaves);
+        }
+
+        // Column header rows (with colspan/rowspan).
+        _colHeaderRows = new();
+        for (int i = 0; i < _cols.Count; i++) _colHeaderRows.Add(new List<PivotColumnCell>());
+        foreach (var c in colTree) FillColHeaders(c, 0, V);
+
+        // ── Aggregation (single bucketed pass) ──
+        var C = _visibleColLeaves.Count;
+        var R = rowLeaves.Count;
+        if ((long)R * C > MaxCells / V)
+        {
+            RejectModel();
+            return;
+        }
+
+        // Map each data item to its column-leaf index (the frontier leaves
+        // partition the data). Reference identity keys — works for class items.
+        var itemCol = new Dictionary<object, int>(typeof(TItem).IsValueType ? EqualityComparer<object>.Default : ReferenceEqualityComparer.Instance);
+        for (int ci = 0; ci < C; ci++)
+            foreach (var it in _visibleColLeaves[ci].Items)
+                if (it is not null) itemCol[it] = ci;
+
+        var cell = new PivotAccumulator[R][][];
+        var rowTotal = new PivotAccumulator[R][];
+        for (int ri = 0; ri < R; ri++)
+        {
+            cell[ri] = new PivotAccumulator[C][];
+            for (int ci = 0; ci < C; ci++) { cell[ri][ci] = new PivotAccumulator[V]; for (int vi = 0; vi < V; vi++) cell[ri][ci][vi] = new PivotAccumulator(_values[vi].Aggregate); }
+            rowTotal[ri] = new PivotAccumulator[V];
+            for (int vi = 0; vi < V; vi++) rowTotal[ri][vi] = new PivotAccumulator(_values[vi].Aggregate);
+        }
+
+        for (int ri = 0; ri < R; ri++)
+        {
+            foreach (var it in rowLeaves[ri].Items)
+            {
+                var ci = it is not null && itemCol.TryGetValue(it, out var x) ? x : -1;
+                for (int vi = 0; vi < V; vi++)
+                {
+                    var val = _values[vi].GetValue(it);
+                    if (ci >= 0) cell[ri][ci][vi].Add(val);
+                    rowTotal[ri][vi].Add(val);
+                }
+            }
+        }
+
+        // Column totals + grand (only needed when shown).
+        _colTotals = new object?[C][];
+        _grand = new object?[V];
+        if (ShowColumnTotals)
+        {
+            for (int ci = 0; ci < C; ci++)
+            {
+                var accs = new PivotAccumulator[V];
+                for (int vi = 0; vi < V; vi++) accs[vi] = new PivotAccumulator(_values[vi].Aggregate);
+                foreach (var it in _visibleColLeaves[ci].Items)
+                    for (int vi = 0; vi < V; vi++) accs[vi].Add(_values[vi].GetValue(it));
+                _colTotals[ci] = new object?[V];
+                for (int vi = 0; vi < V; vi++) _colTotals[ci][vi] = accs[vi].Finalize(_values[vi].Aggregate);
+            }
+            var grandAcc = new PivotAccumulator[V];
+            for (int vi = 0; vi < V; vi++) grandAcc[vi] = new PivotAccumulator(_values[vi].Aggregate);
+            foreach (var it in data)
+                for (int vi = 0; vi < V; vi++) grandAcc[vi].Add(_values[vi].GetValue(it));
+            for (int vi = 0; vi < V; vi++) _grand[vi] = grandAcc[vi].Finalize(_values[vi].Aggregate);
+        }
+
+        // ── Body rows (row headers with rowspan merging) ──
+        _bodyRows = new();
+        var active = new int[Math.Max(1, _rows.Count)];
+        for (int ri = 0; ri < R; ri++)
+        {
+            var leaf = rowLeaves[ri];
+            var path = PathTo(leaf);
+            var headers = new List<PivotRowCell>();
+            for (int p = 0; p <= leaf.Level; p++)
+            {
+                if (active[p] > 0) { active[p]--; continue; }
+                var node = path[p];
+                bool atLeaf = p == leaf.Level;
+                int rowspan = RowLeafCount(node);
+                int colspan = atLeaf ? (_rows.Count - leaf.Level) : 1;
+                headers.Add(new PivotRowCell
+                {
+                    Text = node.Field.KeyText(node.Key),
+                    RowSpan = rowspan,
+                    ColSpan = colspan,
+                    Indent = p,
+                    HasChildren = !node.IsLeaf,
+                    Collapsed = atLeaf && !node.IsLeaf
+                    ,
+                    PathKey = node.PathKey
+                });
+                active[p] = rowspan - 1;
+            }
+
+            var values = new object?[C * V];
+            for (int ci = 0; ci < C; ci++)
+                for (int vi = 0; vi < V; vi++)
+                    values[ci * V + vi] = cell[ri][ci][vi].Finalize(_values[vi].Aggregate);
+
+            var rowTotals = new object?[V];
+            for (int vi = 0; vi < V; vi++) rowTotals[vi] = rowTotal[ri][vi].Finalize(_values[vi].Aggregate);
+
+            _bodyRows.Add(new PivotBodyRow { Headers = headers, Values = values, RowTotals = rowTotals });
+        }
+    }
+
+    private List<PivotNode<TItem>> BuildLevel(IReadOnlyList<TItem> items, IReadOnlyList<OmniPivotFieldBase<TItem>> fields, int level, string parentKey, PivotNode<TItem>? parent)
+    {
+        var nodes = new List<PivotNode<TItem>>();
+        if (level >= fields.Count) return nodes;
+        var field = fields[level];
+        var groups = items.GroupBy(field.GetValue).OrderBy(g => g.Key, PivotKeyComparer.Instance).ToList();
+        foreach (var g in groups)
+        {
+            var groupItems = g.ToList();
+            var keyStr = g.Key?.ToString() ?? "∅";
+            var pathKey = parentKey.Length == 0 ? keyStr : parentKey + "|" + keyStr;
+            var node = new PivotNode<TItem> { Key = g.Key, Field = field, Level = level, Items = groupItems, PathKey = pathKey, Parent = parent };
+            node.Children = BuildLevel(groupItems, fields, level + 1, pathKey, node);
+            nodes.Add(node);
+        }
+        return nodes;
+    }
+
+    private void CollectRowLeaves(PivotNode<TItem> n, List<PivotNode<TItem>> acc)
+    {
+        if (n.IsLeaf || IsRowCollapsed(n)) acc.Add(n);
+        else foreach (var c in n.Children) CollectRowLeaves(c, acc);
+    }
+    private void CollectColLeaves(PivotNode<TItem> n, List<PivotNode<TItem>> acc)
+    {
+        if (n.IsLeaf || IsColCollapsed(n)) acc.Add(n);
+        else foreach (var c in n.Children) CollectColLeaves(c, acc);
+    }
+
+    private int RowLeafCount(PivotNode<TItem> n)
+    {
+        if (n.IsLeaf || IsRowCollapsed(n)) return 1;
+        return n.Children.Sum(RowLeafCount);
+    }
+    private int ColLeafCount(PivotNode<TItem> n)
+    {
+        if (n.IsLeaf || IsColCollapsed(n)) return 1;
+        return n.Children.Sum(ColLeafCount);
+    }
+
+    private void FillColHeaders(PivotNode<TItem> n, int level, int V)
+    {
+        bool frontier = n.IsLeaf || IsColCollapsed(n);
+        _colHeaderRows[level].Add(new PivotColumnCell
+        {
+            Text = n.Field.KeyText(n.Key),
+            ColSpan = (frontier ? 1 : ColLeafCount(n)) * Math.Max(1, V),
+            RowSpan = frontier ? (_cols.Count - level) : 1,
+            HasChildren = !n.IsLeaf,
+            Collapsed = IsColCollapsed(n),
+            PathKey = n.PathKey
+        });
+        if (!frontier) foreach (var c in n.Children) FillColHeaders(c, level + 1, V);
+    }
+
+    private static List<PivotNode<TItem>> PathTo(PivotNode<TItem> leaf)
+    {
+        var list = new List<PivotNode<TItem>>();
+        for (var n = leaf; n is not null; n = n.Parent) list.Add(n);
+        list.Reverse();
+        return list;
+    }
+
+    // Orders group keys: nulls last, then natural (IComparable) or string.
+
+}

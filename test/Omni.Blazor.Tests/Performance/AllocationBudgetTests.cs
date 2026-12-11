@@ -111,6 +111,14 @@ public class AllocationBudgetTests
             iterations: 50);
     }
 
+    [Fact]
+    public void Markdown_HtmlHostil_RespeitaOrcamentoDoParserHtml5()
+    {
+        const string source = "<p onclick=\"steal()\">text</p><img src=\"javascript&#9;:alert(1)\"><a href=javascript:alert(1)>x</a><script>alert(1)</script><img src=\"data:image/png;base64,iVBORw0KGgo=\">";
+        AssertWithinBudget("Markdown HTML5 sanitizer", 160 * 1024,
+            static () => _ = MarkdownRenderer.ToHtml(source, allowHtml: true), iterations: 50);
+    }
+
     /// <summary>
     /// The streaming path specifically: a chunk-sized document, uncached by
     /// definition. This is where the pre-[GeneratedRegex] cost hurt most — 1.67 MB

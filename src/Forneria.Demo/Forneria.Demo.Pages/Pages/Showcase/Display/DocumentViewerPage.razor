@@ -1,0 +1,37 @@
+@page "/showcase/document-viewer"
+@attribute [ShowcaseInfo(Title = "Document Viewer", Category = Cat.Display, Icon = "file-text", Aliases = "anexos,pdf,prévia")]
+@layout ShowcaseLayout
+
+<PageTitle>Document Viewer — Showcase</PageTitle>
+@{
+    RenderFragment<DocumentViewContext> paginaComprovante = contexto => @<img class="pagina-comprovante"
+        src="@(Pasta + "comprovante-1843.png")" style="width: @(contexto.ZoomPercent)%"
+        alt="Comprovante do pedido 1843. Dois cafés com leite, R$ 18,00. Dois pães de queijo, R$ 12,00. Total R$ 30,00. Retirada no balcão." />;
+}
+<ShowcasePage Title="Document Viewer" Subtitle="Consulte os anexos de um pedido em um único painel.">
+    <Overview><p>Selecione um anexo para carregar sua prévia. O provider recebe um token de cancelamento a cada consulta.</p></Overview>
+    <WhenToUse><p>Quando uma tela reúne anexos de formatos diferentes ou busca os dados do documento sob demanda.</p></WhenToUse>
+    <WhenNotToUse><p>Para disponibilizar somente um download, use um link direto para o arquivo.</p></WhenNotToUse>
+    <ChildContent>
+        <ShowcaseSection Title="Pedido #1843 · Anexos" Description="Selecione a foto e volte ao comprovante antes de três segundos. Para testar a recuperação, abra as instruções e escolha Tentar novamente." Code="@CodigoExemplo">
+            <div class="documentos-pedido">
+                <div class="lista-anexos" role="group" aria-label="Anexos do pedido 1843">
+                    @foreach (var (nome, formato, icone, consultar) in _anexos)
+                    {
+                        bool ativo = _consulta == consultar;
+                        <OmniButton @key="nome" Block="true" Icon="@icone" Variant="@(ativo ? ButtonVariant.Primary : ButtonVariant.Default)"
+                                    aria-pressed="@ativo.ToString().ToLowerInvariant()" OnClick="@(_ => _consulta = consultar)">
+                            <span class="rotulo-anexo">
+                                <span>@nome</span>
+                                <small>@formato</small>
+                            </span>
+                        </OmniButton>
+                    }
+                </div>
+                <div class="previa-anexo">
+                    <OmniDocumentViewer Provider="@_consulta" ZoomTemplate="@(_consulta == _anexos[0].Consultar ? paginaComprovante : null)" />
+                </div>
+            </div>
+        </ShowcaseSection>
+    </ChildContent>
+</ShowcasePage>

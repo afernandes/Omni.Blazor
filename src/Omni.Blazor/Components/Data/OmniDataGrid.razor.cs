@@ -64,6 +64,20 @@ public partial class OmniDataGrid<TItem>
     /// <summary>Hard cap applied to every export, including custom streaming providers.</summary>
     [Parameter] public int MaxExportRows { get; set; } = 10_000;
 
+    /// <summary>SpreadsheetSafe neutralizes formula-like text in CSV. PreserveText exports exact text for trusted machine consumers.</summary>
+    [Parameter] public CsvTextPolicy ExportTextPolicy { get; set; } = CsvTextPolicy.SpreadsheetSafe;
+
+    /// <summary>Maximum remote rows requested and rendered when paging is disabled. Default 10,000.</summary>
+    [Parameter] public int MaxUnpagedItems { get; set; } = 10_000;
+
+    /// <summary>Diagnostic callback when a remote load fails. The grid displays a localized retry action.</summary>
+    [Parameter] public EventCallback<Exception> DataLoadFailed { get; set; }
+
+    /// <summary>True when an unpaged remote result exceeds the configured display limit.</summary>
+    public bool DataLimitReached { get; private set; }
+
+    private string? _loadError;
+
     /// <summary>Page size used while exporting through <see cref="DataProvider"/>.</summary>
     [Parameter] public int ExportBatchSize { get; set; } = 500;
 
@@ -807,7 +821,7 @@ public partial class OmniDataGrid<TItem>
             pauseWriterThreshold: 64 * 1024,
             resumeWriterThreshold: 32 * 1024,
             useSynchronizationContext: false));
-        var producer = ProduceCsvAsync(pipe.Writer, columns, rows, exportSource.Token);
+        var producer = ProduceCsvAsync(pipe.Writer, columns, rows, ExportTextPolicy, exportSource.Token);
         Exception? downloadFailure = null;
         Exception? producerFailure = null;
 
@@ -840,10 +854,11 @@ public partial class OmniDataGrid<TItem>
         if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
     }
 
-    private static async Task ProduceCsvAsync(
+    internal static async Task ProduceCsvAsync(
         PipeWriter destination,
         IReadOnlyList<OmniDataGridColumn<TItem>> columns,
         IAsyncEnumerable<TItem> rows,
+        CsvTextPolicy textPolicy,
         CancellationToken cancellationToken)
     {
         Exception? failure = null;
@@ -856,11 +871,16 @@ public partial class OmniDataGrid<TItem>
                 bufferSize: 16 * 1024,
                 leaveOpen: true);
 
-            WriteCsvRow(writer, columns, static column => column.Title ?? string.Empty);
+            WriteCsvRow(writer, columns, static column => (column.Title ?? string.Empty, false), textPolicy);
             var rowsSinceFlush = 0;
             await foreach (var item in rows.WithCancellation(cancellationToken).ConfigureAwait(false))
             {
-                WriteCsvRow(writer, columns, column => column.GetCellText(item) ?? string.Empty);
+                WriteCsvRow(writer, columns, column =>
+                {
+                    object? value = column.TextSelector is { } textSelector ? textSelector(item) : column.Property?.Invoke(item);
+                    bool numeric = column.TextSelector is null && value is sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal;
+                    return (value?.ToString() ?? string.Empty, numeric);
+                }, textPolicy);
                 if (++rowsSinceFlush < 64) continue;
                 rowsSinceFlush = 0;
                 await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
@@ -881,12 +901,14 @@ public partial class OmniDataGrid<TItem>
     private static void WriteCsvRow(
         TextWriter writer,
         IReadOnlyList<OmniDataGridColumn<TItem>> columns,
-        Func<OmniDataGridColumn<TItem>, string> valueSelector)
+        Func<OmniDataGridColumn<TItem>, (string Text, bool Numeric)> valueSelector,
+        CsvTextPolicy textPolicy)
     {
         for (var index = 0; index < columns.Count; index++)
         {
             if (index > 0) writer.Write(',');
-            WriteCsvCell(writer, valueSelector(columns[index]));
+            var value = valueSelector(columns[index]);
+            WriteCsvCell(writer, Utilities.CsvSafety.Prepare(value.Text, textPolicy, value.Numeric));
         }
         writer.WriteLine();
     }

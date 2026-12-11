@@ -1,0 +1,28 @@
+@page "/showcase/transfer-queue"
+@attribute [ShowcaseInfo(Title = "Transfer Queue", Category = Cat.Display, Icon = "upload")]
+@layout ShowcaseLayout
+@implements IAsyncDisposable
+
+<PageTitle>Transfer Queue — Showcase</PageTitle>
+<ShowcasePage Title="Transfer Queue" Subtitle="Acompanhe os bytes transferidos e controle cada arquivo individualmente.">
+    <Overview><p>O OmniFileUpload seleciona os arquivos. O TransferQueueController agenda as operações e o OmniTransferQueue apresenta o progresso e as ações de cada item.</p></Overview>
+    <WhenToUse><p>Envios, downloads ou cópias em lote em que cada arquivo pode terminar, falhar ou ser cancelado separadamente.</p></WhenToUse>
+    <WhenNotToUse><p>Para selecionar um anexo de formulário, use o OmniFileUpload. Para mostrar o andamento de uma única operação, use o OmniProgress.</p></WhenNotToUse>
+    <ChildContent>
+        <ShowcaseSection Title="Enviar arquivos selecionados" Description="Selecione até quatro arquivos de 2 MiB cada e confirme o envio. O host Forneria.Demo recebe os arquivos em /api/uploads e os disponibiliza em /uploads. A versão estática precisa de um servidor com esse endpoint." Code="@CodigoEnvio">
+            <fieldset class="transfer-selection" disabled="@_preparando">
+                <OmniFileUpload @key="_selecao" Multiple="true" MaxFileCount="4" MaxFileSize="@LimiteArquivo"
+                                OnFilesSelected="Selecionar" OnFileRemoved="RemoverSelecao" />
+                <OmniButton Variant="ButtonVariant.Primary" Icon="upload" Loading="@_preparando"
+                            Disabled="@(_arquivos.Count == 0)" OnClick="@(_ => EnviarAsync())">Enviar arquivos</OmniButton>
+            </fieldset>
+            @if (_avisoEnvio is not null) { <p role="alert">@_avisoEnvio</p> }
+            <OmniTransferQueue Controller="@_envios" Title="Envios ao servidor" />
+        </ShowcaseSection>
+        <ShowcaseSection Title="Lote com duas transferências simultâneas" Description="Inicie quatro cópias locais com velocidade reduzida. Cancele Estoque.csv enquanto ele aguarda ou está em andamento. Produtos.csv falha na primeira tentativa. Use a ação de tentar novamente nesse arquivo para concluir a cópia." Code="@CodigoLote">
+            <OmniButton OnClick="@(_ => IniciarLote())">Iniciar lote de exemplo</OmniButton>
+            @if (_avisoLote is not null) { <p role="status">@_avisoLote</p> }
+            <OmniTransferQueue Controller="@_lote" Title="Cópias do lote" />
+        </ShowcaseSection>
+    </ChildContent>
+</ShowcasePage>

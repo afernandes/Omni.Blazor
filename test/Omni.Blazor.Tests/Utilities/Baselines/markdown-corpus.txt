@@ -228,39 +228,48 @@ second line</p>
 
 ---
 ### raw-html-allowed
-<div class="x">kept</div> 
+<div>kept</div>
+
 
 ---
 ### raw-html-script-stripped
-<p>kept</p> 
+<p>kept</p>
+
 
 ---
 ### raw-html-event-handler-stripped
-<p>text</p> 
+<p>text</p>
+
 
 ---
 ### raw-html-javascript-href
-<a href="#">x</a> 
+<a href="#">x</a>
+
 
 ---
 ### raw-html-entity-obfuscated-scheme
-<img src="#"> 
+<img src="#">
+
 
 ---
 ### raw-html-unquoted-attribute
-<a href=#>x</a> 
+<a href="#">x</a>
+
 
 ---
 ### raw-html-data-image-allowed
-<img src="data:image/png;base64,iVBORw0KGgo="> 
+<img src="data:image/png;base64,iVBORw0KGgo=">
+
 
 ---
 ### raw-html-data-other-blocked
-<img src="#"> 
+<img src="#">
+
 
 ---
 ### raw-html-comment
-<!-- a comment --><p>after</p> 
+<p>after</p>
+
 
 ---
 ### empty

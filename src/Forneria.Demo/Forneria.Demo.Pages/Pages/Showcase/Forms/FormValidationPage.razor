@@ -241,6 +241,14 @@
                                               Validator="@IsEmailUnique" Text="Já cadastrado." />
                     </div>
                     <div style="flex:1 1 240px; min-width:240px;">
+                        <OmniFormField Label="Quantidade" ValidationFor="@(() => rad.Quantity)">
+                            <OmniNumeric TValue="int" Name="quantity" @bind-Value="rad.Quantity" />
+                        </OmniFormField>
+                        <OmniRangeValidator Component="quantity" Min="@(1)" Max="@(10)" Text="Escolha de 1 a 10 unidades." />
+                        <OmniFormField Label="Referência" ValidationFor="@(() => rad.Reference)">
+                            <OmniTextBox Name="reference" @bind-Value="rad.Reference" />
+                        </OmniFormField>
+                        <OmniDataAnnotationValidator Component="reference" Property="@(() => rad.Reference)" />
                         <OmniFormField Label="CEP" ValidationFor="@(() => rad.Cep)">
                             <OmniTextBox Name="cep" @bind-Value="rad.Cep" />
                         </OmniFormField>
@@ -540,6 +548,11 @@
 
     public class RadStyleModel
     {
+        public int Quantity { get; set; } = 1;
+
+        [StringLength(8, ErrorMessage = "Use até 8 caracteres na referência.")]
+        public string? Reference { get; set; }
+
         public string? Email { get; set; }
         public string? Cep { get; set; }
         public string? Password { get; set; }

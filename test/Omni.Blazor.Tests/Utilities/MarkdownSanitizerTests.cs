@@ -28,8 +28,24 @@ public class MarkdownSanitizerTests
     public void Strips_inline_event_handlers(string html)
     {
         string outp = MarkdownRenderer.SanitizeHtml(html);
-        Assert.DoesNotContain("onerror", outp, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("onclick", outp, StringComparison.OrdinalIgnoreCase);
+        using var document = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(outp);
+        Assert.All(document.All, element => Assert.DoesNotContain(element.Attributes,
+            attribute => attribute.Name.StartsWith("on", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Theory]
+    [InlineData("<a href=\"javascript&colon;alert(1)\">x</a>")]
+    [InlineData("<a href=\"java&Tab;script:alert(1)\">x</a>")]
+    [InlineData("<a href=\"javascript&#58alert(1)\">x</a>")]
+    public void SanitizeHtml_EntidadeResolvidaPeloParser_NeutralizaUrl(string html)
+    {
+        Assert.Equal("<a href=\"#\">x</a>", MarkdownRenderer.SanitizeHtml(html));
+    }
+
+    [Fact]
+    public void ToHtml_TagsInlinePermitidas_PreservaEstruturaAninhada()
+    {
+        Assert.Equal("<p>texto <b>forte <i>italico</i></b> fim</p>\n", MarkdownRenderer.ToHtml("texto <b>forte <i>italico</i></b> fim", true));
     }
 
     [Theory]

@@ -16,6 +16,16 @@ public class OmniPopoverTests : TestContextBase
     };
 
     [Fact]
+    public async Task DisposeAsync_NeverOpened_SkipsJavaScriptCleanup()
+    {
+        var cut = Render<OmniPopover>(p => p.Add(c => c.Trigger, Probe()));
+
+        await cut.Instance.DisposeAsync();
+
+        Assert.Empty(JSInterop.Invocations);
+    }
+
+    [Fact]
     public void Renders_root_wrapper_with_default_class()
     {
         var cut = Render<OmniPopover>(p => p

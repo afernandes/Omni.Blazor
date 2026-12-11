@@ -5,6 +5,17 @@
 @* AI prompt composer — multiline input bound to Value, with a character counter, Ctrl/Cmd+Enter to send (plain Enter inserts a newline), a send button, and an Actions slot for extras like voice dictation. *@
 
 <div class="@RootCss" style="@Style" @attributes="Attributes">
+    @if (MentionItemsProvider is not null)
+    {
+        <div @onkeydown="OnKeyDownAsync">
+            <OmniMentionInput Value="@Value" ValueChanged="@(value => SetValueAsync(value))" Rows="@Rows"
+                              Placeholder="@Placeholder" MaxLength="@(MaxLength ?? 32_000)"
+                              Disabled="@Disabled" ReadOnly="@ReadOnly" AriaLabel="@(AriaLabel ?? Placeholder)"
+                              ItemsProvider="@MentionItemsProvider" MentionsChanged="@MentionsChanged" />
+        </div>
+    }
+    else
+    {
     <textarea id="@InputId"
               class="omni-prompt-input-field"
               rows="@Rows"
@@ -16,6 +27,7 @@
               value="@Value"
               @oninput="OnInputAsync"
               @onkeydown="OnKeyDownAsync"></textarea>
+    }
 
     <div class="omni-prompt-input-bar">
         <span class="omni-prompt-input-count" aria-hidden="true">@CountLabel</span>
@@ -48,6 +60,12 @@
 
     /// <summary>Extra action controls rendered left of the send button (e.g. a voice button).</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>Optional cancellable mention provider. Enables structured mention composition.</summary>
+    [Parameter] public OmniItemsProvider<MentionItem>? MentionItemsProvider { get; set; }
+
+    /// <summary>Current mention identities and spans; OnSend continues to carry plain display text.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<MentionSelection>> MentionsChanged { get; set; }
 
     private int CharCount => Value?.Length ?? 0;
     private string CountLabel => MaxLength is int max

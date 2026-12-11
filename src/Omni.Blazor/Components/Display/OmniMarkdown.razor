@@ -7,9 +7,9 @@
 
 @*
     OmniMarkdown — renders CommonMark-ish Markdown as HTML (RadzenMarkdown port).
-    Self-contained C# parser, no JS / no external package. XSS-safe: text is
+    C# Markdown parser with HTML5 parsing for raw HTML. Text is
     escaped, URLs go through a scheme allow-list, and raw HTML is escaped unless
-    AllowHtml is set (then it passes a best-effort sanitizer).
+    AllowHtml is set (then it passes the shared HTML allow-list sanitizer).
 
     Usage:
         <OmniMarkdown Text="@("# Olá\n\nTexto **em negrito** e `código`.")" />
@@ -32,8 +32,8 @@
 
     /// <summary>
     /// When true, embedded raw HTML is sanitized and rendered; when false (default)
-    /// it is escaped and shown literally. Only enable for trusted content — the
-    /// sanitizer is best-effort.
+    /// it is escaped and shown literally. Raw HTML is restricted to the shared
+    /// element, attribute, style and URL allow-list.
     /// </summary>
     [Parameter] public bool AllowHtml { get; set; }
 

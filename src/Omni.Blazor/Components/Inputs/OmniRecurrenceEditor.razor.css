@@ -1,0 +1,49 @@
+.omni-recurrence-editor {
+    display: grid;
+    gap: 1.25rem;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--omni-line);
+    border-radius: .75rem;
+    background: var(--omni-bg-elev);
+    color: var(--omni-fg);
+}
+
+fieldset {
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+
+legend, summary {
+    font-weight: 600;
+    padding: 0;
+    margin-bottom: .5rem;
+}
+
+summary { cursor: pointer; }
+
+.omni-recurrence-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+    gap: .75rem;
+}
+
+.omni-recurrence-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .5rem;
+}
+
+label { display: block; font-size: .9rem; }
+.omni-recurrence-fields > div { min-width: 0; }
+.omni-recurrence-preview, details { border-top: 1px solid var(--omni-line); padding-top: .85rem; }
+p { margin: .4rem 0; }
+ol { margin-block: .5rem; padding-inline-start: 1.5rem; }
+li { padding-block: .15rem; }
+details > label, details > div { margin-top: .75rem; }
+details ::deep .omni-btn { margin-top: .5rem; }
+[role=alert] { font-weight: 600; }

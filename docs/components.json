@@ -1,7 +1,7 @@
 {
   "package": "AndersonN.Omni.Blazor",
   "repository": "https://github.com/afernandes/Omni.Blazor",
-  "count": 210,
+  "count": 216,
   "components": [
     {
       "name": "OmniAiConversation",
@@ -64,6 +64,20 @@
           "summary": "Accessible label for the message log. Default \"Conversation\"."
         },
         {
+          "name": "MentionItemsProvider",
+          "kind": "parameter",
+          "type": "OmniItemsProvider<MentionItem>",
+          "required": false,
+          "summary": "Optional mention provider for the prompt composer. The AI client receives the resulting display text."
+        },
+        {
+          "name": "MentionsChanged",
+          "kind": "event",
+          "type": "EventCallback<IReadOnlyList<MentionSelection>>",
+          "required": false,
+          "summary": "Structured mention identities for application attribution or validation."
+        },
+        {
           "name": "Placeholder",
           "kind": "parameter",
           "type": "string",
@@ -124,7 +138,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/ai-conversation",
+      "role": "component"
     },
     {
       "name": "OmniCitation",
@@ -195,7 +211,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/citation",
+      "role": "component"
     },
     {
       "name": "OmniMessage",
@@ -309,7 +327,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/message",
+      "role": "component"
     },
     {
       "name": "OmniPromptInput",
@@ -339,6 +359,20 @@
           "type": "int",
           "required": false,
           "summary": "Optional maximum length; when set the counter shows count/max."
+        },
+        {
+          "name": "MentionItemsProvider",
+          "kind": "parameter",
+          "type": "OmniItemsProvider<MentionItem>",
+          "required": false,
+          "summary": "Optional cancellable mention provider. Enables structured mention composition."
+        },
+        {
+          "name": "MentionsChanged",
+          "kind": "event",
+          "type": "EventCallback<IReadOnlyList<MentionSelection>>",
+          "required": false,
+          "summary": "Current mention identities and spans; OnSend continues to carry plain display text."
         },
         {
           "name": "OnSend",
@@ -481,7 +515,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/prompt-input",
+      "role": "component"
     },
     {
       "name": "OmniStreamingText",
@@ -554,7 +590,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/streaming-text",
+      "role": "component"
     },
     {
       "name": "OmniSuggestionChips",
@@ -624,7 +662,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/suggestion-chips",
+      "role": "component"
     },
     {
       "name": "OmniThinkingBlock",
@@ -688,7 +728,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/thinking-block",
+      "role": "component"
     },
     {
       "name": "OmniButton",
@@ -861,7 +903,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/buttons",
+      "role": "component"
     },
     {
       "name": "OmniFab",
@@ -1028,7 +1072,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/fab",
+      "role": "component"
     },
     {
       "name": "OmniFabMenu",
@@ -1297,7 +1343,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/fab",
+      "role": "component"
     },
     {
       "name": "OmniFabMenuItem",
@@ -1456,7 +1504,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/fab",
+      "role": "component"
     },
     {
       "name": "OmniScrollToTopButton",
@@ -1656,7 +1706,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/fab",
+      "role": "component"
     },
     {
       "name": "OmniSocialButton",
@@ -1770,7 +1822,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/social-button",
+      "role": "component"
     },
     {
       "name": "OmniSplitButton",
@@ -1953,7 +2007,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/split-toggle-button",
+      "role": "component"
     },
     {
       "name": "OmniToggleButton",
@@ -2105,7 +2161,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/split-toggle-button",
+      "role": "component"
     },
     {
       "name": "OmniChat",
@@ -2373,7 +2431,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/chat",
+      "role": "component"
     },
     {
       "name": "OmniDataFilter",
@@ -2660,7 +2720,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/datafilter",
+      "role": "component"
     },
     {
       "name": "OmniDataFilterItem",
@@ -2717,7 +2779,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/datafilter",
+      "role": "configuration"
     },
     {
       "name": "OmniDataGrid",
@@ -2869,6 +2933,13 @@
           "summary": "Fonte de dados in-memory. Ignorado se DataProvider for setado. Filtro/ordenação/agrupamento são memoizados por referência e contagem: trocar a coleção ou acrescentar itens reprocessa sozinho; para itens MUTADOS no lugar (mesma coleção, mesma contagem), chame RefreshAsync()."
         },
         {
+          "name": "DataLoadFailed",
+          "kind": "event",
+          "type": "EventCallback<Exception>",
+          "required": false,
+          "summary": "Diagnostic callback when a remote load fails. The grid displays a localized retry action."
+        },
+        {
           "name": "DataProvider",
           "kind": "parameter",
           "type": "GridDataProvider<TItem>",
@@ -2997,6 +3068,23 @@
           "type": "GridExportProvider<TItem>",
           "required": false,
           "summary": "Optional streaming source used only by CSV export. When omitted, the grid pages through DataProvider or exports its in-memory source."
+        },
+        {
+          "name": "ExportTextPolicy",
+          "kind": "parameter",
+          "type": "CsvTextPolicy",
+          "enumValues": [
+            {
+              "name": "SpreadsheetSafe",
+              "summary": "Prefix formula-like text with an apostrophe; numeric values retain their numeric representation."
+            },
+            {
+              "name": "PreserveText",
+              "summary": "Preserve exact source text. Use only for trusted machine-to-machine consumers."
+            }
+          ],
+          "required": false,
+          "summary": "SpreadsheetSafe neutralizes formula-like text in CSV. PreserveText exports exact text for trusted machine consumers."
         },
         {
           "name": "ExportTruncated",
@@ -3172,6 +3260,13 @@
           "type": "int",
           "required": false,
           "summary": "Teto de nós de grupo montados numa passada (todos os níveis somados). Default 10.000. Agrupar por uma coluna quase-única — um id, um timestamp com segundos — renderia um grupo por linha, e a árvore de grupos passaria a custar mais que os próprios dados. Ao estourar, a árvore é cortada e a UI avisa, no mesmo desenho do MaxVisibleRows da hierarquia. Valores <= 0 são tratados como 1."
+        },
+        {
+          "name": "MaxUnpagedItems",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Maximum remote rows requested and rendered when paging is disabled. Default 10,000."
         },
         {
           "name": "MaxVisibleRows",
@@ -3372,7 +3467,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/card",
+      "role": "component"
     },
     {
       "name": "OmniDataGridColumn",
@@ -3631,7 +3728,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/datagrid",
+      "role": "component"
     },
     {
       "name": "OmniDataGridForm",
@@ -3936,7 +4035,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/data-grid-form",
+      "role": "component"
     },
     {
       "name": "OmniDataImport",
@@ -4112,7 +4213,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/data-import",
+      "role": "component"
     },
     {
       "name": "OmniDayView",
@@ -4192,7 +4295,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/scheduler",
+      "role": "component"
     },
     {
       "name": "OmniDiagramCanvas",
@@ -4409,7 +4514,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/diagram",
+      "role": "component"
     },
     {
       "name": "OmniDropZone",
@@ -4465,7 +4572,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/dropzone",
+      "role": "component"
     },
     {
       "name": "OmniDropZoneContainer",
@@ -4564,7 +4673,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/dropzone",
+      "role": "component"
     },
     {
       "name": "OmniDropZoneItem",
@@ -4606,7 +4717,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/dropzone",
+      "role": "component"
     },
     {
       "name": "OmniFileManager",
@@ -4969,7 +5082,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/file-manager",
+      "role": "component"
     },
     {
       "name": "OmniGantt",
@@ -5205,7 +5320,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/gantt",
+      "role": "component"
     },
     {
       "name": "OmniGanttColumn",
@@ -5290,7 +5407,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/gantt",
+      "role": "component"
     },
     {
       "name": "OmniGanttForm",
@@ -5480,7 +5599,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/gantt-form",
+      "role": "component"
     },
     {
       "name": "OmniHtmlEditor",
@@ -5536,6 +5657,13 @@
           "default": "Design",
           "required": false,
           "summary": "Design (WYSIWYG) or Source (raw HTML) view. Default Design."
+        },
+        {
+          "name": "ModeChanged",
+          "kind": "event",
+          "type": "EventCallback<HtmlEditorMode>",
+          "required": false,
+          "summary": "Fired when the user changes between design and source views."
         },
         {
           "name": "ShowToolbar",
@@ -5657,7 +5785,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/html-editor",
+      "role": "component"
     },
     {
       "name": "OmniHtmlEditorButton",
@@ -5705,7 +5835,9 @@
           "required": false,
           "summary": "Optional command value (e.g. a color, or a block tag for formatBlock)."
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/html-editor",
+      "role": "component"
     },
     {
       "name": "OmniKanban",
@@ -6089,7 +6221,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/kanban",
+      "role": "component"
     },
     {
       "name": "OmniKanbanForm",
@@ -6265,7 +6399,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/kanban-form",
+      "role": "component"
     },
     {
       "name": "OmniMonthView",
@@ -6330,7 +6466,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/scheduler",
+      "role": "component"
     },
     {
       "name": "OmniMultiDayView",
@@ -6434,7 +6572,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/scheduler",
+      "role": "component"
     },
     {
       "name": "OmniPivotColumn",
@@ -6468,7 +6608,9 @@
           "summary": "Strongly typed value selector for this dimension or measure.",
           "inheritedFrom": "OmniPivotFieldBase"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/pivot",
+      "role": "component"
     },
     {
       "name": "OmniPivotGrid",
@@ -6479,6 +6621,27 @@
       "summary": "OmniPivotGrid — pivot table (RadzenPivotDataGrid port).",
       "source": "src/Omni.Blazor/Components/Data/Pivot/OmniPivotGrid.razor",
       "parameters": [
+        {
+          "name": "AggregatePageSize",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Maximum remote page size, from 1 to 1,000. Default 50."
+        },
+        {
+          "name": "AggregateProvider",
+          "kind": "parameter",
+          "type": "Func<PivotAggregateRequest, CancellationToken, ValueTask<PivotAggregatePage>>",
+          "required": false,
+          "summary": "Optional cancellable provider of pre-aggregated matrices. Replaces local Data/dimension processing."
+        },
+        {
+          "name": "AggregationFailed",
+          "kind": "event",
+          "type": "EventCallback<Exception>",
+          "required": false,
+          "summary": "Diagnostic callback for failed remote aggregation or local numeric overflow. UI messages remain localized."
+        },
         {
           "name": "AllowDrillDown",
           "kind": "parameter",
@@ -6513,6 +6676,41 @@
           "type": "string",
           "required": false,
           "summary": "Label of the grand-total footer cell."
+        },
+        {
+          "name": "LimitText",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Message displayed when local aggregation exceeds a configured limit."
+        },
+        {
+          "name": "MaxAggregateColumns",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Maximum remote aggregate columns. Default 256."
+        },
+        {
+          "name": "MaxCells",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Maximum materialized cells including measures. Default 100,000."
+        },
+        {
+          "name": "MaxDataItems",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Maximum input records aggregated locally. Default 50,000."
+        },
+        {
+          "name": "MaxDimensions",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Maximum dimension depth across both axes. Default 8."
         },
         {
           "name": "Rows",
@@ -6573,7 +6771,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/pivot",
+      "role": "component"
     },
     {
       "name": "OmniPivotRow",
@@ -6600,7 +6800,9 @@
           "summary": "Strongly typed value selector for this dimension or measure.",
           "inheritedFrom": "OmniPivotFieldBase"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/pivot",
+      "role": "component"
     },
     {
       "name": "OmniPivotValue",
@@ -6678,7 +6880,9 @@
           "summary": "Strongly typed value selector for this dimension or measure.",
           "inheritedFrom": "OmniPivotFieldBase"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/pivot",
+      "role": "component"
     },
     {
       "name": "OmniScheduler",
@@ -6917,7 +7121,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/scheduler",
+      "role": "component"
     },
     {
       "name": "OmniSchedulerForm",
@@ -7163,7 +7369,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/scheduler-form",
+      "role": "component"
     },
     {
       "name": "OmniTree",
@@ -7292,7 +7500,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/tree",
+      "role": "component"
     },
     {
       "name": "OmniTreeGrid",
@@ -7537,7 +7747,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/tree-grid",
+      "role": "component"
     },
     {
       "name": "OmniTreeGridColumn",
@@ -7636,7 +7848,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/tree-grid",
+      "role": "component"
     },
     {
       "name": "OmniTreeItem",
@@ -7739,7 +7953,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/tree",
+      "role": "component"
     },
     {
       "name": "OmniTreeLevel",
@@ -7807,7 +8023,9 @@
           "required": false,
           "summary": "Text selector for each node. Falls back to ToString()."
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/tree",
+      "role": "component"
     },
     {
       "name": "OmniVirtualize",
@@ -7914,7 +8132,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/virtualize",
+      "role": "component"
     },
     {
       "name": "OmniWeekView",
@@ -8002,7 +8222,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/scheduler",
+      "role": "component"
     },
     {
       "name": "OmniWorkflowDesigner",
@@ -8243,7 +8465,7 @@
           "kind": "parameter",
           "type": "Func<DiagramNode, TNode, DiagramNode>",
           "required": false,
-          "summary": "Projects an edited typed payload back into its Diagram node."
+          "summary": "Projects an edited typed payload back into its Diagram node. When omitted, only Data is replaced."
         },
         {
           "name": "ValidationTitle",
@@ -8297,7 +8519,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/workflow-designer",
+      "role": "component"
     },
     {
       "name": "OmniYearPlannerView",
@@ -8406,7 +8630,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/scheduler",
+      "role": "component"
     },
     {
       "name": "OmniYearTimelineView",
@@ -8515,7 +8741,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/scheduler",
+      "role": "component"
     },
     {
       "name": "OmniYearView",
@@ -8624,7 +8852,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/scheduler",
+      "role": "component"
     },
     {
       "name": "OmniAccordion",
@@ -8684,7 +8914,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/accordion",
+      "role": "component"
     },
     {
       "name": "OmniAccordionItem",
@@ -8770,7 +9002,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/accordion",
+      "role": "component"
     },
     {
       "name": "OmniAlert",
@@ -8874,7 +9108,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/alert",
+      "role": "component"
     },
     {
       "name": "OmniAvatar",
@@ -8961,7 +9197,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/avatar",
+      "role": "component"
     },
     {
       "name": "OmniAvatarGroup",
@@ -9040,7 +9278,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/avatar-group",
+      "role": "component"
     },
     {
       "name": "OmniBadge",
@@ -9225,7 +9465,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/card",
+      "role": "component"
     },
     {
       "name": "OmniBarcode",
@@ -9375,7 +9617,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/barcode",
+      "role": "component"
     },
     {
       "name": "OmniCard",
@@ -9574,7 +9818,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/card",
+      "role": "component"
     },
     {
       "name": "OmniCardBody",
@@ -9632,7 +9878,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/card",
+      "role": "component"
     },
     {
       "name": "OmniCardGroup",
@@ -9700,7 +9948,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/card-group",
+      "role": "component"
     },
     {
       "name": "OmniCardMedia",
@@ -9793,7 +10043,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/card",
+      "role": "component"
     },
     {
       "name": "OmniCarousel",
@@ -10051,7 +10303,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/carousel",
+      "role": "component"
     },
     {
       "name": "OmniCarouselItem",
@@ -10093,7 +10347,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/carousel",
+      "role": "component"
     },
     {
       "name": "OmniChart",
@@ -10204,6 +10460,14 @@
           "summary": "As séries do chart. Para Pie/Donut, apenas a primeira é usada."
         },
         {
+          "name": "ShowDataTable",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "true",
+          "required": false,
+          "summary": "Offers the plotted source values as keyboard-accessible tables alongside the SVG."
+        },
+        {
           "name": "ShowGrid",
           "kind": "parameter",
           "type": "bool",
@@ -10265,7 +10529,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/chart",
+      "role": "component"
     },
     {
       "name": "OmniChip",
@@ -10360,7 +10626,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/stack",
+      "role": "component"
     },
     {
       "name": "OmniDescriptionItem",
@@ -10409,7 +10677,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/description-list",
+      "role": "component"
     },
     {
       "name": "OmniDescriptionList",
@@ -10467,7 +10737,195 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/description-list",
+      "role": "component"
+    },
+    {
+      "name": "OmniDiffViewer",
+      "category": "Display",
+      "baseType": "OmniComponent",
+      "isInput": false,
+      "hasChildContent": false,
+      "summary": "Bounded line, word or grapheme comparison with unified replacements and aligned side-by-side rows.",
+      "source": "src/Omni.Blazor/Components/Display/OmniDiffViewer.razor",
+      "parameters": [
+        {
+          "name": "After",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Resulting plain text. Markup is always encoded."
+        },
+        {
+          "name": "AriaLabel",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Accessible title for the comparison region and table."
+        },
+        {
+          "name": "Before",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Original plain text. Markup is always encoded."
+        },
+        {
+          "name": "Granularity",
+          "kind": "parameter",
+          "type": "DiffGranularity",
+          "enumValues": [
+            {
+              "name": "Line",
+              "summary": "Highlight complete lines."
+            },
+            {
+              "name": "Word",
+              "summary": "Highlight words and preserve punctuation and whitespace."
+            },
+            {
+              "name": "Character",
+              "summary": "Highlight Unicode text elements (grapheme clusters)."
+            }
+          ],
+          "default": "Line",
+          "required": false,
+          "summary": "Highlight complete lines (default), words or Unicode text elements."
+        },
+        {
+          "name": "MaxCharacters",
+          "kind": "parameter",
+          "type": "int",
+          "default": "100000",
+          "required": false,
+          "summary": "Maximum characters in each version. Default 100,000."
+        },
+        {
+          "name": "MaxComparisonCells",
+          "kind": "parameter",
+          "type": "int",
+          "default": "1000000",
+          "required": false,
+          "summary": "Maximum line comparison matrix cells. Also bounds the cumulative additional refinement work. Default 1,000,000."
+        },
+        {
+          "name": "SideBySide",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Show versions in separate columns, pairing related modified lines."
+        },
+        {
+          "name": "Attributes",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, object>",
+          "required": false,
+          "summary": "Extra HTML attributes splatted on the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Class",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Extra CSS classes appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Style",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inline style appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        }
+      ],
+      "showcaseRoute": "/showcase/diff-viewer",
+      "role": "component"
+    },
+    {
+      "name": "OmniDocumentViewer",
+      "category": "Display",
+      "baseType": "OmniComponent",
+      "isInput": false,
+      "hasChildContent": false,
+      "summary": "Cancellable document viewer with encoded text, images, sandboxed native PDF and a custom-renderer slot.",
+      "source": "src/Omni.Blazor/Components/Display/OmniDocumentViewer.razor",
+      "parameters": [
+        {
+          "name": "ContentTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<DocumentSource>",
+          "contextType": "DocumentSource",
+          "required": false,
+          "summary": "Optional renderer adapter; heavy document engines can live in consumer packages."
+        },
+        {
+          "name": "LoadFailed",
+          "kind": "event",
+          "type": "EventCallback<Exception>",
+          "required": false,
+          "summary": "Diagnostic callback when metadata cannot be loaded or validated."
+        },
+        {
+          "name": "MaxTextCharacters",
+          "kind": "parameter",
+          "type": "int",
+          "default": "1000000",
+          "required": false,
+          "summary": "Maximum plain-text characters retained/rendered. Default 1,000,000."
+        },
+        {
+          "name": "Provider",
+          "kind": "parameter",
+          "type": "Func<CancellationToken, ValueTask<DocumentSource>>",
+          "required": false,
+          "summary": "Cancellable provider for authorized document metadata. Do not combine with Source."
+        },
+        {
+          "name": "Source",
+          "kind": "parameter",
+          "type": "DocumentSource",
+          "required": false,
+          "summary": "Document supplied directly. Do not combine with Provider."
+        },
+        {
+          "name": "ZoomTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<DocumentViewContext>",
+          "contextType": "DocumentViewContext",
+          "required": false,
+          "summary": "Custom document renderer receiving the active zoom percentage."
+        },
+        {
+          "name": "Attributes",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, object>",
+          "required": false,
+          "summary": "Extra HTML attributes splatted on the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Class",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Extra CSS classes appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Style",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inline style appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        }
+      ],
+      "showcaseRoute": "/showcase/document-viewer",
+      "role": "component"
     },
     {
       "name": "OmniEmptyState",
@@ -10560,7 +11018,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/empty-state",
+      "role": "component"
     },
     {
       "name": "OmniIcon",
@@ -10629,7 +11089,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/buttons",
+      "role": "component"
     },
     {
       "name": "OmniImage",
@@ -10724,7 +11186,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/image",
+      "role": "component"
     },
     {
       "name": "OmniKbd",
@@ -10773,7 +11237,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/kbd",
+      "role": "component"
     },
     {
       "name": "OmniLabel",
@@ -10878,7 +11344,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/taginput",
+      "role": "component"
     },
     {
       "name": "OmniLink",
@@ -11008,7 +11476,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/label-link",
+      "role": "component"
     },
     {
       "name": "OmniMarkdown",
@@ -11025,7 +11495,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
-          "summary": "When true, embedded raw HTML is sanitized and rendered; when false (default) it is escaped and shown literally. Only enable for trusted content — the sanitizer is best-effort."
+          "summary": "When true, embedded raw HTML is sanitized and rendered; when false (default) it is escaped and shown literally. Raw HTML is restricted to the shared element, attribute, style and URL allow-list."
         },
         {
           "name": "ChildContent",
@@ -11065,7 +11535,140 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/markdown",
+      "role": "component"
+    },
+    {
+      "name": "OmniNotificationCenter",
+      "category": "Display",
+      "baseType": "OmniComponent",
+      "isInput": false,
+      "hasChildContent": false,
+      "summary": "Chronological or grouped notification inbox with paged providers, severity, read acknowledgments and contextual actions.",
+      "source": "src/Omni.Blazor/Components/Display/OmniNotificationCenter.razor",
+      "parameters": [
+        {
+          "name": "ExecuteAction",
+          "kind": "parameter",
+          "type": "Func<string, string, CancellationToken, ValueTask>",
+          "required": false,
+          "summary": "Executes a command by notification ID and action ID. Links use native navigation."
+        },
+        {
+          "name": "GroupItemsProvider",
+          "kind": "parameter",
+          "type": "Func<string, OmniItemsRequest, CancellationToken, ValueTask<OmniItemsPage<NotificationItem>>>",
+          "required": false,
+          "summary": "Loads a page within one group, newest first."
+        },
+        {
+          "name": "Grouped",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Displays expandable categories instead of the global chronological list."
+        },
+        {
+          "name": "GroupsProvider",
+          "kind": "parameter",
+          "type": "Func<CancellationToken, ValueTask<IReadOnlyList<NotificationGroup>>>",
+          "required": false,
+          "summary": "Loads ordered categories with unread counts across all pages."
+        },
+        {
+          "name": "ItemsProvider",
+          "kind": "parameter",
+          "type": "OmniItemsProvider<NotificationItem>",
+          "required": false,
+          "summary": "Loads one chronological page, newest first. Required in the default mode."
+        },
+        {
+          "name": "MarkGroupRead",
+          "kind": "parameter",
+          "type": "Func<string, CancellationToken, ValueTask>",
+          "required": false,
+          "summary": "Acknowledges all items in a group, including unloaded pages."
+        },
+        {
+          "name": "MarkRead",
+          "kind": "parameter",
+          "type": "Func<IReadOnlyList<string>, CancellationToken, ValueTask>",
+          "required": false,
+          "summary": "Acknowledges the specified notification IDs."
+        },
+        {
+          "name": "OperationFailed",
+          "kind": "event",
+          "type": "EventCallback<Exception>",
+          "required": false,
+          "summary": "Reports provider and command errors without exposing backend messages in the UI."
+        },
+        {
+          "name": "PageSize",
+          "kind": "parameter",
+          "type": "int",
+          "default": "20",
+          "required": false,
+          "summary": "Maximum notifications per page, from 1 to 100. Default 20."
+        },
+        {
+          "name": "SelectedGroupId",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Preferred expanded group when opening the center. Defaults to the first available group."
+        },
+        {
+          "name": "SelectedGroupIdChanged",
+          "kind": "event",
+          "type": "EventCallback<string>",
+          "required": false,
+          "summary": "Reports selection changes for restoring the last open category."
+        },
+        {
+          "name": "ShowSeverityBorder",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "true",
+          "required": false,
+          "summary": "Shows a semantic edge on error notifications. The icon and severity label remain visible independently."
+        },
+        {
+          "name": "Title",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inbox heading and accessible label."
+        },
+        {
+          "name": "Attributes",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, object>",
+          "required": false,
+          "summary": "Extra HTML attributes splatted on the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Class",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Extra CSS classes appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Style",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inline style appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        }
+      ],
+      "showcaseRoute": "/showcase/notification-center",
+      "role": "component"
     },
     {
       "name": "OmniOptionCard",
@@ -11172,7 +11775,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/option-card",
+      "role": "component"
     },
     {
       "name": "OmniProgress",
@@ -11314,7 +11919,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/progress",
+      "role": "component"
     },
     {
       "name": "OmniProgressCircular",
@@ -11486,7 +12093,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/progress-circular",
+      "role": "component"
     },
     {
       "name": "OmniQRCode",
@@ -11676,7 +12285,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/qrcode",
+      "role": "component"
     },
     {
       "name": "OmniResult",
@@ -11806,7 +12417,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/result",
+      "role": "component"
     },
     {
       "name": "OmniSkeleton",
@@ -11885,7 +12498,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/skeleton",
+      "role": "component"
     },
     {
       "name": "OmniSparkline",
@@ -12034,7 +12649,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/sparkline",
+      "role": "component"
     },
     {
       "name": "OmniSpinner",
@@ -12102,7 +12719,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/loading",
+      "role": "component"
     },
     {
       "name": "OmniStat",
@@ -12202,7 +12821,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/stat",
+      "role": "component"
     },
     {
       "name": "OmniStatGroup",
@@ -12252,7 +12873,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/stat-group",
+      "role": "component"
     },
     {
       "name": "OmniStatusBadge",
@@ -12353,7 +12976,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/description-list",
+      "role": "component"
     },
     {
       "name": "OmniTimeline",
@@ -12447,7 +13072,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/timeline",
+      "role": "component"
     },
     {
       "name": "OmniTimelineItem",
@@ -12599,7 +13226,60 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/timeline",
+      "role": "component"
+    },
+    {
+      "name": "OmniTransferQueue",
+      "category": "Display",
+      "baseType": "OmniComponent",
+      "isInput": false,
+      "hasChildContent": false,
+      "summary": "Transfer queue presentation backed by bounded workers, measured progress and explicit cancellation/retry.",
+      "source": "src/Omni.Blazor/Components/Display/OmniTransferQueue.razor",
+      "parameters": [
+        {
+          "name": "Controller",
+          "kind": "parameter",
+          "type": "TransferQueueController",
+          "required": true,
+          "summary": "Queue owned and asynchronously disposed by the application; the view only subscribes to state."
+        },
+        {
+          "name": "Title",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Heading and accessible label."
+        },
+        {
+          "name": "Attributes",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, object>",
+          "required": false,
+          "summary": "Extra HTML attributes splatted on the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Class",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Extra CSS classes appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Style",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inline style appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        }
+      ],
+      "showcaseRoute": "/showcase/transfer-queue",
+      "role": "component"
     },
     {
       "name": "OmniCompareValidator",
@@ -12708,7 +13388,9 @@
           "summary": "Mensagem exibida quando a validação falha.",
           "inheritedFrom": "OmniValidatorBase"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/form-validation",
+      "role": "validator"
     },
     {
       "name": "OmniCustomValidator",
@@ -12774,7 +13456,9 @@
           "summary": "Mensagem exibida quando a validação falha.",
           "inheritedFrom": "OmniValidatorBase"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/form-validation",
+      "role": "validator"
     },
     {
       "name": "OmniDataAnnotationValidator",
@@ -12850,7 +13534,9 @@
           "summary": "Mensagem exibida quando a validação falha.",
           "inheritedFrom": "OmniValidatorBase"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/form-validation",
+      "role": "validator"
     },
     {
       "name": "OmniDataForm",
@@ -13096,7 +13782,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/data-form",
+      "role": "component"
     },
     {
       "name": "OmniDataFormWizard",
@@ -13259,7 +13947,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/data-form-wizard",
+      "role": "component"
     },
     {
       "name": "OmniEmailValidator",
@@ -13320,7 +14010,9 @@
           "summary": "Mensagem exibida quando a validação falha.",
           "inheritedFrom": "OmniValidatorBase"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/form-validation",
+      "role": "validator"
     },
     {
       "name": "OmniForm",
@@ -13436,7 +14128,9 @@
           "required": false,
           "summary": "Debounce (ms) applied to custom-validation firings caused by OnFieldChanged. Default 0 = no debounce (current behavior). Submits and explicit ValidateAsync calls bypass the delay."
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/form-validation",
+      "role": "component"
     },
     {
       "name": "OmniLengthValidator",
@@ -13511,7 +14205,9 @@
           "summary": "Mensagem exibida quando a validação falha.",
           "inheritedFrom": "OmniValidatorBase"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/form-validation",
+      "role": "validator"
     },
     {
       "name": "OmniPropertyGrid",
@@ -13644,7 +14340,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/property-grid",
+      "role": "component"
     },
     {
       "name": "OmniRangeValidator",
@@ -13719,7 +14417,9 @@
           "summary": "Mensagem exibida quando a validação falha.",
           "inheritedFrom": "OmniValidatorBase"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/form-validation",
+      "role": "validator"
     },
     {
       "name": "OmniRegexValidator",
@@ -13831,7 +14531,9 @@
           "summary": "Mensagem exibida quando a validação falha.",
           "inheritedFrom": "OmniValidatorBase"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/form-validation",
+      "role": "validator"
     },
     {
       "name": "OmniRequiredValidator",
@@ -13899,7 +14601,9 @@
           "summary": "Mensagem exibida quando a validação falha.",
           "inheritedFrom": "OmniValidatorBase"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/form-validation",
+      "role": "validator"
     },
     {
       "name": "OmniValidationMessage",
@@ -13948,7 +14652,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/form-validation",
+      "role": "component"
     },
     {
       "name": "OmniValidationSummary",
@@ -13990,7 +14696,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/form-validation",
+      "role": "component"
     },
     {
       "name": "OmniAutoComplete",
@@ -14106,6 +14814,13 @@
           "type": "string",
           "required": false,
           "summary": "Text of the provider retry action."
+        },
+        {
+          "name": "SearchTextCommitted",
+          "kind": "event",
+          "type": "EventCallback<string>",
+          "required": false,
+          "summary": "Reports manually entered text when the input commits a change. Selecting an option uses ValueChanged."
         },
         {
           "name": "Size",
@@ -14247,7 +14962,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/select",
+      "role": "form-input"
     },
     {
       "name": "OmniCalendar",
@@ -14465,7 +15182,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/datepicker",
+      "role": "form-input"
     },
     {
       "name": "OmniCheckBox",
@@ -14609,7 +15328,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/chat",
+      "role": "form-input"
     },
     {
       "name": "OmniCheckBoxList",
@@ -14793,7 +15514,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/label-link",
+      "role": "form-input"
     },
     {
       "name": "OmniColorPicker",
@@ -14980,7 +15703,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/colorpicker",
+      "role": "form-input"
     },
     {
       "name": "OmniDatePicker",
@@ -15286,7 +16011,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/datepicker",
+      "role": "form-input"
     },
     {
       "name": "OmniDateRangePicker",
@@ -15503,7 +16230,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/datepicker",
+      "role": "form-input"
     },
     {
       "name": "OmniEntityPicker",
@@ -15807,7 +16536,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/entity-picker",
+      "role": "form-input"
     },
     {
       "name": "OmniFileUpload",
@@ -15915,7 +16646,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/upload",
+      "role": "form-input"
     },
     {
       "name": "OmniFormField",
@@ -16014,7 +16747,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/grid",
+      "role": "form-input"
     },
     {
       "name": "OmniListBox",
@@ -16188,7 +16923,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/selection-extras",
+      "role": "form-input"
     },
     {
       "name": "OmniMaskedTextBox",
@@ -16366,7 +17103,192 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/masked",
+      "role": "form-input"
+    },
+    {
+      "name": "OmniMentionInput",
+      "category": "Inputs",
+      "baseType": "FormComponent<T>",
+      "isInput": true,
+      "hasChildContent": false,
+      "source": "src/Omni.Blazor/Components/Inputs/OmniMentionInput.razor",
+      "parameters": [
+        {
+          "name": "AriaLabel",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Accessible textarea label."
+        },
+        {
+          "name": "ItemsProvider",
+          "kind": "parameter",
+          "type": "OmniItemsProvider<MentionItem>",
+          "required": true,
+          "summary": "Cancellable provider receiving the text after @ as Search. Results must have unique stable IDs."
+        },
+        {
+          "name": "ItemsProviderFailed",
+          "kind": "event",
+          "type": "EventCallback<Exception>",
+          "required": false,
+          "summary": "Diagnostic callback when loading suggestions fails."
+        },
+        {
+          "name": "MaxLength",
+          "kind": "parameter",
+          "type": "int",
+          "default": "32000",
+          "required": false,
+          "summary": "Maximum input length in UTF-16 characters. Default 32,000."
+        },
+        {
+          "name": "MaxSuggestions",
+          "kind": "parameter",
+          "type": "int",
+          "default": "8",
+          "required": false,
+          "summary": "Maximum visible suggestions, from 1 to 50. Default 8."
+        },
+        {
+          "name": "MentionsChanged",
+          "kind": "event",
+          "type": "EventCallback<IReadOnlyList<MentionSelection>>",
+          "required": false,
+          "summary": "Current structured mentions. Editing a mention removes its identity; edits before it adjust its span."
+        },
+        {
+          "name": "Placeholder",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Placeholder for the message composer."
+        },
+        {
+          "name": "Rows",
+          "kind": "parameter",
+          "type": "int",
+          "default": "3",
+          "required": false,
+          "summary": "Visible textarea rows. Default 3."
+        },
+        {
+          "name": "Attributes",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, object>",
+          "required": false,
+          "summary": "Extra HTML attributes splatted on the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Class",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Extra CSS classes appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Disabled",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "InputId",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Stable HTML id applied to the actual focusable input element. Composite controls without a single native input apply it to their focus root. Wrapper elements continue to receive unmatched component attributes.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Name",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Nome lógico do campo. Use com validators irmãos (<OmniRequiredValidator Component=\"email\" />). Default = nome da propriedade extraído do ValueExpression.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "OnlyValidateIfDirty",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "true",
+          "required": false,
+          "summary": "Quando true, valida apenas após o user mexer no campo (touched). Evita erros vermelhos na primeira render do formulário. Default true.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "ReadOnly",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Required",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Marca o campo como obrigatório — valor default/vazio dispara RequiredError.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "RequiredError",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Mensagem exibida quando Required = true e o valor é default/empty.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Style",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inline style appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Validation",
+          "kind": "parameter",
+          "type": "object",
+          "required": false,
+          "summary": "Delegate de validação polimórfico. Aceita várias formas: Func<TValue?, bool> — false = erro genérico \"Inválido\".Func<TValue?, string?> — string null = OK, qualquer outra = mensagem.Func<TValue?, IEnumerable<string>> — múltiplas mensagens.Func<TValue?, Task<string?>> — async (uniqueness check em server, etc.).Func<TValue?, Task<IEnumerable<string>>> — async multi.Func<TValue?, CancellationToken, Task<string?>> — async cancelável.Func<TValue?, CancellationToken, Task<IEnumerable<string>>> — async multi cancelável.ValidationAttribute — reusa [Range], [EmailAddress], etc.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Value",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Valor atual.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "ValueChanged",
+          "kind": "event",
+          "type": "EventCallback<string>",
+          "required": false,
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "ValueExpression",
+          "kind": "parameter",
+          "type": "Expression<Func<string>>",
+          "required": false,
+          "inheritedFrom": "FormComponent"
+        }
+      ],
+      "showcaseRoute": "/showcase/mention-input",
+      "role": "form-input"
     },
     {
       "name": "OmniMultiListBox",
@@ -16540,7 +17462,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/selection-extras",
+      "role": "form-input"
     },
     {
       "name": "OmniMultiSelect",
@@ -16806,7 +17730,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/selection-extras",
+      "role": "form-input"
     },
     {
       "name": "OmniNumeric",
@@ -17026,7 +17952,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/numeric",
+      "role": "form-input"
     },
     {
       "name": "OmniPassword",
@@ -17204,7 +18132,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/stepper",
+      "role": "form-input"
     },
     {
       "name": "OmniPasswordStrength",
@@ -17324,7 +18254,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/password-strength",
+      "role": "form-input"
     },
     {
       "name": "OmniPickList",
@@ -17570,7 +18502,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/picklist",
+      "role": "form-input"
     },
     {
       "name": "OmniQtyStepper",
@@ -17734,7 +18668,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/qty-stepper",
+      "role": "form-input"
     },
     {
       "name": "OmniRadio",
@@ -17797,7 +18733,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/checkbox-switch-radio",
+      "role": "form-input"
     },
     {
       "name": "OmniRadioGroup",
@@ -17939,7 +18877,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/checkbox-switch-radio",
+      "role": "form-input"
     },
     {
       "name": "OmniRating",
@@ -18157,7 +19097,149 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/slider-rating",
+      "role": "form-input"
+    },
+    {
+      "name": "OmniRecurrenceEditor",
+      "category": "Inputs",
+      "baseType": "FormComponent<T>",
+      "isInput": true,
+      "hasChildContent": false,
+      "source": "src/Omni.Blazor/Components/Inputs/OmniRecurrenceEditor.razor",
+      "parameters": [
+        {
+          "name": "PreviewCount",
+          "kind": "parameter",
+          "type": "int",
+          "default": "10",
+          "required": false,
+          "summary": "Maximum occurrences in the preview, from 1 to 256. Default 10."
+        },
+        {
+          "name": "ShowCron",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Shows optional Unix and Quartz CRON import and export controls."
+        },
+        {
+          "name": "Attributes",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, object>",
+          "required": false,
+          "summary": "Extra HTML attributes splatted on the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Class",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Extra CSS classes appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Disabled",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "InputId",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Stable HTML id applied to the actual focusable input element. Composite controls without a single native input apply it to their focus root. Wrapper elements continue to receive unmatched component attributes.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Name",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Nome lógico do campo. Use com validators irmãos (<OmniRequiredValidator Component=\"email\" />). Default = nome da propriedade extraído do ValueExpression.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "OnlyValidateIfDirty",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "true",
+          "required": false,
+          "summary": "Quando true, valida apenas após o user mexer no campo (touched). Evita erros vermelhos na primeira render do formulário. Default true.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "ReadOnly",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Required",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Marca o campo como obrigatório — valor default/vazio dispara RequiredError.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "RequiredError",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Mensagem exibida quando Required = true e o valor é default/empty.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Style",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inline style appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Validation",
+          "kind": "parameter",
+          "type": "object",
+          "required": false,
+          "summary": "Delegate de validação polimórfico. Aceita várias formas: Func<TValue?, bool> — false = erro genérico \"Inválido\".Func<TValue?, string?> — string null = OK, qualquer outra = mensagem.Func<TValue?, IEnumerable<string>> — múltiplas mensagens.Func<TValue?, Task<string?>> — async (uniqueness check em server, etc.).Func<TValue?, Task<IEnumerable<string>>> — async multi.Func<TValue?, CancellationToken, Task<string?>> — async cancelável.Func<TValue?, CancellationToken, Task<IEnumerable<string>>> — async multi cancelável.ValidationAttribute — reusa [Range], [EmailAddress], etc.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Value",
+          "kind": "parameter",
+          "type": "RecurrenceRule",
+          "required": false,
+          "summary": "Valor atual.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "ValueChanged",
+          "kind": "event",
+          "type": "EventCallback<RecurrenceRule>",
+          "required": false,
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "ValueExpression",
+          "kind": "parameter",
+          "type": "Expression<Func<RecurrenceRule>>",
+          "required": false,
+          "inheritedFrom": "FormComponent"
+        }
+      ],
+      "showcaseRoute": "/showcase/recurrence-editor",
+      "role": "form-input"
     },
     {
       "name": "OmniSecurityCode",
@@ -18324,7 +19406,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/security-code",
+      "role": "form-input"
     },
     {
       "name": "OmniSelect",
@@ -18602,7 +19686,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/select",
+      "role": "form-input"
     },
     {
       "name": "OmniSignaturePad",
@@ -18837,7 +19923,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/signature-pad",
+      "role": "form-input"
     },
     {
       "name": "OmniSlider",
@@ -19066,7 +20154,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/slider-rating",
+      "role": "form-input"
     },
     {
       "name": "OmniSpeechToText",
@@ -19158,7 +20248,9 @@
           "required": false,
           "summary": "Disparado quando o browser NÃO suporta Web Speech API (Firefox, alguns embedded webviews). Use pra esconder o botão de mic ou mostrar mensagem alternativa."
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/speech-to-text",
+      "role": "form-input"
     },
     {
       "name": "OmniSpeechToTextButton",
@@ -19426,7 +20518,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/speech-to-text",
+      "role": "form-input"
     },
     {
       "name": "OmniSwitch",
@@ -19563,7 +20657,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/tour",
+      "role": "form-input"
     },
     {
       "name": "OmniTagInput",
@@ -19778,7 +20874,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/taginput",
+      "role": "form-input"
     },
     {
       "name": "OmniTextArea",
@@ -19922,7 +21020,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/textbox",
+      "role": "form-input"
     },
     {
       "name": "OmniTextBox",
@@ -20157,7 +21257,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/grid",
+      "role": "form-input"
     },
     {
       "name": "OmniTimePicker",
@@ -20252,7 +21354,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/datepicker",
+      "role": "form-input"
     },
     {
       "name": "OmniVirtualKeyboard",
@@ -20431,7 +21535,9 @@
           "required": false,
           "inheritedFrom": "FormComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/virtual-keyboard",
+      "role": "form-input"
     },
     {
       "name": "OmniAppBar",
@@ -20531,7 +21637,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/a11y",
+      "role": "component"
     },
     {
       "name": "OmniAppearanceToggle",
@@ -20711,7 +21819,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/appearance-toggle",
+      "role": "component"
     },
     {
       "name": "OmniAuthLayout",
@@ -20768,7 +21878,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/auth-layout",
+      "role": "component"
     },
     {
       "name": "OmniBanner",
@@ -20873,7 +21985,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/banner",
+      "role": "component"
     },
     {
       "name": "OmniBento",
@@ -21036,7 +22150,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/bento",
+      "role": "component"
     },
     {
       "name": "OmniBentoItem",
@@ -21284,7 +22400,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/bento",
+      "role": "component"
     },
     {
       "name": "OmniBrand",
@@ -21357,7 +22475,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/layout",
+      "role": "component"
     },
     {
       "name": "OmniBreakpointProvider",
@@ -21440,7 +22560,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/breakpoints",
+      "role": "component"
     },
     {
       "name": "OmniCol",
@@ -21511,7 +22633,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/grid",
+      "role": "component"
     },
     {
       "name": "OmniContainer",
@@ -21603,7 +22727,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/container",
+      "role": "component"
     },
     {
       "name": "OmniCulturePicker",
@@ -21698,7 +22824,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/culture-picker",
+      "role": "component"
     },
     {
       "name": "OmniCultureScope",
@@ -21761,7 +22889,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/localization",
+      "role": "component"
     },
     {
       "name": "OmniDrawer",
@@ -21962,7 +23092,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/wireframes/appbar-left-drawer-persistent",
+      "role": "component"
     },
     {
       "name": "OmniDrawerToggle",
@@ -22036,7 +23168,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/wireframes/left-right-drawer",
+      "role": "component"
     },
     {
       "name": "OmniFooter",
@@ -22094,7 +23228,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/wireframes/marketing",
+      "role": "component"
     },
     {
       "name": "OmniHidden",
@@ -22200,7 +23336,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/hidden",
+      "role": "component"
     },
     {
       "name": "OmniLayout",
@@ -22265,7 +23403,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/layout",
+      "role": "component"
     },
     {
       "name": "OmniMain",
@@ -22348,7 +23488,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/a11y",
+      "role": "component"
     },
     {
       "name": "OmniMasonry",
@@ -22434,7 +23576,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/masonry",
+      "role": "component"
     },
     {
       "name": "OmniMediaQuery",
@@ -22515,7 +23659,9 @@
           "required": false,
           "summary": "Media query CSS literal. Exemplo: \"(max-width: 768px)\", \"(prefers-color-scheme: dark)\", \"(orientation: portrait)\". Tem precedência sobre Breakpoint quando ambos estão definidos."
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/media-query",
+      "role": "component"
     },
     {
       "name": "OmniPaneHeader",
@@ -22599,7 +23745,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase",
+      "role": "component"
     },
     {
       "name": "OmniPaneToolbar",
@@ -22641,7 +23789,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/cadastros/categorias",
+      "role": "component"
     },
     {
       "name": "OmniParallax",
@@ -22771,7 +23921,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/parallax",
+      "role": "component"
     },
     {
       "name": "OmniParallaxLayer",
@@ -22850,7 +24002,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/parallax",
+      "role": "component"
     },
     {
       "name": "OmniRow",
@@ -22900,7 +24054,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/grid",
+      "role": "component"
     },
     {
       "name": "OmniSplitAsideLabel",
@@ -22949,7 +24105,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/cadastros/categorias",
+      "role": "component"
     },
     {
       "name": "OmniSplitView",
@@ -23089,7 +24247,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/layout",
+      "role": "component"
     },
     {
       "name": "OmniSplitter",
@@ -23217,7 +24377,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/splitter",
+      "role": "component"
     },
     {
       "name": "OmniSplitterPane",
@@ -23311,7 +24473,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/splitter",
+      "role": "component"
     },
     {
       "name": "OmniStack",
@@ -23502,7 +24666,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/stack",
+      "role": "component"
     },
     {
       "name": "OmniSwipeArea",
@@ -23614,7 +24780,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/swipearea",
+      "role": "component"
     },
     {
       "name": "OmniTheme",
@@ -23641,7 +24809,9 @@
           "required": false,
           "summary": "Start in dark mode. Default false."
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/theme-picker",
+      "role": "component"
     },
     {
       "name": "OmniThemePicker",
@@ -23698,7 +24868,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/theme-picker",
+      "role": "component"
     },
     {
       "name": "OmniToolBar",
@@ -23748,7 +24920,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/wireframes/appbar-toolbar",
+      "role": "component"
     },
     {
       "name": "OmniEyebrow",
@@ -23805,7 +24979,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/marketing",
+      "role": "component"
     },
     {
       "name": "OmniHero",
@@ -23889,7 +25065,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/marketing",
+      "role": "component"
     },
     {
       "name": "OmniMosaic",
@@ -23931,7 +25109,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/marketing",
+      "role": "component"
     },
     {
       "name": "OmniMosaicCard",
@@ -24004,7 +25184,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/marketing",
+      "role": "component"
     },
     {
       "name": "OmniBreadcrumb",
@@ -24046,7 +25228,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/breadcrumb",
+      "role": "component"
     },
     {
       "name": "OmniExitPrompt",
@@ -24124,7 +25308,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/exit-prompt",
+      "role": "component"
     },
     {
       "name": "OmniGlobalSearch",
@@ -24305,7 +25491,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/global-search",
+      "role": "component"
     },
     {
       "name": "OmniHotkey",
@@ -24415,7 +25603,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/hotkeys",
+      "role": "component"
     },
     {
       "name": "OmniMenuBar",
@@ -24489,7 +25679,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/menubar",
+      "role": "component"
     },
     {
       "name": "OmniMenuBarItem",
@@ -24684,7 +25876,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/menubar",
+      "role": "component"
     },
     {
       "name": "OmniPagination",
@@ -24774,7 +25968,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/pagination",
+      "role": "component"
     },
     {
       "name": "OmniPanelMenu",
@@ -24823,7 +26019,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/panel-menu",
+      "role": "component"
     },
     {
       "name": "OmniPanelMenuItem",
@@ -24984,7 +26182,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/panel-menu",
+      "role": "component"
     },
     {
       "name": "OmniPanelMenuSection",
@@ -25033,7 +26233,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/panel-menu",
+      "role": "component"
     },
     {
       "name": "OmniSegmentedControl",
@@ -25089,7 +26291,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/card",
+      "role": "component"
     },
     {
       "name": "OmniStep",
@@ -25169,7 +26373,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/stepper",
+      "role": "component"
     },
     {
       "name": "OmniStepper",
@@ -25262,7 +26468,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/stepper",
+      "role": "component"
     },
     {
       "name": "OmniTabItem",
@@ -25319,7 +26527,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/tabs",
+      "role": "component"
     },
     {
       "name": "OmniTabs",
@@ -25376,7 +26586,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/tabs",
+      "role": "component"
     },
     {
       "name": "AlertDialog",
@@ -25426,7 +26638,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/dialog",
+      "role": "component"
     },
     {
       "name": "ConfirmDialog",
@@ -25476,7 +26690,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/dialog",
+      "role": "component"
     },
     {
       "name": "OmniBottomSheet",
@@ -25690,7 +26906,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/bottom-sheet",
+      "role": "component"
     },
     {
       "name": "OmniCommandPalette",
@@ -25830,7 +27048,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/command-palette",
+      "role": "component"
     },
     {
       "name": "OmniConfirmPrompt",
@@ -25916,7 +27136,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/confirm-prompt",
+      "role": "component"
     },
     {
       "name": "OmniContextMenuHost",
@@ -25951,7 +27173,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/context-menu",
+      "role": "host"
     },
     {
       "name": "OmniDialogHost",
@@ -25986,7 +27210,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/dialog",
+      "role": "host"
     },
     {
       "name": "OmniMenu",
@@ -26028,7 +27254,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/popover",
+      "role": "component"
     },
     {
       "name": "OmniMenuItem",
@@ -26121,7 +27349,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/popover",
+      "role": "component"
     },
     {
       "name": "OmniMenuSeparator",
@@ -26156,7 +27386,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/popover",
+      "role": "component"
     },
     {
       "name": "OmniNotificationHost",
@@ -26191,7 +27423,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/notification",
+      "role": "host"
     },
     {
       "name": "OmniOverlay",
@@ -26308,7 +27542,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/overlay",
+      "role": "component"
     },
     {
       "name": "OmniOverlayHosts",
@@ -26318,7 +27554,9 @@
       "hasChildContent": false,
       "summary": "Conveniência: monta de uma vez os 4 hosts de overlay da lib (Dialog, Notification, Tooltip, ContextMenu).",
       "source": "src/Omni.Blazor/Components/Overlay/OmniOverlayHosts.razor",
-      "parameters": []
+      "parameters": [],
+      "showcaseRoute": "/showcase/dialog",
+      "role": "component"
     },
     {
       "name": "OmniPopover",
@@ -26447,7 +27685,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/popover",
+      "role": "component"
     },
     {
       "name": "OmniTooltipHost",
@@ -26482,7 +27722,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/tooltip",
+      "role": "host"
     },
     {
       "name": "OmniTour",
@@ -26583,7 +27825,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/tour",
+      "role": "component"
     },
     {
       "name": "OmniTourHost",
@@ -26618,7 +27862,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/tour",
+      "role": "host"
     },
     {
       "name": "OmniTourStep",
@@ -26704,7 +27950,9 @@
           "summary": "Inline style appended to the component root.",
           "inheritedFrom": "OmniComponent"
         }
-      ]
+      ],
+      "showcaseRoute": "/showcase/tour",
+      "role": "component"
     }
   ],
   "configurationApis": [

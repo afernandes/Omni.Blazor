@@ -8,6 +8,15 @@ namespace Omni.Blazor.Tests.Components.Ai;
 
 public class OmniAiConversationTests : TestContextBase
 {
+    [Fact]
+    public async Task Render_RespostaTruncada_InformaLimiteAoUsuario()
+    {
+        await using var client = new OmniChatClient(new FakeChatClient("resposta longa"), new OmniChatOptions { MaxResponseCharacters = 3 });
+        await client.SendAsync("oi", Xunit.TestContext.Current.CancellationToken);
+        var view = Render(client);
+        Assert.Contains("limite", view.Find(".omni-ai-conversation-log [role=status]").TextContent);
+    }
+
     private static OmniChatClient Client(params string[] chunks) => new(new FakeChatClient(chunks));
 
     private IRenderedComponent<OmniAiConversation> Render(OmniChatClient client,

@@ -9,7 +9,7 @@
     <OmniHtmlEditorButton Command="bold" Icon="bold" Title="Negrito" Shortcut="Ctrl+B" />
 *@
 
-<button type="button" class="@BtnCss" title="@Title" disabled="@(Editor?.Disabled ?? false)"
+<button type="button" class="@BtnCss" title="@Title" disabled="@(!(Editor?.CanEdit ?? true))"
         @onmousedown:preventDefault="true" @onclick="OnClickAsync">
     <OmniIcon Name="@Icon" Size="ComponentSize.Sm" />
 </button>
@@ -44,7 +44,7 @@
         if (!string.IsNullOrEmpty(Shortcut)) Editor?.RegisterShortcut(Shortcut!, OnClickAsync);
     }
 
-    private void OnStateChanged() => InvokeAsync(StateHasChanged);
+    private void OnStateChanged() => TaskObserver.Observe(InvokeAsync(StateHasChanged), operation: "OmniHtmlEditorButton.StateChanged");
 
     public void Dispose()
     {

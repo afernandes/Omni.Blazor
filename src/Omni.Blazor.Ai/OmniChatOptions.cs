@@ -16,9 +16,18 @@ public sealed class OmniChatOptions
     /// </summary>
     public int? MaxHistory { get; set; }
 
+    /// <summary>Maximum retained turns, including the active pair. Default 200; minimum 2.</summary>
+    public int MaxRetainedTurns { get; set; } = 200;
+
+    /// <summary>Maximum accepted user-message length in UTF-16 characters. Default 32,000.</summary>
+    public int MaxInputCharacters { get; set; } = 32_000;
+
+    /// <summary>Maximum streamed response length in UTF-16 characters. Default 128,000.</summary>
+    public int MaxResponseCharacters { get; set; } = 128_000;
+
     /// <summary>
     /// Message shown in the assistant bubble when a request fails before any token
-    /// arrives. Null → a generic "⚠️ {error}" is used.
+    /// arrives. Null uses a generic message without provider exception details.
     /// </summary>
     public string? ErrorMessage { get; set; }
 

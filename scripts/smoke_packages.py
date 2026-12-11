@@ -122,6 +122,9 @@ def create_server(root: pathlib.Path, version: str) -> pathlib.Path:
         <body>
             <OmniTheme />
             <OmniButton Text="Package smoke" />
+            <OmniStatusBadge Label="API" />
+            <OmniDiffViewer Before="old" After="new" />
+            <OmniDocumentViewer Source="@(new DocumentSource(\"readme\", DocumentKind.Text, Text: \"Package smoke\"))" />
             <script src="_framework/blazor.web.js"></script>
         </body>
         </html>
@@ -132,6 +135,7 @@ def create_server(root: pathlib.Path, version: str) -> pathlib.Path:
         """
         @using Microsoft.AspNetCore.Components.Web
         @using Omni.Blazor.Components
+        @using Omni.Blazor.Models
         """,
     )
     return project

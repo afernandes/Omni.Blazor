@@ -23,5 +23,6 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="../../tools/data/cldr-48/LICENSE" Pack="true" PackagePath="licenses/Unicode-LICENSE.txt" />
   </ItemGroup>
 </Project>

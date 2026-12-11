@@ -664,7 +664,324 @@ public class OmniTexts
     public string DeleteNamedItem { get => Resolve(nameof(DeleteNamedItem), _valueForDeleteNamedItem); set => _valueForDeleteNamedItem = value; }
     /// <summary>Upload files.</summary>
     private string _valueForUpload = "Enviar";
+    /// <summary>Recurrence local time label.</summary>
+    private string _valueForRecurrenceTime = "Horário local";
+    public string RecurrenceTime { get => Resolve(nameof(RecurrenceTime), _valueForRecurrenceTime); set => _valueForRecurrenceTime = value; }
+    /// <summary>Recurrence preview label.</summary>
+    private string _valueForRecurrencePreview = "Prévia da regra";
+    public string RecurrencePreview { get => Resolve(nameof(RecurrencePreview), _valueForRecurrencePreview); set => _valueForRecurrencePreview = value; }
+    /// <summary>Localized NetworkConnection label.</summary>
+    private string _valueForNetworkConnection = "Rede";
+    public string NetworkConnection { get => Resolve(nameof(NetworkConnection), _valueForNetworkConnection); set => _valueForNetworkConnection = value; }
+
+    /// <summary>Localized ApiConnection label.</summary>
+    private string _valueForApiConnection = "API";
+    public string ApiConnection { get => Resolve(nameof(ApiConnection), _valueForApiConnection); set => _valueForApiConnection = value; }
+
+    /// <summary>Localized CircuitConnection label.</summary>
+    private string _valueForCircuitConnection = "Sessão interativa";
+    public string CircuitConnection { get => Resolve(nameof(CircuitConnection), _valueForCircuitConnection); set => _valueForCircuitConnection = value; }
+
+    /// <summary>Localized ConnectionAvailable label.</summary>
+    private string _valueForConnectionAvailable = "Disponível";
+    public string ConnectionAvailable { get => Resolve(nameof(ConnectionAvailable), _valueForConnectionAvailable); set => _valueForConnectionAvailable = value; }
+
+    /// <summary>Localized ConnectionUnavailable label.</summary>
+    private string _valueForConnectionUnavailable = "Indisponível";
+    public string ConnectionUnavailable { get => Resolve(nameof(ConnectionUnavailable), _valueForConnectionUnavailable); set => _valueForConnectionUnavailable = value; }
+
+    /// <summary>Localized ConnectionReconnecting label.</summary>
+    private string _valueForConnectionReconnecting = "Reconectando";
+    public string ConnectionReconnecting { get => Resolve(nameof(ConnectionReconnecting), _valueForConnectionReconnecting); set => _valueForConnectionReconnecting = value; }
+
+    /// <summary>Localized ConnectionUnknown label.</summary>
+    private string _valueForConnectionUnknown = "Não verificado";
+    public string ConnectionUnknown { get => Resolve(nameof(ConnectionUnknown), _valueForConnectionUnknown); set => _valueForConnectionUnknown = value; }
+
+    private string _valueForNotificationInfo = "Informação";
+    public string NotificationInfo { get => Resolve(nameof(NotificationInfo), _valueForNotificationInfo); set => _valueForNotificationInfo = value; }
+
+    private string _valueForNotificationSuccess = "Sucesso";
+    public string NotificationSuccess { get => Resolve(nameof(NotificationSuccess), _valueForNotificationSuccess); set => _valueForNotificationSuccess = value; }
+
+    private string _valueForNotificationError = "Falha";
+    public string NotificationError { get => Resolve(nameof(NotificationError), _valueForNotificationError); set => _valueForNotificationError = value; }
+
+    private string _valueForNotificationGroupRead = "Marcar como lidas as notificações de {0}";
+    public string NotificationGroupRead { get => Resolve(nameof(NotificationGroupRead), _valueForNotificationGroupRead); set => _valueForNotificationGroupRead = value; }
+
+    private string _valueForNotificationUnreadCount = "Não lidas: {0}";
+    public string NotificationUnreadCount { get => Resolve(nameof(NotificationUnreadCount), _valueForNotificationUnreadCount); set => _valueForNotificationUnreadCount = value; }
+
+    private string _valueForNotificationActionFailed = "Não foi possível concluir a ação.";
+    public string NotificationActionFailed { get => Resolve(nameof(NotificationActionFailed), _valueForNotificationActionFailed); set => _valueForNotificationActionFailed = value; }
+
+    private string _valueForNotificationActionDone = "Ação concluída.";
+    public string NotificationActionDone { get => Resolve(nameof(NotificationActionDone), _valueForNotificationActionDone); set => _valueForNotificationActionDone = value; }
+
+    private string _valueForNotificationEmpty = "Nenhuma notificação.";
+    public string NotificationEmpty { get => Resolve(nameof(NotificationEmpty), _valueForNotificationEmpty); set => _valueForNotificationEmpty = value; }
+
+    /// <summary>Localized NotificationsTitle label.</summary>
+    private string _valueForNotificationsTitle = "Notificações";
+    public string NotificationsTitle { get => Resolve(nameof(NotificationsTitle), _valueForNotificationsTitle); set => _valueForNotificationsTitle = value; }
+
+    /// <summary>Localized MarkPageRead label.</summary>
+    private string _valueForMarkPageRead = "Marcar página como lida";
+    public string MarkPageRead { get => Resolve(nameof(MarkPageRead), _valueForMarkPageRead); set => _valueForMarkPageRead = value; }
+
+    /// <summary>Localized MarkRead label.</summary>
+    private string _valueForMarkRead = "Marcar como lida";
+    public string MarkRead { get => Resolve(nameof(MarkRead), _valueForMarkRead); set => _valueForMarkRead = value; }
+
+    /// <summary>Localized NotificationUnread label.</summary>
+    private string _valueForNotificationUnread = "Não lida";
+    public string NotificationUnread { get => Resolve(nameof(NotificationUnread), _valueForNotificationUnread); set => _valueForNotificationUnread = value; }
+
+    /// <summary>Localized BeforeLineNumber label.</summary>
+    private string _valueForBeforeLineNumber = "Linha anterior";
+    public string BeforeLineNumber { get => Resolve(nameof(BeforeLineNumber), _valueForBeforeLineNumber); set => _valueForBeforeLineNumber = value; }
+
+    /// <summary>Localized AfterLineNumber label.</summary>
+    private string _valueForAfterLineNumber = "Linha atual";
+    public string AfterLineNumber { get => Resolve(nameof(AfterLineNumber), _valueForAfterLineNumber); set => _valueForAfterLineNumber = value; }
+
+    /// <summary>Localized BeforeContent label.</summary>
+    private string _valueForBeforeContent = "Texto anterior";
+    public string BeforeContent { get => Resolve(nameof(BeforeContent), _valueForBeforeContent); set => _valueForBeforeContent = value; }
+
+    /// <summary>Localized AfterContent label.</summary>
+    private string _valueForAfterContent = "Texto atual";
+    public string AfterContent { get => Resolve(nameof(AfterContent), _valueForAfterContent); set => _valueForAfterContent = value; }
+
+    /// <summary>Localized BeforeText label.</summary>
+    private string _valueForBeforeText = "Antes";
+    public string BeforeText { get => Resolve(nameof(BeforeText), _valueForBeforeText); set => _valueForBeforeText = value; }
+
+    /// <summary>Localized AfterText label.</summary>
+    private string _valueForAfterText = "Depois";
+    public string AfterText { get => Resolve(nameof(AfterText), _valueForAfterText); set => _valueForAfterText = value; }
+
+    /// <summary>Localized DifferencesTitle label.</summary>
+    private string _valueForDifferencesTitle = "Comparação de texto";
+    public string DifferencesTitle { get => Resolve(nameof(DifferencesTitle), _valueForDifferencesTitle); set => _valueForDifferencesTitle = value; }
+
+    /// <summary>Localized DiffAdded label.</summary>
+    private string _valueForDiffAdded = "Adicionado";
+    public string DiffAdded { get => Resolve(nameof(DiffAdded), _valueForDiffAdded); set => _valueForDiffAdded = value; }
+
+    /// <summary>Localized DiffRemoved label.</summary>
+    private string _valueForDiffRemoved = "Removido";
+    public string DiffRemoved { get => Resolve(nameof(DiffRemoved), _valueForDiffRemoved); set => _valueForDiffRemoved = value; }
+
+    private string _valueForDiffModified = "Modificado";
+    public string DiffModified { get => Resolve(nameof(DiffModified), _valueForDiffModified); set => _valueForDiffModified = value; }
+
+    /// <summary>Localized DiffUnchanged label.</summary>
+    private string _valueForDiffUnchanged = "Sem alteração";
+    public string DiffUnchanged { get => Resolve(nameof(DiffUnchanged), _valueForDiffUnchanged); set => _valueForDiffUnchanged = value; }
+
+    /// <summary>Localized DocumentTitle label.</summary>
+    private string _valueForDocumentTitle = "Documento";
+    public string DocumentTitle { get => Resolve(nameof(DocumentTitle), _valueForDocumentTitle); set => _valueForDocumentTitle = value; }
+
+    /// <summary>Localized TransferQueueTitle label.</summary>
+    private string _valueForTransferQueueTitle = "Transferências";
+    public string TransferQueueTitle { get => Resolve(nameof(TransferQueueTitle), _valueForTransferQueueTitle); set => _valueForTransferQueueTitle = value; }
+
+    /// <summary>Localized TransferQueued label.</summary>
+    private string _valueForTransferQueued = "Na fila";
+    public string TransferQueued { get => Resolve(nameof(TransferQueued), _valueForTransferQueued); set => _valueForTransferQueued = value; }
+
+    /// <summary>Localized TransferRunning label.</summary>
+    private string _valueForTransferRunning = "Em andamento";
+    public string TransferRunning { get => Resolve(nameof(TransferRunning), _valueForTransferRunning); set => _valueForTransferRunning = value; }
+
+    /// <summary>Localized TransferCompleted label.</summary>
+    private string _valueForTransferCompleted = "Concluído";
+    public string TransferCompleted { get => Resolve(nameof(TransferCompleted), _valueForTransferCompleted); set => _valueForTransferCompleted = value; }
+
+    /// <summary>Localized TransferCanceled label.</summary>
+    private string _valueForTransferCanceled = "Cancelado";
+    public string TransferCanceled { get => Resolve(nameof(TransferCanceled), _valueForTransferCanceled); set => _valueForTransferCanceled = value; }
+
+    /// <summary>Localized TransferFailed label.</summary>
+    private string _valueForTransferFailed = "Falhou";
+    public string TransferFailed { get => Resolve(nameof(TransferFailed), _valueForTransferFailed); set => _valueForTransferFailed = value; }
+
+    private string _valueForRecurrenceSummaryDaily = "A cada {0} dias";
+    public string RecurrenceSummaryDaily { get => Resolve(nameof(RecurrenceSummaryDaily), _valueForRecurrenceSummaryDaily); set => _valueForRecurrenceSummaryDaily = value; }
+
+    private string _valueForRecurrenceSummaryWeekly = "A cada {0} semanas, {1}";
+    public string RecurrenceSummaryWeekly { get => Resolve(nameof(RecurrenceSummaryWeekly), _valueForRecurrenceSummaryWeekly); set => _valueForRecurrenceSummaryWeekly = value; }
+
+    private string _valueForRecurrenceSummaryMonthly = "Dia {1}, a cada {0} meses";
+    public string RecurrenceSummaryMonthly { get => Resolve(nameof(RecurrenceSummaryMonthly), _valueForRecurrenceSummaryMonthly); set => _valueForRecurrenceSummaryMonthly = value; }
+
+    private string _valueForRecurrenceAtTime = "{0} às {1} ({2})";
+    public string RecurrenceAtTime { get => Resolve(nameof(RecurrenceAtTime), _valueForRecurrenceAtTime); set => _valueForRecurrenceAtTime = value; }
+
+    private string _valueForRecurrenceDailyOne = "Todos os dias";
+    public string RecurrenceDailyOne { get => Resolve(nameof(RecurrenceDailyOne), _valueForRecurrenceDailyOne); set => _valueForRecurrenceDailyOne = value; }
+
+    private string _valueForRecurrenceWeeklyOne = "Toda semana, {0}";
+    public string RecurrenceWeeklyOne { get => Resolve(nameof(RecurrenceWeeklyOne), _valueForRecurrenceWeeklyOne); set => _valueForRecurrenceWeeklyOne = value; }
+
+    private string _valueForRecurrenceMonthlyOne = "Todo mês, no dia {0}";
+    public string RecurrenceMonthlyOne { get => Resolve(nameof(RecurrenceMonthlyOne), _valueForRecurrenceMonthlyOne); set => _valueForRecurrenceMonthlyOne = value; }
+
+    private string _valueForRecurrenceCronTimeHint = "O editor aceita um horário fixo por dia, com precisão de minutos.";
+    public string RecurrenceCronTimeHint { get => Resolve(nameof(RecurrenceCronTimeHint), _valueForRecurrenceCronTimeHint); set => _valueForRecurrenceCronTimeHint = value; }
+
+
+    private string _valueForRecurrenceUnitDay = "dia";
+    public string RecurrenceUnitDay { get => Resolve(nameof(RecurrenceUnitDay), _valueForRecurrenceUnitDay); set => _valueForRecurrenceUnitDay = value; }
+
+    private string _valueForRecurrenceUnitWeek = "semana";
+    public string RecurrenceUnitWeek { get => Resolve(nameof(RecurrenceUnitWeek), _valueForRecurrenceUnitWeek); set => _valueForRecurrenceUnitWeek = value; }
+
+    private string _valueForRecurrenceUnitMonth = "mês";
+    public string RecurrenceUnitMonth { get => Resolve(nameof(RecurrenceUnitMonth), _valueForRecurrenceUnitMonth); set => _valueForRecurrenceUnitMonth = value; }
+
+    private string _valueForRecurrenceRepeat = "Repetir a cada";
+    public string RecurrenceRepeat { get => Resolve(nameof(RecurrenceRepeat), _valueForRecurrenceRepeat); set => _valueForRecurrenceRepeat = value; }
+
+    private string _valueForRecurrenceDays = "dias";
+    public string RecurrenceDays { get => Resolve(nameof(RecurrenceDays), _valueForRecurrenceDays); set => _valueForRecurrenceDays = value; }
+
+    private string _valueForRecurrenceWeeks = "semanas";
+    public string RecurrenceWeeks { get => Resolve(nameof(RecurrenceWeeks), _valueForRecurrenceWeeks); set => _valueForRecurrenceWeeks = value; }
+
+    private string _valueForRecurrenceMonths = "meses";
+    public string RecurrenceMonths { get => Resolve(nameof(RecurrenceMonths), _valueForRecurrenceMonths); set => _valueForRecurrenceMonths = value; }
+
+    private string _valueForRecurrenceSchedule = "Horário e fuso";
+    public string RecurrenceSchedule { get => Resolve(nameof(RecurrenceSchedule), _valueForRecurrenceSchedule); set => _valueForRecurrenceSchedule = value; }
+
+    private string _valueForRecurrenceEnd = "Término";
+    public string RecurrenceEnd { get => Resolve(nameof(RecurrenceEnd), _valueForRecurrenceEnd); set => _valueForRecurrenceEnd = value; }
+
+    private string _valueForRecurrenceUseCount = "Limitar por quantidade";
+    public string RecurrenceUseCount { get => Resolve(nameof(RecurrenceUseCount), _valueForRecurrenceUseCount); set => _valueForRecurrenceUseCount = value; }
+
+    private string _valueForRecurrenceUseUntil = "Limitar por data";
+    public string RecurrenceUseUntil { get => Resolve(nameof(RecurrenceUseUntil), _valueForRecurrenceUseUntil); set => _valueForRecurrenceUseUntil = value; }
+
+    private string _valueForRecurrenceBadZone = "Escolha um fuso válido, como America/Sao_Paulo.";
+    public string RecurrenceBadZone { get => Resolve(nameof(RecurrenceBadZone), _valueForRecurrenceBadZone); set => _valueForRecurrenceBadZone = value; }
+
+    private string _valueForRecurrenceBadInterval = "Informe um intervalo entre 1 e 3650.";
+    public string RecurrenceBadInterval { get => Resolve(nameof(RecurrenceBadInterval), _valueForRecurrenceBadInterval); set => _valueForRecurrenceBadInterval = value; }
+
+    private string _valueForRecurrenceBadCount = "Informe uma quantidade maior que zero.";
+    public string RecurrenceBadCount { get => Resolve(nameof(RecurrenceBadCount), _valueForRecurrenceBadCount); set => _valueForRecurrenceBadCount = value; }
+
+    private string _valueForRecurrenceBadUntil = "A data final deve ser igual ou posterior ao início.";
+    public string RecurrenceBadUntil { get => Resolve(nameof(RecurrenceBadUntil), _valueForRecurrenceBadUntil); set => _valueForRecurrenceBadUntil = value; }
+
+    private string _valueForRecurrenceLastDay = "Mantenha pelo menos um dia da semana selecionado.";
+    public string RecurrenceLastDay { get => Resolve(nameof(RecurrenceLastDay), _valueForRecurrenceLastDay); set => _valueForRecurrenceLastDay = value; }
+
+    private string _valueForRecurrenceMonthHint = "Meses sem o dia escolhido são pulados.";
+    public string RecurrenceMonthHint { get => Resolve(nameof(RecurrenceMonthHint), _valueForRecurrenceMonthHint); set => _valueForRecurrenceMonthHint = value; }
+
+    private string _valueForRecurrenceCountHint = "Datas excluídas consomem a contagem de ocorrências.";
+    public string RecurrenceCountHint { get => Resolve(nameof(RecurrenceCountHint), _valueForRecurrenceCountHint); set => _valueForRecurrenceCountHint = value; }
+
+    private string _valueForRecurrenceUnavailable = "A prévia ficará disponível quando a regra for válida.";
+    public string RecurrenceUnavailable { get => Resolve(nameof(RecurrenceUnavailable), _valueForRecurrenceUnavailable); set => _valueForRecurrenceUnavailable = value; }
+
+    private string _valueForRecurrenceNoDates = "Nenhuma ocorrência neste período.";
+    public string RecurrenceNoDates { get => Resolve(nameof(RecurrenceNoDates), _valueForRecurrenceNoDates); set => _valueForRecurrenceNoDates = value; }
+
+    private string _valueForRecurrenceCronTitle = "Integração CRON";
+    public string RecurrenceCronTitle { get => Resolve(nameof(RecurrenceCronTitle), _valueForRecurrenceCronTitle); set => _valueForRecurrenceCronTitle = value; }
+
+    private string _valueForRecurrenceDialect = "Dialeto";
+    public string RecurrenceDialect { get => Resolve(nameof(RecurrenceDialect), _valueForRecurrenceDialect); set => _valueForRecurrenceDialect = value; }
+
+    private string _valueForRecurrenceOutput = "Expressão gerada";
+    public string RecurrenceOutput { get => Resolve(nameof(RecurrenceOutput), _valueForRecurrenceOutput); set => _valueForRecurrenceOutput = value; }
+
+    private string _valueForRecurrenceInput = "Expressão para importar";
+    public string RecurrenceInput { get => Resolve(nameof(RecurrenceInput), _valueForRecurrenceInput); set => _valueForRecurrenceInput = value; }
+
+    private string _valueForRecurrenceInspect = "Conferir importação";
+    public string RecurrenceInspect { get => Resolve(nameof(RecurrenceInspect), _valueForRecurrenceInspect); set => _valueForRecurrenceInspect = value; }
+
+    private string _valueForRecurrenceUnsupported = "Use um único horário diário, dias da semana ou um dia fixo do mês. Confira os campos do dialeto escolhido.";
+    public string RecurrenceUnsupported { get => Resolve(nameof(RecurrenceUnsupported), _valueForRecurrenceUnsupported); set => _valueForRecurrenceUnsupported = value; }
+
+    private string _valueForRecurrenceNoExport = "Este padrão de intervalo ou precisão não pode ser expresso sem perda.";
+    public string RecurrenceNoExport { get => Resolve(nameof(RecurrenceNoExport), _valueForRecurrenceNoExport); set => _valueForRecurrenceNoExport = value; }
+
+    private string _valueForRecurrenceMetadata = "Configure separadamente início, fuso, término, exclusões e tratamento do horário de verão no agendador.";
+    public string RecurrenceMetadata { get => Resolve(nameof(RecurrenceMetadata), _valueForRecurrenceMetadata); set => _valueForRecurrenceMetadata = value; }
+
+    private string _valueForRecurrenceDraft = "Prévia da importação";
+    public string RecurrenceDraft { get => Resolve(nameof(RecurrenceDraft), _valueForRecurrenceDraft); set => _valueForRecurrenceDraft = value; }
+
+    private string _valueForRecurrenceExceptionLimit = "O limite é de 256 datas excluídas.";
+    public string RecurrenceExceptionLimit { get => Resolve(nameof(RecurrenceExceptionLimit), _valueForRecurrenceExceptionLimit); set => _valueForRecurrenceExceptionLimit = value; }
+
+
+    /// <summary>Localized RecurrenceFrequency label.</summary>
+    private string _valueForRecurrenceFrequency = "Frequência";
+    public string RecurrenceFrequency { get => Resolve(nameof(RecurrenceFrequency), _valueForRecurrenceFrequency); set => _valueForRecurrenceFrequency = value; }
+
+    /// <summary>Localized RecurrenceDaily label.</summary>
+    private string _valueForRecurrenceDaily = "Diária";
+    public string RecurrenceDaily { get => Resolve(nameof(RecurrenceDaily), _valueForRecurrenceDaily); set => _valueForRecurrenceDaily = value; }
+
+    /// <summary>Localized RecurrenceWeekly label.</summary>
+    private string _valueForRecurrenceWeekly = "Semanal";
+    public string RecurrenceWeekly { get => Resolve(nameof(RecurrenceWeekly), _valueForRecurrenceWeekly); set => _valueForRecurrenceWeekly = value; }
+
+    /// <summary>Localized RecurrenceMonthly label.</summary>
+    private string _valueForRecurrenceMonthly = "Mensal";
+    public string RecurrenceMonthly { get => Resolve(nameof(RecurrenceMonthly), _valueForRecurrenceMonthly); set => _valueForRecurrenceMonthly = value; }
+
+    /// <summary>Localized RecurrenceInterval label.</summary>
+    private string _valueForRecurrenceInterval = "Intervalo";
+    public string RecurrenceInterval { get => Resolve(nameof(RecurrenceInterval), _valueForRecurrenceInterval); set => _valueForRecurrenceInterval = value; }
+
+    /// <summary>Localized RecurrenceStart label.</summary>
+    private string _valueForRecurrenceStart = "Início";
+    public string RecurrenceStart { get => Resolve(nameof(RecurrenceStart), _valueForRecurrenceStart); set => _valueForRecurrenceStart = value; }
+
+    /// <summary>Localized RecurrenceUntil label.</summary>
+    private string _valueForRecurrenceUntil = "Até a data";
+    public string RecurrenceUntil { get => Resolve(nameof(RecurrenceUntil), _valueForRecurrenceUntil); set => _valueForRecurrenceUntil = value; }
+
+    /// <summary>Localized RecurrenceCount label.</summary>
+    private string _valueForRecurrenceCount = "Quantidade de ocorrências";
+    public string RecurrenceCount { get => Resolve(nameof(RecurrenceCount), _valueForRecurrenceCount); set => _valueForRecurrenceCount = value; }
+
+    /// <summary>Localized RecurrenceTimeZone label.</summary>
+    private string _valueForRecurrenceTimeZone = "Fuso horário";
+    public string RecurrenceTimeZone { get => Resolve(nameof(RecurrenceTimeZone), _valueForRecurrenceTimeZone); set => _valueForRecurrenceTimeZone = value; }
+
+    /// <summary>Localized RecurrenceExceptions label.</summary>
+    private string _valueForRecurrenceExceptions = "Datas excluídas";
+    public string RecurrenceExceptions { get => Resolve(nameof(RecurrenceExceptions), _valueForRecurrenceExceptions); set => _valueForRecurrenceExceptions = value; }
+
+    /// <summary>Localized MentionSuggestions label.</summary>
+    private string _valueForMentionSuggestions = "Sugestões de menção";
+    public string MentionSuggestions { get => Resolve(nameof(MentionSuggestions), _valueForMentionSuggestions); set => _valueForMentionSuggestions = value; }
+    /// <summary>Local data processing limit exceeded.</summary>
+    private string _valueForDataLimitExceeded = "Os dados excedem o limite de processamento local. Refine os filtros.";
+    private string _valueForAiResponseTruncated = "A resposta foi interrompida ao atingir o limite de tamanho.";
+    public string AiResponseTruncated { get => Resolve(nameof(AiResponseTruncated), _valueForAiResponseTruncated); set => _valueForAiResponseTruncated = value; }
+    public string DataLimitExceeded { get => Resolve(nameof(DataLimitExceeded), _valueForDataLimitExceeded); set => _valueForDataLimitExceeded = value; }
     public string Upload { get => Resolve(nameof(Upload), _valueForUpload); set => _valueForUpload = value; }
+
+    /// <summary>Upload count error. {0} is the total allowed file count.</summary>
+    private string _valueForUploadFileCountExceeded = "Selecione no máximo {0} arquivo(s) no total.";
+    public string UploadFileCountExceeded { get => Resolve(nameof(UploadFileCountExceeded), _valueForUploadFileCountExceeded); set => _valueForUploadFileCountExceeded = value; }
+
+    /// <summary>Upload size error. {0}: name, {1}: actual size, {2}: maximum size.</summary>
+    private string _valueForUploadFileSizeExceeded = "\"{0}\" ({1}) ultrapassa o limite de {2}.";
+    public string UploadFileSizeExceeded { get => Resolve(nameof(UploadFileSizeExceeded), _valueForUploadFileSizeExceeded); set => _valueForUploadFileSizeExceeded = value; }
     /// <summary>Download a file.</summary>
     private string _valueForDownload = "Baixar";
     public string Download { get => Resolve(nameof(Download), _valueForDownload); set => _valueForDownload = value; }
@@ -974,6 +1291,14 @@ public class OmniTexts
     private string _valueForSkipTour = "Pular tour";
     public string SkipTour { get => Resolve(nameof(SkipTour), _valueForSkipTour); set => _valueForSkipTour = value; }
     private string _valueForChart = "Gráfico";
+    private string _valueForChartData = "Ver dados do gráfico";
+    public string ChartData { get => Resolve(nameof(ChartData), _valueForChartData); set => _valueForChartData = value; }
+    private string _valueForChartCategory = "Categoria";
+    public string ChartCategory { get => Resolve(nameof(ChartCategory), _valueForChartCategory); set => _valueForChartCategory = value; }
+    private string _valueForChartXValue = "Posição X";
+    public string ChartXValue { get => Resolve(nameof(ChartXValue), _valueForChartXValue); set => _valueForChartXValue = value; }
+    private string _valueForChartSize = "Tamanho";
+    public string ChartSize { get => Resolve(nameof(ChartSize), _valueForChartSize); set => _valueForChartSize = value; }
     public string Chart { get => Resolve(nameof(Chart), _valueForChart); set => _valueForChart = value; }
     private string _valueForSparkline = "Minigráfico";
     public string Sparkline { get => Resolve(nameof(Sparkline), _valueForSparkline); set => _valueForSparkline = value; }
@@ -1309,6 +1634,100 @@ public class OmniTexts
         Delete = "Delete",
         DeleteNamedItem = "Delete “{0}”?",
         Upload = "Upload",
+        RecurrenceTime = "Local time",
+        RecurrencePreview = "Schedule preview",
+        NetworkConnection = "Network",
+        ApiConnection = "API",
+        CircuitConnection = "Interactive session",
+        ConnectionAvailable = "Available",
+        ConnectionUnavailable = "Unavailable",
+        ConnectionReconnecting = "Reconnecting",
+        ConnectionUnknown = "Unknown",
+        NotificationInfo = "Information",
+        NotificationSuccess = "Success",
+        NotificationError = "Error",
+        NotificationGroupRead = "Mark {0} as read",
+        NotificationUnreadCount = "Unread: {0}",
+        NotificationActionFailed = "The action could not be completed.",
+        NotificationActionDone = "Action completed.",
+        NotificationEmpty = "No notifications.",
+        NotificationsTitle = "Notifications",
+        MarkPageRead = "Mark page as read",
+        MarkRead = "Mark as read",
+        NotificationUnread = "Unread",
+        BeforeLineNumber = "Previous line",
+        AfterLineNumber = "Current line",
+        BeforeContent = "Previous text",
+        AfterContent = "Current text",
+        BeforeText = "Before",
+        AfterText = "After",
+        DifferencesTitle = "Text comparison",
+        DiffAdded = "Added",
+        DiffModified = "Modified",
+        DiffRemoved = "Removed",
+        DiffUnchanged = "Unchanged",
+        DocumentTitle = "Document",
+        TransferQueueTitle = "Transfers",
+        TransferQueued = "Queued",
+        TransferRunning = "Running",
+        TransferCompleted = "Completed",
+        TransferCanceled = "Canceled",
+        TransferFailed = "Failed",
+        RecurrenceSummaryDaily = "Every {0} days",
+        RecurrenceSummaryWeekly = "Every {0} weeks, {1}",
+        RecurrenceSummaryMonthly = "On day {1} every {0} months",
+        RecurrenceAtTime = "{0} at {1} ({2})",
+        RecurrenceDailyOne = "Every day",
+        RecurrenceWeeklyOne = "Every week on {0}",
+        RecurrenceMonthlyOne = "Every month on day {0}",
+        RecurrenceCronTimeHint = "The editor supports one fixed time per day with minute precision.",
+
+        RecurrenceUnitDay = "day",
+        RecurrenceUnitWeek = "week",
+        RecurrenceUnitMonth = "month",
+        RecurrenceRepeat = "Repeat every",
+        RecurrenceDays = "days",
+        RecurrenceWeeks = "weeks",
+        RecurrenceMonths = "months",
+        RecurrenceSchedule = "Time and zone",
+        RecurrenceEnd = "End conditions",
+        RecurrenceUseCount = "Limit by count",
+        RecurrenceUseUntil = "Limit by date",
+        RecurrenceBadZone = "Choose a valid zone, such as America/New_York.",
+        RecurrenceBadInterval = "Enter an interval between 1 and 3650.",
+        RecurrenceBadCount = "Enter a positive occurrence count.",
+        RecurrenceBadUntil = "The end date must be on or after the start.",
+        RecurrenceLastDay = "Select at least one weekday.",
+        RecurrenceMonthHint = "Months without the selected day are skipped.",
+        RecurrenceCountHint = "Excluded dates count toward the occurrence limit.",
+        RecurrenceUnavailable = "The preview will be available when the rule is valid.",
+        RecurrenceNoDates = "No occurrences in this period.",
+        RecurrenceCronTitle = "CRON integration",
+        RecurrenceDialect = "Dialect",
+        RecurrenceOutput = "Generated expression",
+        RecurrenceInput = "Expression to import",
+        RecurrenceInspect = "Preview import",
+        RecurrenceUnsupported = "Use a single daily time, weekdays or a fixed day of the month. Check the selected dialect's fields.",
+        RecurrenceNoExport = "This interval or precision cannot be expressed without loss.",
+        RecurrenceMetadata = "Configure start, zone, limits, exclusions and daylight-saving policy separately in your scheduler.",
+        RecurrenceDraft = "Import preview",
+        RecurrenceExceptionLimit = "Up to 256 excluded dates are supported.",
+
+        RecurrenceFrequency = "Frequency",
+        RecurrenceDaily = "Daily",
+        RecurrenceWeekly = "Weekly",
+        RecurrenceMonthly = "Monthly",
+        RecurrenceInterval = "Interval",
+        RecurrenceStart = "Start",
+        RecurrenceUntil = "Until date",
+        RecurrenceCount = "Occurrence count",
+        RecurrenceTimeZone = "Time zone",
+        RecurrenceExceptions = "Excluded dates",
+        MentionSuggestions = "Mention suggestions",
+        DataLimitExceeded = "The data exceeds the local processing limit. Refine the filters.",
+        AiResponseTruncated = "The response stopped after reaching the size limit.",
+        UploadFileCountExceeded = "Select no more than {0} file(s) in total.",
+        UploadFileSizeExceeded = "\"{0}\" ({1}) exceeds the limit of {2}.",
         Download = "Download",
         Refresh = "Refresh",
         ListView = "List view",
@@ -1421,6 +1840,10 @@ public class OmniTexts
         GoToStep = "Go to step {0}: {1}",
         SkipTour = "Skip tour",
         Chart = "Chart",
+        ChartData = "View chart data",
+        ChartCategory = "Category",
+        ChartXValue = "X position",
+        ChartSize = "Size",
         Sparkline = "Sparkline",
         SpeechConnecting = "Connecting…",
         SpeechStopping = "Stopping…",

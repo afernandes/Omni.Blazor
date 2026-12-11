@@ -4,12 +4,11 @@ using System.Text.RegularExpressions;
 namespace Omni.Blazor.Utilities;
 
 /// <summary>
-/// A focused, dependency-free Markdown → HTML renderer (CommonMark-ish subset +
+/// A focused Markdown → HTML renderer (CommonMark-ish subset +
 /// GFM tables + strikethrough). XSS-safe by construction: every text run is
 /// HTML-escaped, link/image URLs go through a scheme allow-list, and raw HTML in
 /// the source is escaped unless <c>allowHtml</c> is set (then it is passed
-/// through a best-effort sanitizer that strips scripts, event handlers and
-/// dangerous URLs).
+/// through an HTML5 parser and an explicit element, attribute and URL allow-list).
 ///
 /// Supported: ATX headings (#…######), paragraphs, hard/soft breaks, bold
 /// (**/__), italic (*/_), strikethrough (~~), inline code, fenced + indented
@@ -18,7 +17,7 @@ namespace Omni.Blazor.Utilities;
 /// </summary>
 internal static partial class MarkdownRenderer
 {
-    // Placeholder sentinels — private-use-area chars that never appear in real text.
+    // User-supplied private-use characters are escaped before allocating placeholders.
     private const char PH_OPEN = '';
     private const char PH_CLOSE = '';
     private const string HARD_BREAK = "";
@@ -26,10 +25,16 @@ internal static partial class MarkdownRenderer
     public static string ToHtml(string? markdown, bool allowHtml = false)
     {
         if (string.IsNullOrEmpty(markdown)) return string.Empty;
-        var lines = markdown!.Replace("\r\n", "\n").Replace("\r", "\n").Split('\n');
+        markdown = markdown.Replace("\uE000", "\uE000u").Replace("\uE001", "\uE000v").Replace("\uE002", "\uE000w");
+        var lines = markdown.Replace("\r\n", "\n").Replace("\r", "\n").Split('\n');
         var sb = new StringBuilder();
         ParseBlocks(lines, 0, lines.Length, sb, allowHtml);
-        return sb.ToString();
+        return UserSentinelRegex().Replace(allowHtml ? SanitizeHtml(sb.ToString()) : sb.ToString(), m => m.Value[1] switch
+        {
+            'u' => "\uE000",
+            'v' => "\uE001",
+            _ => "\uE002"
+        });
     }
 
     // ─── Block level ───────────────────────────────────────────────────────
@@ -104,7 +109,7 @@ internal static partial class MarkdownRenderer
                     html.Append(lines[i]).Append('\n');
                     i++;
                 }
-                sb.Append(SanitizeHtml(html.ToString())).Append('\n');
+                sb.Append(html.ToString()).Append('\n');
                 continue;
             }
 
@@ -302,7 +307,7 @@ internal static partial class MarkdownRenderer
         // 5) Raw inline HTML (only when allowed — sanitized; otherwise escaped below).
         if (allowHtml)
         {
-            text = RawHtmlRegex().Replace(text, m => Store(ph, SanitizeHtml(m.Value)));
+            text = RawHtmlRegex().Replace(text, m => Store(ph, m.Value));
         }
 
         // 6) Escape everything that's left (placeholders survive — they're private-use chars).
@@ -336,7 +341,11 @@ internal static partial class MarkdownRenderer
     }
 
     private static string Restore(string text, List<string> ph)
-        => PlaceholderRegex().Replace(text, m => ph[int.Parse(m.Groups[1].Value)]);
+        => PlaceholderRegex().Replace(text, m => int.TryParse(m.Groups[1].Value, out int index) && index < ph.Count
+            ? ph[index] : m.Value);
+
+    [GeneratedRegex("\uE000[uvw]")]
+    private static partial Regex UserSentinelRegex();
 
     private static string Esc(string s)
         => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
@@ -362,70 +371,9 @@ internal static partial class MarkdownRenderer
     private static string? SanitizeUrl(string url) => UrlSafety.Sanitize(url);
 
     /// <summary>
-    /// Best-effort HTML sanitizer for <c>AllowHtml</c>: strips scripts, event handlers and
-    /// dangerous URLs. Hardened against unquoted-attribute, control-char-in-scheme and
-    /// slash-separated-handler bypasses — but regex is not a substitute for a real parser:
-    /// only pass TRUSTED content. For untrusted HTML use a parser-based sanitizer upstream.
+    /// HTML5 fragment sanitizer for <c>AllowHtml</c>, using the shared explicit allow-list.
     /// </summary>
-    internal static string SanitizeHtml(string html)
-    {
-        // Resolve numeric character references (&#9; / &#x09;) — browsers decode these
-        // BEFORE evaluating a URL scheme, so "jav&#9;ascript:" would otherwise slip past the
-        // checks. Loop (capped) to defeat double-encoding. Named entities (&lt; …) are NOT
-        // decoded here (the element/handler filters run afterwards). Regex is still
-        // best-effort: only pass TRUSTED content; use a DOM/parser-based sanitizer for
-        // hostile input.
-        for (int i = 0; i < 5; i++)
-        {
-            string decoded = DecodeNumericEntities(html);
-            if (string.Equals(decoded, html, StringComparison.Ordinal)) break;
-            html = decoded;
-        }
-        // Control chars browsers strip from URL schemes -> space (breaks the scheme).
-        html = ControlCharRegex().Replace(html, " ");
-        // Dangerous elements (with content) + their standalone/self-closing tags.
-        html = DangerousElementPairRegex().Replace(html, "");
-        html = DangerousElementTagRegex().Replace(html, "");
-        // Inline event handlers — attributes may be whitespace- OR slash-separated.
-        html = EventHandlerAttrRegex().Replace(html, "");
-        // href/src with a dangerous scheme -> neutralized to '#', re-emitting a well-formed value.
-        html = UrlAttrRegex().Replace(html, NeutralizeUrl);
-        return html;
-    }
-
-    // Neutralize a href/src whose value uses a dangerous scheme, re-emitting a well-formed
-    // (quoted or unquoted) value. Every data: URL is blocked except safe static image types.
-    private static string NeutralizeUrl(Match m)
-    {
-        string attr = m.Groups[1].Value;
-        string raw = m.Groups[2].Value;
-        char quote = raw.Length > 0 && (raw[0] == '"' || raw[0] == '\'') ? raw[0] : '\0';
-        string inner = quote != '\0' ? raw.Trim(quote) : raw;
-        string probe = WhitespaceRegex().Replace(inner, "").ToLowerInvariant();
-        bool dangerous = probe.StartsWith("javascript:", StringComparison.Ordinal)
-            || probe.StartsWith("vbscript:", StringComparison.Ordinal)
-            || (probe.StartsWith("data:", StringComparison.Ordinal) && !IsSafeDataImage(probe));
-        if (!dangerous) return m.Value;
-        return quote != '\0' ? $"{attr}={quote}#{quote}" : $"{attr}=#";
-    }
-
-    private static bool IsSafeDataImage(string probe) =>
-        probe.StartsWith("data:image/png", StringComparison.Ordinal)
-        || probe.StartsWith("data:image/jpeg", StringComparison.Ordinal)
-        || probe.StartsWith("data:image/jpg", StringComparison.Ordinal)
-        || probe.StartsWith("data:image/gif", StringComparison.Ordinal)
-        || probe.StartsWith("data:image/webp", StringComparison.Ordinal);
-
-    private static string DecodeNumericEntities(string s) =>
-        NumericEntityRegex().Replace(s, m =>
-        {
-            int code;
-            bool ok = m.Groups[1].Success
-                ? int.TryParse(m.Groups[1].Value, out code)
-                : int.TryParse(m.Groups[2].Value, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out code);
-            if (!ok || code <= 0 || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) return m.Value;
-            return char.ConvertFromUtf32(code);
-        });
+    internal static string SanitizeHtml(string html) => HtmlSanitizer.Sanitize(html);
 
     // ─── Closing fence ─────────────────────────────────────────────────────
     /// <summary>
@@ -534,24 +482,4 @@ internal static partial class MarkdownRenderer
     [GeneratedRegex(@"\uE000(\d+)\uE001")]
     private static partial Regex PlaceholderRegex();
 
-    [GeneratedRegex(@"[\x00-\x1F\x7F]")]
-    private static partial Regex ControlCharRegex();
-
-    [GeneratedRegex(@"<(script|style|iframe|object|embed|form|svg|math)\b[\s\S]*?</\1\s*>", RegexOptions.IgnoreCase)]
-    private static partial Regex DangerousElementPairRegex();
-
-    [GeneratedRegex(@"</?(script|style|iframe|object|embed|form|svg|math|link|meta|base)\b[^>]*>", RegexOptions.IgnoreCase)]
-    private static partial Regex DangerousElementTagRegex();
-
-    [GeneratedRegex(@"[\s/]on\w+\s*=\s*(""[^""]*""|'[^']*'|[^\s>]+)", RegexOptions.IgnoreCase)]
-    private static partial Regex EventHandlerAttrRegex();
-
-    [GeneratedRegex(@"(href|src)\s*=\s*(""[^""]*""|'[^']*'|[^\s>]+)", RegexOptions.IgnoreCase)]
-    private static partial Regex UrlAttrRegex();
-
-    [GeneratedRegex(@"\s")]
-    private static partial Regex WhitespaceRegex();
-
-    [GeneratedRegex(@"&#(\d{1,7});|&#[xX]([0-9a-fA-F]{1,6});")]
-    private static partial Regex NumericEntityRegex();
 }

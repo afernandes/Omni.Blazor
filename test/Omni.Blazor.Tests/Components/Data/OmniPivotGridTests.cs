@@ -25,35 +25,35 @@ public class OmniPivotGridTests : TestContextBase
 
     private static RenderFragment PivotRows(params string[] props) => b =>
     {
-        var seq = 0;
+
         foreach (var p in props)
         {
-            b.OpenComponent<OmniPivotRow<Sale>>(seq++);
-            b.AddAttribute(seq++, nameof(OmniPivotRow<Sale>.Value), Selector(p));
+            b.OpenComponent<OmniPivotRow<Sale>>(0);
+            b.AddAttribute(1, nameof(OmniPivotRow<Sale>.Value), Selector(p));
             b.CloseComponent();
         }
     };
 
     private static RenderFragment PivotCols(params string[] props) => b =>
     {
-        var seq = 100;
+
         foreach (var p in props)
         {
-            b.OpenComponent<OmniPivotColumn<Sale>>(seq++);
-            b.AddAttribute(seq++, nameof(OmniPivotColumn<Sale>.Value), Selector(p));
+            b.OpenComponent<OmniPivotColumn<Sale>>(0);
+            b.AddAttribute(1, nameof(OmniPivotColumn<Sale>.Value), Selector(p));
             b.CloseComponent();
         }
     };
 
     private static RenderFragment PivotVals(params (string prop, AggregateFunction agg)[] vals) => b =>
     {
-        var seq = 200;
+
         foreach (var (prop, agg) in vals)
         {
-            b.OpenComponent<OmniPivotValue<Sale>>(seq++);
-            b.AddAttribute(seq++, nameof(OmniPivotValue<Sale>.Value), Selector(prop));
-            b.AddAttribute(seq++, nameof(OmniPivotValue<Sale>.Aggregate), agg);
-            b.AddAttribute(seq++, nameof(OmniPivotValue<Sale>.FormatString), "{0:0}");
+            b.OpenComponent<OmniPivotValue<Sale>>(0);
+            b.AddAttribute(1, nameof(OmniPivotValue<Sale>.Value), Selector(prop));
+            b.AddAttribute(2, nameof(OmniPivotValue<Sale>.Aggregate), agg);
+            b.AddAttribute(3, nameof(OmniPivotValue<Sale>.FormatString), "{0:0}");
             b.CloseComponent();
         }
     };

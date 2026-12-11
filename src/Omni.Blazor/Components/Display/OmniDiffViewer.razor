@@ -1,0 +1,58 @@
+@namespace Omni.Blazor.Components
+@using Omni.Blazor.Utilities
+@inherits OmniComponent
+@* Bounded line, word or grapheme comparison with unified replacements and aligned side-by-side rows. *@
+<div class="@RootCss" style="@Style" @attributes="Attributes">
+    @if (_limitExceeded)
+    {
+        <p role="alert">@Texts.DataLimitExceeded</p>
+    }
+    else
+    {
+        <div class="omni-diff-scroll" tabindex="0" role="region" aria-label="@(AriaLabel ?? Texts.DifferencesTitle)">
+            <table>
+                <caption>@(AriaLabel ?? Texts.DifferencesTitle)</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">@Texts.BeforeLineNumber</th>
+                        <th scope="col">@Texts.AfterLineNumber</th>
+                        <th scope="col">@(SideBySide ? Texts.BeforeContent : Texts.DifferencesTitle)</th>
+                        @if (SideBySide) { <th scope="col">@Texts.AfterContent</th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in _rows)
+                    {
+                        <tr class="@LineCss(row.Kind)">
+                            <td>@row.Before?.BeforeLine</td>
+                            <td>@row.After?.AfterLine</td>
+                            <td><span class="omni-diff-marker" role="img" aria-label="@Describe(row.Kind)">@Marker(row.Kind)</span><code>@Content(row, SideBySide ? TextDiffKind.Removed : null)</code></td>
+                            @if (SideBySide)
+                            {
+                                <td><code>@Content(row, TextDiffKind.Added)</code></td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private RenderFragment Content(TextDiffRow row, TextDiffKind? side) => @<text>
+        @if (row.Segments.Count == 0)
+        {
+            @(side == TextDiffKind.Added ? row.After?.Text : side == TextDiffKind.Removed ? row.Before?.Text : (row.Before ?? row.After)?.Text)
+        }
+        else
+        {
+            @foreach (var segment in row.Segments)
+            {
+                if (segment.Kind == TextDiffKind.Unchanged) { @segment.Text }
+                else if (segment.Kind == TextDiffKind.Removed && side != TextDiffKind.Added) { <del>@segment.Text</del> }
+                else if (segment.Kind == TextDiffKind.Added && side != TextDiffKind.Removed) { <ins>@segment.Text</ins> }
+            }
+        }
+    </text>;
+}

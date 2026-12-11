@@ -336,7 +336,10 @@ public sealed class OmniDataGridFormTests : TestContextBase
             .Add(component => component.Items, items)
             .Add(component => component.OperationCompleted, args => completed = args));
 
-        foreach (var checkbox in cut.FindAll("tbody input[type='checkbox']")) checkbox.Change(true);
+        for (int index = 0; index < items.Count; index++)
+        {
+            cut.FindAll("tbody input[type='checkbox']")[index].Change(true);
+        }
         Assert.Contains("2 selecionados", cut.Find(".omni-data-grid-form-bulk-actions").TextContent);
         cut.FindAll(".omni-data-grid-form-bulk-actions button")
             .Single(button => button.TextContent.Contains("Ativar"))

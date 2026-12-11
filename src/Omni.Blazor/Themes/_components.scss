@@ -5804,6 +5804,55 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   color: var(--omni-fg);
 }
 
+.omni-chart .omni-chart-data {
+  position: relative;
+  flex: 0 0 auto;
+  font-size: .875rem;
+}
+
+.omni-chart .omni-chart-data summary {
+  cursor: pointer;
+  color: var(--omni-fg);
+  width: fit-content;
+}
+
+.omni-chart .omni-chart-data-content {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 5;
+  max-height: 20rem;
+  overflow: auto;
+  padding: .75rem;
+  background: var(--omni-bg-elev);
+  color: var(--omni-fg);
+  border: 1px solid var(--omni-line);
+  border-radius: .5rem;
+}
+
+.omni-chart .omni-chart-data table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.omni-chart .omni-chart-data caption {
+  text-align: start;
+  font-weight: 600;
+  padding: .5rem;
+}
+
+.omni-chart .omni-chart-data th,
+.omni-chart .omni-chart-data td {
+  text-align: start;
+  padding: .375rem .5rem;
+  border-bottom: 1px solid var(--omni-line);
+}
+
+.omni-chart .omni-chart-data :focus-visible {
+  outline: 2px solid var(--omni-accent);
+  outline-offset: 2px;
+}
+
 // Honor reduced motion: disable any hover transitions on data viz hover states
 @media (prefers-reduced-motion: reduce) {
   .omni-chart * { transition: none !important; }
