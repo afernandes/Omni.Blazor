@@ -1429,10 +1429,16 @@ Parameters:
 - `After`: string — Resulting plain text. Markup is always encoded.
 - `AriaLabel`: string — Accessible title for the comparison region and table.
 - `Before`: string — Original plain text. Markup is always encoded.
+- `CollapseUnchanged`: bool = false — Fold unchanged regions, retaining context around each change.
+- `ContextLines`: int = 3 — Number of unchanged lines kept visible next to each change when folding.
+- `DetectSimilarLines`: bool = true — Pair similar lines in detailed or side-by-side comparisons.
 - `Granularity`: DiffGranularity {Line | Word | Character} = Line — Highlight complete lines (default), words or Unicode text elements.
+- `IgnoreCase`: bool = false — Ignore case when comparing lines and their contents.
+- `IgnoreLineBreaks`: bool = false — Compare continuous text across physical lines. Wrapped whitespace acts as a word separator. Line and Word use word detail, Character uses graphemes. Line numbering, pairing and folding apply only to line-based comparisons.
 - `MaxCharacters`: int = 100000 — Maximum characters in each version. Default 100,000.
 - `MaxComparisonCells`: int = 1000000 — Maximum line comparison matrix cells. Also bounds the cumulative additional refinement work. Default 1,000,000.
 - `SideBySide`: bool = false — Show versions in separate columns, pairing related modified lines.
+- `Whitespace`: DiffWhitespaceMode {Exact | TrimEdges | NormalizeRuns} = Exact — Compare whitespace exactly, trim line edges, or also normalize internal whitespace runs.
 
 ### OmniDocumentViewer
 Cancellable document viewer with encoded text, images, sandboxed native PDF and a custom-renderer slot.

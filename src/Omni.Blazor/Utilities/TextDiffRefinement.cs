@@ -5,11 +5,11 @@ using Omni.Blazor.Models;
 namespace Omni.Blazor.Utilities;
 
 /// <summary>Pairs similar lines inside a change block and refines only those pairs.</summary>
-internal sealed class TextDiffRefinement(DiffGranularity granularity, int budget)
+internal sealed class TextDiffRefinement(DiffGranularity granularity, int budget, TextDiffComparison comparison, bool reflow = false)
 {
     private long _remaining = budget;
 
-    internal IReadOnlyList<TextDiffRow> Build(IReadOnlyList<TextDiffLine> lines)
+    internal IReadOnlyList<TextDiffRow> Build(IReadOnlyList<TextDiffRow> lines)
     {
         var rows = new List<TextDiffRow>(lines.Count);
         int index = 0;
@@ -17,7 +17,7 @@ internal sealed class TextDiffRefinement(DiffGranularity granularity, int budget
         {
             if (lines[index].Kind == TextDiffKind.Unchanged)
             {
-                rows.Add(TextDiffRow.FromLine(lines[index++]));
+                rows.Add(lines[index++]);
                 continue;
             }
 
@@ -26,7 +26,8 @@ internal sealed class TextDiffRefinement(DiffGranularity granularity, int budget
             while (index < lines.Count && lines[index].Kind != TextDiffKind.Unchanged)
             {
                 var line = lines[index++];
-                (line.Kind == TextDiffKind.Removed ? removed : added).Add(line);
+                if (line.Before is { } before) removed.Add(before);
+                else added.Add(line.After!);
             }
             Align(removed, added, rows);
         }
@@ -53,8 +54,10 @@ internal sealed class TextDiffRefinement(DiffGranularity granularity, int budget
             return;
         }
 
-        var leftProfiles = left.Select(x => Bigrams(x.Text)).ToArray();
-        var rightProfiles = right.Select(x => Bigrams(x.Text)).ToArray();
+        var leftKeys = left.Select(x => comparison.Key(x.Text)).ToArray();
+        var leftProfiles = leftKeys.Select(Bigrams).ToArray();
+        var rightKeys = right.Select(x => comparison.Key(x.Text)).ToArray();
+        var rightProfiles = rightKeys.Select(Bigrams).ToArray();
         var path = new TextDiffKind[left.Count, right.Count];
         var next = new double[right.Count + 1];
         var current = new double[right.Count + 1];
@@ -63,7 +66,7 @@ internal sealed class TextDiffRefinement(DiffGranularity granularity, int budget
             for (int j = right.Count - 1; j >= 0; j--)
             {
                 double score = Math.Max(Similarity(leftProfiles[i], rightProfiles[j]),
-                    CommonEdges(left[i].Text, right[j].Text));
+                    CommonEdges(leftKeys[i], rightKeys[j]));
                 double paired = next[j + 1] + score;
                 if (score >= 0.42 && paired >= Math.Max(next[j], current[j + 1]))
                 {
@@ -130,22 +133,29 @@ internal sealed class TextDiffRefinement(DiffGranularity granularity, int budget
         return 2d * (prefix + suffix) / (a.Length + b.Length);
     }
 
-    private IReadOnlyList<TextDiffSegment> Refine(string before, string after)
+    internal IReadOnlyList<TextDiffSegment> Refine(string before, string after)
     {
-        var left = Tokens(before);
-        var right = Tokens(after);
+        var (leftStart, leftEnd) = ContentBounds(before);
+        var (rightStart, rightEnd) = ContentBounds(after);
+        var left = Tokens(before[leftStart..leftEnd]);
+        var right = Tokens(after[rightStart..rightEnd]);
+        // Keep the original tokens for rendering. Only comparison keys lose their line breaks.
+        var leftKeys = reflow ? left.ConvertAll(FlowKey) : left;
+        var rightKeys = reflow ? right.ConvertAll(FlowKey) : right;
         int start = 0, endA = left.Count, endB = right.Count;
-        while (start < endA && start < endB && left[start] == right[start]) start++;
-        while (endA > start && endB > start && left[endA - 1] == right[endB - 1])
+        while (start < endA && start < endB && comparison.TokensEqual(leftKeys[start], rightKeys[start])) start++;
+        while (endA > start && endB > start && comparison.TokensEqual(leftKeys[endA - 1], rightKeys[endB - 1]))
         {
             endA--;
             endB--;
         }
         int n = endA - start, m = endB - start;
         var segments = new List<TextDiffSegment>();
-        if (start > 0) segments.Add(new(TextDiffKind.Unchanged, string.Concat(left.Take(start))));
+        AddCommon(before[..leftStart], after[..rightStart]);
+        if (start > 0) AddCommon(string.Concat(left.Take(start)), string.Concat(right.Take(start)));
         if (n == 0 || m == 0 || !TrySpend((n + 1L) * (m + 1L)))
         {
+            if (reflow && n > 0 && m > 0) throw new ArgumentOutOfRangeException(nameof(budget));
             if (n > 0) segments.Add(new(TextDiffKind.Removed, string.Concat(left.GetRange(start, n))));
             if (m > 0) segments.Add(new(TextDiffKind.Added, string.Concat(right.GetRange(start, m))));
         }
@@ -154,22 +164,24 @@ internal sealed class TextDiffRefinement(DiffGranularity granularity, int budget
             var lengths = new int[n + 1, m + 1];
             for (int i = n - 1; i >= 0; i--)
                 for (int j = m - 1; j >= 0; j--)
-                    lengths[i, j] = left[start + i] == right[start + j]
+                    lengths[i, j] = comparison.TokensEqual(leftKeys[start + i], rightKeys[start + j])
                         ? 1 + lengths[i + 1, j + 1]
                         : Math.Max(lengths[i + 1, j], lengths[i, j + 1]);
 
             int a = 0, b = 0;
             var buffer = new StringBuilder();
+            var updated = new StringBuilder();
             var kind = TextDiffKind.Unchanged;
             while (a < n || b < m)
             {
                 TextDiffKind change;
                 string token;
-                if (a < n && b < m && left[start + a] == right[start + b])
+                string? equivalent = null;
+                if (a < n && b < m && comparison.TokensEqual(leftKeys[start + a], rightKeys[start + b]))
                 {
                     change = TextDiffKind.Unchanged;
                     token = left[start + a++];
-                    b++;
+                    equivalent = right[start + b++];
                 }
                 else if (a < n && (b == m || lengths[a + 1, b] >= lengths[a, b + 1]))
                 {
@@ -183,17 +195,43 @@ internal sealed class TextDiffRefinement(DiffGranularity granularity, int budget
                 }
                 if (kind != change && buffer.Length > 0)
                 {
-                    segments.Add(new(kind, buffer.ToString()));
+                    segments.Add(new(kind, buffer.ToString(), kind == TextDiffKind.Unchanged ? updated.ToString() : null));
                     buffer.Clear();
+                    updated.Clear();
                 }
                 kind = change;
                 buffer.Append(token);
+                updated.Append(equivalent);
             }
-            segments.Add(new(kind, buffer.ToString()));
+            segments.Add(new(kind, buffer.ToString(), kind == TextDiffKind.Unchanged ? updated.ToString() : null));
         }
-        if (endA < left.Count) segments.Add(new(TextDiffKind.Unchanged, string.Concat(left.Skip(endA))));
+        AddCommon(string.Concat(left.Skip(endA)), string.Concat(right.Skip(endB)));
+        AddCommon(before[leftEnd..], after[rightEnd..]);
         return segments;
+
+        void AddCommon(string original, string updated)
+        {
+            if (original.Length != 0 || updated.Length != 0)
+                segments.Add(new(TextDiffKind.Unchanged, original, updated));
+        }
     }
+
+    private (int Start, int End) ContentBounds(string text)
+    {
+        if (!reflow && comparison.Whitespace == DiffWhitespaceMode.Exact) return (0, text.Length);
+        var span = text.AsSpan();
+        int start = text.Length - span.TrimStart().Length;
+        int end = Math.Max(start, span.TrimEnd().Length);
+        if (comparison.Whitespace == DiffWhitespaceMode.Exact)
+        {
+            if (!span[..start].ContainsAny('\r', '\n')) start = 0;
+            if (!span[end..].ContainsAny('\r', '\n')) end = text.Length;
+        }
+        return (start, end);
+    }
+
+    private static string FlowKey(string token) =>
+        token.AsSpan().ContainsAny('\r', '\n') ? " " : token;
 
     private List<string> Tokens(string text)
     {
@@ -205,10 +243,10 @@ internal sealed class TextDiffRefinement(DiffGranularity granularity, int budget
         {
             int index = elements.ElementIndex;
             int kind = 0;
-            if (granularity == DiffGranularity.Word && Rune.TryGetRuneAt(text, index, out var rune))
+            if (Rune.TryGetRuneAt(text, index, out var rune))
             {
-                if (Rune.IsLetterOrDigit(rune)) kind = 1;
-                else if (Rune.IsWhiteSpace(rune)) kind = 2;
+                if (granularity == DiffGranularity.Word && Rune.IsLetterOrDigit(rune)) kind = 1;
+                else if ((granularity == DiffGranularity.Word || reflow || comparison.Whitespace == DiffWhitespaceMode.NormalizeRuns) && Rune.IsWhiteSpace(rune)) kind = 2;
             }
             if (index > 0 && (kind == 0 || kind != previous))
             {

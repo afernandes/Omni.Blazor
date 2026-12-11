@@ -6,3 +6,13 @@
 .diff-exemplo { gap: 1rem; }
 .diff-entradas { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
 .diff-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+
+.diff-revisao {
+    display: grid;
+    min-width: 0;
+    gap: .75rem;
+    padding: 1rem;
+    border: 1px solid var(--omni-line);
+    border-radius: var(--omni-radius);
+}
+.diff-revisao legend { padding-inline: .375rem; }

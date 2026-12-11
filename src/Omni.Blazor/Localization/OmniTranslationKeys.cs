@@ -447,6 +447,10 @@ public static class OmniTranslationKeys
     public const string DiffRemoved = nameof(OmniTexts.DiffRemoved);
     /// <summary>Translation key for <see cref="OmniTexts.DiffModified"/>.</summary>
     public const string DiffModified = nameof(OmniTexts.DiffModified);
+    /// <summary>Translation key for <see cref="OmniTexts.DiffShowLines"/>.</summary>
+    public const string DiffShowLines = nameof(OmniTexts.DiffShowLines);
+    /// <summary>Translation key for <see cref="OmniTexts.DiffHideLines"/>.</summary>
+    public const string DiffHideLines = nameof(OmniTexts.DiffHideLines);
     /// <summary>Translation key for <see cref="OmniTexts.DiffUnchanged"/>.</summary>
     public const string DiffUnchanged = nameof(OmniTexts.DiffUnchanged);
     /// <summary>Translation key for <see cref="OmniTexts.DocumentTitle"/>.</summary>
@@ -1167,6 +1171,8 @@ public static class OmniTranslationKeys
         DiffAdded,
         DiffRemoved,
         DiffModified,
+        DiffShowLines,
+        DiffHideLines,
         DiffUnchanged,
         DocumentTitle,
         TransferQueueTitle,
@@ -1641,6 +1647,8 @@ public static class OmniTranslationKeys
         "DiffAdded",
         "DiffRemoved",
         "DiffModified",
+        "DiffShowLines",
+        "DiffHideLines",
         "DiffUnchanged",
         "DocumentTitle",
         "TransferQueueTitle",

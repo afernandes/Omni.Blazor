@@ -777,6 +777,14 @@ public class OmniTexts
     private string _valueForDiffModified = "Modificado";
     public string DiffModified { get => Resolve(nameof(DiffModified), _valueForDiffModified); set => _valueForDiffModified = value; }
 
+    /// <summary>Label for a fold control with the number of unchanged lines.</summary>
+    private string _valueForDiffShowLines = "Mostrar linhas sem alterações ({0})";
+    public string DiffShowLines { get => Resolve(nameof(DiffShowLines), _valueForDiffShowLines); set => _valueForDiffShowLines = value; }
+
+    /// <summary>Label for a fold control with the number of unchanged lines.</summary>
+    private string _valueForDiffHideLines = "Recolher linhas sem alterações ({0})";
+    public string DiffHideLines { get => Resolve(nameof(DiffHideLines), _valueForDiffHideLines); set => _valueForDiffHideLines = value; }
+
     /// <summary>Localized DiffUnchanged label.</summary>
     private string _valueForDiffUnchanged = "Sem alteração";
     public string DiffUnchanged { get => Resolve(nameof(DiffUnchanged), _valueForDiffUnchanged); set => _valueForDiffUnchanged = value; }
@@ -1665,6 +1673,8 @@ public class OmniTexts
         DiffAdded = "Added",
         DiffModified = "Modified",
         DiffRemoved = "Removed",
+        DiffShowLines = "Show unchanged lines ({0})",
+        DiffHideLines = "Collapse unchanged lines ({0})",
         DiffUnchanged = "Unchanged",
         DocumentTitle = "Document",
         TransferQueueTitle = "Transfers",
