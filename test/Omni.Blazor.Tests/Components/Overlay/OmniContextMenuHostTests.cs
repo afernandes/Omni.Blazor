@@ -45,7 +45,7 @@ public class OmniContextMenuHostTests : TestContextBase
         Assert.NotNull(cut.Find(".omni-context-menu"));
         // Inner OmniMenu emits role="menu"
         Assert.NotNull(cut.Find(".omni-context-menu .omni-menu"));
-        Assert.Equal("Rename", cut.Find(".omni-menu-item").GetAttribute("aria-label"));
+        Assert.Equal("Rename", cut.Find(".omni-menu-item-label").TextContent.Trim());
     }
 
     [Fact]

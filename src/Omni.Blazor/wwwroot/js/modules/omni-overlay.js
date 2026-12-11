@@ -757,23 +757,32 @@ ns.viewportHeight = function () {
     forgetActivation();
     activatingControl = event.composedPath().find(node => node instanceof HTMLElement &&
       node.matches('button, a[href], input, select, textarea, [tabindex], [role="button"]'));
-    // Associate the opener with this click only. Programmatic opens in later
-    // tasks should restore the element focused at the time of their own call.
-    activationTimer = setTimeout(forgetActivation, 0);
+    // On Server, focus capture arrives after the SignalR round trip. Keep the
+    // opener across that turn, but never reuse it for the next user gesture.
+    activationTimer = setTimeout(forgetActivation, 2000);
   }
   ns.observeDialogActivation = function () {
-    if (++focusObservers === 1) document.addEventListener('click', rememberActivation, true);
+    if (++focusObservers === 1) {
+      document.addEventListener('click', rememberActivation, true);
+      document.addEventListener('pointerdown', forgetActivation, true);
+      document.addEventListener('keydown', forgetActivation, true);
+    }
     return true;
   };
   ns.unobserveDialogActivation = function () {
     if (focusObservers > 0 && --focusObservers === 0) {
       document.removeEventListener('click', rememberActivation, true);
+      document.removeEventListener('pointerdown', forgetActivation, true);
+      document.removeEventListener('keydown', forgetActivation, true);
       forgetActivation();
     }
     return true;
   };
   ns.captureOverlayFocus = function (id) {
-    if (!pendingFocus.has(id)) pendingFocus.set(id, activatingControl ?? document.activeElement);
+    if (!pendingFocus.has(id)) {
+      pendingFocus.set(id, activatingControl?.isConnected ? activatingControl : document.activeElement);
+      forgetActivation();
+    }
     return true;
   };
   ns.forgetOverlayFocus = id => pendingFocus.delete(id);

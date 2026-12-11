@@ -37,7 +37,7 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture)
             new LocatorFilterOptions { HasTextString = "Cliente browser editado" });
         await editedRow.WaitForAsync();
         await editedRow.GetByRole(AriaRole.Button, new() { Name = "Mais ações", Exact = true }).ClickAsync();
-        await page.GetByRole(AriaRole.Menuitem, new() { Name = "Remover", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem, new() { NameRegex = new(@"^Remover\b") }).ClickAsync();
         ILocator confirmation = standalone.GetByRole(AriaRole.Alertdialog);
         await confirmation.GetByText("Excluir o cliente Cliente browser editado?").WaitForAsync();
         await confirmation.GetByRole(AriaRole.Button, new() { Name = "Confirmar", Exact = true }).ClickAsync();
@@ -112,11 +112,11 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture)
             "() => document.activeElement?.getAttribute('role') === 'menuitem'");
         Assert.Equal(
             "Arquivar",
-            await page.EvaluateAsync<string>("document.activeElement?.getAttribute('aria-label')"));
+            await page.EvaluateAsync<string>("document.activeElement?.querySelector('.omni-menu-item-label')?.textContent.trim()"));
         await page.Keyboard.PressAsync("ArrowDown");
         Assert.Equal(
             "Remover",
-            await page.EvaluateAsync<string>("document.activeElement?.getAttribute('aria-label')"));
+            await page.EvaluateAsync<string>("document.activeElement?.querySelector('.omni-menu-item-label')?.textContent.trim()"));
         await page.Keyboard.PressAsync("Escape");
         await actionsMenu.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
         Assert.True(await moreActions.EvaluateAsync<bool>("button => document.activeElement === button"));
@@ -125,7 +125,7 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture)
         await moreActions.ClickAsync();
         await actionsMenu.WaitForAsync();
         AssertNoAxeViolations(await actionsMenu.RunAxe());
-        await actionsMenu.GetByRole(AriaRole.Menuitem, new() { Name = "Remover", Exact = true }).ClickAsync();
+        await actionsMenu.GetByRole(AriaRole.Menuitem, new() { NameRegex = new(@"^Remover\b") }).ClickAsync();
         ILocator confirmation = scope.GetByRole(AriaRole.Alertdialog);
         AssertNoAxeViolations(await confirmation.RunAxe());
         await confirmation.GetByRole(AriaRole.Button, new() { Name = "Cancelar", Exact = true }).ClickAsync();
