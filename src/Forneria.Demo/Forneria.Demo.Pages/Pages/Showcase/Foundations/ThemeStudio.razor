@@ -1,0 +1,35 @@
+<div class="studio" data-testid="theme-studio">
+    <div class="settings">
+        <label>Cor principal <input type="color" @bind="Accent" @bind:event="oninput" /></label>
+        <label>Texto do botão <input type="color" @bind="Foreground" @bind:event="oninput" /></label>
+        <label>Fundo <input type="color" @bind="Surface" @bind:event="oninput" /></label>
+        <label>Texto <input type="color" @bind="Text" @bind:event="oninput" /></label>
+        <label>Raio de @Radius px <input type="range" min="0" max="32" @bind="Radius" @bind:event="oninput" /></label>
+        <label>Espaçamento de @Gap px <input type="range" min="4" max="32" @bind="Gap" @bind:event="oninput" /></label>
+    </div>
+    <div class="comparison">
+        <div class="preview">
+            <strong>Tema atual</strong>
+            <span>Pedido pronto para revisão</span>
+            <OmniButton Variant="ButtonVariant.Primary" OnClick="@Toggle">@(_confirmed ? "Desfazer" : "Confirmar")</OmniButton>
+        </div>
+        <div class="preview" style="@Tokens">
+            <strong>Proposta</strong>
+            <span>Pedido pronto para revisão</span>
+            <OmniButton Variant="ButtonVariant.Primary" OnClick="@Toggle">@(_confirmed ? "Desfazer" : "Confirmar")</OmniButton>
+        </div>
+    </div>
+    <output aria-live="polite">
+        Contraste do botão @Contrast(Accent, Foreground) · Texto @Contrast(Surface, Text)
+    </output>
+    <div class="comparison">
+        <label>CSS do tema<textarea readonly value="@Css" rows="7"></textarea></label>
+        <label>JSON do tema<textarea readonly value="@Json" rows="7"></textarea></label>
+    </div>
+    <label>Importar JSON<textarea maxlength="2048" @bind="_input" rows="3"></textarea></label>
+    <div class="actions">
+        <button type="button" class="omni-btn omni-btn-primary" @onclick="Import">Aplicar JSON</button>
+        <button type="button" class="omni-btn" @onclick="Reset">Restaurar padrão</button>
+        <span role="status">@_status</span>
+    </div>
+</div>

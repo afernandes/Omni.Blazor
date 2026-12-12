@@ -1,0 +1,39 @@
+.studio, .settings, .comparison, label, .preview {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.settings { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.comparison { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+
+label {
+    font-weight: 600;
+    gap: .5rem;
+}
+
+input, textarea {
+    width: 100%;
+    min-height: 2.75rem;
+    box-sizing: border-box;
+    background: var(--omni-bg);
+    color: var(--omni-fg);
+    border: 1px solid var(--omni-fg-muted);
+    border-radius: var(--omni-radius-sm);
+    padding: .35rem;
+}
+
+textarea { font: .85rem/1.5 var(--omni-font-mono); resize: vertical; }
+
+.preview {
+    gap: var(--studio-gap, 16px);
+    padding: 1.5rem;
+    background: var(--omni-bg);
+    color: var(--omni-fg);
+    border-radius: var(--omni-radius);
+    border: 1px solid currentColor;
+    align-content: center;
+    justify-items: start;
+}
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
