@@ -32,6 +32,9 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
 {
     private EditContext? _editContext;
     private ValidationMessageStore? _messageStore;
+    private IOmniFormRegistry? _registeredForm;
+    private string? _registeredName;
+    private int _bindingRevision;
     private bool _isDirty;
     private bool _notifyingOwnFieldChange;
     private int _disposeState;
@@ -47,6 +50,7 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
         set
         {
             if (_editContext == value) return;
+            InvalidateBinding();
             DetachContext();
             _editContext = value;
             AttachContext();
@@ -137,21 +141,55 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
 
     // ─── Lifecycle ─────────────────────────────────────────────────────────
 
+    // Unregister must see the original key even after Blazor sets Name.
+    string IOmniFormComponent.ResolvedName => _registeredName ?? ResolvedName;
+
     protected override void OnParametersSet()
     {
-        if (ValueExpression is not null)
+        var field = ValueExpression is null ? default : FieldIdentifier.Create(ValueExpression);
+        if (!field.Equals(FieldId))
         {
-            FieldId = FieldIdentifier.Create(ValueExpression);
-            HasFieldIdentifier = true;
+            var notify = HasFieldIdentifier && _messageStore is not null && _messageStore[FieldId].Any();
+            if (HasFieldIdentifier) _messageStore?.Clear(FieldId);
+            FieldId = field;
+            HasFieldIdentifier = ValueExpression is not null;
+            InvalidateBinding();
+            if (notify) _editContext?.NotifyValidationStateChanged();
         }
+
+        if (!ReferenceEquals(_registeredForm, FormRegistry) || _registeredName != ResolvedName)
+            Unregister();
     }
 
     protected override void OnAfterRender(bool firstRender)
     {
-        if (firstRender && !string.IsNullOrEmpty(ResolvedName))
+        if (IsDisposed || _registeredForm is not null || FormRegistry is null || ResolvedName.Length == 0)
+            return;
+
+        _registeredName = ResolvedName;
+        _registeredForm = FormRegistry;
+        _registeredForm.RegisterComponent(this);
+    }
+
+    private void Unregister()
+    {
+        _registeredForm?.UnregisterComponent(this);
+        _registeredForm = null;
+        _registeredName = null;
+    }
+
+    private void InvalidateBinding()
+    {
+        ++_bindingRevision;
+        _isDirty = false;
+        CancellationTokenSource? validation;
+        lock (_validationSync)
         {
-            FormRegistry?.RegisterComponent(this);
+            ++_validationVersion;
+            validation = _validationCts;
+            _validationCts = null;
         }
+        CancelSafely(validation);
     }
 
     /// <summary>Atualiza o valor + notifica EditContext + dispara <see cref="Validation"/> per-input.</summary>
@@ -162,7 +200,9 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
         Value = value;
         _isDirty = true;
 
+        int revision = _bindingRevision;
         if (ValueChanged.HasDelegate) await ValueChanged.InvokeAsync(value);
+        if (IsDisposed || revision != _bindingRevision) return;
         if (HasFieldIdentifier)
         {
             // NotifyFieldChanged invokes subscribers synchronously. The guard
@@ -450,16 +490,8 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
     {
         if (Interlocked.Exchange(ref _disposeState, 1) != 0) return;
 
-        CancellationTokenSource? validation;
-        lock (_validationSync)
-        {
-            ++_validationVersion;
-            validation = _validationCts;
-            _validationCts = null;
-        }
-        CancelSafely(validation);
-
-        FormRegistry?.UnregisterComponent(this);
+        InvalidateBinding();
+        Unregister();
         DetachContext();
         GC.SuppressFinalize(this);
     }

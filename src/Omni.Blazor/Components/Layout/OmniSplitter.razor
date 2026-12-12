@@ -20,7 +20,7 @@
          class="@RootCss"
          style="@RootStyle"
          @attributes="Attributes"
-         role="@(Orientation == Orientation.Horizontal ? "group" : "group")">
+         role="group">
         @* Render hidden ChildContent so panes register themselves into _panes *@
         <div style="display:none">@ChildContent</div>
 
@@ -42,7 +42,7 @@
                 ? "0 0 16px"
                 : $"{pct.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} 0 0";
 
-            <div class="@PaneCss(pane, idx)" style="@($"flex: {flex};")">
+            <div id="@pane.Id" class="@PaneCss(pane, idx)" style="@($"flex: {flex};")">
                 @* Hide content when collapsed so the 28px peek strip stays
                    visually clean (no leaking text fragments). *@
                 @if (!isCollapsed) { @pane.ChildContent }
@@ -50,17 +50,26 @@
 
             @if (idx < _panes.Count - 1)
             {
-                <div id="@BarId(idx)"
-                     class="@BarCss(idx)"
-                     role="separator"
-                     aria-orientation="@(Orientation == Orientation.Horizontal ? "vertical" : "horizontal")"
-                     tabindex="0"
-                     @onpointerdown="@(e => OnBarDown(e, idx))"
-                     @onpointermove="@(e => OnBarMove(e, idx))"
-                     @onpointerup="@(e => OnBarUp(e, idx))"
-                     @onpointercancel="@(e => OnBarUp(e, idx))"
-                     @ondblclick="@(() => OnBarDoubleClick(idx))"
-                     @onkeydown="@(e => OnBarKey(e, idx))">
+                var nextPane = _panes[idx + 1];
+                var active = CanResize(idx);
+                var limits = GetLimits(idx);
+                <div class="@BarCss(idx)">
+                    <div id="@BarId(idx)"
+                         class="omni-splitter-target"
+                         role="separator"
+                         aria-orientation="@(Orientation == Orientation.Horizontal ? "vertical" : "horizontal")"
+                         aria-label="@(active ? PaneLabel(pane, idx) : null)"
+                         aria-controls="@(active ? pane.Id : null)"
+                         aria-valuenow="@(active ? PercentText(pct) : null)"
+                         aria-valuemin="@(active ? PercentText(Math.Min(limits.Min, pct)) : null)"
+                         aria-valuemax="@(active ? PercentText(Math.Max(limits.Max, pct)) : null)"
+                         tabindex="@(active ? "0" : null)"
+                         @onpointerdown="@(e => OnBarDown(e, idx))"
+                         @onpointermove="@(e => OnBarMove(e, idx))"
+                         @onpointerup="@(e => OnBarUp(e, idx))"
+                         @onpointercancel="@(e => OnBarUp(e, idx))"
+                         @ondblclick="@(() => OnBarDoubleClick(idx))"
+                         @onkeydown="@(e => OnBarKey(e, idx))"></div>
                     @if (pane.Collapsible && !pane.IsCollapsed)
                     {
                         <button type="button" class="omni-splitter-collapse-prev"
@@ -84,9 +93,6 @@
 
                     <span class="omni-splitter-handle" aria-hidden="true"></span>
 
-                    @{
-                        var nextPane = _panes[idx + 1];
-                    }
                     @if (nextPane.Collapsible && !nextPane.IsCollapsed)
                     {
                         <button type="button" class="omni-splitter-collapse-next"
@@ -216,8 +222,7 @@
 
     private string BarCss(int idx)
     {
-        var nextResizable = idx + 1 < _panes.Count && _panes[idx].Resizable && _panes[idx + 1].Resizable
-                            && !_panes[idx].IsCollapsed && !_panes[idx + 1].IsCollapsed;
+        bool nextResizable = CanResize(idx);
         // When an adjacent pane is collapsed, the bar sits at the splitter edge
         // and the centered expand chevron would extend beyond `overflow: hidden`.
         // We track WHICH side is collapsed so SCSS can anchor the chevron flush
@@ -320,9 +325,7 @@
     private async Task OnBarDown(PointerEventArgs e, int barIdx)
     {
         // Need two adjacent resizable, non-collapsed panes
-        if (barIdx < 0 || barIdx >= _panes.Count - 1) return;
-        var a = _panes[barIdx]; var b = _panes[barIdx + 1];
-        if (!a.Resizable || !b.Resizable || a.IsCollapsed || b.IsCollapsed) return;
+        if (!CanResize(barIdx)) return;
 
         try
         {
@@ -331,6 +334,7 @@
         }
         catch { return; }
 
+        if (!CanResize(barIdx)) return;
         _isResizing = true;
         _activeBarIndex = barIdx;
         _startPointerPos = Orientation == Orientation.Horizontal ? e.ClientX : e.ClientY;
@@ -341,26 +345,16 @@
 
     private void OnBarMove(PointerEventArgs e, int barIdx)
     {
-        if (!_isResizing || _activeBarIndex != barIdx || _containerSize <= 0) return;
+        if (!_isResizing || _activeBarIndex != barIdx || _containerSize <= 0 || !CanResize(barIdx)) return;
         var current = Orientation == Orientation.Horizontal ? e.ClientX : e.ClientY;
         var deltaPx = current - _startPointerPos;
         var deltaPct = deltaPx / _containerSize * 100;
 
         var newA = _startPercentA + deltaPct;
-        var newB = _startPercentB - deltaPct;
-
-        // Clamp against Min/Max of both panes
-        var a = _panes[barIdx]; var b = _panes[barIdx + 1];
-        var minA = ParseToPercent(a.Min, _containerSize) ?? 0;
-        var maxA = ParseToPercent(a.Max, _containerSize) ?? 100;
-        var minB = ParseToPercent(b.Min, _containerSize) ?? 0;
-        var maxB = ParseToPercent(b.Max, _containerSize) ?? 100;
-
-        if (newA < minA) { newB -= minA - newA; newA = minA; }
-        if (newB < minB) { newA -= minB - newB; newB = minB; }
-        if (newA > maxA) { newB += newA - maxA; newA = maxA; }
-        if (newB > maxB) { newA += newB - maxB; newB = maxB; }
-        if (newA < 0 || newB < 0) return;
+        var limits = GetLimits(barIdx);
+        if (limits.Min > limits.Max) return;
+        newA = Math.Clamp(newA, limits.Min, limits.Max);
+        var newB = _startPercentA + _startPercentB - newA;
 
         _percents[barIdx] = newA;
         _percents[barIdx + 1] = newB;
@@ -390,9 +384,7 @@
     private async Task OnBarKey(KeyboardEventArgs e, int barIdx)
     {
         // ←/→ for horizontal, ↑/↓ for vertical — nudge 2% per press, 10% with Shift
-        if (barIdx < 0 || barIdx >= _panes.Count - 1) return;
-        var a = _panes[barIdx]; var b = _panes[barIdx + 1];
-        if (!a.Resizable || !b.Resizable || a.IsCollapsed || b.IsCollapsed) return;
+        if (!CanResize(barIdx)) return;
 
         var step = e.ShiftKey ? 10.0 : 2.0;
         double delta = 0;
@@ -407,7 +399,7 @@
             if (e.Key == "ArrowUp") delta = -step;
             else if (e.Key == "ArrowDown") delta = step;
         }
-        if (delta == 0) return;
+        if (delta == 0 && e.Key is not ("Home" or "End")) return;
 
         if (_containerSize <= 0)
         {
@@ -415,13 +407,17 @@
             catch { return; }
         }
 
-        var newA = _percents[barIdx] + delta;
-        var newB = _percents[barIdx + 1] - delta;
-        var minA = ParseToPercent(a.Min, _containerSize) ?? 0;
-        var minB = ParseToPercent(b.Min, _containerSize) ?? 0;
-        var maxA = ParseToPercent(a.Max, _containerSize) ?? 100;
-        var maxB = ParseToPercent(b.Max, _containerSize) ?? 100;
-        if (newA < minA || newB < minB || newA > maxA || newB > maxB) return;
+        if (!CanResize(barIdx)) return;
+        var limits = GetLimits(barIdx);
+        if (limits.Min > limits.Max) return;
+        double newA = e.Key switch
+        {
+            "Home" => limits.Min,
+            "End" => limits.Max,
+            _ => Math.Clamp(_percents[barIdx] + delta, limits.Min, limits.Max)
+        };
+        if (newA == _percents[barIdx]) return;
+        double newB = _percents[barIdx] + _percents[barIdx + 1] - newA;
 
         _percents[barIdx] = newA;
         _percents[barIdx + 1] = newB;

@@ -1,0 +1,23 @@
+﻿Projeto;SDK;Referências;Pacotes explícitos
+benchmarks/Omni.Blazor.Benchmarks/Omni.Blazor.Benchmarks.csproj;Microsoft.NET.Sdk;Omni.Blazor,Omni.Blazor.ManifestGen;BenchmarkDotNet
+src/FoodService/FoodService.Pages/FoodService.Pages.csproj;Microsoft.NET.Sdk.Razor;Omni.Blazor;Microsoft.AspNetCore.Components.Web,AspNetCore.SassCompiler
+src/FoodService/FoodService/FoodService.csproj;Microsoft.NET.Sdk.Web;FoodService.Pages,Omni.Blazor;
+src/Forneria.Demo/Forneria.Demo.Pages/Forneria.Demo.Pages.csproj;Microsoft.NET.Sdk.Razor;Omni.Blazor,Omni.Blazor.Ai;Microsoft.AspNetCore.Components.Web,AspNetCore.SassCompiler
+src/Forneria.Demo/Forneria.Demo.Wasm/Forneria.Demo.Wasm.csproj;Microsoft.NET.Sdk.BlazorWebAssembly;Forneria.Demo.Pages,Omni.Blazor;Microsoft.AspNetCore.Components.WebAssembly,Microsoft.AspNetCore.Components.WebAssembly.DevServer,Microsoft.Extensions.Localization
+src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj;Microsoft.NET.Sdk.Web;Forneria.Demo.Pages,Omni.Blazor;
+src/Omni.Blazor.Ai/Omni.Blazor.Ai.csproj;Microsoft.NET.Sdk.Razor;Omni.Blazor;Microsoft.Extensions.AI.Abstractions
+src/Omni.Blazor/Omni.Blazor.csproj;Microsoft.NET.Sdk.Razor;Omni.Localization;AngleSharp,Microsoft.AspNetCore.Components.Authorization,Microsoft.AspNetCore.Components.Web,AspNetCore.SassCompiler
+src/Omni.Localization.Json/Omni.Localization.Json.csproj;Microsoft.NET.Sdk;Omni.Localization;
+src/Omni.Localization.Po/Omni.Localization.Po.csproj;Microsoft.NET.Sdk;Omni.Localization;OrchardCore.Localization.Core
+src/Omni.Localization/Omni.Localization.csproj;Microsoft.NET.Sdk;;Microsoft.Extensions.DependencyInjection.Abstractions,Microsoft.Extensions.Localization.Abstractions,Microsoft.Extensions.Logging.Abstractions
+src/Omni.Templates/Omni.Templates.Host/Omni.Templates.Host.csproj;Microsoft.NET.Sdk.Web;Omni.Templates,Omni.Blazor;
+src/Omni.Templates/Omni.Templates/Omni.Templates.csproj;Microsoft.NET.Sdk.Razor;Omni.Blazor;Microsoft.AspNetCore.Components.Web,AspNetCore.SassCompiler
+test/Omni.Blazor.AotSmoke/Omni.Blazor.AotSmoke.csproj;Microsoft.NET.Sdk;Omni.Blazor,Omni.Localization.Po;
+test/Omni.Blazor.BrowserTests/Omni.Blazor.BrowserTests.csproj;Microsoft.NET.Sdk;;Microsoft.NET.Test.Sdk,xunit.v3,xunit.runner.visualstudio,Microsoft.Playwright,Deque.AxeCore.Playwright
+test/Omni.Blazor.ManifestGen.Tests/Omni.Blazor.ManifestGen.Tests.csproj;Microsoft.NET.Sdk;Omni.Blazor.ManifestGen;Microsoft.NET.Test.Sdk,xunit.v3,xunit.runner.visualstudio,coverlet.collector
+test/Omni.Blazor.Mcp.Tests/Omni.Blazor.Mcp.Tests.csproj;Microsoft.NET.Sdk;Omni.Blazor.Mcp;Microsoft.NET.Test.Sdk,xunit.v3,xunit.runner.visualstudio,coverlet.collector
+test/Omni.Blazor.Tests/Omni.Blazor.Tests.csproj;Microsoft.NET.Sdk.Razor;Omni.Blazor,Omni.Blazor.Ai,Omni.Localization.Po;Microsoft.NET.Test.Sdk,xunit.v3,xunit.runner.visualstudio,bunit,Microsoft.Extensions.Hosting,coverlet.collector
+test/Omni.Localization.AotSmoke/Omni.Localization.AotSmoke.csproj;Microsoft.NET.Sdk;Omni.Localization,Omni.Localization.Json;Microsoft.Extensions.DependencyInjection
+test/Omni.Localization.Tests/Omni.Localization.Tests.csproj;Microsoft.NET.Sdk;Omni.Localization,Omni.Localization.Json;Microsoft.NET.Test.Sdk,xunit.v3,xunit.runner.visualstudio,Microsoft.Extensions.Localization,Microsoft.Extensions.DependencyInjection,coverlet.collector
+tools/Omni.Blazor.ManifestGen/Omni.Blazor.ManifestGen.csproj;Microsoft.NET.Sdk;Omni.Blazor,Omni.Blazor.Ai;
+tools/Omni.Blazor.Mcp/Omni.Blazor.Mcp.csproj;Microsoft.NET.Sdk;;ModelContextProtocol,Microsoft.Extensions.Hosting

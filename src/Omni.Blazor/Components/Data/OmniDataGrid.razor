@@ -831,6 +831,7 @@
         }
         if (!string.Equals(_lastPersistKeyParameter, PersistKey, StringComparison.Ordinal))
         {
+            Interlocked.Increment(ref _viewStatePersistSequence);
             _lastPersistKeyParameter = PersistKey;
             _viewStateInitialized = false;
         }

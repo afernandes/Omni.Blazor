@@ -26,7 +26,7 @@ public partial class TransferQueuePage
 
     private async Task EnviarAsync()
     {
-        if (_preparando || _arquivos.Count == 0) return;
+        if (!Uploads.Enabled || _preparando || _arquivos.Count == 0) return;
         if (_arquivos.Any(arquivo => arquivo.Size == 0))
         {
             _avisoEnvio = "Remova os arquivos vazios antes de enviar.";
@@ -71,7 +71,9 @@ public partial class TransferQueuePage
     {
         using var formulario = new MultipartFormDataContent();
         formulario.Add(new ConteudoArquivoComProgresso(dados, progresso, token), "files", nome);
-        using var resposta = await Http.PostAsync("api/uploads", formulario, token);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "api/uploads") { Content = formulario };
+        request.Headers.Add("X-Omni-Demo", "upload");
+        using var resposta = await Http.SendAsync(request, token);
         resposta.EnsureSuccessStatusCode();
         if (resposta.Content.Headers.ContentType?.MediaType != "application/json")
             throw new InvalidOperationException("O endpoint de upload não confirmou o envio.");

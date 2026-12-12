@@ -855,7 +855,8 @@
 .omni-panel-menu-item.omni-meta-warn   { /* count pill colour variants */ }
 .omni-panel-menu-count.omni-meta-warn   { color: var(--omni-warn);   background: color-mix(in oklab, var(--omni-warn) 12%, transparent); }
 .omni-panel-menu-count.omni-meta-danger { color: var(--omni-danger); background: color-mix(in oklab, var(--omni-danger) 12%, transparent); }
-.omni-panel-menu-count.omni-meta-good   { color: var(--omni-good);   background: color-mix(in oklab, var(--omni-good) 12%, transparent); }
+.omni-panel-menu-item.omni-active .omni-panel-menu-count.omni-meta-good,
+.omni-panel-menu-count.omni-meta-good   { color: var(--omni-on-good-subtle); background: var(--omni-good-subtle); }
 .omni-panel-menu-count.omni-meta-accent { color: var(--omni-accent); background: var(--omni-accent-soft); }
 
 // "in-trail" — this row is an ancestor of the currently active leaf.
@@ -5907,6 +5908,14 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   position: relative;
   z-index: 1;
   transition: background-color 140ms ease-out;
+}
+
+.omni-splitter-target {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  touch-action: none;
+
   &:focus-visible {
     outline: 2px solid var(--omni-accent);
     outline-offset: -2px;

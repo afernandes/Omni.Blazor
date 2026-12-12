@@ -4444,6 +4444,8 @@ CSS custom properties (set on `:root`, override anywhere). Full list:
 - `--omni-accent-softer`
 - `--omni-accent-fg`
 - `--omni-good`
+- `--omni-good-subtle`
+- `--omni-on-good-subtle`
 - `--omni-warn`
 - `--omni-danger`
 - `--omni-info`

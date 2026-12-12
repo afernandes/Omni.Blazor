@@ -1,0 +1,163 @@
+﻿Fonte;Linhas;Tipos;Colaboradores citados;Eventos e recursos;Mecanismos de controle;Testes com referência
+src/Omni.Blazor.Ai/OmniChatClient.cs;400;OmniChatClient;;List, SemaphoreSlim, CancellationTokenSource, event;lock, Volatile, Clear, Dispose, Release, Interlocked, DisposeAsync, Cancel;2
+src/Omni.Blazor.Ai/OmniChatError.cs;4;OmniChatError;;;;0
+src/Omni.Blazor.Ai/OmniChatOptions.cs;39;OmniChatOptions;;;;2
+src/Omni.Blazor.Ai/OmniChatTurn.cs;56;OmniChatTurn;;;Volatile;2
+src/Omni.Blazor/Extensions/ServiceCollectionExtensions.cs;137;ServiceCollectionExtensions;GetRequiredService, IOmniCoreJsModule, OmniCoreJsModule, IJSRuntime, IOmniScrollJsModule, OmniScrollJsModule, IOmniResponsiveJsModule, OmniResponsiveJsModule, IOmniOverlayJsModule, OmniOverlayJsModule, IOmniInputsJsModule, OmniInputsJsModule, IOmniNavigationJsModule, OmniNavigationJsModule, IOmniSpeechJsModule, OmniSpeechJsModule, IOmniDataJsModule, OmniDataJsModule, IOmniDisplayJsModule, OmniDisplayJsModule, IOmniDiagramJsModule, OmniDiagramJsModule, DialogService, NotificationService, TooltipService, ContextMenuService, ContextMenuInteropService, ThemeService, HotkeyService, CommandHistoryService, ScrollManager, FocusManager, DataFormEditorRegistry, BreakpointService, ParallaxService, KeyInterceptorService, TourService, GetService, SignaturePadService, FileDownloadService, ClipboardService, ClickOutsideService, DataGridInteropService, DataGridStateStorageService;;;0
+src/Omni.Blazor/Localization/OmniBlazorResource.cs;89;OmniBlazorResource, OmniBlazorResources, OmniBlazorEmbeddedTranslationProvider;ResourceManager, OmniBlazorEmbeddedTranslationProvider, IOmniTranslationProvider;Dictionary;;4
+src/Omni.Blazor/Localization/OmniLocalizationServiceCollectionExtensions.cs;75;OmniLocalizationServiceCollectionExtensions;AddOmniTranslationProvider, TProvider, IOmniTranslationProvider, OmniBlazorEmbeddedTranslationProvider;;;0
+src/Omni.Blazor/Localization/OmniTexts.cs;1932;OmniTexts, failure, was, no;_valueForFileManager, FileManager;List;Clear, Cancel, Remove;4
+src/Omni.Blazor/Localization/OmniTranslationKeys.cs;1930;OmniTranslationKeys;FileManager;;Clear, Cancel, Remove;4
+src/Omni.Blazor/Models/ChartSchema.cs;531;ChartDataPointSchema, ChartSeriesSchema, ChartSchema, ChartSchemaBuilder, ChartSeriesBuilder;;List;Clear;2
+src/Omni.Blazor/Models/ChartTypes.cs;71;ChartDataPoint, ChartSeries;;;;0
+src/Omni.Blazor/Models/CronDialect.cs;8;CronDialect;;;;1
+src/Omni.Blazor/Models/CsvTextPolicy.cs;10;CsvTextPolicy;;;;2
+src/Omni.Blazor/Models/DataFilterQuery.cs;725;DataFilterValue, DataFilterValueKind, DataFilterQueryGroup, DataFilterQueryRule, DataFilterQuery, DataFilterGroupBuilder, DataFilterQueryDocument, DataFilterExpressionBuilder, ParameterReplaceVisitor;;List;;2
+src/Omni.Blazor/Models/DataFilterSchema.cs;571;DataFilterSchema, DataFilterSchemaBuilder, DataFilterFieldBuilder, DataFilterField, IDataFilterFieldBuilder, ExistingDataFilterFieldBuilder, DataFilterMemberPath, DataFilterMemberAccessor, DataFilterOperatorDefaults;;List;Clear;4
+src/Omni.Blazor/Models/DataFormAdvancedModels.cs;345;DataFormLayout, DataFormLayoutBuilder, DataFormGroup, DataFormEditorResolverContext, IDataFormEditorResolver, DataFormDiagnosticSeverity, DataFormDiagnostic, DataFormFieldState, DataFormValidationStatus, DataFormValidationResult, DataFormFieldStateChangedEventArgs, DataFormValidationStateChangedEventArgs, DataFormPropertyPath, IDataFormFieldValidator, DataFormFieldValidator;;Dictionary;;0
+src/Omni.Blazor/Models/DataFormCollectionModels.cs;264;DataFormCollectionItemContext, DataFormCollectionEditorBuilder, IDataFormCollectionGridDefinition, DataFormCollectionGridDefinition, IDataFormCollectionDefinition, DataFormCollectionDefinition;;;Remove;0
+src/Omni.Blazor/Models/DataFormLookupModels.cs;252;DataFormLookupRequest, DataFormLookupResolveRequest, OmniItemsProviderErrorContext, DataFormLookupEditorBuilder, IDataFormLookupDefinition, DataFormLookupDefinition;DataFormLookupProvider, ItemsProvider;List;;0
+src/Omni.Blazor/Models/DataFormModels.cs;247;DataFormEditor, DataFormOption, IDataFormFieldTemplate, DataFormFieldTemplate, DataFormField, DataFormFieldContext, DataFormFieldChangedEventArgs;;;;0
+src/Omni.Blazor/Models/DataFormSchema.cs;1273;DataFormSchema, DataFormSchemaBuilder, DataFormGroupBuilder, IDataFormFieldBuilder, ImportedDataFormFieldBuilder, DataFormFieldBuilder, to, DataFormTextEditorBuilder, DataFormTextAreaEditorBuilder, DataFormPasswordEditorBuilder, DataFormNumericEditorBuilder, DataFormDateEditorBuilder, DataFormSelectEditorBuilder;ItemsProvider, OmniItemsProvider;List, Dictionary;Remove, Clear;8
+src/Omni.Blazor/Models/DataFormSchemaComposition.cs;134;IDataFormSchemaProfile, DataFormConventionBuilder, DataFormFieldConvention, struct;;;;0
+src/Omni.Blazor/Models/DataFormWizardModels.cs;172;DataFormWizardStep, DataFormWizardSchema, DataFormWizardSchemaBuilder, DataFormWizardStepBuilder, DataFormWizardTemplateContext, DataFormWizardStepChangedEventArgs;;List, event;;1
+src/Omni.Blazor/Models/DataGridFormModels.cs;531;DataGridFormPresentation, DataGridFormActionPlacement, DataGridFormActionOverflow, DataGridFormUnauthorizedBehavior, DataGridFormOperation, DataGridFormMutationStatus, DataGridFormMutationResult, DataGridFormOperationEventArgs, DataGridFormOperationFailedEventArgs, IDataGridFormProvider, DelegateDataGridFormProvider, DataGridFormActionContext, DataGridFormBulkActionContext, DataGridFormColumn, DataGridFormGridOptions, DataGridFormActionsColumnOptions, DataGridFormBulkActionsOptions, DataGridFormCreateOptions, DataGridFormEditOptions, DataGridFormDeleteOptions, DataGridFormAction, DataGridFormBulkAction;IDataGridFormProvider, DelegateDataGridFormProvider, GridDataProvider;;;1
+src/Omni.Blazor/Models/DataGridFormSchema.cs;1571;DataGridFormSchema, DataGridFormSchemaBuilder, DataGridFormActionsColumnBuilder, DataGridFormBulkActionsBuilder, DataGridFormGridBuilder, IDataGridFormColumnBuilder, ExistingDataGridFormColumnBuilder, DataGridFormColumnBuilder, DataGridFormCreateBuilder, DataGridFormEditBuilder, DataGridFormDeleteBuilder, DataGridFormActionBuilder, DataGridFormBulkActionBuilder;;List;Remove, Clear;3
+src/Omni.Blazor/Models/DataGridModels.cs;146;SortDescriptor, DataGridColumnResizedEventArgs, DataGridColumnViewState, DataGridFilterViewState, DataGridGroupViewState, DataGridViewState, FilterDescriptor, GroupResult, GridState, GridLoadResult, DateGroupHierarchy;DataProvider, GridDataProvider, GridExportProvider;;;0
+src/Omni.Blazor/Models/DataGridSchema.cs;869;DataGridSchema, DataGridSchemaBuilder, DataGridHierarchyBuilder, DataGridHierarchySchema, DataGridColumnDefinition, DataGridColumnBuilder, IDataGridColumnDefinitionBuilder, ExistingDataGridColumnDefinitionBuilder, DataGridMemberPath;HierarchyChildrenProvider, ChildrenProvider, IFormatProvider;List;Clear;5
+src/Omni.Blazor/Models/DataImportModels.cs;397;DataImportMapping, DataImportError, DataImportRow, DataImportCompletedEventArgs, DataImportSchema, DataImportSchemaBuilder, DataImportColumnBuilder, IDataImportColumn, DataImportColumn, DataImportConversions;IFormatProvider, formatProvider;event, List;;1
+src/Omni.Blazor/Models/DataProviderModels.cs;19;struct, OmniItemsPage;OmniItemsProvider;;;0
+src/Omni.Blazor/Models/DateRenderEventArgs.cs;50;DateRenderEventArgs;TooltipService;Dictionary;;0
+src/Omni.Blazor/Models/DiagramModels.cs;243;DiagramPortKind, DiagramPort, DiagramNode, DiagramEdge, DiagramRunState, DiagramViewport, DiagramSelection, DiagramNodeMove, DiagramConnectEventArgs, DiagramExternalDropEventArgs, DiagramGeometry;;event, List;;0
+src/Omni.Blazor/Models/DiagramSchema.cs;435;DiagramSchema, DiagramSchemaBuilder, DiagramAutoLayoutOptions, DiagramNodeBuilder;;List, Dictionary;Clear;1
+src/Omni.Blazor/Models/DialogOptions.cs;40;DialogOptionsBase, DialogOptions, SideDialogOptions, ConfirmOptions, AlertOptions;;;;1
+src/Omni.Blazor/Models/DiffGranularity.cs;12;DiffGranularity;;;;1
+src/Omni.Blazor/Models/DiffWhitespaceMode.cs;9;DiffWhitespaceMode;;;;1
+src/Omni.Blazor/Models/DocumentKind.cs;12;DocumentKind;;;;1
+src/Omni.Blazor/Models/DocumentSource.cs;4;DocumentSource;;;;1
+src/Omni.Blazor/Models/DocumentViewContext.cs;4;DocumentViewContext;;;;0
+src/Omni.Blazor/Models/DropZoneEventArgs.cs;40;DropZoneItemEventArgs, DropZoneItemRenderEventArgs;;event, Dictionary;;0
+src/Omni.Blazor/Models/EntityEditorModels.cs;388;EntityEditorPresentation, EntityEditorOperation, EntityMutationStatus, EntityMutationResult, IOmniEntityMutationProvider, DelegateEntityMutationProvider, EntityEditorSchema, EntityEditorSchemaBuilder, EntityEditorCreateOptions, EntityEditorEditOptions, EntityEditorDeleteOptions, EntityEditorOperationEventArgs, EntityEditorOperationFailedEventArgs;IOmniEntityMutationProvider, DelegateEntityMutationProvider;;;0
+src/Omni.Blazor/Models/EntityPickerModels.cs;18;EntityPickerPresentation;;;;0
+src/Omni.Blazor/Models/Enums.cs;1104;ButtonVariant, ComponentSize, NotificationSeverity, NotificationPosition, SidePosition, BadgeVariant, BadgeOrigin, AvatarSize, SortDirection, DialogResultKind, SkeletonVariant, Orientation, DataGridEditMode, AccordionMode, PopoverPosition, PaginationVariant, CardVariant, CardTone, CardMediaPosition, MenuTrigger, MenuMetaKind, ParallaxAxis, StatusBadgeKind, StackDirection, StackAlign, StackJustify, FilterOperator, ColumnFilterType, FilterLogic, AggregateFunction, FrozenPosition, ExpandMode, DataGridLayoutMode, Modifier, DrawerAnchor, DrawerVariant, ContainerMaxWidth, BarPosition, HiddenMode, LayoutDensity, Breakpoint, SparklineVariant, ThemeMode, SwipeAreaLiveTransform, BottomSheetVariant, permite, BottomSheetAdaptive, AppearanceToggleVariant, BarcodeType, QRCodeEcc, QRCodeModuleShape, QRCodeEyeShape, ChartSeriesType, ChartLegendPosition, ResultStatus, SocialProvider, ChartColorScheme, ChartInterpolation, Month, SplitterVariant, SwipeDirection, LinkVariant, ToggleVariant, HtmlEditorMode, ObjectFit, SecurityCodeType, TimelinePointStyle, TimelinePointVariant, TimelineLinePosition, CarouselPagerPosition, MessageRole, DateGroupInterval;BreakpointService, OmniBreakpointProvider, SocialProvider;;Cancel;0
+src/Omni.Blazor/Models/FabModels.cs;94;FabPosition, FabMenuItemLabelPosition, FabMenuAnimation, FabMenuDirection;;;;0
+src/Omni.Blazor/Models/FileManagerModels.cs;104;FileManagerCapabilities, FileManagerView, FileManagerEntry, FileManagerRequest, FileManagerPage, IOmniFileManagerProvider;OmniFileManager, IOmniFileManagerProvider;List;;0
+src/Omni.Blazor/Models/GanttModels.cs;77;GanttZoomLevel, GanttColumnResizedEventArgs, GanttDependencyType, GanttDependency, GanttMarker, GanttBarRenderEventArgs, GanttTaskMovedEventArgs, GanttTaskMouseEventArgs;;Dictionary;;0
+src/Omni.Blazor/Models/GanttSchema.cs;356;GanttDependencySchema, GanttMarkerSchema, GanttSchema, GanttSchemaBuilder;;;;4
+src/Omni.Blazor/Models/GlobalSearchModels.cs;32;GlobalSearchResult, GlobalSearchRequest;GlobalSearchProvider;;;0
+src/Omni.Blazor/Models/HotkeyCombo.cs;63;struct;;List;;1
+src/Omni.Blazor/Models/Kanban.cs;187;KanbanColumn, KanbanSwimlane, KanbanQuickFilter, KanbanPriority, KanbanField, KanbanCardAction, KanbanCardActionEventArgs, KanbanColumnMovedEventArgs, WipLimitMode, KanbanCardMovedEventArgs;;;;6
+src/Omni.Blazor/Models/KanbanSchema.cs;587;KanbanColumnSchema, KanbanSwimlaneSchema, KanbanQuickFilterSchema, KanbanSchema, KanbanCardSchema, KanbanSchemaBuilder, KanbanColumnBuilder, KanbanCardBuilder;;List;Clear;2
+src/Omni.Blazor/Models/MentionItem.cs;4;MentionItem;;;;1
+src/Omni.Blazor/Models/MentionSelection.cs;4;MentionSelection;;;;0
+src/Omni.Blazor/Models/NotificationAction.cs;4;NotificationAction;;;;0
+src/Omni.Blazor/Models/NotificationGroup.cs;4;NotificationGroup;;;;1
+src/Omni.Blazor/Models/NotificationItem.cs;14;NotificationItem;;event;;1
+src/Omni.Blazor/Models/NotificationMessage.cs;18;NotificationMessage;;;;1
+src/Omni.Blazor/Models/OmniCommand.cs;43;OmniCommand;;;;1
+src/Omni.Blazor/Models/OmniCultureOption.cs;94;OmniCultureOption;;;;1
+src/Omni.Blazor/Models/OmniPasswordRule.cs;24;OmniPasswordRule;;;;1
+src/Omni.Blazor/Models/PickListMoveEventArgs.cs;16;PickListMoveEventArgs;;;;1
+src/Omni.Blazor/Models/PivotAggregateColumn.cs;4;PivotAggregateColumn;;;;0
+src/Omni.Blazor/Models/PivotAggregatePage.cs;4;PivotAggregatePage;;;;1
+src/Omni.Blazor/Models/PivotAggregateRequest.cs;4;PivotAggregateRequest;;;;1
+src/Omni.Blazor/Models/PivotAggregateRow.cs;4;PivotAggregateRow;;;;0
+src/Omni.Blazor/Models/PropertyGridModels.cs;10;PropertyGridChangedEventArgs;;;;0
+src/Omni.Blazor/Models/RecurrenceFrequency.cs;12;RecurrenceFrequency;;;;3
+src/Omni.Blazor/Models/RecurrencePreview.cs;4;RecurrencePreview;;;;0
+src/Omni.Blazor/Models/RecurrenceRule.cs;6;RecurrenceRule;;;;3
+src/Omni.Blazor/Models/SchedulerModels.cs;149;OmniAppointmentData, SchedulerSlotSelectEventArgs, SchedulerAppointmentSelectEventArgs, SchedulerAppointmentMouseEventArgs, SchedulerAppointmentRenderEventArgs, SchedulerSlotRenderEventArgs, SchedulerLoadDataEventArgs, SchedulerTodaySelectEventArgs, SchedulerDaySelectEventArgs, SchedulerMonthSelectEventArgs, SchedulerMoreSelectEventArgs, SchedulerAppointmentMoveEventArgs;TooltipService;Dictionary;;0
+src/Omni.Blazor/Models/SchedulerSchema.cs;202;SchedulerSchema, SchedulerSchemaBuilder;;;;4
+src/Omni.Blazor/Models/ScrollPositionInfo.cs;21;struct;ScrollManager;;;1
+src/Omni.Blazor/Models/SignaturePadModels.cs;15;SignaturePadFormat;;;;0
+src/Omni.Blazor/Models/SliderMark.cs;21;SliderMark;;;;0
+src/Omni.Blazor/Models/SpeechRecognitionResult.cs;49;struct, SpeechRecognitionState;;;;0
+src/Omni.Blazor/Models/SplitterResizeEventArgs.cs;23;SplitterResizeEventArgs;;;;0
+src/Omni.Blazor/Models/SwipeEventArgs.cs;72;SwipeEventArgs, MultiDimensionSwipeEventArgs;;event;;0
+src/Omni.Blazor/Models/TextDiffKind.cs;14;TextDiffKind;;;;1
+src/Omni.Blazor/Models/TextDiffLine.cs;4;TextDiffLine;;;;0
+src/Omni.Blazor/Models/Tour.cs;54;TourPosition, TourStep, TourOptions;TourService, localStorage;;;5
+src/Omni.Blazor/Models/TransferJob.cs;4;TransferJob;;;;0
+src/Omni.Blazor/Models/TransferProgress.cs;4;struct;;;;0
+src/Omni.Blazor/Models/TransferSnapshot.cs;4;TransferSnapshot;;;;0
+src/Omni.Blazor/Models/TransferState.cs;16;TransferState;;;;1
+src/Omni.Blazor/Models/TreeGridModels.cs;21;TreeGridColumnAlign;HierarchyChildrenProvider;;;0
+src/Omni.Blazor/Models/VirtualKeyboardLayouts.cs;116;VirtualKeyboardLayouts;;Dictionary;Clear;0
+src/Omni.Blazor/Models/VirtualKeyboardModels.cs;113;VirtualKeyboardType, VirtualKeyboardKeyKind, VirtualKeyboardKey, VirtualKeyboardRow, VirtualKeyboardLayout, VirtualKeyboardKeyEventArgs;;Dictionary;Clear;0
+src/Omni.Blazor/Models/WorkflowDocument.cs;9;WorkflowDocument;;;;4
+src/Omni.Blazor/Models/WorkflowDocumentNode.cs;4;WorkflowDocumentNode;;;;0
+src/Omni.Blazor/OmniOptions.cs;21;OmniOptions;;;;0
+src/Omni.Blazor/Serialization/DataFilterJsonSerializerContext.cs;11;DataFilterJsonSerializerContext;;;;0
+src/Omni.Blazor/Serialization/OmniJsonSerializerContext.cs;9;OmniJsonSerializerContext;;Dictionary;;0
+src/Omni.Blazor/Services/BreakpointService.cs;155;BreakpointService, Handle, BreakpointExtensions;OmniBreakpointProvider, BreakpointService, IOmniResponsiveJsModule;Dictionary, DotNetObjectReference, event;DisposeAsync, InvokeAsync, Remove, Clear, Dispose;2
+src/Omni.Blazor/Services/ClickOutsideService.cs;77;ClickOutsideService, Handle;ClickOutsideService, IOmniOverlayJsModule;DotNetObjectReference;DisposeAsync, Interlocked;2
+src/Omni.Blazor/Services/ClipboardService.cs;29;ClipboardService;ClipboardService, IOmniCoreJsModule;;;1
+src/Omni.Blazor/Services/CommandHistoryService.cs;133;CommandHistoryService;CommandHistoryService, IOmniCoreJsModule;SemaphoreSlim, Dictionary;lock, InvokeAsync, Remove, Clear, Release;4
+src/Omni.Blazor/Services/CommandHistoryState.cs;10;CommandHistoryState;;Dictionary;;0
+src/Omni.Blazor/Services/ContextMenuInteropService.cs;41;ContextMenuInteropService;ContextMenuInteropService, IOmniOverlayJsModule;DotNetObjectReference;;1
+src/Omni.Blazor/Services/ContextMenuService.cs;158;ContextMenuPositionMode, ContextMenuService, ContextMenuItem;ContextMenuService;event;;5
+src/Omni.Blazor/Services/DataFormEditorRegistry.cs;83;DataFormEditorRegistry, DataFormEditorRegistration;DataFormEditorRegistry;;;1
+src/Omni.Blazor/Services/DataGridFormPolicyEvaluator.cs;45;IDataGridFormPolicyEvaluator, DelegateDataGridFormPolicyEvaluator, AspNetCoreDataGridFormPolicyEvaluator;IServiceProvider, IAuthorizationService, GetService, AuthenticationStateProvider;;;2
+src/Omni.Blazor/Services/DataGridInteropService.cs;79;DataGridInteropService;DataGridInteropService, IOmniDataJsModule;DotNetObjectReference, event;;1
+src/Omni.Blazor/Services/DataGridStateStorageService.cs;82;DataGridStateStorageService;DataGridStateStorageService, IOmniCoreJsModule, IsUnavailableStorage;;InvokeAsync;2
+src/Omni.Blazor/Services/DialogService.cs;213;DialogService, DialogReference;DialogService;List, event, Dictionary, TaskCompletionSource;Remove, lock;6
+src/Omni.Blazor/Services/FileDownloadService.cs;31;FileDownloadService;FileDownloadService, IOmniCoreJsModule;;;2
+src/Omni.Blazor/Services/FocusManager.cs;29;FocusManager;FocusManager, IOmniCoreJsModule;;;1
+src/Omni.Blazor/Services/HotkeyService.cs;226;HotkeyService, Entry, Handle;HotkeyService, IOmniNavigationJsModule;DotNetObjectReference, Dictionary, List;Dispose, DisposeAsync, Remove;4
+src/Omni.Blazor/Services/JsInteropPayloads.cs;131;HotkeyComboPayload, KeyInterceptorPayload, ScrollToPayload, ScrollIntoViewPayload, ScrollObserverPayload, OverlayEscapePayload, BottomSheetDragPayload, DiagramInitPayload, FabMenuPayload, SpeechToTextPayload, SignaturePadOptionsPayload, type;;DotNetObjectReference;;0
+src/Omni.Blazor/Services/KeyInterceptorService.cs;175;KeyInterceptorOption, KeyInterceptorService, Entry, Handle;HotkeyService, KeyInterceptorService, IOmniNavigationJsModule;DotNetObjectReference, Dictionary;Dispose, DisposeAsync, Remove;2
+src/Omni.Blazor/Services/NotificationService.cs;345;NotificationService, ExpirationRegistration;NotificationService;List, event, CancellationTokenSource;Volatile, lock, Dispose, TaskObserver, Remove, Clear, Cancel, Interlocked;3
+src/Omni.Blazor/Services/OmniEntityEditor.cs;314;OmniEntityEditor;IOmniEntityMutationProvider;CancellationTokenSource, Dictionary;lock, Dispose, Remove, Cancel;4
+src/Omni.Blazor/Services/OmniJsModule.cs;375;such, IOmniFeatureJsModule, IOmniCoreJsModule, IOmniScrollJsModule, IOmniResponsiveJsModule, IOmniOverlayJsModule, IOmniInputsJsModule, IOmniNavigationJsModule, IOmniSpeechJsModule, IOmniDataJsModule, IOmniDisplayJsModule, IOmniDiagramJsModule, OmniJsModule, OmniFeatureJsModule, OmniCoreJsModule, OmniScrollJsModule, OmniResponsiveJsModule, OmniOverlayJsModule, OmniInputsJsModule, OmniNavigationJsModule, OmniSpeechJsModule, OmniDataJsModule, OmniDisplayJsModule, OmniDiagramJsModule;IOmniScrollJsModule, IOmniFeatureJsModule, IOmniCoreJsModule, IOmniResponsiveJsModule, IOmniOverlayJsModule, IOmniInputsJsModule, IOmniNavigationJsModule, IOmniSpeechJsModule, IOmniDataJsModule, IOmniDisplayJsModule, IOmniDiagramJsModule, OmniJsModule, IJSRuntime, OmniFeatureJsModule, OmniCoreJsModule, OmniScrollJsModule, OmniResponsiveJsModule, OmniOverlayJsModule, OmniInputsJsModule, OmniNavigationJsModule, OmniSpeechJsModule, OmniDataJsModule, OmniDisplayJsModule, OmniDiagramJsModule;IJSObjectReference, DotNetObjectReference, CancellationTokenSource, TaskCompletionSource;InvokeAsync, Dispose, DisposeAsync, lock, Volatile, Cancel;1
+src/Omni.Blazor/Services/OverlayLifecycle.cs;147;OverlayLifecycle;BreakpointService, DialogService, IOmniOverlayJsModule, ScrollManager, JSRuntime;DotNetObjectReference;lock, DisposeAsync, Dispose, InvokeAsync;0
+src/Omni.Blazor/Services/ParallaxService.cs;62;ParallaxOptions, ParallaxService, ParallaxHandle;ScrollManager, ParallaxService, IOmniDisplayJsModule;IJSObjectReference;InvokeAsync, DisposeAsync;1
+src/Omni.Blazor/Services/ScrollManager.cs;197;ScrollBehavior, ScrollBlock, ScrollManager, ScrollObserver;ScrollManager, IJSRuntime, IOmniScrollJsModule;DotNetObjectReference;Release, lock, InvokeAsync, Dispose, DisposeAsync;3
+src/Omni.Blazor/Services/SignaturePadService.cs;173;SignaturePadOptions, SignaturePadSnapshot, SignaturePadService, onto, SignaturePadPayloadMapper, SignaturePadHandle;IJSRuntime, SignaturePadService, IOmniDisplayJsModule;DotNetObjectReference, IJSObjectReference, event;InvokeAsync, DisposeAsync, Interlocked, Volatile;1
+src/Omni.Blazor/Services/ThemeService.cs;237;ThemeService;localStorage, ThemeService, IOmniCoreJsModule, IOmniResponsiveJsModule, themeService;DotNetObjectReference, event;InvokeAsync, DisposeAsync, Dispose;3
+src/Omni.Blazor/Services/TooltipService.cs;32;TooltipService;TooltipService;event;;3
+src/Omni.Blazor/Services/TourService.cs;199;TourService;DialogService, ContextMenuService, TourService, IOmniCoreJsModule;List, TaskCompletionSource, event;InvokeAsync, TaskObserver, Remove, Dispose, Interlocked, Volatile;4
+src/Omni.Blazor/Services/TransferEntry.cs;17;TransferEntry;;CancellationTokenSource;;0
+src/Omni.Blazor/Services/TransferQueueController.cs;177;TransferQueueController;TransferQueueController;Dictionary, CancellationTokenSource, event, TaskCompletionSource;lock, Remove, Cancel, Dispose, DisposeAsync, TaskObserver, Clear;2
+src/Omni.Blazor/State/ParameterChangedEventArgs.cs;6;struct;;;;0
+src/Omni.Blazor/State/ParameterRegisterScope.cs;35;ParameterRegisterScope, so, IDetectable, Wrapper;;List;;0
+src/Omni.Blazor/State/ParameterState.cs;82;ParameterState;;;InvokeAsync;17
+src/Omni.Blazor/State/ParameterStateBuilder.cs;80;ParameterStateBuilder;;;;0
+src/Omni.Blazor/Utilities/BarcodeEncoder.cs;257;BarcodeEncoder;;List;;0
+src/Omni.Blazor/Utilities/BoundedMemoryStream.cs;33;BoundedMemoryStream;;;;0
+src/Omni.Blazor/Utilities/ChartPalette.cs;60;ChartPalette;;;;0
+src/Omni.Blazor/Utilities/ColorConvert.cs;104;ColorConvert;;;;1
+src/Omni.Blazor/Utilities/CssBuilder.cs;104;CssBuilder, name, string, StringBuilderPool;;;Clear;1
+src/Omni.Blazor/Utilities/CsvSafety.cs;15;CsvSafety;;;;1
+src/Omni.Blazor/Utilities/DataAnnotationsValidation.cs;67;DataAnnotationsValidation;serviceProvider;;;0
+src/Omni.Blazor/Utilities/DateGrouping.cs;155;DateGrouping;;;;2
+src/Omni.Blazor/Utilities/HtmlSanitizer.cs;106;HtmlSanitizer;;List;Remove;0
+src/Omni.Blazor/Utilities/MarkdownRenderer.cs;485;MarkdownRenderer;;List;;6
+src/Omni.Blazor/Utilities/MonotoneSpline.cs;99;MonotoneSpline;;;;1
+src/Omni.Blazor/Utilities/QRCodeEncoder.cs;472;QRCodeEncoder, BitBuffer;;List;;0
+src/Omni.Blazor/Utilities/RecurrenceCalculator.cs;121;RecurrenceCalculator;;List;;3
+src/Omni.Blazor/Utilities/RecurrenceCron.cs;94;RecurrenceCron;;;;1
+src/Omni.Blazor/Utilities/SchedulerReflection.cs;43;SchedulerAttributes;;Dictionary;;0
+src/Omni.Blazor/Utilities/StyleBuilder.cs;62;StyleBuilder;;;;1
+src/Omni.Blazor/Utilities/TaskObserver.cs;64;TaskObserver;;;TaskObserver;0
+src/Omni.Blazor/Utilities/TextDiff.cs;37;TextDiff;;List;;1
+src/Omni.Blazor/Utilities/TextDiffComparison.cs;23;struct;;;;0
+src/Omni.Blazor/Utilities/TextDiffRefinement.cs;261;TextDiffRefinement;;List;Clear;0
+src/Omni.Blazor/Utilities/TextDiffRow.cs;19;TextDiffRow;;;;0
+src/Omni.Blazor/Utilities/TextDiffSegment.cs;5;TextDiffSegment;;;;0
+src/Omni.Blazor/Utilities/UrlSafety.cs;39;UrlSafety;;;;1
+src/Omni.Blazor/Utilities/WorkflowDocuments.cs;87;WorkflowDocuments;;Dictionary;;2
+src/Omni.Localization.Json/OmniJsonTranslationCatalog.cs;121;OmniJsonTranslationCatalog;IOmniTranslationProvider;Dictionary;;1
+src/Omni.Localization.Po/OmniPortableObjectLocalizationExtensions.cs;28;OmniPortableObjectLocalizationExtensions;;;;0
+src/Omni.Localization/LocalizationContracts.cs;87;IOmniLocalizer, struct, OmniPluralCategory, IOmniTranslationProvider, IOmniPluralRule;IOmniTranslationProvider;;;0
+src/Omni.Localization/OmniLocalizableText.cs;47;struct;;;;1
+src/Omni.Localization/OmniLocalizationOptions.cs;54;OmniLocalizationOptions, OmniLocalizationResourceOptions, OmniMissingTranslationBehavior, OmniMissingTranslationException;;;;0
+src/Omni.Localization/OmniLocalizationResource.cs;117;OmniLocalizationResource, IOmniLocalizationResolver, IOmniInheritedResource, OmniInheritedResource, OmniLocalizationRegistrationState;;Dictionary;;7
+src/Omni.Localization/OmniLocalizationServiceCollectionExtensions.cs;204;OmniLocalizationServiceCollectionExtensions;IOmniTranslationProvider, GetRequiredService, AddOmniTranslationProvider, TProvider, StringLocalizerOmniTranslationProvider, OmniPseudoTranslationProvider;;;0
+src/Omni.Localization/OmniLocalizer.cs;289;OmniLocalizer;IOmniTranslationProvider;;lock;8
+src/Omni.Localization/OmniPluralRules.Generated.cs;579;OmniPluralRules;;;;0
+src/Omni.Localization/OmniPluralRules.cs;27;OmniPluralRules;;;;1
+src/Omni.Localization/OmniPseudoTranslationProvider.cs;140;OmniPseudoTranslationProvider;OmniPseudoTranslationProvider, IOmniTranslationProvider;;;1
+src/Omni.Localization/OmniTranslationCatalog.cs;58;OmniTranslationCatalog;IOmniTranslationProvider;;;3
+src/Omni.Localization/OmniTranslationCatalogValidator.cs;240;OmniTranslationCatalogValidator, OmniTranslationCatalogValidationResult, struct, OmniTranslationCatalogIssueSeverity;;List;;3
+src/Omni.Localization/PluralOperands.cs;28;PluralOperands;;;;0
+src/Omni.Localization/StringLocalizerOmniTranslationProvider.cs;94;StringLocalizerOmniTranslationProvider, OmniStringLocalizerAdapter;StringLocalizerOmniTranslationProvider, IOmniTranslationProvider;;;2

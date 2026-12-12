@@ -1,0 +1,7 @@
+OK   Omni.Blazor: 81.90% (26525/32387)  [min 80.0%]
+OK   Omni.Blazor.Ai: 94.14% (241/256)  [min 80.0%]
+OK   Omni.Localization: 90.02% (532/591)  [min 80.0%]
+OK   Omni.Localization.Json: 100.00% (50/50)  [min 80.0%]
+OK   Omni.Localization.Po: 85.71% (6/7)  [min 80.0%]
+OK   Omni.Blazor.ManifestGen: 95.43% (313/328)  [min 80.0%]
+OK   Omni.Blazor.Mcp: 91.55% (195/213)  [min 80.0%]

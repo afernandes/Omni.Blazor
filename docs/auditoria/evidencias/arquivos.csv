@@ -1,0 +1,1385 @@
+﻿Caminho;Bytes;Linhas texto;Inspeção;Sinais para revisão
+.agents/skills/building-omni-blazor-apps/SKILL.md;4038;70;estática automatizada;
+.agents/skills/building-omni-blazor-apps/agents/openai.yaml;256;;metadados;
+.agents/skills/building-omni-blazor-apps/references/application-patterns.md;3608;82;estática automatizada;
+.agents/skills/building-omni-blazor-apps/references/catalog-and-versioning.md;2473;51;estática automatizada;
+.agents/skills/building-omni-blazor-apps/references/component-selection.md;3910;73;estática automatizada;
+.claude/launch.json;619;23;estática automatizada;
+.codex/config.toml;254;;metadados;
+.cursor/rules/omni-blazor.mdc;770;;metadados;
+.editorconfig;5765;;metadados;
+.gitattributes;1948;;metadados;
+.github/ISSUE_TEMPLATE/bug_report.yml;3213;116;estática automatizada;
+.github/ISSUE_TEMPLATE/config.yml;408;8;estática automatizada;
+.github/ISSUE_TEMPLATE/feature_request.yml;2330;80;estática automatizada;
+.github/ISSUE_TEMPLATE/question.yml;1724;64;estática automatizada;
+.github/PULL_REQUEST_TEMPLATE.md;1373;45;estática automatizada;
+.github/copilot-instructions.md;718;13;estática automatizada;
+.github/dependabot.yml;691;34;estática automatizada;
+.github/workflows/ci.yml;11474;297;estática automatizada;
+.github/workflows/pages.yml;5032;144;estática automatizada;
+.github/workflows/release.yml;12131;291;estática automatizada;
+.gitignore;2016;;metadados;
+.mcp.json;429;25;estática automatizada;
+AGENTS.md;10002;194;estática automatizada;ParameterState, OnParametersSet, DotNetObjectReference
+CHANGELOG.md;29807;243;estática automatizada;EditContext, localStorage, Virtualize
+CLAUDE.md;13405;153;estática automatizada;EditContext, ParameterState, OnParametersSet, localStorage, IDisposable
+CODE_OF_CONDUCT.md;5939;135;estática automatizada;
+CONTRIBUTING.md;4666;104;estática automatizada;
+Directory.Build.props;4560;87;estática automatizada;
+Directory.Packages.props;3017;57;estática automatizada;
+LICENSE;1075;;metadados;
+Omni.Blazor.slnx;2125;39;estática automatizada;
+README.md;16788;336;estática automatizada;localStorage
+ROADMAP.md;26016;368;estática automatizada;Virtualize, IAsyncDisposable, EditContext
+SECURITY.md;2824;69;estática automatizada;
+SUPPORT.md;2167;43;estática automatizada;
+assets/icon.png;1591;;metadados;
+benchmarks/Omni.Blazor.Benchmarks/CssBuilderBenchmarks.cs;2540;64;estática automatizada;
+benchmarks/Omni.Blazor.Benchmarks/DataGridHierarchyBenchmarks.cs;3576;107;estática automatizada;
+benchmarks/Omni.Blazor.Benchmarks/ManifestGenBenchmarks.cs;3102;85;estática automatizada;
+benchmarks/Omni.Blazor.Benchmarks/MarkdownBenchmarks.cs;2773;72;estática automatizada;
+benchmarks/Omni.Blazor.Benchmarks/Omni.Blazor.Benchmarks.csproj;913;23;estática automatizada;
+benchmarks/Omni.Blazor.Benchmarks/Program.cs;766;21;estática automatizada;
+benchmarks/README.md;7609;147;estática automatizada;
+coverlet.runsettings;761;;metadados;
+delete-bin-obj.ps1;847;22;estática automatizada;
+docs/aceite-showcase-wasm-2026-11-27.md;34593;248;estática automatizada;
+docs/agent-skill.md;7964;231;estática automatizada;
+docs/auditoria-tecnica-2026-09-09.md;80514;1062;estática automatizada;ParameterState, CancellationToken, RenderTreeBuilder, OnParametersSet, OnAfterRenderAsync, DotNetObjectReference, InvokeAsync, Timer, CultureInfo, DateTime.Now
+docs/components.json;1161379;33054;estática automatizada;CancellationToken, Virtualize, CultureInfo, EditContext, localStorage, MarkupString
+docs/design-reference/README.md;1624;22;estática automatizada;
+docs/design-reference/project/.thumbnail;4054;;metadados;
+docs/design-reference/project/Sistema Pizzaria.html;1806111;226;estática automatizada;
+docs/design-reference/project/cardapio.css;10615;284;estática automatizada;
+docs/design-reference/project/cardapio.html;1449;27;estática automatizada;
+docs/design-reference/project/dashboard-horizontal.html;20759;648;estática automatizada;
+docs/design-reference/project/dashboard-horizontal.jsx;46200;;metadados;
+docs/design-reference/project/dashboard-hybrid.html;27394;872;estática automatizada;
+docs/design-reference/project/dashboard-hybrid.jsx;38723;;metadados;
+docs/design-reference/project/dashboard.css;6104;128;estática automatizada;
+docs/design-reference/project/dashboard.html;27775;484;estática automatizada;
+docs/design-reference/project/garcom.css;15233;401;estática automatizada;
+docs/design-reference/project/garcom.html;15573;333;estática automatizada;
+docs/design-reference/project/index.html;6124;100;estática automatizada;
+docs/design-reference/project/kds-app.jsx;11753;;metadados;
+docs/design-reference/project/kds.html;14456;463;estática automatizada;
+docs/design-reference/project/kds/01-kds-principal.html;17692;458;estática automatizada;innerHTML
+docs/design-reference/project/kds/02-kds-expedicao.html;12957;308;estática automatizada;innerHTML
+docs/design-reference/project/kds/03-kds-configuracoes.html;21977;556;estática automatizada;localStorage, innerHTML
+docs/design-reference/project/kds/04-kds-historico.html;20107;429;estática automatizada;innerHTML
+docs/design-reference/project/kds/kds.css;19252;554;estática automatizada;
+docs/design-reference/project/landing.html;22534;434;estática automatizada;
+docs/design-reference/project/liveops-bento.html;11400;368;estática automatizada;
+docs/design-reference/project/liveops-bento.jsx;14160;;metadados;
+docs/design-reference/project/login.html;7866;182;estática automatizada;
+docs/design-reference/project/marketing.css;25939;715;estática automatizada;
+docs/design-reference/project/onboarding-data.js;13086;66;estática automatizada;
+docs/design-reference/project/onboarding-steps.jsx;29855;;metadados;
+docs/design-reference/project/onboarding.html;20207;236;estática automatizada;
+docs/design-reference/project/pizza-app.jsx;16656;;metadados;
+docs/design-reference/project/pizza-data.jsx;5483;;metadados;
+docs/design-reference/project/pizza-screens-1.jsx;16376;;metadados;
+docs/design-reference/project/pizza-screens-2.jsx;11626;;metadados;
+docs/design-reference/project/pizza.css;32547;859;estática automatizada;
+docs/design-reference/project/signup.html;8790;205;estática automatizada;
+docs/design-reference/project/src/admin.jsx;7016;;metadados;
+docs/design-reference/project/src/app.jsx;27967;;metadados;
+docs/design-reference/project/src/cadastros.jsx;53432;;metadados;
+docs/design-reference/project/src/dash-app.jsx;5191;;metadados;
+docs/design-reference/project/src/dash-data.jsx;5883;;metadados;
+docs/design-reference/project/src/dash-gerente.jsx;14647;;metadados;
+docs/design-reference/project/src/dash-operador.jsx;6210;;metadados;
+docs/design-reference/project/src/dash-shell.jsx;11148;;metadados;
+docs/design-reference/project/src/dash-tweaks.jsx;1681;;metadados;
+docs/design-reference/project/src/data.jsx;8444;;metadados;
+docs/design-reference/project/src/flavor-editor.jsx;5005;;metadados;
+docs/design-reference/project/src/hub.jsx;3971;;metadados;
+docs/design-reference/project/src/menu.jsx;6440;;metadados;
+docs/design-reference/project/src/modedetails.jsx;20699;;metadados;
+docs/design-reference/project/src/omnibox.jsx;19517;;metadados;
+docs/design-reference/project/src/payment.jsx;23905;;metadados;
+docs/design-reference/project/src/pdv-enhancements.jsx;25319;;metadados;
+docs/design-reference/project/src/pdv.jsx;39038;;metadados;
+docs/design-reference/project/src/pizza.jsx;15916;;metadados;
+docs/design-reference/project/src/shell.jsx;8263;;metadados;
+docs/design-reference/project/src/tweaks-panel.jsx;25739;;metadados;
+docs/design-reference/project/src/tweaks.jsx;2727;;metadados;
+docs/design-reference/project/src/ui.jsx;5968;;metadados;
+docs/design-reference/project/src/ux-enhancements.jsx;25388;;metadados;
+docs/design-reference/project/src/waiter.jsx;5147;;metadados;
+docs/design-reference/project/styles.css;202865;6034;estática automatizada;
+docs/engineering-quality.md;5816;107;estática automatizada;CancellationToken, DotNetObjectReference, IDisposable, IAsyncDisposable, ParameterState
+docs/evidencias-ui-217-2026-11-26.md;90849;236;estática automatizada;
+docs/foco-dialogo-benchmark-grafico-2026-11-27.md;2153;21;estática automatizada;
+docs/implementacao-auditoria-2026-09-09.md;10108;88;estática automatizada;EditContext
+docs/inventario-componentes-2026-11-26.md;37575;223;estática automatizada;
+docs/localization.md;7661;202;estática automatizada;CultureInfo
+docs/migracao-auditoria-2026-09-09.md;7392;43;estática automatizada;EditContext
+docs/omnichart-alocacoes-2026-11-27.md;3089;31;estática automatizada;
+docs/omnichart-wasm-2026-11-30.md;3760;35;estática automatizada;
+docs/plano-central-notificacoes.md;5663;56;estática automatizada;
+docs/plano-diff-viewer.md;2448;48;estática automatizada;
+docs/plano-editor-recorrencia.md;1101;21;estática automatizada;
+docs/plano-ui-ux-dx-217.md;10229;89;estática automatizada;
+docs/revisao-tecnica-ui-ux-dx-2026-11-26.md;8142;32;estática automatizada;
+global.json;109;7;estática automatizada;
+llms-full.txt;361253;4473;estática automatizada;Virtualize, CultureInfo, CancellationToken, EditContext, localStorage, MarkupString
+llms.txt;46471;257;estática automatizada;Virtualize, EditContext
+nuget.config;356;13;estática automatizada;
+release.ps1;8442;218;estática automatizada;
+scripts/check_async_safety.py;1897;62;estática automatizada;Timer, InvokeAsync
+scripts/check_component_tokens.py;1156;33;estática automatizada;
+scripts/check_coverage.py;3377;77;estática automatizada;
+scripts/check_localization_literals.py;3510;91;estática automatizada;
+scripts/check_template_code.py;3535;84;estática automatizada;
+scripts/check_vulnerable_packages.py;2056;56;estática automatizada;
+scripts/prepare_github_pages.py;5390;129;estática automatizada;
+scripts/serve_github_pages.py;4071;115;estática automatizada;
+scripts/smoke_packages.py;10574;304;estática automatizada;CultureInfo
+scripts/test_check_coverage.py;2619;43;estática automatizada;
+scripts/test_component_tokens.py;626;12;estática automatizada;
+scripts/test_localization_literals.py;697;17;estática automatizada;
+scripts/tests/test_prepare_github_pages.py;5401;129;estática automatizada;
+scripts/tests/test_serve_github_pages.py;3412;84;estática automatizada;
+src/FoodService/FoodService.Pages/FoodService.Pages.csproj;718;23;estática automatizada;
+src/FoodService/FoodService.Pages/Layout/AppShellCardapio.razor;779;26;estática automatizada;IDisposable, OnAfterRenderAsync
+src/FoodService/FoodService.Pages/Layout/AppShellPdv.razor;2358;62;estática automatizada;IDisposable, OnAfterRenderAsync
+src/FoodService/FoodService.Pages/Layout/FoodServiceLandingLayout.razor;493;25;estática automatizada;OnAfterRenderAsync
+src/FoodService/FoodService.Pages/Layout/FoodServiceLandingLayout.razor.css;92;1;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/CardapioDigital.razor;1150;27;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/CardapioDigitalState.cs;12806;343;estática automatizada;CultureInfo
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/CardapioMockData.cs;4009;71;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/CardapioModels.cs;2206;56;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioAppBar.razor;1200;34;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioBordaPicker.razor;1706;46;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioBottomBar.razor;1875;47;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioCartItem.razor;1640;42;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioCategoryChips.razor;1083;30;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioCover.razor;2014;46;estática automatizada;MarkupString
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioFeatCard.razor;1273;36;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioFlavorCard.razor;1591;45;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioFlavorCustomizeSheet.razor;6719;171;estática automatizada;ParameterState, InvokeAsync
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioItemRow.razor;1674;44;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioPriceSummary.razor;2351;54;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioSearch.razor;991;26;estática automatizada;InvokeAsync
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioSection.razor;1000;29;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Components/CardapioSizeCard.razor;1145;35;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Screens/CardapioCartScreen.razor;4135;96;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Screens/CardapioCheckoutScreen.razor;6775;161;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Screens/CardapioFlavorsScreen.razor;3462;83;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Screens/CardapioHomeScreen.razor;3960;90;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Screens/CardapioPreviewScreen.razor;5572;128;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Screens/CardapioSizesScreen.razor;1463;40;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/CardapioFeature/Screens/CardapioTrackingScreen.razor;5302;142;estática automatizada;IDisposable, OnParametersSet
+src/FoodService/FoodService.Pages/Pages/FoodServiceHome.razor;3230;74;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/FoodServiceHome.razor.css;4800;61;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/Pdv.razor;4036;127;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvActionBar.razor;2057;52;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvAdjustmentDialog.razor;4493;122;estática automatizada;CultureInfo, OnParametersSet
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvBalcaoDetails.razor;650;20;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvBordaPicker.razor;1057;28;estática automatizada;InvokeAsync, CultureInfo
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvCartItemPizza.razor;6719;177;estática automatizada;IDisposable, CultureInfo
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvCartItemRegular.razor;5631;176;estática automatizada;IDisposable, CultureInfo
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvCartList.razor;2901;83;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvComandaDetails.razor;1820;54;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvCustomerHead.razor;2719;74;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvCustomerSearchPopover.razor;3119;78;estática automatizada;InvokeAsync, CancellationToken
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvDeliveryDetails.razor;4325;119;estática automatizada;IDisposable, CultureInfo
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvFavoritesRail.razor;872;23;estática automatizada;IDisposable, CultureInfo
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvFlavorEditor.razor;4398;109;estática automatizada;CultureInfo, OnParametersSet, InvokeAsync
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvFooter.razor;5315;124;estática automatizada;IDisposable, CultureInfo
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvHelpCard.razor;2762;44;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvLoyaltyMini.razor;6151;135;estática automatizada;IDisposable, CultureInfo
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvMesaDetails.razor;2489;70;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvModeDetails.razor;3699;90;estática automatizada;IDisposable, CultureInfo
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvModeTabs.razor;1041;30;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvOmniBox.razor;8975;269;estática automatizada;IDisposable, CultureInfo, InvokeAsync
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvPausedBar.razor;2147;58;estática automatizada;IDisposable, CultureInfo
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvRemoveReasonDialog.razor;2402;65;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvRetiradaDetails.razor;1264;38;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvSidebar.razor;2041;50;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/PdvFeature/Components/PdvTopBar.razor;2140;73;estática automatizada;IDisposable
+src/FoodService/FoodService.Pages/Pages/PdvFeature/OmniBoxParser.cs;4614;112;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/PdvFeature/PdvMockData.cs;8056;139;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/PdvFeature/PdvModels.cs;5915;189;estática automatizada;
+src/FoodService/FoodService.Pages/Pages/PdvFeature/PdvOrderService.cs;14206;397;estática automatizada;
+src/FoodService/FoodService.Pages/Routes.razor;908;17;estática automatizada;
+src/FoodService/FoodService.Pages/_Imports.razor;817;21;estática automatizada;
+src/FoodService/FoodService.Pages/sasscompiler.json;374;11;estática automatizada;
+src/FoodService/FoodService.Pages/wwwroot/css/_cardapio.scss;34930;1037;estática automatizada;
+src/FoodService/FoodService.Pages/wwwroot/css/_pdv-aside.scss;17446;628;estática automatizada;
+src/FoodService/FoodService.Pages/wwwroot/css/_pdv-cart.scss;12981;498;estática automatizada;
+src/FoodService/FoodService.Pages/wwwroot/css/_pdv-footer.scss;3802;161;estática automatizada;
+src/FoodService/FoodService.Pages/wwwroot/css/_pdv-modals.scss;5039;178;estática automatizada;
+src/FoodService/FoodService.Pages/wwwroot/css/_pdv-omnibox.scss;8050;318;estática automatizada;
+src/FoodService/FoodService.Pages/wwwroot/css/_reset.scss;529;20;estática automatizada;
+src/FoodService/FoodService.Pages/wwwroot/css/_responsive.scss;8036;239;estática automatizada;
+src/FoodService/FoodService.Pages/wwwroot/css/_shell.scss;7560;263;estática automatizada;
+src/FoodService/FoodService.Pages/wwwroot/css/_tokens.scss;1058;25;estática automatizada;
+src/FoodService/FoodService.Pages/wwwroot/css/foodservice.css;86161;4595;estática automatizada;
+src/FoodService/FoodService.Pages/wwwroot/css/foodservice.scss;629;17;estática automatizada;
+src/FoodService/FoodService/Components/App.razor;1118;24;estática automatizada;
+src/FoodService/FoodService/Components/_Imports.razor;441;12;estática automatizada;
+src/FoodService/FoodService/FoodService.csproj;419;13;estática automatizada;
+src/FoodService/FoodService/Program.cs;943;35;estática automatizada;
+src/FoodService/FoodService/Properties/launchSettings.json;616;23;estática automatizada;
+src/FoodService/FoodService/appsettings.Development.json;119;8;estática automatizada;
+src/FoodService/FoodService/appsettings.json;142;9;estática automatizada;
+src/FoodService/README.md;3018;63;estática automatizada;IDisposable
+src/Forneria.Demo/Forneria.Demo.Pages/Forneria.Demo.Pages.csproj;805;23;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/AppShell.razor;6187;121;estática automatizada;IDisposable, OnAfterRenderAsync, InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/AppShellHybrid.razor;12195;228;estática automatizada;IDisposable, localStorage, OnAfterRenderAsync, InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/AppShellKds.razor;588;13;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/AppShellLive.razor;2323;64;estática automatizada;IDisposable, DateTime.Now, Timer, InvokeAsync, OnAfterRenderAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/AppShellPdv.razor;3898;97;estática automatizada;IDisposable, OnAfterRenderAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/AppShellPublic.razor;437;12;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/AppShellTop.razor;12020;180;estática automatizada;localStorage, OnAfterRenderAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/AppShellWaiter.razor;2480;63;estática automatizada;localStorage, OnAfterRenderAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/AuthLayout.razor;59;5;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/CadastrosLayout.razor;1253;26;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/DemoRuntime.cs;494;20;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/DemoShellLayout.razor;2190;58;estática automatizada;CultureInfo, localStorage, OnAfterRenderAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/DemoShellLayout.razor.css;617;17;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/JsModuleProbeLayout.razor;56;5;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/MarketingLayout.razor;2157;56;estática automatizada;OnAfterRenderAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/MarketingLayout.razor.css;2742;82;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/ShowcaseCatalog.cs;9303;205;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/ShowcaseLayout.razor;12599;283;estática automatizada;IDisposable, InvokeAsync, OnAfterRenderAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/ShowcaseLayout.razor.css;1961;25;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/UserMenu.razor;6693;134;estática automatizada;IDisposable, InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/WireframeLayout.razor;2984;90;estática automatizada;localStorage, OnAfterRenderAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Localization/DemoCultures.cs;2608;55;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Localization/DemoLocalizationExtensions.cs;12358;157;estática automatizada;localStorage
+src/Forneria.Demo/Forneria.Demo.Pages/Models/Cliente.cs;342;12;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Cadastros/Categorias.razor;3746;78;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Cadastros/ClienteFormDialog.razor;1983;54;estática automatizada;OnParametersSet
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Cadastros/Clientes.razor;7473;135;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Cadastros/Produtos.razor;7953;157;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Cadastros/Promocoes.razor;5158;92;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Cadastros/Usuarios.razor;4845;99;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Cadastros/Zonas.razor;4424;87;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/CardapioDigital.razor;37600;746;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Dashboard.razor;6075;135;estática automatizada;DateTime.Now, CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Diagnostics/JsModuleProbe.razor;192;7;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/HybridDemo.razor;11654;204;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/KdsDemo.razor;17142;394;estática automatizada;IDisposable, Timer, DateTime.Now, InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Landing.razor;12779;243;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Landing.razor.css;14722;357;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/LiveOpsDemo.razor;14958;297;estática automatizada;CultureInfo, DateTime.Now
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Login.razor;4845;109;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/NotFound.razor;619;19;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Pdv.razor;17319;374;estática automatizada;IDisposable, CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/PdvFeature/Components/PdvCart.razor;775;27;estática automatizada;IDisposable
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/PdvFeature/Components/PdvCartFooter.razor;1947;48;estática automatizada;IDisposable, InvokeAsync, CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/PdvFeature/Components/PdvCartItem.razor;1319;30;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/PdvFeature/Components/PdvCustomerHead.razor;4134;105;estática automatizada;IDisposable, CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/PdvFeature/Components/PdvModeDetails.razor;7002;175;estática automatizada;IDisposable
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/PdvFeature/Components/PdvModeTabs.razor;942;26;estática automatizada;IDisposable
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/PdvFeature/Components/PdvProductCard.razor;964;21;estática automatizada;InvokeAsync, CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/PdvFeature/Components/PdvProductGrid.razor;1102;30;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/PdvFeature/Components/PdvToolbar.razor;1290;34;estática automatizada;InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/PdvFeature/PdvMockData.cs;4978;94;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/PdvFeature/PdvModels.cs;2297;72;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/PdvFeature/PdvOrderService.cs;6719;155;estática automatizada;IDisposable
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/ReportDesigner/ReportModels.cs;6090;157;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Ai/AiConversationPage.razor;11336;196;estática automatizada;IAsyncDisposable, CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Ai/CitationPage.razor;2223;41;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Ai/MessagePage.razor;3299;58;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Ai/PromptInputPage.razor;2617;56;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Ai/StreamingTextPage.razor;4150;97;estática automatizada;IDisposable
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Ai/SuggestionChipsPage.razor;2063;40;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Ai/ThinkingBlockPage.razor;1862;42;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/AuditRegressionsPage.razor;910;16;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/AuditRegressionsPage.razor.cs;716;22;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Buttons/ButtonPage.razor;9639;165;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Buttons/FabPage.razor;29889;479;estática automatizada;DateTime.Now
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Buttons/SocialButtonPage.razor;3392;61;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Buttons/SplitToggleButtonPage.razor;15307;217;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/ComponentCard.razor;1006;25;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/ChatPage.razor;12729;252;estática automatizada;IDisposable, DateTime.Now, CancellationToken, InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/CompromissoAgenda.cs;456;12;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/DataFilterPage.razor;17225;297;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/DataGridDateGroupingPage.razor;15788;265;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/DataGridFormPage.razor;28415;523;estática automatizada;EditContext, CancellationToken, CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/DataImportPage.razor;8574;176;estática automatizada;CultureInfo, CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/DiagramCanvasPage.razor;17061;282;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/DropZonePage.razor;13840;282;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/EtapaFluxo.cs;203;7;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/FileManagerPage.razor;8387;194;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/GanttDemo/GanttTask.cs;537;16;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/GanttFormPage.razor;8215;204;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/GanttPage.razor;18762;320;estática automatizada;CultureInfo, RenderTreeBuilder
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/HtmlEditorPage.razor;6393;99;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/KanbanFormPage.razor;3125;63;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/KanbanPage.razor;24519;404;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/PivotGridPage.razor;9427;159;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/PivotGridPage.razor.cs;933;19;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/SchedulerDemo/AddAppointmentDialog.razor;1409;44;estática automatizada;OnParametersSet
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/SchedulerDemo/EditAppointmentDialog.razor;1556;41;estática automatizada;OnParametersSet
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/SchedulerDemo/SchedulerAppointment.cs;454;13;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/SchedulerDemo/SchedulerEventConsole.razor;1198;43;estática automatizada;DateTime.Now
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/SchedulerFormPage.razor;1759;32;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/SchedulerFormPage.razor.cs;2796;57;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/SchedulerPage.razor;27569;479;estática automatizada;CultureInfo, RenderTreeBuilder
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/TreeGridPage.razor;8011;160;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/TreePage.razor;14108;239;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/VirtualizePage.razor;9710;183;estática automatizada;Virtualize, CultureInfo, CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/WorkflowDemoJsonContext.cs;298;8;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/WorkflowDesignerPage.razor;2194;31;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Data/WorkflowDesignerPage.razor.cs;2765;58;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGrid.razor;2947;62;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridAggregationsExample.razor;2249;33;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridApi.razor;13472;154;estática automatizada;Virtualize
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridBasicExample.razor;2081;33;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridBasicsExamples.razor;139;5;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridBulkSelectionExample.razor;2149;37;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridBulkSelectionExample.razor.cs;699;22;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridDataExamples.razor;149;5;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridEmptyStateExample.razor;3159;50;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridEmptyStateExample.razor.cs;393;10;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridExamplesBase.cs;1002;33;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridFilterExample.razor;1777;27;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridFluentSchemaExample.razor;1705;34;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridFrozenColumnsExample.razor;2467;39;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridGroupingExample.razor;4069;56;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridHierarchyExamples.razor;102;3;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridHierarchyExamplesBase.cs;3164;86;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridHierarchyTreeExample.razor;7330;158;estática automatizada;OnAfterRenderAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridKeyboardExample.razor;3468;56;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridMasterDetailExample.razor;2299;49;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridResizeExample.razor;3832;49;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridServerExample.razor;1914;29;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridStateExamples.razor;63;2;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridVirtualHierarchyExample.razor;2679;46;estática automatizada;Virtualize
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/DataGridVirtualOrdersExample.razor;2683;39;estática automatizada;Virtualize
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/AccordionPage.razor;7231;123;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/AlertPage.razor;7136;135;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/AvatarGroupPage.razor;3057;65;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/AvatarPage.razor;5796;120;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/BadgeChipPage.razor;21028;324;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/BarcodePage.razor;8654;148;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/CaixaNotificacoesDemo.cs;5000;103;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/CardGroupPage.razor;5012;112;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/CardPage.razor;28462;521;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/CarouselPage.razor;10604;185;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/ChartPage.razor;29921;589;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/ConteudoArquivoComProgresso.cs;1175;30;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/DescriptionListPage.razor;3927;70;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/DiffViewerPage.razor;7160;77;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/DiffViewerPage.razor.cs;2306;39;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/DiffViewerPage.razor.css;534;18;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/DocumentViewerPage.razor;2471;37;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/DocumentViewerPage.razor.cs;2776;66;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/DocumentViewerPage.razor.css;628;21;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/EmptyStatePage.razor;3821;78;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/ExemploComparacaoTexto.cs;2216;40;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/IconsPage.razor;5893;112;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/ImagePage.razor;5351;95;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/KbdPage.razor;3824;89;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/LabelLinkPage.razor;9738;150;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/MarkdownPage.razor;5404;120;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/NotificationCenterPage.razor;6150;63;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/NotificationCenterPage.razor.cs;5890;134;estática automatizada;CancellationToken, InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/NotificationCenterPage.razor.css;277;14;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/OptionCardPage.razor;3503;72;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/ProgressCircularPage.razor;8724;144;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/ProgressPage.razor;7152;137;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/QRCodePage.razor;10851;180;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/ResultPage.razor;4968;90;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/SkeletonPage.razor;7172;135;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/SparklinePage.razor;16955;269;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/StatGroupPage.razor;3300;61;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/StatPage.razor;5752;111;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/TimelinePage.razor;14241;223;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/TransferQueuePage.razor;2559;28;estática automatizada;IAsyncDisposable
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/TransferQueuePage.razor.cs;5856;136;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/TransferQueuePage.razor.css;200;10;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Feedback/AccessibleDialogDemo.razor;1734;42;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Feedback/ContextMenuPage.razor;7637;145;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Feedback/DialogPage.razor;12137;216;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Feedback/EnterAsTabDialogDemo.razor;2173;51;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Feedback/NotificationPage.razor;7728;122;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Feedback/OverlayPage.razor;10662;178;estática automatizada;InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Feedback/PopoverPage.razor;8466;153;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Feedback/TooltipPage.razor;5126;98;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/CheckSwitchRadioPage.razor;9344;158;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/ColorPickerPage.razor;7942;139;estática automatizada;EditContext
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/DataFormPage.razor;23445;462;estática automatizada;EditContext, CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/DataFormWizardPage.razor;8104;161;estática automatizada;EditContext, CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/DatePickerPage.razor;22227;363;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/FormFieldPage.razor;6508;127;estática automatizada;EditContext
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/FormValidationPage.razor;37583;669;estática automatizada;EditContext, InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/MaskedPage.razor;7349;133;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/NumericPage.razor;11048;200;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/PickListPage.razor;8018;125;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/PropertyGridPage.razor;2774;63;estática automatizada;EditContext
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/QtyStepperPage.razor;6080;115;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/SecurityCodePage.razor;5821;106;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/SelectPage.razor;13080;245;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/SelectionExtrasPage.razor;18713;321;estática automatizada;EditContext, CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/SliderRatingPage.razor;11237;207;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/SpeechToTextPage.razor;42447;830;estática automatizada;OnAfterRenderAsync, DateTime.Now
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/TagInputPage.razor;12664;215;estática automatizada;EditContext
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/TextBoxPage.razor;10636;175;estática automatizada;EditContext
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/UploadPage.razor;10782;213;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/A11yPage.razor;12212;241;estática automatizada;localStorage, InvokeAsync, JSInvokable
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/AppearanceTogglePage.razor;12066;229;estática automatizada;localStorage, InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/BreakpointsPage.razor;8717;178;estática automatizada;IAsyncDisposable, InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CulturePickerPage.razor;8901;168;estática automatizada;localStorage, CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/HiddenPage.razor;8687;151;estática automatizada;OnParametersSet
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/KeyInterceptorPage.razor;7291;157;estática automatizada;IAsyncDisposable, DotNetObjectReference, OnAfterRenderAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/LocalizationCultureCard.razor;758;18;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/LocalizationPage.razor;5966;112;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/MediaQueryPage.razor;11389;192;estática automatizada;DateTime.Now, InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/ScrollManagerPage.razor;14803;283;estática automatizada;IAsyncDisposable, OnAfterRenderAsync, CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/ThemePickerPage.razor;10731;194;estática automatizada;IDisposable, localStorage, InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/UxMarkersPage.razor;21942;358;estática automatizada;DateTime.Now
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/GetStarted.razor;6428;131;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Index.razor;6498;76;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Inputs/EntityPickerPage.razor;8599;157;estática automatizada;EditContext, CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Inputs/MentionInputPage.razor;903;13;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Inputs/MentionInputPage.razor.cs;833;17;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Inputs/PasswordStrengthPage.razor;5038;91;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Inputs/RecurrenceEditorPage.razor;5148;61;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Inputs/RecurrenceEditorPage.razor.cs;2348;57;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Inputs/SignaturePadPage.razor;4380;82;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Inputs/VirtualKeyboardPage.razor;7720;155;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Layout/AuthLayoutPage.razor;4674;93;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Layout/BannerPage.razor;4363;83;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Loading.razor;8048;154;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Marketing/MarketingPage.razor;8577;147;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/BentoPage.razor;20727;294;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/BreadcrumbPage.razor;4474;94;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/ExitPromptPage.razor;6428;134;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/GlobalSearchPage.razor;4560;87;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/HotkeysPage.razor;15131;305;estática automatizada;IAsyncDisposable, OnAfterRenderAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/LayoutPage.razor;14822;256;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/MasonryPage.razor;6189;117;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/MenuBarPage.razor;19921;294;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/PaginationPage.razor;5103;98;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/PanelMenuPage.razor;14862;225;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/ParallaxPage.razor;14603;212;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/SegmentedPage.razor;6574;122;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/StackPage.razor;15920;269;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/StepperPage.razor;9059;155;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/TabsPage.razor;5916;119;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/WireframeSvg.razor;1158;27;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/WireframesPage.razor;26565;471;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Overlay/CommandPalettePage.razor;12491;238;estática automatizada;IAsyncDisposable, localStorage, OnAfterRenderAsync, DateTime.Now
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Overlay/ConfirmPromptPage.razor;3529;68;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Overlay/TourPage.razor;8750;138;estática automatizada;localStorage
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Overlays/BottomSheetPage.razor;16875;282;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/ShowcaseApiRow.razor;1341;35;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/ShowcaseApiTable.razor;1617;48;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/ShowcasePage.razor;2867;79;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/ShowcaseSection.razor;3094;91;estática automatizada;OnAfterRenderAsync
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/ThemePage.razor;8300;152;estática automatizada;localStorage
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/TokenRow.razor;608;11;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Typography.razor;6236;110;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/ContainerPage.razor;11363;194;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/GridPage.razor;20430;408;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/SplitterPage.razor;29388;494;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/SwipeAreaPage.razor;22809;331;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/Wf01AppBarOnly.razor;1434;34;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/Wf02LeftDrawerPersistent.razor;1946;43;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/Wf03LeftDrawerResponsive.razor;2428;49;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/Wf04ToolBar.razor;2064;49;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/Wf05LeftRightDrawer.razor;2962;68;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/Wf06DrawerVariants.razor;4430;108;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/Wf07TopBottomBar.razor;2051;44;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/Wf08Marketing.razor;3430;70;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/Wf09KioskFullscreen.razor;3977;86;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/Wf10Hybrid.razor;4416;103;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Wireframes/Wf11PdvWorkspace.razor;13329;331;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Signup.razor;6188;134;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/TopNavDemo.razor;16561;338;estática automatizada;MarkupString, CultureInfo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/WaiterDemo.razor;11676;244;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Routes.razor;744;12;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Services/FakeOrderService.cs;7090;188;estática automatizada;CancellationToken
+src/Forneria.Demo/Forneria.Demo.Pages/Themes/_demo.scss;120749;3440;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/Themes/forneria-demo.scss;481;8;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/_Imports.razor;633;18;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/sasscompiler.json;387;11;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/wwwroot/css/forneria-demo.css;109873;5946;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Pages/wwwroot/css/forneria-demo.css.map;25262;;metadados;
+src/Forneria.Demo/Forneria.Demo.Pages/wwwroot/documentos/cafe-do-pedido.jpg;64474;;metadados;
+src/Forneria.Demo/Forneria.Demo.Pages/wwwroot/documentos/comprovante-1843.pdf;51223;;metadados;
+src/Forneria.Demo/Forneria.Demo.Pages/wwwroot/documentos/comprovante-1843.png;54558;;metadados;
+src/Forneria.Demo/Forneria.Demo.Pages/wwwroot/js/culture.js;672;23;estática automatizada;localStorage
+src/Forneria.Demo/Forneria.Demo.Pages/wwwroot/js/showcase.js;2439;54;estática automatizada;innerHTML
+src/Forneria.Demo/Forneria.Demo.Wasm/App.razor;239;4;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Wasm/Forneria.Demo.Wasm.csproj;1127;23;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Wasm/Localization/DemoCultureBootstrap.cs;1025;24;estática automatizada;InvokeAsync, CultureInfo
+src/Forneria.Demo/Forneria.Demo.Wasm/Localization/WasmDemoCultureManager.cs;739;19;estática automatizada;InvokeAsync
+src/Forneria.Demo/Forneria.Demo.Wasm/Program.cs;1114;27;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Wasm/Properties/launchSettings.json;280;12;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Wasm/_Imports.razor;251;8;estática automatizada;
+src/Forneria.Demo/Forneria.Demo.Wasm/wwwroot/favicon.svg;205;;metadados;
+src/Forneria.Demo/Forneria.Demo.Wasm/wwwroot/index.html;1679;35;estática automatizada;
+src/Forneria.Demo/Forneria.Demo/Components/App.razor;1333;26;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo/Components/Layout/MainLayout.razor;204;9;estática automatizada;
+src/Forneria.Demo/Forneria.Demo/Components/Layout/ReconnectModal.razor;1331;31;estática automatizada;
+src/Forneria.Demo/Forneria.Demo/Components/Layout/ReconnectModal.razor.css;3716;157;estática automatizada;
+src/Forneria.Demo/Forneria.Demo/Components/Layout/ReconnectModal.razor.js;2385;63;estática automatizada;
+src/Forneria.Demo/Forneria.Demo/Components/_Imports.razor;627;18;estática automatizada;
+src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj;451;16;estática automatizada;
+src/Forneria.Demo/Forneria.Demo/Localization/ServerDemoCultureManager.cs;706;20;estática automatizada;
+src/Forneria.Demo/Forneria.Demo/Program.cs;5674;140;estática automatizada;CultureInfo
+src/Forneria.Demo/Forneria.Demo/Properties/launchSettings.json;898;25;estática automatizada;
+src/Forneria.Demo/Forneria.Demo/appsettings.Development.json;119;8;estática automatizada;
+src/Forneria.Demo/Forneria.Demo/appsettings.json;142;9;estática automatizada;
+src/Omni.Blazor.Ai/Components/Ai/OmniAiConversation.razor;7345;194;estática automatizada;IDisposable, OnParametersSet, InvokeAsync, OnAfterRenderAsync
+src/Omni.Blazor.Ai/Omni.Blazor.Ai.csproj;2694;54;estática automatizada;
+src/Omni.Blazor.Ai/OmniChatClient.cs;14903;400;estática automatizada;IAsyncDisposable, IDisposable, CancellationToken
+src/Omni.Blazor.Ai/OmniChatError.cs;226;4;estática automatizada;
+src/Omni.Blazor.Ai/OmniChatOptions.cs;1578;39;estática automatizada;
+src/Omni.Blazor.Ai/OmniChatTurn.cs;1840;56;estática automatizada;
+src/Omni.Blazor/Components/Ai/OmniCitation.razor;2016;47;estática automatizada;
+src/Omni.Blazor/Components/Ai/OmniMessage.razor;2849;75;estática automatizada;
+src/Omni.Blazor/Components/Ai/OmniPromptInput.razor;4242;95;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Ai/OmniStreamingText.razor;1886;49;estática automatizada;
+src/Omni.Blazor/Components/Ai/OmniSuggestionChips.razor;1412;37;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Ai/OmniThinkingBlock.razor;2181;61;estática automatizada;ParameterState, InvokeAsync
+src/Omni.Blazor/Components/Base/FormComponent.cs;19218;482;estática automatizada;EditContext, IDisposable, CancellationToken, OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Base/IOmniFormComponent.cs;1277;30;estática automatizada;
+src/Omni.Blazor/Components/Base/IOmniFormRegistry.cs;938;22;estática automatizada;
+src/Omni.Blazor/Components/Base/IOmniFormValidationParticipant.cs;752;22;estática automatizada;EditContext, CancellationToken
+src/Omni.Blazor/Components/Base/OmniCatalogIgnoreAttribute.cs;383;9;estática automatizada;
+src/Omni.Blazor/Components/Base/OmniComponent.cs;5538;136;estática automatizada;CultureInfo
+src/Omni.Blazor/Components/Buttons/OmniButton.razor;4631;133;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Buttons/OmniFab.razor;3477;80;estática automatizada;
+src/Omni.Blazor/Components/Buttons/OmniFabMenu.razor;12514;286;estática automatizada;IAsyncDisposable, DotNetObjectReference, JSInvokable, InvokeAsync, OnAfterRenderAsync
+src/Omni.Blazor/Components/Buttons/OmniFabMenuItem.razor;3724;87;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Buttons/OmniScrollToTopButton.razor;8028;195;estática automatizada;IAsyncDisposable, CultureInfo, OnAfterRenderAsync
+src/Omni.Blazor/Components/Buttons/OmniSocialButton.razor;5827;89;estática automatizada;MarkupString, InvokeAsync
+src/Omni.Blazor/Components/Buttons/OmniSplitButton.razor;4485;107;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Buttons/OmniToggleButton.razor;3837;106;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Data/Chat/ChatModels.cs;1887;46;estática automatizada;DateTime.Now, CultureInfo
+src/Omni.Blazor/Components/Data/Chat/OmniChat.razor;19734;457;estática automatizada;IDisposable, DotNetObjectReference, Timer, OnParametersSet, CultureInfo, OnAfterRenderAsync, DateTime.Now, InvokeAsync, JSInvokable
+src/Omni.Blazor/Components/Data/DataFilter/DataFilterEval.cs;5020;139;estática automatizada;CultureInfo
+src/Omni.Blazor/Components/Data/DataFilter/DataFilterModels.cs;4515;115;estática automatizada;
+src/Omni.Blazor/Components/Data/DataFilter/FilterSqlConverter.cs;25480;567;estática automatizada;eval, CultureInfo
+src/Omni.Blazor/Components/Data/DataFilter/OmniDataFilter.razor;4590;102;estática automatizada;
+src/Omni.Blazor/Components/Data/DataFilter/OmniDataFilter.razor.cs;28016;613;estática automatizada;InvokeAsync, OnAfterRenderAsync
+src/Omni.Blazor/Components/Data/DataFilter/OmniDataFilterItem.razor;14159;288;estática automatizada;CultureInfo
+src/Omni.Blazor/Components/Data/Diagram/OmniDiagramCanvas.razor;26861;604;estática automatizada;IAsyncDisposable, MarkupString, DotNetObjectReference, OnAfterRenderAsync, InvokeAsync, JSInvokable, CultureInfo
+src/Omni.Blazor/Components/Data/Diagram/OmniWorkflowDesigner.razor;4067;86;estática automatizada;
+src/Omni.Blazor/Components/Data/Diagram/OmniWorkflowDesigner.razor.cs;15032;393;estática automatizada;OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Data/Gantt/OmniGantt.razor;50892;1109;estática automatizada;IDisposable, CultureInfo, DotNetObjectReference, JSInvokable, InvokeAsync, OnParametersSet, DateTime.Now
+src/Omni.Blazor/Components/Data/Gantt/OmniGantt.razor.cs;200;8;estática automatizada;
+src/Omni.Blazor/Components/Data/Gantt/OmniGanttColumn.razor;2309;55;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Data/Gantt/OmniGanttForm.razor;1700;42;estática automatizada;
+src/Omni.Blazor/Components/Data/Gantt/OmniGanttForm.razor.cs;4895;134;estática automatizada;OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditor.razor;5179;96;estática automatizada;IDisposable, IAsyncDisposable
+src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditor.razor.cs;9809;269;estática automatizada;DotNetObjectReference, OnAfterRenderAsync, InvokeAsync, JSInvokable
+src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditorButton.razor;2268;56;estática automatizada;IDisposable, InvokeAsync
+src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditorCommandState.cs;1657;44;estática automatizada;
+src/Omni.Blazor/Components/Data/Internal/HierarchyState.cs;26519;829;estática automatizada;IDisposable, CancellationToken
+src/Omni.Blazor/Components/Data/Internal/OmniDataGridFormEditor.razor;5746;137;estática automatizada;IDisposable, EditContext, InvokeAsync
+src/Omni.Blazor/Components/Data/Internal/OmniDataGridFormEditor.razor.cs;237;9;estática automatizada;
+src/Omni.Blazor/Components/Data/Internal/OmniEntityEditorHost.razor;7379;156;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Data/Internal/OmniEntityEditorHost.razor.cs;14550;389;estática automatizada;OnParametersSet, InvokeAsync, EditContext
+src/Omni.Blazor/Components/Data/OmniDataGrid.razor;114568;2582;estática automatizada;IDisposable, Virtualize, InvokeAsync, CultureInfo, DotNetObjectReference, JSInvokable
+src/Omni.Blazor/Components/Data/OmniDataGrid.razor.cs;39807;1005;estática automatizada;CancellationToken, OnAfterRenderAsync, CultureInfo, InvokeAsync
+src/Omni.Blazor/Components/Data/OmniDataGridColumn.razor;9597;207;estática automatizada;IDisposable, OnParametersSet, CultureInfo
+src/Omni.Blazor/Components/Data/OmniDataGridForm.razor;19564;367;estática automatizada;IDisposable, Virtualize
+src/Omni.Blazor/Components/Data/OmniDataGridForm.razor.cs;65583;1596;estática automatizada;OnParametersSet, InvokeAsync, CancellationToken, EditContext
+src/Omni.Blazor/Components/Data/OmniDataImport.razor;8203;192;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Data/OmniDataImport.razor.cs;28934;708;estática automatizada;CultureInfo, CancellationToken, InvokeAsync, OnParametersSet
+src/Omni.Blazor/Components/Data/OmniDropZone.razor;3708;115;estática automatizada;OnAfterRenderAsync, InvokeAsync
+src/Omni.Blazor/Components/Data/OmniDropZoneContainer.razor;2869;65;estática automatizada;
+src/Omni.Blazor/Components/Data/OmniDropZoneItem.razor;4299;128;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Data/OmniFileManager.razor;8416;198;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Data/OmniFileManager.razor.cs;24184;643;estática automatizada;CancellationToken, ParameterState, InvokeAsync
+src/Omni.Blazor/Components/Data/OmniKanban.razor;47533;985;estática automatizada;IAsyncDisposable, InvokeAsync, OnParametersSet, OnAfterRenderAsync
+src/Omni.Blazor/Components/Data/OmniKanbanForm.razor;1601;38;estática automatizada;
+src/Omni.Blazor/Components/Data/OmniKanbanForm.razor.cs;4663;124;estática automatizada;OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Data/OmniTreeGrid.razor;8146;156;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Data/OmniTreeGrid.razor.cs;15254;392;estática automatizada;ParameterState, OnAfterRenderAsync, CancellationToken, InvokeAsync
+src/Omni.Blazor/Components/Data/OmniTreeGridColumn.razor;1799;53;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Data/OmniVirtualize.razor;5445;130;estática automatizada;Virtualize
+src/Omni.Blazor/Components/Data/Pivot/OmniPivotColumn.cs;524;13;estática automatizada;
+src/Omni.Blazor/Components/Data/Pivot/OmniPivotFieldBase.cs;1332;34;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Data/Pivot/OmniPivotGrid.Remote.cs;5747;104;estática automatizada;CancellationToken, InvokeAsync
+src/Omni.Blazor/Components/Data/Pivot/OmniPivotGrid.razor;11305;219;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Data/Pivot/OmniPivotGrid.razor.cs;14421;332;estática automatizada;OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Data/Pivot/OmniPivotRow.cs;372;10;estática automatizada;
+src/Omni.Blazor/Components/Data/Pivot/OmniPivotValue.cs;1735;42;estática automatizada;CultureInfo
+src/Omni.Blazor/Components/Data/Pivot/PivotAccumulator.cs;2717;58;estática automatizada;CultureInfo
+src/Omni.Blazor/Components/Data/Pivot/PivotBodyRow.cs;301;11;estática automatizada;
+src/Omni.Blazor/Components/Data/Pivot/PivotColumnCell.cs;266;12;estática automatizada;
+src/Omni.Blazor/Components/Data/Pivot/PivotKeyComparer.cs;565;17;estática automatizada;
+src/Omni.Blazor/Components/Data/Pivot/PivotNode.cs;437;16;estática automatizada;
+src/Omni.Blazor/Components/Data/Pivot/PivotRowCell.cs;271;12;estática automatizada;
+src/Omni.Blazor/Components/Data/Scheduler/OmniDayView.razor;1867;43;estática automatizada;OnParametersSet
+src/Omni.Blazor/Components/Data/Scheduler/OmniMonthView.razor;11743;262;estática automatizada;OnParametersSet, OnAfterRenderAsync
+src/Omni.Blazor/Components/Data/Scheduler/OmniMultiDayView.razor;2902;70;estática automatizada;OnParametersSet
+src/Omni.Blazor/Components/Data/Scheduler/OmniScheduler.razor;24294;573;estática automatizada;CultureInfo, ParameterState, OnAfterRenderAsync, InvokeAsync
+src/Omni.Blazor/Components/Data/Scheduler/OmniScheduler.razor.cs;204;8;estática automatizada;
+src/Omni.Blazor/Components/Data/Scheduler/OmniSchedulerForm.razor;2416;58;estática automatizada;
+src/Omni.Blazor/Components/Data/Scheduler/OmniSchedulerForm.razor.cs;6727;169;estática automatizada;OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Data/Scheduler/OmniSchedulerViewBase.cs;2037;54;estática automatizada;IDisposable, CultureInfo
+src/Omni.Blazor/Components/Data/Scheduler/OmniWeekView.razor;2658;70;estática automatizada;OnParametersSet
+src/Omni.Blazor/Components/Data/Scheduler/OmniYearPlannerView.razor;708;18;estática automatizada;
+src/Omni.Blazor/Components/Data/Scheduler/OmniYearTimelineView.razor;731;18;estática automatizada;
+src/Omni.Blazor/Components/Data/Scheduler/OmniYearView.razor;3924;96;estática automatizada;OnParametersSet
+src/Omni.Blazor/Components/Data/Scheduler/OmniYearViewBase.cs;1916;49;estática automatizada;
+src/Omni.Blazor/Components/Data/Scheduler/SchedulerContracts.cs;5338;106;estática automatizada;CultureInfo
+src/Omni.Blazor/Components/Data/Scheduler/SchedulerTimeView.razor;16117;394;estática automatizada;CultureInfo, OnParametersSet, OnAfterRenderAsync
+src/Omni.Blazor/Components/Data/Scheduler/SchedulerYearGrid.razor;15040;353;estática automatizada;CultureInfo, OnParametersSet, OnAfterRenderAsync
+src/Omni.Blazor/Components/Data/Tree/OmniTree.razor;16304;398;estática automatizada;OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Data/Tree/OmniTreeItem.razor;7914;201;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Data/Tree/OmniTreeLevel.razor;2534;58;estática automatizada;
+src/Omni.Blazor/Components/Data/Tree/TreeModels.cs;2266;62;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniAccordion.razor;1606;47;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniAccordionItem.razor;3889;98;estática automatizada;IDisposable, ParameterState, InvokeAsync
+src/Omni.Blazor/Components/Display/OmniAlert.razor;3116;85;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Display/OmniAvatar.razor;1477;40;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniAvatarGroup.razor;1525;46;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniBadge.razor;6417;160;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Display/OmniBarcode.razor;7043;176;estática automatizada;ParameterState, OnParametersSet, CultureInfo, RenderTreeBuilder
+src/Omni.Blazor/Components/Display/OmniCard.razor;6468;152;estática automatizada;OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Display/OmniCardBody.razor;993;23;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniCardGroup.razor;1380;36;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniCardMedia.razor;2033;59;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniCarousel.razor;17466;439;estática automatizada;IAsyncDisposable, DotNetObjectReference, Timer, InvokeAsync, JSInvokable, OnAfterRenderAsync
+src/Omni.Blazor/Components/Display/OmniCarouselItem.razor;1588;48;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Display/OmniChart.razor;46888;1094;estática automatizada;IAsyncDisposable, RenderTreeBuilder, CultureInfo, DotNetObjectReference, ParameterState, OnAfterRenderAsync, JSInvokable
+src/Omni.Blazor/Components/Display/OmniChip.razor;1931;47;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Display/OmniDescriptionItem.razor;619;18;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniDescriptionList.razor;1337;37;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniDiffViewer.razor;3991;82;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniDiffViewer.razor.cs;6649;135;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniDiffViewer.razor.css;1288;16;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniDocumentViewer.razor;2099;31;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Display/OmniDocumentViewer.razor.cs;4495;85;estática automatizada;CancellationToken, InvokeAsync
+src/Omni.Blazor/Components/Display/OmniDocumentViewer.razor.css;611;7;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniEmptyState.razor;2678;78;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniIcon.razor;1729;51;estática automatizada;MarkupString, OnParametersSet
+src/Omni.Blazor/Components/Display/OmniIconLibrary.cs;22471;198;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniImage.razor;2212;53;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Display/OmniKbd.razor;601;19;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniLabel.razor;3506;95;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniLink.razor;4304;109;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Display/OmniMarkdown.razor;4696;117;estática automatizada;MarkupString, RenderTreeBuilder
+src/Omni.Blazor/Components/Display/OmniNotificationCenter.razor;8197;166;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Display/OmniNotificationCenter.razor.cs;10804;248;estática automatizada;CancellationToken, InvokeAsync
+src/Omni.Blazor/Components/Display/OmniNotificationCenter.razor.css;2997;78;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniOptionCard.razor;3112;86;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Display/OmniProgress.razor;2865;75;estática automatizada;CultureInfo
+src/Omni.Blazor/Components/Display/OmniProgressCircular.razor;4416;105;estática automatizada;CultureInfo
+src/Omni.Blazor/Components/Display/OmniQRCode.razor;8090;190;estática automatizada;ParameterState, CultureInfo
+src/Omni.Blazor/Components/Display/OmniResult.razor;3881;105;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniSkeleton.razor;2745;77;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniSparkline.razor;15423;381;estática automatizada;IAsyncDisposable, DotNetObjectReference, ParameterState, OnAfterRenderAsync, JSInvokable, CultureInfo
+src/Omni.Blazor/Components/Display/OmniSpinner.razor;1283;37;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniStat.razor;2471;70;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniStatGroup.razor;1081;30;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniStatusBadge.razor;3100;86;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniTimeline.razor;1923;43;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniTimelineItem.razor;2836;68;estática automatizada;
+src/Omni.Blazor/Components/Display/OmniTransferQueue.razor;1604;24;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Display/OmniTransferQueue.razor.cs;2019;45;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Display/OmniTransferQueue.razor.css;536;6;estática automatizada;
+src/Omni.Blazor/Components/Forms/Internal/DataFormCss.cs;2515;48;estática automatizada;CultureInfo
+src/Omni.Blazor/Components/Forms/Internal/DataFormResolvedField.cs;2032;51;estática automatizada;
+src/Omni.Blazor/Components/Forms/Internal/OmniDataFormCollectionEditor.razor;4035;86;estática automatizada;IDisposable, EditContext
+src/Omni.Blazor/Components/Forms/Internal/OmniDataFormCollectionEditor.razor.cs;21021;502;estática automatizada;EditContext, OnParametersSet, InvokeAsync, CancellationToken
+src/Omni.Blazor/Components/Forms/Internal/OmniDataFormFieldRenderer.razor;22925;559;estática automatizada;EditContext, ParameterState, InvokeAsync, CultureInfo
+src/Omni.Blazor/Components/Forms/Internal/OmniDataFormGroupRenderer.razor;2482;60;estática automatizada;
+src/Omni.Blazor/Components/Forms/Internal/OmniDataFormLookupEditor.razor;1220;30;estática automatizada;
+src/Omni.Blazor/Components/Forms/Internal/OmniDataFormLookupEditor.razor.cs;14360;381;estática automatizada;OnParametersSet, CancellationToken, InvokeAsync
+src/Omni.Blazor/Components/Forms/OmniDataForm.razor;5296;121;estática automatizada;IAsyncDisposable, EditContext
+src/Omni.Blazor/Components/Forms/OmniDataForm.razor.cs;70730;1668;estática automatizada;EditContext, ParameterState, CancellationToken, InvokeAsync, IDisposable, CultureInfo
+src/Omni.Blazor/Components/Forms/OmniDataFormWizard.razor;5726;126;estática automatizada;IDisposable, EditContext
+src/Omni.Blazor/Components/Forms/OmniDataFormWizard.razor.cs;16686;423;estática automatizada;EditContext, OnParametersSet, InvokeAsync, CancellationToken
+src/Omni.Blazor/Components/Forms/OmniForm.razor;15987;424;estática automatizada;IAsyncDisposable, EditContext, CancellationToken, InvokeAsync, OnParametersSet
+src/Omni.Blazor/Components/Forms/OmniForm.razor.cs;10737;311;estática automatizada;CancellationToken, EditContext, InvokeAsync
+src/Omni.Blazor/Components/Forms/OmniPropertyGrid.razor;5274;127;estática automatizada;IDisposable, EditContext, CancellationToken, InvokeAsync
+src/Omni.Blazor/Components/Forms/OmniPropertyGrid.razor.cs;233;9;estática automatizada;
+src/Omni.Blazor/Components/Forms/OmniValidationMessage.razor;4197;124;estática automatizada;IDisposable, EditContext, ParameterState, InvokeAsync
+src/Omni.Blazor/Components/Forms/OmniValidationSummary.razor;3111;90;estática automatizada;IDisposable, EditContext, ParameterState, InvokeAsync
+src/Omni.Blazor/Components/Forms/Validators/OmniCompareValidator.cs;3811;92;estática automatizada;
+src/Omni.Blazor/Components/Forms/Validators/OmniCustomValidator.cs;1483;38;estática automatizada;
+src/Omni.Blazor/Components/Forms/Validators/OmniDataAnnotationValidator.cs;2468;56;estática automatizada;
+src/Omni.Blazor/Components/Forms/Validators/OmniEmailValidator.cs;776;23;estática automatizada;
+src/Omni.Blazor/Components/Forms/Validators/OmniLengthValidator.cs;1274;34;estática automatizada;
+src/Omni.Blazor/Components/Forms/Validators/OmniRangeValidator.cs;1661;48;estática automatizada;CultureInfo
+src/Omni.Blazor/Components/Forms/Validators/OmniRegexValidator.cs;1143;35;estática automatizada;OnParametersSet
+src/Omni.Blazor/Components/Forms/Validators/OmniRequiredValidator.cs;891;26;estática automatizada;
+src/Omni.Blazor/Components/Forms/Validators/OmniValidatorBase.cs;6443;152;estática automatizada;EditContext, IDisposable, RenderTreeBuilder
+src/Omni.Blazor/Components/Inputs/Internal/ItemsProviderCoordinator.cs;4163;132;estática automatizada;IDisposable, CancellationToken
+src/Omni.Blazor/Components/Inputs/OmniAutoComplete.razor;4053;106;estática automatizada;IAsyncDisposable
+src/Omni.Blazor/Components/Inputs/OmniAutoComplete.razor.cs;13233;373;estática automatizada;ParameterState, DotNetObjectReference, IAsyncDisposable, InvokeAsync, JSInvokable
+src/Omni.Blazor/Components/Inputs/OmniCalendar.razor;21555;502;estática automatizada;OnParametersSet, ParameterState, OnAfterRenderAsync, InvokeAsync
+src/Omni.Blazor/Components/Inputs/OmniCheckBox.razor;1264;32;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniCheckBoxList.razor;4706;108;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniColorPicker.razor;13549;335;estática automatizada;IDisposable, DotNetObjectReference, CultureInfo, ParameterState, JSInvokable
+src/Omni.Blazor/Components/Inputs/OmniDatePicker.razor;22487;553;estática automatizada;IDisposable, DotNetObjectReference, ParameterState, CultureInfo, OnAfterRenderAsync, JSInvokable
+src/Omni.Blazor/Components/Inputs/OmniDateRangePicker.razor;23080;529;estática automatizada;IDisposable, EditContext, DotNetObjectReference, ParameterState, OnAfterRenderAsync, InvokeAsync, JSInvokable
+src/Omni.Blazor/Components/Inputs/OmniEntityPicker.razor;5199;119;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniEntityPicker.razor.cs;14536;411;estática automatizada;EditContext, OnAfterRenderAsync, OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Inputs/OmniFileUpload.razor;2431;64;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Inputs/OmniFileUpload.razor.cs;7187;178;estática automatizada;EditContext, InvokeAsync, OnParametersSet
+src/Omni.Blazor/Components/Inputs/OmniFormField.razor;7015;174;estática automatizada;IDisposable, EditContext, OnParametersSet, ParameterState, InvokeAsync
+src/Omni.Blazor/Components/Inputs/OmniListBox.razor;6564;155;estática automatizada;EditContext
+src/Omni.Blazor/Components/Inputs/OmniMaskedTextBox.razor;6205;165;estática automatizada;ParameterState, InvokeAsync
+src/Omni.Blazor/Components/Inputs/OmniMentionInput.razor;1511;24;estática automatizada;IAsyncDisposable
+src/Omni.Blazor/Components/Inputs/OmniMentionInput.razor.cs;8066;168;estática automatizada;DotNetObjectReference, OnAfterRenderAsync, JSInvokable, InvokeAsync
+src/Omni.Blazor/Components/Inputs/OmniMentionInput.razor.css;730;5;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniMultiListBox.razor;7171;169;estática automatizada;EditContext
+src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor;5430;122;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor.cs;9250;239;estática automatizada;EditContext, InvokeAsync
+src/Omni.Blazor/Components/Inputs/OmniNumeric.razor;12882;342;estática automatizada;ParameterState, CultureInfo, OnParametersSet, InvokeAsync, OnAfterRenderAsync
+src/Omni.Blazor/Components/Inputs/OmniPassword.razor;2907;67;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniPasswordStrength.razor;7263;162;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniPickList.razor;13299;245;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Inputs/OmniQtyStepper.razor;2740;66;estática automatizada;EditContext
+src/Omni.Blazor/Components/Inputs/OmniRadio.razor;1651;39;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniRadioGroup.razor;1887;45;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniRating.razor;7620;189;estática automatizada;CultureInfo, EditContext
+src/Omni.Blazor/Components/Inputs/OmniRecurrenceEditor.razor;9622;164;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniRecurrenceEditor.razor.cs;7488;174;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniRecurrenceEditor.razor.css;1142;49;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniSecurityCode.razor;4038;110;estática automatizada;IDisposable, DotNetObjectReference, OnParametersSet, OnAfterRenderAsync, JSInvokable
+src/Omni.Blazor/Components/Inputs/OmniSelect.razor;4710;130;estática automatizada;IAsyncDisposable
+src/Omni.Blazor/Components/Inputs/OmniSelect.razor.cs;14018;392;estática automatizada;DotNetObjectReference, IAsyncDisposable, OnParametersSet, JSInvokable, InvokeAsync
+src/Omni.Blazor/Components/Inputs/OmniSignaturePad.razor;1545;43;estática automatizada;IAsyncDisposable
+src/Omni.Blazor/Components/Inputs/OmniSignaturePad.razor.cs;6511;170;estática automatizada;DotNetObjectReference, ParameterState, OnAfterRenderAsync, JSInvokable, InvokeAsync
+src/Omni.Blazor/Components/Inputs/OmniSlider.razor;16744;429;estática automatizada;ParameterState, CultureInfo, InvokeAsync, EditContext
+src/Omni.Blazor/Components/Inputs/OmniSpeechToText.razor;11984;260;estática automatizada;IAsyncDisposable, DotNetObjectReference, InvokeAsync, JSInvokable
+src/Omni.Blazor/Components/Inputs/OmniSpeechToTextButton.razor;11972;256;estática automatizada;IAsyncDisposable, InvokeAsync, OnAfterRenderAsync
+src/Omni.Blazor/Components/Inputs/OmniSwitch.razor;1146;34;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniTagInput.razor;14300;329;estática automatizada;IAsyncDisposable, EditContext, InvokeAsync, OnAfterRenderAsync
+src/Omni.Blazor/Components/Inputs/OmniTextArea.razor;1199;34;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniTextBox.razor;7154;161;estática automatizada;
+src/Omni.Blazor/Components/Inputs/OmniTimePicker.razor;8499;213;estática automatizada;IDisposable, InvokeAsync, EditContext, ParameterState
+src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboard.razor;9245;234;estática automatizada;ParameterState, InvokeAsync
+src/Omni.Blazor/Components/Inputs/UploadFileEntry.cs;156;5;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniAppBar.razor;4475;116;estática automatizada;IAsyncDisposable, DotNetObjectReference, OnAfterRenderAsync, InvokeAsync, JSInvokable
+src/Omni.Blazor/Components/Layout/OmniAppearanceToggle.razor;10753;261;estática automatizada;IDisposable, InvokeAsync
+src/Omni.Blazor/Components/Layout/OmniAuthLayout.razor;1939;58;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniBanner.razor;2979;83;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Layout/OmniBento.razor;5596;119;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniBentoItem.razor;6406;137;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Layout/OmniBrand.razor;1980;54;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniBreakpointProvider.razor;2030;60;estática automatizada;IAsyncDisposable, InvokeAsync
+src/Omni.Blazor/Components/Layout/OmniCol.razor;1592;43;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniContainer.razor;1646;42;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniCulturePicker.razor;6784;165;estática automatizada;localStorage, InvokeAsync
+src/Omni.Blazor/Components/Layout/OmniCultureScope.razor;1691;40;estática automatizada;CultureInfo
+src/Omni.Blazor/Components/Layout/OmniDrawer.razor;13998;333;estática automatizada;IAsyncDisposable, localStorage, DotNetObjectReference, InvokeAsync, OnAfterRenderAsync, JSInvokable
+src/Omni.Blazor/Components/Layout/OmniDrawerToggle.razor;3347;86;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniFlagLibrary.cs;4790;38;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniFooter.razor;1329;33;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniHidden.razor;3024;84;estática automatizada;IAsyncDisposable, InvokeAsync
+src/Omni.Blazor/Components/Layout/OmniLayout.razor;3404;82;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Layout/OmniMain.razor;1680;50;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniMasonry.razor;3079;70;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniMediaQuery.cs;7064;178;estática automatizada;IAsyncDisposable, DotNetObjectReference, RenderTreeBuilder, OnAfterRenderAsync, InvokeAsync, JSInvokable
+src/Omni.Blazor/Components/Layout/OmniPaneHeader.razor;2624;64;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniPaneToolbar.razor;606;20;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniParallax.razor;4684;113;estática automatizada;IAsyncDisposable, CultureInfo, OnAfterRenderAsync, InvokeAsync
+src/Omni.Blazor/Components/Layout/OmniParallaxLayer.razor;2849;64;estática automatizada;CultureInfo
+src/Omni.Blazor/Components/Layout/OmniRow.razor;1026;27;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniSplitAsideLabel.razor;594;18;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniSplitView.razor;10012;249;estática automatizada;IAsyncDisposable, DotNetObjectReference, OnAfterRenderAsync, JSInvokable, InvokeAsync
+src/Omni.Blazor/Components/Layout/OmniSplitter.razor;26573;600;estática automatizada;IAsyncDisposable, CultureInfo, OnAfterRenderAsync, InvokeAsync
+src/Omni.Blazor/Components/Layout/OmniSplitterPane.razor;3704;82;estática automatizada;IDisposable, OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Layout/OmniStack.razor;3104;66;estática automatizada;
+src/Omni.Blazor/Components/Layout/OmniSwipeArea.razor;10499;257;estática automatizada;IAsyncDisposable, OnParametersSet, OnAfterRenderAsync, InvokeAsync
+src/Omni.Blazor/Components/Layout/OmniTheme.razor;3698;88;estática automatizada;localStorage
+src/Omni.Blazor/Components/Layout/OmniThemePicker.razor;7867;177;estática automatizada;IDisposable, InvokeAsync
+src/Omni.Blazor/Components/Layout/OmniToolBar.razor;1332;39;estática automatizada;
+src/Omni.Blazor/Components/Marketing/OmniEyebrow.razor;849;24;estática automatizada;
+src/Omni.Blazor/Components/Marketing/OmniHero.razor;2002;50;estática automatizada;MarkupString
+src/Omni.Blazor/Components/Marketing/OmniMosaic.razor;392;15;estática automatizada;
+src/Omni.Blazor/Components/Marketing/OmniMosaicCard.razor;1600;38;estática automatizada;
+src/Omni.Blazor/Components/Navigation/OmniBreadcrumb.razor;1093;30;estática automatizada;
+src/Omni.Blazor/Components/Navigation/OmniExitPrompt.razor;4659;117;estática automatizada;IAsyncDisposable, IDisposable, OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Navigation/OmniGlobalSearch.razor;4568;116;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Navigation/OmniGlobalSearch.razor.cs;14584;414;estática automatizada;ParameterState, CancellationToken, InvokeAsync
+src/Omni.Blazor/Components/Navigation/OmniHotkey.razor;5206;122;estática automatizada;IAsyncDisposable, ParameterState, OnAfterRenderAsync, InvokeAsync
+src/Omni.Blazor/Components/Navigation/OmniMenuBar.razor;5402;156;estática automatizada;IAsyncDisposable, DotNetObjectReference, JSInvokable, InvokeAsync
+src/Omni.Blazor/Components/Navigation/OmniMenuBarItem.razor;12607;293;estática automatizada;IDisposable, InvokeAsync
+src/Omni.Blazor/Components/Navigation/OmniPagination.razor;5059;131;estática automatizada;OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Navigation/OmniPanelMenu.razor;1131;27;estática automatizada;
+src/Omni.Blazor/Components/Navigation/OmniPanelMenuItem.razor;13161;321;estática automatizada;IDisposable, OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Navigation/OmniPanelMenuSection.razor;487;14;estática automatizada;
+src/Omni.Blazor/Components/Navigation/OmniSegmentedControl.razor;1773;48;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Navigation/OmniStep.razor;1368;24;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Navigation/OmniStepper.razor;8827;220;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Navigation/OmniTabItem.razor;894;18;estática automatizada;IDisposable
+src/Omni.Blazor/Components/Navigation/OmniTabs.razor;3587;99;estática automatizada;OnParametersSet, InvokeAsync
+src/Omni.Blazor/Components/Overlay/AlertDialog.razor;1792;39;estática automatizada;
+src/Omni.Blazor/Components/Overlay/ConfirmDialog.razor;1864;40;estática automatizada;
+src/Omni.Blazor/Components/Overlay/OmniBottomSheet.razor;15643;377;estática automatizada;IAsyncDisposable, DotNetObjectReference, CultureInfo, OnAfterRenderAsync, JSInvokable, InvokeAsync
+src/Omni.Blazor/Components/Overlay/OmniCommandPalette.razor;25301;613;estática automatizada;IAsyncDisposable, localStorage, OnParametersSet, OnAfterRenderAsync, InvokeAsync
+src/Omni.Blazor/Components/Overlay/OmniConfirmPrompt.razor;3273;82;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Overlay/OmniContextMenuHost.razor;3903;123;estática automatizada;IAsyncDisposable, DotNetObjectReference, OnAfterRenderAsync, JSInvokable, InvokeAsync
+src/Omni.Blazor/Components/Overlay/OmniDialogHost.razor;3002;63;estática automatizada;IAsyncDisposable
+src/Omni.Blazor/Components/Overlay/OmniDialogHost.razor.cs;7963;207;estática automatizada;DotNetObjectReference, InvokeAsync, OnAfterRenderAsync, JSInvokable
+src/Omni.Blazor/Components/Overlay/OmniMenu.razor;1198;33;estática automatizada;
+src/Omni.Blazor/Components/Overlay/OmniMenuItem.razor;2671;67;estática automatizada;InvokeAsync
+src/Omni.Blazor/Components/Overlay/OmniMenuSeparator.razor;355;13;estática automatizada;
+src/Omni.Blazor/Components/Overlay/OmniNotificationHost.razor;2967;75;estática automatizada;IDisposable, CultureInfo, InvokeAsync
+src/Omni.Blazor/Components/Overlay/OmniOverlay.razor;7725;188;estática automatizada;IAsyncDisposable, DotNetObjectReference, OnAfterRenderAsync, InvokeAsync, JSInvokable
+src/Omni.Blazor/Components/Overlay/OmniOverlayHosts.razor;597;15;estática automatizada;
+src/Omni.Blazor/Components/Overlay/OmniPopover.razor;7608;200;estática automatizada;IAsyncDisposable, DotNetObjectReference, ParameterState, InvokeAsync, OnAfterRenderAsync, JSInvokable
+src/Omni.Blazor/Components/Overlay/OmniTooltipHost.razor;684;20;estática automatizada;IDisposable, InvokeAsync
+src/Omni.Blazor/Components/Overlay/OmniTour.razor;3593;88;estática automatizada;ParameterState, OnAfterRenderAsync, InvokeAsync
+src/Omni.Blazor/Components/Overlay/OmniTourHost.razor;5215;145;estática automatizada;IAsyncDisposable, DotNetObjectReference, InvokeAsync, OnAfterRenderAsync, JSInvokable
+src/Omni.Blazor/Components/Overlay/OmniTourStep.razor;1673;46;estática automatizada;IDisposable
+src/Omni.Blazor/Extensions/ServiceCollectionExtensions.cs;8118;137;estática automatizada;
+src/Omni.Blazor/Localization/OmniBlazorResource.cs;3370;89;estática automatizada;CultureInfo
+src/Omni.Blazor/Localization/OmniLocalizationServiceCollectionExtensions.cs;3812;75;estática automatizada;
+src/Omni.Blazor/Localization/OmniTexts.cs;144431;1932;estática automatizada;CultureInfo
+src/Omni.Blazor/Localization/OmniTranslationKeys.cs;100906;1930;estática automatizada;
+src/Omni.Blazor/Localization/Resources/OmniResources.en.resx;50072;1518;estática automatizada;
+src/Omni.Blazor/Localization/Resources/OmniResources.resx;51298;1518;estática automatizada;
+src/Omni.Blazor/Models/ChartSchema.cs;19973;531;estática automatizada;
+src/Omni.Blazor/Models/ChartTypes.cs;3128;71;estática automatizada;
+src/Omni.Blazor/Models/CronDialect.cs;155;8;estática automatizada;
+src/Omni.Blazor/Models/CsvTextPolicy.cs;423;10;estática automatizada;
+src/Omni.Blazor/Models/DataFilterQuery.cs;31366;725;estática automatizada;CultureInfo
+src/Omni.Blazor/Models/DataFilterSchema.cs;22610;571;estática automatizada;CultureInfo
+src/Omni.Blazor/Models/DataFormAdvancedModels.cs;11760;345;estática automatizada;CancellationToken
+src/Omni.Blazor/Models/DataFormCollectionModels.cs;10252;264;estática automatizada;
+src/Omni.Blazor/Models/DataFormLookupModels.cs;9745;252;estática automatizada;CancellationToken
+src/Omni.Blazor/Models/DataFormModels.cs;8945;247;estática automatizada;EditContext
+src/Omni.Blazor/Models/DataFormSchema.cs;46924;1273;estática automatizada;EditContext, CancellationToken
+src/Omni.Blazor/Models/DataFormSchemaComposition.cs;4271;134;estática automatizada;
+src/Omni.Blazor/Models/DataFormWizardModels.cs;6649;172;estática automatizada;CancellationToken, EditContext
+src/Omni.Blazor/Models/DataGridFormModels.cs;19269;531;estática automatizada;CancellationToken, Virtualize
+src/Omni.Blazor/Models/DataGridFormSchema.cs;60291;1571;estática automatizada;CancellationToken, Virtualize, CultureInfo
+src/Omni.Blazor/Models/DataGridModels.cs;6403;146;estática automatizada;CancellationToken
+src/Omni.Blazor/Models/DataGridSchema.cs;34287;869;estática automatizada;Virtualize, CultureInfo
+src/Omni.Blazor/Models/DataImportModels.cs;15422;397;estática automatizada;CancellationToken
+src/Omni.Blazor/Models/DataProviderModels.cs;1011;19;estática automatizada;CancellationToken
+src/Omni.Blazor/Models/DateRenderEventArgs.cs;1995;50;estática automatizada;
+src/Omni.Blazor/Models/DiagramModels.cs;9154;243;estática automatizada;CultureInfo
+src/Omni.Blazor/Models/DiagramSchema.cs;16972;435;estática automatizada;
+src/Omni.Blazor/Models/DialogOptions.cs;1162;40;estática automatizada;
+src/Omni.Blazor/Models/DiffGranularity.cs;393;12;estática automatizada;
+src/Omni.Blazor/Models/DiffWhitespaceMode.cs;180;9;estática automatizada;
+src/Omni.Blazor/Models/DocumentKind.cs;392;12;estática automatizada;
+src/Omni.Blazor/Models/DocumentSource.cs;282;4;estática automatizada;
+src/Omni.Blazor/Models/DocumentViewContext.cs;188;4;estática automatizada;
+src/Omni.Blazor/Models/DropZoneEventArgs.cs;1734;40;estática automatizada;
+src/Omni.Blazor/Models/EntityEditorModels.cs;15243;388;estática automatizada;CancellationToken
+src/Omni.Blazor/Models/EntityPickerModels.cs;573;18;estática automatizada;CancellationToken
+src/Omni.Blazor/Models/Enums.cs;39517;1104;estática automatizada;
+src/Omni.Blazor/Models/FabModels.cs;3941;94;estática automatizada;
+src/Omni.Blazor/Models/FileManagerModels.cs;3640;104;estática automatizada;CancellationToken
+src/Omni.Blazor/Models/GanttModels.cs;2888;77;estática automatizada;
+src/Omni.Blazor/Models/GanttSchema.cs;13525;356;estática automatizada;
+src/Omni.Blazor/Models/GlobalSearchModels.cs;1250;32;estática automatizada;CancellationToken
+src/Omni.Blazor/Models/HotkeyCombo.cs;2408;63;estática automatizada;
+src/Omni.Blazor/Models/Kanban.cs;7014;187;estática automatizada;
+src/Omni.Blazor/Models/KanbanSchema.cs;21900;587;estática automatizada;
+src/Omni.Blazor/Models/MentionItem.cs;178;4;estática automatizada;
+src/Omni.Blazor/Models/MentionSelection.cs;212;4;estática automatizada;
+src/Omni.Blazor/Models/NotificationAction.cs;274;4;estática automatizada;
+src/Omni.Blazor/Models/NotificationGroup.cs;218;4;estática automatizada;
+src/Omni.Blazor/Models/NotificationItem.cs;712;14;estática automatizada;
+src/Omni.Blazor/Models/NotificationMessage.cs;692;18;estática automatizada;
+src/Omni.Blazor/Models/OmniCommand.cs;1599;43;estática automatizada;
+src/Omni.Blazor/Models/OmniCultureOption.cs;3315;94;estática automatizada;CultureInfo
+src/Omni.Blazor/Models/OmniPasswordRule.cs;869;24;estática automatizada;
+src/Omni.Blazor/Models/PickListMoveEventArgs.cs;699;16;estática automatizada;
+src/Omni.Blazor/Models/PivotAggregateColumn.cs;199;4;estática automatizada;
+src/Omni.Blazor/Models/PivotAggregatePage.cs;280;4;estática automatizada;
+src/Omni.Blazor/Models/PivotAggregateRequest.cs;261;4;estática automatizada;
+src/Omni.Blazor/Models/PivotAggregateRow.cs;266;4;estática automatizada;
+src/Omni.Blazor/Models/PropertyGridModels.cs;301;10;estática automatizada;
+src/Omni.Blazor/Models/RecurrenceFrequency.cs;421;12;estática automatizada;
+src/Omni.Blazor/Models/RecurrencePreview.cs;252;4;estática automatizada;
+src/Omni.Blazor/Models/RecurrenceRule.cs;485;6;estática automatizada;
+src/Omni.Blazor/Models/SchedulerModels.cs;5833;149;estática automatizada;
+src/Omni.Blazor/Models/SchedulerSchema.cs;6969;202;estática automatizada;CultureInfo
+src/Omni.Blazor/Models/ScrollPositionInfo.cs;1022;21;estática automatizada;
+src/Omni.Blazor/Models/SignaturePadModels.cs;414;15;estática automatizada;
+src/Omni.Blazor/Models/SliderMark.cs;605;21;estática automatizada;
+src/Omni.Blazor/Models/SpeechRecognitionResult.cs;2386;49;estática automatizada;
+src/Omni.Blazor/Models/SplitterResizeEventArgs.cs;831;23;estática automatizada;
+src/Omni.Blazor/Models/SwipeEventArgs.cs;2633;72;estática automatizada;
+src/Omni.Blazor/Models/TextDiffKind.cs;476;14;estática automatizada;
+src/Omni.Blazor/Models/TextDiffLine.cs;223;4;estática automatizada;
+src/Omni.Blazor/Models/Tour.cs;2220;54;estática automatizada;localStorage
+src/Omni.Blazor/Models/TransferJob.cs;293;4;estática automatizada;CancellationToken
+src/Omni.Blazor/Models/TransferProgress.cs;217;4;estática automatizada;
+src/Omni.Blazor/Models/TransferSnapshot.cs;316;4;estática automatizada;
+src/Omni.Blazor/Models/TransferState.cs;465;16;estática automatizada;
+src/Omni.Blazor/Models/TreeGridModels.cs;586;21;estática automatizada;CancellationToken
+src/Omni.Blazor/Models/VirtualKeyboardLayouts.cs;4481;116;estática automatizada;
+src/Omni.Blazor/Models/VirtualKeyboardModels.cs;4131;113;estática automatizada;
+src/Omni.Blazor/Models/WorkflowDocument.cs;374;9;estática automatizada;
+src/Omni.Blazor/Models/WorkflowDocumentNode.cs;254;4;estática automatizada;
+src/Omni.Blazor/Omni.Blazor.csproj;5198;97;estática automatizada;
+src/Omni.Blazor/OmniOptions.cs;887;21;estática automatizada;
+src/Omni.Blazor/README.md;2201;76;estática automatizada;
+src/Omni.Blazor/Serialization/DataFilterJsonSerializerContext.cs;387;11;estática automatizada;
+src/Omni.Blazor/Serialization/OmniJsonSerializerContext.cs;369;9;estática automatizada;
+src/Omni.Blazor/Services/BreakpointService.cs;5696;155;estática automatizada;IAsyncDisposable, DotNetObjectReference, InvokeAsync, JSInvokable
+src/Omni.Blazor/Services/ClickOutsideService.cs;2299;77;estática automatizada;IAsyncDisposable, DotNetObjectReference, CancellationToken
+src/Omni.Blazor/Services/ClipboardService.cs;963;29;estática automatizada;CancellationToken
+src/Omni.Blazor/Services/CommandHistoryService.cs;5492;133;estática automatizada;InvokeAsync
+src/Omni.Blazor/Services/CommandHistoryState.cs;323;10;estática automatizada;
+src/Omni.Blazor/Services/ContextMenuInteropService.cs;1416;41;estática automatizada;DotNetObjectReference, CancellationToken
+src/Omni.Blazor/Services/ContextMenuService.cs;5824;158;estática automatizada;
+src/Omni.Blazor/Services/DataFormEditorRegistry.cs;3417;83;estática automatizada;
+src/Omni.Blazor/Services/DataGridFormPolicyEvaluator.cs;2062;45;estática automatizada;CancellationToken
+src/Omni.Blazor/Services/DataGridInteropService.cs;2519;79;estática automatizada;DotNetObjectReference, CancellationToken
+src/Omni.Blazor/Services/DataGridStateStorageService.cs;2893;82;estática automatizada;CancellationToken, InvokeAsync
+src/Omni.Blazor/Services/DialogService.cs;8060;213;estática automatizada;
+src/Omni.Blazor/Services/FileDownloadService.cs;1029;31;estática automatizada;CancellationToken
+src/Omni.Blazor/Services/FocusManager.cs;949;29;estática automatizada;
+src/Omni.Blazor/Services/HotkeyService.cs;9426;226;estática automatizada;DotNetObjectReference, IAsyncDisposable, JSInvokable
+src/Omni.Blazor/Services/JsInteropPayloads.cs;5039;131;estática automatizada;JSInvokable, DotNetObjectReference
+src/Omni.Blazor/Services/KeyInterceptorService.cs;6423;175;estática automatizada;DotNetObjectReference, IAsyncDisposable, JSInvokable
+src/Omni.Blazor/Services/NotificationService.cs;9447;345;estática automatizada;IDisposable
+src/Omni.Blazor/Services/OmniEntityEditor.cs;11210;314;estática automatizada;IDisposable, CancellationToken
+src/Omni.Blazor/Services/OmniJsModule.cs;13331;375;estática automatizada;IAsyncDisposable, CancellationToken, InvokeAsync, DotNetObjectReference
+src/Omni.Blazor/Services/OverlayLifecycle.cs;5954;147;estática automatizada;DotNetObjectReference, JSInvokable, IAsyncDisposable, InvokeAsync
+src/Omni.Blazor/Services/ParallaxService.cs;2395;62;estática automatizada;InvokeAsync, IAsyncDisposable
+src/Omni.Blazor/Services/ScrollManager.cs;8196;197;estática automatizada;InvokeAsync, IAsyncDisposable, DotNetObjectReference, JSInvokable
+src/Omni.Blazor/Services/SignaturePadService.cs;5712;173;estática automatizada;DotNetObjectReference, InvokeAsync, IAsyncDisposable
+src/Omni.Blazor/Services/ThemeService.cs;9950;237;estática automatizada;localStorage, IAsyncDisposable, DotNetObjectReference, InvokeAsync, JSInvokable
+src/Omni.Blazor/Services/TooltipService.cs;855;32;estática automatizada;
+src/Omni.Blazor/Services/TourService.cs;6599;199;estática automatizada;IDisposable, InvokeAsync
+src/Omni.Blazor/Services/TransferEntry.cs;785;17;estática automatizada;
+src/Omni.Blazor/Services/TransferQueueController.cs;7400;177;estática automatizada;IAsyncDisposable
+src/Omni.Blazor/State/ParameterChangedEventArgs.cs;216;6;estática automatizada;ParameterState
+src/Omni.Blazor/State/ParameterRegisterScope.cs;1231;35;estática automatizada;ParameterState
+src/Omni.Blazor/State/ParameterState.cs;2902;82;estática automatizada;ParameterState, InvokeAsync
+src/Omni.Blazor/State/ParameterStateBuilder.cs;2873;80;estática automatizada;ParameterState
+src/Omni.Blazor/Themes/_base.scss;1387;43;estática automatizada;
+src/Omni.Blazor/Themes/_components.scss;445772;12434;estática automatizada;Virtualize
+src/Omni.Blazor/Themes/_reset.scss;7949;256;estática automatizada;
+src/Omni.Blazor/Themes/_tokens.scss;6240;132;estática automatizada;
+src/Omni.Blazor/Themes/omni.scss;483;15;estática automatizada;
+src/Omni.Blazor/Utilities/BarcodeEncoder.cs;11027;257;estática automatizada;
+src/Omni.Blazor/Utilities/BoundedMemoryStream.cs;904;33;estática automatizada;
+src/Omni.Blazor/Utilities/ChartPalette.cs;2198;60;estática automatizada;
+src/Omni.Blazor/Utilities/ColorConvert.cs;4039;104;estática automatizada;CultureInfo
+src/Omni.Blazor/Utilities/CssBuilder.cs;3438;104;estática automatizada;
+src/Omni.Blazor/Utilities/CsvSafety.cs;630;15;estática automatizada;
+src/Omni.Blazor/Utilities/DataAnnotationsValidation.cs;2642;67;estática automatizada;
+src/Omni.Blazor/Utilities/DateGrouping.cs;6579;155;estática automatizada;CultureInfo
+src/Omni.Blazor/Utilities/HtmlSanitizer.cs;5525;106;estática automatizada;CultureInfo
+src/Omni.Blazor/Utilities/MarkdownRenderer.cs;20493;485;estática automatizada;
+src/Omni.Blazor/Utilities/MonotoneSpline.cs;4025;99;estática automatizada;CultureInfo
+src/Omni.Blazor/Utilities/QRCodeEncoder.cs;18435;472;estática automatizada;
+src/Omni.Blazor/Utilities/RecurrenceCalculator.cs;6144;121;estática automatizada;
+src/Omni.Blazor/Utilities/RecurrenceCron.cs;4547;94;estática automatizada;CultureInfo
+src/Omni.Blazor/Utilities/SchedulerReflection.cs;1511;43;estática automatizada;
+src/Omni.Blazor/Utilities/StyleBuilder.cs;1944;62;estática automatizada;
+src/Omni.Blazor/Utilities/TaskObserver.cs;1898;64;estática automatizada;
+src/Omni.Blazor/Utilities/TextDiff.cs;1995;37;estática automatizada;
+src/Omni.Blazor/Utilities/TextDiffComparison.cs;853;23;estática automatizada;
+src/Omni.Blazor/Utilities/TextDiffRefinement.cs;10777;261;estática automatizada;
+src/Omni.Blazor/Utilities/TextDiffRow.cs;630;19;estática automatizada;
+src/Omni.Blazor/Utilities/TextDiffSegment.cs;159;5;estática automatizada;
+src/Omni.Blazor/Utilities/UrlSafety.cs;1662;39;estática automatizada;
+src/Omni.Blazor/Utilities/WorkflowDocuments.cs;5968;87;estática automatizada;
+src/Omni.Blazor/_Imports.razor;359;11;estática automatizada;
+src/Omni.Blazor/sasscompiler.json;387;11;estática automatizada;
+src/Omni.Blazor/wwwroot/css/omni.css;377963;18586;estática automatizada;
+src/Omni.Blazor/wwwroot/css/omni.css.map;75558;;metadados;
+src/Omni.Blazor/wwwroot/js/modules/omni-core.js;4697;121;estática automatizada;localStorage
+src/Omni.Blazor/wwwroot/js/modules/omni-data.js;16048;339;estática automatizada;innerHTML
+src/Omni.Blazor/wwwroot/js/modules/omni-display.js;18533;492;estática automatizada;
+src/Omni.Blazor/wwwroot/js/modules/omni-html-sanitizer.js;3608;65;estática automatizada;innerHTML
+src/Omni.Blazor/wwwroot/js/modules/omni-inputs.js;19867;476;estática automatizada;
+src/Omni.Blazor/wwwroot/js/modules/omni-mention.js;2106;47;estática automatizada;
+src/Omni.Blazor/wwwroot/js/modules/omni-module.js;947;29;estática automatizada;
+src/Omni.Blazor/wwwroot/js/modules/omni-navigation.js;15527;361;estática automatizada;OnAfterRenderAsync
+src/Omni.Blazor/wwwroot/js/modules/omni-overlay.js;52419;1186;estática automatizada;CancellationToken, OnAfterRenderAsync
+src/Omni.Blazor/wwwroot/js/modules/omni-responsive.js;10393;234;estática automatizada;
+src/Omni.Blazor/wwwroot/js/modules/omni-scroll.js;11320;276;estática automatizada;
+src/Omni.Blazor/wwwroot/js/modules/omni-speech.js;14279;349;estática automatizada;
+src/Omni.Blazor/wwwroot/js/omni-diagram.js;15694;410;estática automatizada;
+src/Omni.Localization.Json/Omni.Localization.Json.csproj;1088;25;estática automatizada;
+src/Omni.Localization.Json/OmniJsonTranslationCatalog.cs;4949;121;estática automatizada;CultureInfo
+src/Omni.Localization.Json/README.md;518;19;estática automatizada;
+src/Omni.Localization.Po/Omni.Localization.Po.csproj;1142;26;estática automatizada;
+src/Omni.Localization.Po/OmniPortableObjectLocalizationExtensions.cs;1278;28;estática automatizada;
+src/Omni.Localization.Po/README.md;779;20;estática automatizada;
+src/Omni.Localization/LocalizationContracts.cs;3283;87;estática automatizada;CultureInfo
+src/Omni.Localization/Omni.Localization.csproj;1404;28;estática automatizada;
+src/Omni.Localization/OmniLocalizableText.cs;1938;47;estática automatizada;CultureInfo
+src/Omni.Localization/OmniLocalizationOptions.cs;2194;54;estática automatizada;
+src/Omni.Localization/OmniLocalizationResource.cs;4357;117;estática automatizada;CultureInfo
+src/Omni.Localization/OmniLocalizationServiceCollectionExtensions.cs;9041;204;estática automatizada;
+src/Omni.Localization/OmniLocalizer.cs;11618;289;estática automatizada;CultureInfo
+src/Omni.Localization/OmniPluralRules.Generated.cs;27742;579;estática automatizada;
+src/Omni.Localization/OmniPluralRules.cs;1028;27;estática automatizada;CultureInfo
+src/Omni.Localization/OmniPseudoTranslationProvider.cs;4267;140;estática automatizada;
+src/Omni.Localization/OmniTranslationCatalog.cs;2343;58;estática automatizada;CultureInfo
+src/Omni.Localization/OmniTranslationCatalogValidator.cs;9133;240;estática automatizada;CultureInfo
+src/Omni.Localization/PluralOperands.cs;836;28;estática automatizada;
+src/Omni.Localization/README.md;1666;29;estática automatizada;
+src/Omni.Localization/StringLocalizerOmniTranslationProvider.cs;3323;94;estática automatizada;CultureInfo
+src/Omni.Templates/Omni.Templates.Host/Components/App.razor;1181;29;estática automatizada;
+src/Omni.Templates/Omni.Templates.Host/Components/_Imports.razor;475;14;estática automatizada;
+src/Omni.Templates/Omni.Templates.Host/Omni.Templates.Host.csproj;365;12;estática automatizada;
+src/Omni.Templates/Omni.Templates.Host/Program.cs;989;32;estática automatizada;
+src/Omni.Templates/Omni.Templates.Host/Properties/launchSettings.json;852;25;estática automatizada;
+src/Omni.Templates/Omni.Templates.Host/appsettings.json;142;9;estática automatizada;
+src/Omni.Templates/Omni.Templates/Layout/BlankLayout.razor;291;10;estática automatizada;
+src/Omni.Templates/Omni.Templates/Layout/TemplatesLayout.razor;8746;173;estática automatizada;IAsyncDisposable, OnAfterRenderAsync
+src/Omni.Templates/Omni.Templates/Omni.Templates.csproj;726;22;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Index.razor;5559;97;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/NotFound.razor;481;14;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Account/ProfileTemplate.razor;4280;85;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Admin/AuditLogTemplate.razor;3934;63;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Admin/PermissionsTemplate.razor;4772;106;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Admin/RolesTemplate.razor;5582;92;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Admin/SessionsTemplate.razor;4534;79;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Admin/SettingsTemplate.razor;4610;95;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Admin/UsersTemplate.razor;6251;102;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Auth/ConsentTemplate.razor;4354;74;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Auth/EmailConfirmTemplate.razor;2482;55;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Auth/ForgotPasswordTemplate.razor;3436;71;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Auth/LockoutTemplate.razor;1972;40;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Auth/LoginTemplate.razor;6881;130;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Auth/RegisterTemplate.razor;4161;84;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Auth/ResetPasswordTemplate.razor;2695;59;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Auth/SessionExpiredTemplate.razor;1303;31;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Auth/TwoFactorTemplate.razor;2683;57;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Dashboard/DashboardTemplate.razor;5244;114;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Error/ForbiddenTemplate.razor;1300;32;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Error/MaintenanceTemplate.razor;1289;32;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Error/NotFoundTemplate.razor;1318;32;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Error/ServerErrorTemplate.razor;1828;38;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Marketing/PricingTemplate.razor;2296;51;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Misc/BannersTemplate.razor;2248;44;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Misc/EmptyTemplate.razor;1315;33;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Shell/AppShellFullTemplate.razor;301;9;estática automatizada;
+src/Omni.Templates/Omni.Templates/Pages/Templates/Shell/AppShellTemplate.razor;2079;56;estática automatizada;
+src/Omni.Templates/Omni.Templates/Routes.razor;550;10;estática automatizada;
+src/Omni.Templates/Omni.Templates/Shared/AppShell.razor;3190;71;estática automatizada;
+src/Omni.Templates/Omni.Templates/Shared/TemplateDoc.razor;3189;90;estática automatizada;
+src/Omni.Templates/Omni.Templates/Themes/templates.scss;8587;287;estática automatizada;
+src/Omni.Templates/Omni.Templates/_Imports.razor;582;17;estática automatizada;
+src/Omni.Templates/Omni.Templates/sasscompiler.json;387;11;estática automatizada;
+src/Omni.Templates/Omni.Templates/wwwroot/css/templates.css;8865;445;estática automatizada;
+src/Omni.Templates/Omni.Templates/wwwroot/css/templates.css.map;1944;;metadados;
+src/Omni.Templates/README.md;5496;115;estática automatizada;
+test/Omni.Blazor.AotSmoke/AotWorkflowJsonContext.cs;193;5;estática automatizada;
+test/Omni.Blazor.AotSmoke/Omni.Blazor.AotSmoke.csproj;671;19;estática automatizada;
+test/Omni.Blazor.AotSmoke/Program.cs;6619;165;estática automatizada;CultureInfo
+test/Omni.Blazor.BrowserTests/AdvancedDataEntryBrowserTests.cs;10266;209;estática automatizada;
+test/Omni.Blazor.BrowserTests/AuditEvolutionBrowserTests.cs;11095;193;estática automatizada;
+test/Omni.Blazor.BrowserTests/BrowserFixture.cs;12056;300;estática automatizada;CultureInfo
+test/Omni.Blazor.BrowserTests/DataFormBrowserTests.cs;5404;114;estática automatizada;
+test/Omni.Blazor.BrowserTests/DataGridBrowserTests.cs;5575;123;estática automatizada;
+test/Omni.Blazor.BrowserTests/DataGridFormBrowserTests.cs;11837;188;estática automatizada;
+test/Omni.Blazor.BrowserTests/DemoExperienceBrowserTests.cs;4020;81;estática automatizada;
+test/Omni.Blazor.BrowserTests/EntityPickerBrowserTests.cs;2353;50;estática automatizada;
+test/Omni.Blazor.BrowserTests/FabMenuBrowserTests.cs;4998;97;estática automatizada;OnAfterRenderAsync
+test/Omni.Blazor.BrowserTests/FluentSchemaBrowserTests.cs;2374;48;estática automatizada;
+test/Omni.Blazor.BrowserTests/GitHubPagesBrowserTests.cs;9607;193;estática automatizada;
+test/Omni.Blazor.BrowserTests/HotkeysBrowserTests.cs;1327;32;estática automatizada;
+test/Omni.Blazor.BrowserTests/JsModuleBrowserTests.cs;2895;69;estática automatizada;
+test/Omni.Blazor.BrowserTests/LocalizationBrowserTests.cs;3541;74;estática automatizada;
+test/Omni.Blazor.BrowserTests/ModuleSafetyBrowserTests.cs;4353;81;estática automatizada;
+test/Omni.Blazor.BrowserTests/Omni.Blazor.BrowserTests.csproj;713;20;estática automatizada;
+test/Omni.Blazor.BrowserTests/P2ShowcaseBrowserTests.cs;11600;226;estática automatizada;CultureInfo
+test/Omni.Blazor.BrowserTests/PublishedRouteSweepBrowserTests.cs;10028;258;estática automatizada;IAsyncDisposable
+test/Omni.Blazor.BrowserTests/RecurrenceEditorBrowserTests.cs;4796;78;estática automatizada;
+test/Omni.Blazor.BrowserTests/SelectBrowserTests.cs;2455;51;estática automatizada;
+test/Omni.Blazor.BrowserTests/Usings.cs;20;1;estática automatizada;
+test/Omni.Blazor.ManifestGen.Tests/ManifestBuilderTests.cs;7810;173;estática automatizada;
+test/Omni.Blazor.ManifestGen.Tests/Omni.Blazor.ManifestGen.Tests.csproj;1089;28;estática automatizada;
+test/Omni.Blazor.ManifestGen.Tests/RazorScanTests.cs;1708;60;estática automatizada;
+test/Omni.Blazor.ManifestGen.Tests/TypeNamesTests.cs;4073;99;estática automatizada;
+test/Omni.Blazor.ManifestGen.Tests/WritersTests.cs;3632;77;estática automatizada;
+test/Omni.Blazor.ManifestGen.Tests/XmlDocTextTests.cs;2247;58;estática automatizada;
+test/Omni.Blazor.Mcp.Tests/ComponentCatalogTests.cs;10885;295;estática automatizada;
+test/Omni.Blazor.Mcp.Tests/Omni.Blazor.Mcp.Tests.csproj;1057;28;estática automatizada;
+test/Omni.Blazor.Tests/Ai/FakeChatClients.cs;3592;80;estática automatizada;CancellationToken
+test/Omni.Blazor.Tests/Ai/OmniChatClientTests.cs;17227;455;estática automatizada;CancellationToken
+test/Omni.Blazor.Tests/ComponentConventionTests.cs;12169;253;estática automatizada;
+test/Omni.Blazor.Tests/Components/Ai/OmniAiConversationTests.cs;7615;202;estática automatizada;CancellationToken, InvokeAsync
+test/Omni.Blazor.Tests/Components/Ai/OmniCitationTests.cs;2844;83;estática automatizada;
+test/Omni.Blazor.Tests/Components/Ai/OmniMessageTests.cs;3121;83;estática automatizada;
+test/Omni.Blazor.Tests/Components/Ai/OmniPromptInputTests.cs;3883;104;estática automatizada;
+test/Omni.Blazor.Tests/Components/Ai/OmniStreamingTextTests.cs;3930;106;estática automatizada;
+test/Omni.Blazor.Tests/Components/Ai/OmniSuggestionChipsTests.cs;2203;64;estática automatizada;
+test/Omni.Blazor.Tests/Components/Ai/OmniThinkingBlockTests.cs;2913;83;estática automatizada;
+test/Omni.Blazor.Tests/Components/Buttons/OmniButtonTests.cs;4899;154;estática automatizada;
+test/Omni.Blazor.Tests/Components/Buttons/OmniFabMenuItemTests.cs;3411;102;estática automatizada;
+test/Omni.Blazor.Tests/Components/Buttons/OmniFabMenuTests.cs;5398;151;estática automatizada;
+test/Omni.Blazor.Tests/Components/Buttons/OmniFabTests.cs;4355;131;estática automatizada;
+test/Omni.Blazor.Tests/Components/Buttons/OmniScrollToTopButtonTests.cs;5055;128;estática automatizada;
+test/Omni.Blazor.Tests/Components/Buttons/OmniSocialButtonTests.cs;3382;91;estática automatizada;
+test/Omni.Blazor.Tests/Components/Buttons/OmniSplitButtonTests.cs;3819;117;estática automatizada;
+test/Omni.Blazor.Tests/Components/Buttons/OmniToggleButtonTests.cs;5316;161;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/DataFilterSchemaTests.cs;13357;300;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/FilterSqlConverterTests.cs;13245;290;estática automatizada;CultureInfo
+test/Omni.Blazor.Tests/Components/Data/FluentSchemaIntegrationTests.cs;8485;194;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniChatTests.cs;9948;243;estática automatizada;InvokeAsync, DateTime.Now
+test/Omni.Blazor.Tests/Components/Data/OmniDataFilterTests.cs;11723;286;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniDataGridColumnTests.cs;6029;139;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniDataGridCsvTests.cs;1268;30;estática automatizada;CancellationToken
+test/Omni.Blazor.Tests/Components/Data/OmniDataGridFormTests.cs;50159;1077;estática automatizada;CancellationToken, InvokeAsync
+test/Omni.Blazor.Tests/Components/Data/OmniDataGridLoadingTests.cs;3269;79;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniDataGridSortViewStateTests.cs;4184;99;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniDataGridTests.cs;76230;1766;estática automatizada;InvokeAsync, Virtualize, CultureInfo, CancellationToken
+test/Omni.Blazor.Tests/Components/Data/OmniDataImportTests.cs;10494;220;estática automatizada;CultureInfo, InvokeAsync, CancellationToken
+test/Omni.Blazor.Tests/Components/Data/OmniDiagramCanvasTests.cs;12816;363;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Data/OmniDropZoneContainerTests.cs;2197;67;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniDropZoneItemTests.cs;3243;86;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniDropZoneTests.cs;3794;102;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniEntityEditorAdapterTests.cs;7697;162;estática automatizada;InvokeAsync, CultureInfo
+test/Omni.Blazor.Tests/Components/Data/OmniEntityEditorHostTests.cs;962;26;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniFileManagerTests.cs;7404;186;estática automatizada;CancellationToken
+test/Omni.Blazor.Tests/Components/Data/OmniGanttFormTests.cs;457;15;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniGanttTests.cs;11770;299;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Data/OmniHtmlEditorStateTests.cs;1852;42;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Data/OmniHtmlEditorTests.cs;5359;133;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Data/OmniKanbanFormTests.cs;461;15;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniKanbanTests.cs;28044;723;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniPivotGridLimitsTests.cs;2052;46;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniPivotGridRemoteTests.cs;2455;47;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Data/OmniPivotGridTests.cs;9310;207;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniSchedulerFormTests.cs;473;15;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniSchedulerTests.cs;17643;457;estática automatizada;ParameterState
+test/Omni.Blazor.Tests/Components/Data/OmniTreeGridTests.cs;15448;383;estática automatizada;InvokeAsync, CancellationToken
+test/Omni.Blazor.Tests/Components/Data/OmniTreeTests.cs;11849;281;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/OmniVirtualizeTests.cs;3661;96;estática automatizada;Virtualize
+test/Omni.Blazor.Tests/Components/Data/OmniWorkflowDesignerTests.cs;5648;115;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Data/PivotAccumulatorTests.cs;1663;47;estática automatizada;
+test/Omni.Blazor.Tests/Components/Data/VendaPivot.cs;132;3;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniAccordionItemTests.cs;3755;116;estática automatizada;ParameterState
+test/Omni.Blazor.Tests/Components/Display/OmniAccordionTests.cs;2123;68;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniAlertTests.cs;2968;93;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniAvatarGroupTests.cs;2174;60;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniAvatarTests.cs;2774;91;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniBadgeTests.cs;3304;105;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniBarcodeTests.cs;5497;160;estática automatizada;ParameterState, OnParametersSet
+test/Omni.Blazor.Tests/Components/Display/OmniCardBodyTests.cs;2093;72;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniCardGroupTests.cs;2270;61;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniCardMediaTests.cs;2611;81;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniCardTests.cs;4767;159;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniCarouselTests.cs;6875;189;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniChartTests.cs;11314;309;estática automatizada;ParameterState, CultureInfo
+test/Omni.Blazor.Tests/Components/Display/OmniChipTests.cs;4430;146;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniDescriptionListTests.cs;2539;71;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniDiffViewerTests.cs;9574;185;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniDocumentViewerTests.cs;1442;33;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniEmptyStateTests.cs;1924;57;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniIconTests.cs;2313;79;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniImageTests.cs;3476;98;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniKbdTests.cs;1624;61;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniLabelTests.cs;3078;107;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniLinkTests.cs;3242;112;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniMarkdownTests.cs;6682;180;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniNotificationCenterTests.cs;7752;151;estática automatizada;InvokeAsync, CancellationToken
+test/Omni.Blazor.Tests/Components/Display/OmniOptionCardTests.cs;2822;77;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniProgressCircularTests.cs;6237;148;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniProgressTests.cs;3068;101;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniQRCodeTests.cs;4288;134;estática automatizada;ParameterState
+test/Omni.Blazor.Tests/Components/Display/OmniResultTests.cs;3095;83;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniSkeletonTests.cs;2451;78;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniSparklineTests.cs;3984;117;estática automatizada;ParameterState
+test/Omni.Blazor.Tests/Components/Display/OmniSpinnerTests.cs;2200;73;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniStatGroupTests.cs;1862;54;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniStatTests.cs;2597;93;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniStatusBadgeTests.cs;3932;124;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniTimelineTests.cs;7478;177;estática automatizada;
+test/Omni.Blazor.Tests/Components/Display/OmniTransferQueueTests.cs;832;19;estática automatizada;
+test/Omni.Blazor.Tests/Components/Forms/OmniDataFormTests.cs;49106;1129;estática automatizada;EditContext, InvokeAsync, CancellationToken
+test/Omni.Blazor.Tests/Components/Forms/OmniDataFormWizardTests.cs;7958;160;estática automatizada;EditContext, CancellationToken, InvokeAsync
+test/Omni.Blazor.Tests/Components/Forms/OmniFormTests.cs;20192;548;estática automatizada;EditContext, CancellationToken
+test/Omni.Blazor.Tests/Components/Forms/OmniPropertyGridTests.cs;2239;54;estática automatizada;EditContext, InvokeAsync
+test/Omni.Blazor.Tests/Components/Forms/OmniValidationMessageTests.cs;7730;221;estática automatizada;EditContext, ParameterState
+test/Omni.Blazor.Tests/Components/Forms/OmniValidationSummaryTests.cs;7839;235;estática automatizada;EditContext, ParameterState, RenderTreeBuilder
+test/Omni.Blazor.Tests/Components/Forms/Validators/OmniCompareValidatorTests.cs;4780;133;estática automatizada;EditContext
+test/Omni.Blazor.Tests/Components/Forms/Validators/OmniCustomValidatorTests.cs;2509;73;estática automatizada;EditContext
+test/Omni.Blazor.Tests/Components/Forms/Validators/OmniDataAnnotationValidatorTests.cs;4397;118;estática automatizada;EditContext
+test/Omni.Blazor.Tests/Components/Forms/Validators/OmniEmailValidatorTests.cs;2306;73;estática automatizada;EditContext
+test/Omni.Blazor.Tests/Components/Forms/Validators/OmniLengthValidatorTests.cs;3485;111;estática automatizada;EditContext
+test/Omni.Blazor.Tests/Components/Forms/Validators/OmniRangeValidatorTests.cs;3262;108;estática automatizada;EditContext
+test/Omni.Blazor.Tests/Components/Forms/Validators/OmniRegexValidatorTests.cs;2687;81;estática automatizada;EditContext
+test/Omni.Blazor.Tests/Components/Forms/Validators/OmniRequiredValidatorTests.cs;2958;88;estática automatizada;EditContext
+test/Omni.Blazor.Tests/Components/Forms/Validators/OmniValidatorBaseTests.cs;4387;128;estática automatizada;EditContext
+test/Omni.Blazor.Tests/Components/Forms/Validators/ValidatorTestHelpers.cs;2119;64;estática automatizada;EditContext
+test/Omni.Blazor.Tests/Components/Inputs/OmniAutoCompleteTests.cs;9962;260;estática automatizada;ParameterState, CancellationToken
+test/Omni.Blazor.Tests/Components/Inputs/OmniCalendarTests.cs;3893;121;estática automatizada;ParameterState
+test/Omni.Blazor.Tests/Components/Inputs/OmniCheckBoxListTests.cs;2800;87;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniCheckBoxTests.cs;2562;84;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniColorPickerTests.cs;7953;236;estática automatizada;ParameterState
+test/Omni.Blazor.Tests/Components/Inputs/OmniDatePickerTests.cs;5502;145;estática automatizada;InvokeAsync, ParameterState
+test/Omni.Blazor.Tests/Components/Inputs/OmniDateRangePickerTests.cs;5019;142;estática automatizada;InvokeAsync, ParameterState
+test/Omni.Blazor.Tests/Components/Inputs/OmniEntityPickerTests.cs;15920;343;estática automatizada;CancellationToken
+test/Omni.Blazor.Tests/Components/Inputs/OmniFileUploadLimitsTests.cs;2020;38;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Inputs/OmniFileUploadTests.cs;2568;79;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniFormFieldTests.cs;9413;279;estática automatizada;ParameterState, EditContext
+test/Omni.Blazor.Tests/Components/Inputs/OmniListBoxTests.cs;3110;97;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniMaskedTextBoxTests.cs;2259;74;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniMentionInputTests.cs;2505;50;estática automatizada;InvokeAsync, CancellationToken
+test/Omni.Blazor.Tests/Components/Inputs/OmniMultiListBoxTests.cs;6758;196;estática automatizada;EditContext
+test/Omni.Blazor.Tests/Components/Inputs/OmniMultiSelectTests.cs;5510;157;estática automatizada;CancellationToken
+test/Omni.Blazor.Tests/Components/Inputs/OmniNumericTests.cs;4646;139;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniPasswordStrengthTests.cs;5346;141;estática automatizada;ParameterState
+test/Omni.Blazor.Tests/Components/Inputs/OmniPasswordTests.cs;5273;145;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniPickListTests.cs;7475;185;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniQtyStepperTests.cs;3188;109;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniRadioGroupTests.cs;2254;71;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniRadioTests.cs;2446;78;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniRatingTests.cs;3150;98;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniRecurrenceEditorTests.cs;1533;33;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniSecurityCodeTests.cs;3660;102;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Inputs/OmniSelectTests.cs;7826;207;estática automatizada;CancellationToken
+test/Omni.Blazor.Tests/Components/Inputs/OmniSignaturePadTests.cs;3626;91;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Inputs/OmniSliderTests.cs;8240;237;estática automatizada;ParameterState, OnParametersSet
+test/Omni.Blazor.Tests/Components/Inputs/OmniSpeechToTextButtonTests.cs;2075;63;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniSpeechToTextTests.cs;1665;48;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniSwitchTests.cs;2335;79;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniTagInputTests.cs;9767;304;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniTextAreaTests.cs;2270;81;estática automatizada;
+test/Omni.Blazor.Tests/Components/Inputs/OmniTextBoxTests.cs;6789;204;estática automatizada;EditContext, CancellationToken
+test/Omni.Blazor.Tests/Components/Inputs/OmniTimePickerTests.cs;3742;114;estática automatizada;ParameterState
+test/Omni.Blazor.Tests/Components/Inputs/OmniVirtualKeyboardTests.cs;11193;346;estática automatizada;CultureInfo
+test/Omni.Blazor.Tests/Components/Inputs/UploadBrowserFile.cs;520;13;estática automatizada;CancellationToken
+test/Omni.Blazor.Tests/Components/Layout/OmniAppBarTests.cs;3979;119;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniAppearanceToggleTests.cs;3033;89;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniAuthLayoutTests.cs;2175;58;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniBannerTests.cs;2715;74;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniBentoItemTests.cs;5381;167;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniBentoTests.cs;5443;163;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniBrandTests.cs;2625;90;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniBreakpointProviderTests.cs;1538;46;estática automatizada;RenderTreeBuilder
+test/Omni.Blazor.Tests/Components/Layout/OmniColTests.cs;2803;94;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniContainerTests.cs;3253;102;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniCulturePickerTests.cs;6558;179;estática automatizada;CultureInfo
+test/Omni.Blazor.Tests/Components/Layout/OmniCultureScopeTests.cs;1269;34;estática automatizada;CultureInfo
+test/Omni.Blazor.Tests/Components/Layout/OmniDrawerTests.cs;5516;167;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Layout/OmniDrawerToggleTests.cs;2044;69;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniFooterTests.cs;2328;77;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniHiddenTests.cs;2868;77;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniLayoutTests.cs;2907;95;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniMainTests.cs;2764;90;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniMasonryTests.cs;3224;96;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniPaneHeaderTests.cs;3520;117;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniPaneToolbarTests.cs;1867;62;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniParallaxLayerTests.cs;3468;96;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniParallaxTests.cs;2465;73;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniRowTests.cs;2006;67;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniSplitAsideLabelTests.cs;2149;68;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniSplitViewTests.cs;3232;94;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniSplitterPaneTests.cs;1762;52;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniSplitterTests.cs;3966;107;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniStackTests.cs;4014;121;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniSwipeAreaTests.cs;2820;83;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniThemePickerTests.cs;1751;52;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniThemeTests.cs;1650;57;estática automatizada;
+test/Omni.Blazor.Tests/Components/Layout/OmniToolBarTests.cs;1969;66;estática automatizada;
+test/Omni.Blazor.Tests/Components/Marketing/OmniEyebrowTests.cs;2334;82;estática automatizada;
+test/Omni.Blazor.Tests/Components/Marketing/OmniHeroTests.cs;3075;104;estática automatizada;
+test/Omni.Blazor.Tests/Components/Marketing/OmniMosaicCardTests.cs;2862;101;estática automatizada;
+test/Omni.Blazor.Tests/Components/Marketing/OmniMosaicTests.cs;2035;69;estática automatizada;
+test/Omni.Blazor.Tests/Components/Navigation/OmniBreadcrumbTests.cs;3388;99;estática automatizada;
+test/Omni.Blazor.Tests/Components/Navigation/OmniExitPromptTests.cs;2923;84;estática automatizada;
+test/Omni.Blazor.Tests/Components/Navigation/OmniGlobalSearchTests.cs;6626;163;estática automatizada;CancellationToken, InvokeAsync
+test/Omni.Blazor.Tests/Components/Navigation/OmniHotkeyTests.cs;3637;113;estática automatizada;IAsyncDisposable
+test/Omni.Blazor.Tests/Components/Navigation/OmniMenuBarItemTests.cs;3713;103;estática automatizada;
+test/Omni.Blazor.Tests/Components/Navigation/OmniMenuBarTests.cs;3418;109;estática automatizada;
+test/Omni.Blazor.Tests/Components/Navigation/OmniPaginationTests.cs;6445;189;estática automatizada;
+test/Omni.Blazor.Tests/Components/Navigation/OmniPanelMenuItemTests.cs;5904;158;estática automatizada;
+test/Omni.Blazor.Tests/Components/Navigation/OmniPanelMenuTests.cs;1898;64;estática automatizada;
+test/Omni.Blazor.Tests/Components/Navigation/OmniSegmentedControlTests.cs;2993;99;estática automatizada;
+test/Omni.Blazor.Tests/Components/Navigation/OmniStepperTests.cs;2098;63;estática automatizada;
+test/Omni.Blazor.Tests/Components/Navigation/OmniTabsTests.cs;6426;183;estática automatizada;
+test/Omni.Blazor.Tests/Components/Overlay/AlertDialogTests.cs;3253;89;estática automatizada;
+test/Omni.Blazor.Tests/Components/Overlay/ConfirmDialogTests.cs;3411;98;estática automatizada;
+test/Omni.Blazor.Tests/Components/Overlay/OmniBottomSheetTests.cs;5622;175;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Overlay/OmniCommandPaletteTests.cs;19052;454;estática automatizada;
+test/Omni.Blazor.Tests/Components/Overlay/OmniConfirmPromptTests.cs;2949;77;estática automatizada;
+test/Omni.Blazor.Tests/Components/Overlay/OmniContextMenuHostTests.cs;1974;61;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Overlay/OmniDialogHostTests.cs;1049;33;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Overlay/OmniMenuItemTests.cs;3986;131;estática automatizada;
+test/Omni.Blazor.Tests/Components/Overlay/OmniMenuSeparatorTests.cs;1490;48;estática automatizada;
+test/Omni.Blazor.Tests/Components/Overlay/OmniMenuTests.cs;1812;60;estática automatizada;
+test/Omni.Blazor.Tests/Components/Overlay/OmniNotificationHostTests.cs;1610;49;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Overlay/OmniOverlayHostsTests.cs;896;23;estática automatizada;
+test/Omni.Blazor.Tests/Components/Overlay/OmniOverlayTests.cs;4179;134;estática automatizada;
+test/Omni.Blazor.Tests/Components/Overlay/OmniPopoverTests.cs;5252;162;estática automatizada;
+test/Omni.Blazor.Tests/Components/Overlay/OmniTooltipHostTests.cs;978;33;estática automatizada;InvokeAsync
+test/Omni.Blazor.Tests/Components/Overlay/OmniTourHostTests.cs;3408;108;estática automatizada;
+test/Omni.Blazor.Tests/Components/Overlay/OmniTourTests.cs;2027;70;estática automatizada;RenderTreeBuilder
+test/Omni.Blazor.Tests/GlobalUsings.cs;532;13;estática automatizada;
+test/Omni.Blazor.Tests/Localization/OmniLocalizationInfrastructureTests.cs;5109;124;estática automatizada;CultureInfo
+test/Omni.Blazor.Tests/Localization/OmniPortableObjectLocalizationTests.cs;1333;37;estática automatizada;CultureInfo
+test/Omni.Blazor.Tests/Localization/OmniTextsTests.cs;12169;308;estática automatizada;CultureInfo
+test/Omni.Blazor.Tests/Localization/PoFiles/fr.po;466;;metadados;
+test/Omni.Blazor.Tests/Models/SchemaCompositionTests.cs;3760;88;estática automatizada;
+test/Omni.Blazor.Tests/Omni.Blazor.Tests.csproj;1458;36;estática automatizada;
+test/Omni.Blazor.Tests/Performance/AllocationBudgetTests.cs;7864;184;estática automatizada;
+test/Omni.Blazor.Tests/Services/BreakpointServiceTests.cs;6546;192;estática automatizada;
+test/Omni.Blazor.Tests/Services/BrowserInteropServiceTests.cs;1674;53;estática automatizada;DotNetObjectReference, CancellationToken, JSInvokable
+test/Omni.Blazor.Tests/Services/CommandHistoryConcurrencyTests.cs;2078;52;estática automatizada;
+test/Omni.Blazor.Tests/Services/CommandHistoryServiceTests.cs;1890;58;estática automatizada;
+test/Omni.Blazor.Tests/Services/ContextMenuServiceTests.cs;4975;172;estática automatizada;
+test/Omni.Blazor.Tests/Services/DataGridStateStorageServiceTests.cs;2085;50;estática automatizada;CancellationToken
+test/Omni.Blazor.Tests/Services/DialogServiceTests.cs;8004;249;estática automatizada;
+test/Omni.Blazor.Tests/Services/HotkeyServiceTests.cs;6294;179;estática automatizada;JSInvokable
+test/Omni.Blazor.Tests/Services/HotkeySpecTests.cs;3084;92;estática automatizada;
+test/Omni.Blazor.Tests/Services/NotificationServiceTests.cs;6294;211;estática automatizada;CancellationToken
+test/Omni.Blazor.Tests/Services/OmniEntityEditorTests.cs;4512;91;estática automatizada;CancellationToken
+test/Omni.Blazor.Tests/Services/OmniJsModuleTests.cs;9292;217;estática automatizada;InvokeAsync, CancellationToken
+test/Omni.Blazor.Tests/Services/ScrollManagerTests.cs;3950;104;estática automatizada;
+test/Omni.Blazor.Tests/Services/ThemeServiceTests.cs;8956;265;estática automatizada;localStorage
+test/Omni.Blazor.Tests/Services/TooltipServiceTests.cs;3537;143;estática automatizada;
+test/Omni.Blazor.Tests/Services/TourServiceTests.cs;3287;119;estática automatizada;
+test/Omni.Blazor.Tests/Services/TransferQueueControllerTests.cs;3465;71;estática automatizada;CancellationToken
+test/Omni.Blazor.Tests/TestContextBase.cs;4174;63;estática automatizada;
+test/Omni.Blazor.Tests/TestJsModule.cs;2698;71;estática automatizada;CancellationToken, InvokeAsync, DotNetObjectReference
+test/Omni.Blazor.Tests/Utilities/Baselines/markdown-corpus.txt;4609;302;estática automatizada;
+test/Omni.Blazor.Tests/Utilities/ColorConvertTests.cs;3789;106;estática automatizada;
+test/Omni.Blazor.Tests/Utilities/CsvSafetyTests.cs;787;23;estática automatizada;
+test/Omni.Blazor.Tests/Utilities/DateGroupingTests.cs;6762;168;estática automatizada;CultureInfo
+test/Omni.Blazor.Tests/Utilities/MarkdownCharacterizationTests.cs;3061;78;estática automatizada;
+test/Omni.Blazor.Tests/Utilities/MarkdownCorpus.cs;4696;74;estática automatizada;
+test/Omni.Blazor.Tests/Utilities/MarkdownSanitizerTests.cs;4805;106;estática automatizada;
+test/Omni.Blazor.Tests/Utilities/MarkdownUnicodeTests.cs;739;21;estática automatizada;
+test/Omni.Blazor.Tests/Utilities/MonotoneSplineTests.cs;3381;103;estática automatizada;CultureInfo
+test/Omni.Blazor.Tests/Utilities/RecurrenceCalculatorTests.cs;3975;80;estática automatizada;
+test/Omni.Blazor.Tests/Utilities/RecurrenceCronTests.cs;2964;63;estática automatizada;
+test/Omni.Blazor.Tests/Utilities/UrlSafetyTests.cs;2152;56;estática automatizada;
+test/Omni.Blazor.Tests/Utilities/WorkflowDocumentsTests.cs;2455;43;estática automatizada;
+test/Omni.Blazor.Tests/Utilities/WorkflowTestJsonContext.cs;243;7;estática automatizada;
+test/Omni.Blazor.Tests/Utilities/WorkflowTestPayload.cs;97;3;estática automatizada;
+test/Omni.Blazor.Tests/_Imports.razor;265;10;estática automatizada;
+test/Omni.Localization.AotSmoke/Omni.Localization.AotSmoke.csproj;697;17;estática automatizada;
+test/Omni.Localization.AotSmoke/Program.cs;1237;28;estática automatizada;CultureInfo
+test/Omni.Localization.Tests/CatalogValidationTests.cs;2229;43;estática automatizada;
+test/Omni.Localization.Tests/DictionaryStringLocalizer.cs;982;22;estática automatizada;CultureInfo
+test/Omni.Localization.Tests/GlobalUsings.cs;20;1;estática automatizada;
+test/Omni.Localization.Tests/JsonCatalogTests.cs;1990;42;estática automatizada;CultureInfo
+test/Omni.Localization.Tests/LocalizationEngineTests.cs;8130;185;estática automatizada;CultureInfo
+test/Omni.Localization.Tests/Omni.Localization.Tests.csproj;1391;30;estática automatizada;
+test/Omni.Localization.Tests/PluralRulesTests.cs;2127;44;estática automatizada;CultureInfo
+test/Omni.Localization.Tests/PseudoTranslationTests.cs;1395;26;estática automatizada;CultureInfo
+test/Omni.Localization.Tests/StringLocalizerAdapterTests.cs;2163;42;estática automatizada;CultureInfo
+test/Omni.Localization.Tests/cldr-plural-samples.tsv;81920;;metadados;
+tools/Omni.Blazor.ManifestGen/Generator.cs;15894;337;estática automatizada;CultureInfo
+tools/Omni.Blazor.ManifestGen/ManifestBuilder.cs;11076;218;estática automatizada;
+tools/Omni.Blazor.ManifestGen/Model.cs;1561;44;estática automatizada;
+tools/Omni.Blazor.ManifestGen/Omni.Blazor.ManifestGen.csproj;1352;28;estática automatizada;
+tools/Omni.Blazor.ManifestGen/Program.cs;8276;176;estática automatizada;RenderTreeBuilder
+tools/Omni.Blazor.ManifestGen/showcase.json;21517;1082;estática automatizada;
+tools/Omni.Blazor.Mcp/ComponentCatalog.cs;13893;304;estática automatizada;
+tools/Omni.Blazor.Mcp/Manifest.cs;2081;65;estática automatizada;
+tools/Omni.Blazor.Mcp/Omni.Blazor.Mcp.csproj;2883;50;estática automatizada;
+tools/Omni.Blazor.Mcp/OmniCatalogTools.cs;3317;60;estática automatizada;
+tools/Omni.Blazor.Mcp/Program.cs;1579;42;estática automatizada;
+tools/data/cldr-48/LICENSE;2033;;metadados;
+tools/data/cldr-48/parentLocales.json;5890;227;estática automatizada;
+tools/data/cldr-48/plurals.json;76105;957;estática automatizada;
+tools/export-localization-template.ps1;3786;91;estática automatizada;
+tools/generate-localization-resources.ps1;7682;146;estática automatizada;
+tools/generate-plural-rules.py;3760;71;estática automatizada;
