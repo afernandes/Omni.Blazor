@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 from textwrap import dedent
 
 PROFILES = ("blazor-server", "blazor-wasm", "blazor-webapp", "dashboard", "admin", "crud", "saas")
@@ -106,10 +107,12 @@ def create(root, profile, model, fields):
             </body>
             </html>
         """)
-    dashboard = profile != "crud"
+    dashboard = profile in ("dashboard", "admin", "saas")
+    batch = profile in ("crud", "admin", "saas")
     items = "Organizações" if profile == "saas" else model
-    heading = "Visão geral" if profile == "dashboard" else items
+    heading = {"dashboard": "Visão geral", "admin": "Administração", "saas": "Organizações"}.get(profile, model)
     stats = f'<OmniStat Label="{items}" Value="@Rows.Count.ToString()" Card="true" />' if dashboard else ""
+    editor = '<BatchEditor Rows="@Rows" RowsChanged="@Replace" />' if batch else ""
     write(root, "Home.razor", f"""
         <main>
             <header>
@@ -117,11 +120,14 @@ def create(root, profile, model, fields):
                 <OmniThemePicker />
             </header>
             {stats}
-            <OmniDataGridForm TItem="{model}" TKey="Guid" Items="@Rows" Schema="@Schema"
+            {editor}
+            <OmniDataGridForm @key="Rows" TItem="{model}" TKey="Guid" Items="@Rows" Schema="@Schema"
                               ItemsChanged="@Refresh" PersistViewStateKey="{name}.{model}" />
         </main>
         <OmniDialogHost />
     """)
+    if batch:
+        generate_batch_editor(root, model, fields)
     properties = "\n".join(f'    public string {key} {{ get; set; }} = "";' for key in fields)
     write(root, model + ".cs", f"""namespace OmniStarter;
 
@@ -141,6 +147,8 @@ public partial class Home
     private IList<{model}> Rows {{ get; set; }} = [];
 
     private void Refresh(IList<{model}> rows) => Rows = rows;
+
+    private void Replace(IList<{model}> rows) => Rows = rows;
 
     private static readonly DataFormSchema<{model}> Form =
         DataFormSchema<{model}>.Create(form => form.AutoGenerateFields(false)
@@ -172,13 +180,128 @@ public partial class Home
     """)
 
 
+def generate_batch_editor(root, model, fields):
+    write(root, "BatchEditor.razor", f"""
+        <details>
+            <summary>Editar em lote</summary>
+            <p>Colunas em ordem: {", ".join(fields)}. Cole até 100 linhas sem cabeçalho, separadas por tabulação.</p>
+            <label>Linha inicial (0 para adicionar)
+                <input type="number" min="0" max="@Rows.Count" @bind="_start" />
+            </label>
+            <label>Dados da planilha
+                <textarea rows="5" maxlength="16000" @bind="_text"></textarea>
+            </label>
+            <div>
+                <OmniButton Text="Aplicar lote" OnClick="@ApplyAsync" Variant="ButtonVariant.Primary" />
+                <OmniButton Text="Desfazer" Disabled="@(_undo.Count == 0)" OnClick="@UndoAsync" />
+                <OmniButton Text="Refazer" Disabled="@(_redo.Count == 0)" OnClick="@RedoAsync" />
+            </div>
+            <output aria-live="polite">@_message</output>
+        </details>
+    """)
+    write(root, "BatchEditor.razor.css", """
+        details { padding: 1rem; border: 1px solid var(--omni-fg-muted); border-radius: var(--omni-radius); }
+        summary { cursor: pointer; font-weight: 600; }
+        label, output { display: grid; gap: .4rem; margin-block: 1rem; }
+        div { display: flex; gap: .75rem; flex-wrap: wrap; }
+        textarea, input {
+            padding: .75rem;
+            color: var(--omni-fg);
+            background: var(--omni-bg);
+            border: 1px solid var(--omni-fg-muted);
+            border-radius: var(--omni-radius-sm);
+            min-width: 0;
+        }
+    """)
+    assignments = ", ".join(f"{field} = cells[{index}]" for index, field in enumerate(fields))
+    write(root, "BatchEditor.razor.cs", f"""using Microsoft.AspNetCore.Components;
+
+namespace OmniStarter;
+
+public partial class BatchEditor
+{{
+    [Parameter, EditorRequired] public IList<{model}> Rows {{ get; set; }} = [];
+    [Parameter] public EventCallback<IList<{model}>> RowsChanged {{ get; set; }}
+
+    private readonly List<List<{model}>> _undo = [];
+    private readonly List<List<{model}>> _redo = [];
+    private List<{model}> _expected = [];
+    private int _start;
+    private string _text = "";
+    private string _message = "";
+
+    protected override void OnParametersSet()
+    {{
+        if (Rows.SequenceEqual(_expected)) return;
+        _undo.Clear();
+        _redo.Clear();
+        _expected = Rows.Select(row => row with {{ }}).ToList();
+        _message = "Histórico reiniciado após alteração na grade.";
+    }}
+
+    private async Task ApplyAsync()
+    {{
+        var lines = _text.ReplaceLineEndings("\\n").TrimEnd('\\n').Split('\\n');
+        if (_start < 0 || _start > Rows.Count || lines.Length > 100 || _text.Length > 16000 ||
+            (_start > 0 && lines.Length > Rows.Count - _start + 1) ||
+            (_start == 0 && Rows.Count + lines.Length > 1000))
+        {{
+            _message = "Confira o intervalo e os limites de 100 linhas por lote e 1.000 registros.";
+            return;
+        }}
+
+        var next = Rows.ToList();
+        for (var index = 0; index < lines.Length; index++)
+        {{
+            var cells = lines[index].Split('\\t', StringSplitOptions.TrimEntries);
+            if (cells.Length != {len(fields)} || cells.Any(string.IsNullOrWhiteSpace))
+            {{
+                _message = $"Linha {{index + 1}} inválida. Nenhum registro foi alterado.";
+                return;
+            }}
+            var position = _start - 1 + index;
+            var original = _start == 0 ? new {model}() : next[position];
+            var changed = original with {{ {assignments} }};
+            if (_start == 0) next.Add(changed);
+            else next[position] = changed;
+        }}
+
+        _redo.Clear();
+        if (_undo.Count == 10) _undo.RemoveAt(0);
+        _undo.Add(Rows.ToList());
+        _text = "";
+        await PublishAsync(next, $"Registros aplicados: {{lines.Length}}.");
+    }}
+
+    private Task UndoAsync() => MoveAsync(_undo, _redo, "Lote desfeito.");
+    private Task RedoAsync() => MoveAsync(_redo, _undo, "Lote refeito.");
+
+    private Task MoveAsync(List<List<{model}>> from, List<List<{model}>> to, string message)
+    {{
+        if (from.Count == 0) return Task.CompletedTask;
+        var next = from[^1];
+        from.RemoveAt(from.Count - 1);
+        to.Add(Rows.ToList());
+        return PublishAsync(next, message);
+    }}
+
+    private Task PublishAsync(List<{model}> next, string message)
+    {{
+        _expected = next.Select(row => row with {{ }}).ToList();
+        _message = message;
+        return RowsChanged.InvokeAsync(next);
+    }}
+}}""")
+
+
 def validate(model, fields):
     names = [model, *fields]
     if not fields or len(fields) > 32 or len(set(names)) != len(names):
         raise ValueError("Choose 1 to 32 distinct fields and a distinct model.")
     for value in names:
         if not re.fullmatch("[A-Z][A-Za-z0-9]{0,63}", value) or value in {
-                "App", "Home", "Id", "Program", "Guid", "OmniStarter", "EqualityContract", "Clone"}:
+                "App", "Home", "Id", "Program", "Guid", "OmniStarter", "EqualityContract", "Clone",
+                "BatchEditor", "ToString", "GetHashCode", "Equals", "PrintMembers", "Deconstruct"}:
             raise ValueError(f"Unsupported identifier: {value!r}")
 
 
@@ -203,7 +326,9 @@ def main():
         target = args.output / profile
         create(target, profile, args.model, args.fields)
         if args.verify:
-            subprocess.run(["dotnet", "build", str(target), "-c", "Release"], check=True)
+            with tempfile.TemporaryDirectory() as artifacts:
+                subprocess.run(["dotnet", "build", str(target), "-c", "Release",
+                                "--artifacts-path", artifacts], check=True)
 
 
 if __name__ == "__main__":

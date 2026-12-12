@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/**'
       - 'scripts/visual_regression.py'
+      - 'scripts/create_starters.py'
+      - 'scripts/test_starter_browser.py'
       - 'test/visual/**'
       - '.github/workflows/visual.yml'
 permissions:
@@ -20,6 +22,8 @@ jobs:
           global-json-file: global.json
       - run: python -m pip install playwright==1.66.0 Pillow==13.0.0
       - run: python -m playwright install chromium --only-shell
+      - run: python scripts/create_starters.py "${{ runner.temp }}/omni-starters" --verify
+      - run: python scripts/test_starter_browser.py
       - run: dotnet publish src/Forneria.Demo/Forneria.Demo.Wasm -c Release -o artifacts/site
       - run: python scripts/prepare_github_pages.py artifacts/site/wwwroot /Omni.Blazor/ --routes-from src/Forneria.Demo/Forneria.Demo.Pages
       - run: python scripts/visual_regression.py artifacts/site/wwwroot
