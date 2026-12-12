@@ -1,9 +1,9 @@
 @page "/showcase/upload"
 @attribute [ShowcaseInfo(Title = "File Upload", Category = Cat.Selection, Icon = "upload", Aliases = "arquivo,file,anexo")]
 @layout ShowcaseLayout
+@inject Forneria.Demo.Pages.Services.DemoUploadSettings Uploads
 @inject NotificationService Toast
 @inject HttpClient Http
-@using System.Net.Http.Headers
 @using Microsoft.AspNetCore.Components.Forms
 
 <PageTitle>FileUpload — Showcase</PageTitle>
@@ -74,57 +74,67 @@
         </ShowcaseSection>
 
         <ShowcaseSection Title="UPLOAD REAL"
-                         Description="Lê os bytes do arquivo via IBrowserFile.OpenReadStream(), faz POST multipart pra /api/uploads, e exibe abaixo o que foi salvo no servidor (preview pra imagens, link pra PDFs)."
-                         Code="@(@"<OmniFileUpload Multiple Accept=""image/*,.pdf""
+                         Description="O servidor local aceita até cinco imagens PNG, JPEG ou PDFs por lote de 10 MiB. Os arquivos ficam em memória por até 10 minutos."
+                         Code="@(@"<OmniFileUpload Multiple Accept="".png,.jpg,.jpeg,.pdf""
                  MaxFileSize=""@(10L * 1024 * 1024)""
                  MaxFileCount=""5""
                  OnFilesSelected=""UploadAsync"" />")">
-            <OmniFileUpload Multiple
-                             Accept="image/*,.pdf"
-                             MaxFileSize="@(10L * 1024 * 1024)"
-                             MaxFileCount="5"
-                             LabelText="Envia mesmo — solta uma imagem ou PDF"
-                             HintText="JPG / PNG / PDF · até 10 MB"
-                             OnFilesSelected="UploadAsync" />
-
-            @if (_uploading)
+            @if (Uploads.Enabled)
             {
-                <div class="omni-row omni-row-gap-8" style="margin-top:12px;">
-                    <OmniSpinner Size="ComponentSize.Sm" />
-                    <span class="omni-meta">Enviando @_pendingCount arquivo(s)…</span>
-                </div>
-            }
+                <OmniFileUpload Multiple
+                                 Accept=".png,.jpg,.jpeg,.pdf"
+                                 MaxFileSize="@(10L * 1024 * 1024)"
+                                 MaxFileCount="5"
+                                 LabelText="Envia mesmo — solta uma imagem ou PDF"
+                                 HintText="JPG / PNG / PDF · até 10 MiB por lote"
+                                 OnFilesSelected="UploadAsync" />
 
-            @if (_uploaded.Count > 0)
-            {
-                <div class="omni-stack omni-stack-8" style="margin-top:16px;">
-                    <div class="omni-eyebrow-text">SALVOS NO SERVIDOR</div>
-                    <div class="omni-row omni-row-wrap omni-row-gap-12">
-                        @foreach (var up in _uploaded)
-                        {
-                            <OmniCard Style="width: 220px;">
-                                @if (up.ContentType.StartsWith("image/"))
-                                {
-                                    <img src="@up.Url" alt="@up.Name"
-                                         style="width:100%; height:120px; object-fit:cover; border-radius:6px; display:block;" />
-                                }
-                                else
-                                {
-                                    <div style="height:120px; display:flex; align-items:center; justify-content:center; background:var(--omni-bg-sunken); border-radius:6px;">
-                                        <OmniIcon Name="file-text" Size="ComponentSize.Lg" />
-                                    </div>
-                                }
-                                <div class="omni-stack omni-stack-4" style="margin-top:8px;">
-                                    <div style="font-size:13px; font-weight:600; word-break:break-all;">@up.Name</div>
-                                    <div class="omni-meta">@FormatSize(up.Size)</div>
-                                    <a href="@up.Url" target="_blank" rel="noopener" style="font-size:12px; color:var(--omni-accent);">
-                                        Abrir <OmniIcon Name="external-link" Size="ComponentSize.Sm" />
-                                    </a>
-                                </div>
-                            </OmniCard>
-                        }
+                @if (_uploading)
+                {
+                    <div class="omni-row omni-row-gap-8" style="margin-top:12px;">
+                        <OmniSpinner Size="ComponentSize.Sm" />
+                        <span class="omni-meta">Enviando @_pendingCount arquivo(s)…</span>
                     </div>
-                </div>
+                }
+
+                @if (_uploaded.Count > 0)
+                {
+                    <div class="omni-stack omni-stack-8" style="margin-top:16px;">
+                        <div class="omni-eyebrow-text">DISPONÍVEIS POR 10 MINUTOS</div>
+                        <div class="omni-row omni-row-wrap omni-row-gap-12">
+                            @foreach (var up in _uploaded)
+                            {
+                                <OmniCard @key="up.Url" Style="width: 220px;">
+                                    @if (up.ContentType.StartsWith("image/"))
+                                    {
+                                        <img src="@up.Url" alt="@up.Name"
+                                             style="width:100%; height:120px; object-fit:cover; border-radius:6px; display:block;" />
+                                    }
+                                    else
+                                    {
+                                        <div style="height:120px; display:flex; align-items:center; justify-content:center; background:var(--omni-bg-sunken); border-radius:6px;">
+                                            <OmniIcon Name="file-text" Size="ComponentSize.Lg" />
+                                        </div>
+                                    }
+                                    <div class="omni-stack omni-stack-4" style="margin-top:8px;">
+                                        <div style="font-size:13px; font-weight:600; word-break:break-all;">@up.Name</div>
+                                        <div class="omni-meta">@FormatSize(up.Size)</div>
+                                        <a href="@up.Url" target="_blank" rel="noopener" style="font-size:12px; color:var(--omni-accent);">
+                                            Abrir <OmniIcon Name="external-link" Size="ComponentSize.Sm" />
+                                        </a>
+                                    </div>
+                                </OmniCard>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <p role="status" data-testid="demo-upload-unavailable">
+                    Envio ao servidor desativado. Para testar localmente, habilite
+                    <code>DemoUploads__Enabled=true</code> no Forneria.Demo em Development.
+                </p>
             }
         </ShowcaseSection>
     </ChildContent>
@@ -153,61 +163,3 @@
     </Api>
 
 </ShowcasePage>
-
-@code {
-    private bool _uploading;
-    private int _pendingCount;
-    private readonly List<UploadedFile> _uploaded = new();
-
-    private async Task UploadAsync(IReadOnlyList<IBrowserFile> files)
-    {
-        if (files.Count == 0) return;
-        _uploading = true;
-        _pendingCount = files.Count;
-        StateHasChanged();
-
-        try
-        {
-            using var content = new MultipartFormDataContent();
-            foreach (var f in files)
-            {
-                // Cap at 10 MB to match server policy and avoid SignalR throttling.
-                var stream = f.OpenReadStream(maxAllowedSize: 10L * 1024 * 1024);
-                var streamContent = new StreamContent(stream);
-                streamContent.Headers.ContentType = new MediaTypeHeaderValue(string.IsNullOrEmpty(f.ContentType) ? "application/octet-stream" : f.ContentType);
-                content.Add(streamContent, "files", f.Name);
-            }
-
-            var resp = await Http.PostAsync("api/uploads", content);
-            if (!resp.IsSuccessStatusCode)
-            {
-                var msg = await resp.Content.ReadAsStringAsync();
-                Toast.Error("Falha no upload", string.IsNullOrEmpty(msg) ? resp.ReasonPhrase : msg);
-                return;
-            }
-
-            var saved = await resp.Content.ReadFromJsonAsync<List<UploadedFile>>() ?? new();
-            _uploaded.InsertRange(0, saved);
-            Toast.Success("Upload concluído", $"{saved.Count} arquivo(s) salvo(s)");
-        }
-        catch (Exception ex)
-        {
-            Toast.Error("Erro no upload", ex.Message);
-        }
-        finally
-        {
-            _uploading = false;
-            _pendingCount = 0;
-            StateHasChanged();
-        }
-    }
-
-    private static string FormatSize(long bytes)
-    {
-        if (bytes < 1024) return $"{bytes} B";
-        if (bytes < 1024 * 1024) return $"{bytes / 1024.0:N1} KB";
-        return $"{bytes / (1024.0 * 1024):N1} MB";
-    }
-
-    private sealed record UploadedFile(string Name, long Size, string ContentType, string Url);
-}

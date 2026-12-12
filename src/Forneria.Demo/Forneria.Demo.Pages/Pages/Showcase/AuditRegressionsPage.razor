@@ -14,3 +14,11 @@
     </OmniDataGridColumn>
     </Columns>
 </OmniDataGrid>
+<OmniDataGrid TItem="string" Data="@_rows" AllowPaging="false" PersistKey="audit-view"
+              @ref="_grid" data-testid="persistent-grid">
+    <Columns>
+        <OmniDataGridColumn TItem="string" Title="Valor" PropertyName="Value" Property="@(value => value)" />
+    </Columns>
+</OmniDataGrid>
+<OmniButton data-testid="save-view" OnClick="@(_ => SaveViewAsync())">Filtrar segunda linha</OmniButton>
+<OmniButton data-testid="reset-view" OnClick="@(_ => _grid.ResetViewStateAsync())">Restaurar grade</OmniButton>

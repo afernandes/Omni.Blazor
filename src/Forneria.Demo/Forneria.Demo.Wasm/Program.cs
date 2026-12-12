@@ -19,6 +19,7 @@ builder.Services.AddDemoLocalization();
 builder.Services.AddOmniComponents();
 builder.Services.AddScoped<IDemoCultureManager, WasmDemoCultureManager>();
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+builder.Services.AddSingleton(new DemoUploadSettings(false));
 builder.Services.AddSingleton<FakeOrderService>();
 builder.Services.AddScoped<PdvOrderService>();
 

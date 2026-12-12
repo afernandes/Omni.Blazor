@@ -41,15 +41,15 @@ ns.confirm = function (message) {
   };
 
   // localStorage helpers — used by ThemeService to persist user preferences.
-  // Safe in private mode / SSR (silently return null / swallow errors).
+  // Reads return null when unavailable. Mutations report success to callers that need it.
   ns.storageGet = function (key) {
     try { return window.localStorage.getItem(key); } catch { return null; }
   };
   ns.storageSet = function (key, value) {
-    try { window.localStorage.setItem(key, value); } catch {}
+    try { window.localStorage.setItem(key, value); return true; } catch { return false; }
   };
   ns.storageRemove = function (key) {
-    try { window.localStorage.removeItem(key); } catch {}
+    try { window.localStorage.removeItem(key); return true; } catch { return false; }
   };
 
   // Focus an element by id — used by OmniKanban to keep focus on a card after a

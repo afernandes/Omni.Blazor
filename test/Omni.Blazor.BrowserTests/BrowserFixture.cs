@@ -20,7 +20,11 @@ public sealed class BrowserFixture : IAsyncLifetime
     /// </summary>
     public bool ServesPreparedSite { get; private set; }
 
-    public async ValueTask InitializeAsync()
+    public ValueTask InitializeAsync() => StartAsync(null);
+
+    internal ValueTask StartUploadHostAsync(string environment) => StartAsync(environment);
+
+    private async ValueTask StartAsync(string? uploadEnvironment)
     {
         string repositoryRoot = FindRepositoryRoot();
         string configuration = Environment.GetEnvironmentVariable("OMNI_BROWSER_CONFIGURATION") ?? "Release";
@@ -38,7 +42,11 @@ public sealed class BrowserFixture : IAsyncLifetime
         ProcessStartInfo startInfo = string.IsNullOrWhiteSpace(staticRoot)
             ? CreateDotNetHost(repositoryRoot, project, configuration, origin)
             : CreateStaticHost(repositoryRoot, staticRoot, pathBase, port);
-        startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
+        if (uploadEnvironment is not null)
+            startInfo.ArgumentList.Insert(1, "--no-launch-profile");
+        startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = uploadEnvironment ?? "Development";
+        startInfo.Environment["DOTNET_ENVIRONMENT"] = uploadEnvironment ?? "Development";
+        startInfo.Environment["DemoUploads__Enabled"] = uploadEnvironment is null ? "false" : "true";
         startInfo.Environment["DOTNET_NOLOGO"] = "true";
 
         _server = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
@@ -51,6 +59,7 @@ public sealed class BrowserFixture : IAsyncLifetime
         try
         {
             await WaitForServerAsync();
+            if (uploadEnvironment is not null) return;
             _playwright = await Playwright.CreateAsync();
             IBrowserType browserType = (Environment.GetEnvironmentVariable("OMNI_BROWSER_ENGINE") ?? "chromium").ToLowerInvariant() switch
             {

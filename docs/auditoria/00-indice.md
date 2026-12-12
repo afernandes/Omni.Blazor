@@ -1,0 +1,45 @@
+# 00 · Auditoria do Omni.Blazor
+
+[25 · Resultado do lote 1 e testes de regressão](25-resultado-lote-1.md)
+
+[24 · Plano de implementação do primeiro lote — A01, A12, A11, A02, A07 e A13](24-plano-implementacao-lote-1.md)
+
+**11/12/2026 · main · 3a9499b · .NET 10**
+Diagnóstico, evidências e plano entregues. A validação visual, assistiva e de implantação é parcial, conforme o [registro de cobertura](22-evidencias-e-cobertura.md). O diagnóstico original descreve a base anterior às correções locais.
+
+Comece pelo [diagnóstico](01-resumo-executivo.md). Para reproduzir os dois problemas funcionais mais importantes, consulte [os testes isolados](evidencias/experimentos.md). Para planejar trabalho, abra o [backlog](18-backlog-de-melhorias.md) e o [roadmap](19-roadmap.md).
+
+## Diagnóstico e implementação
+
+- [01 · Resumo executivo](01-resumo-executivo.md)
+- [02 · Inventário](02-inventario.md)
+- [03 · Arquitetura atual](03-arquitetura-atual.md)
+- [04 · Qualidade de código](04-qualidade-de-codigo.md)
+- [05 · Blazor](05-blazor.md)
+
+## Experiência e riscos
+
+- [06 · Design System](06-design-system.md)
+- [07 · UI e UX](07-ui-ux.md)
+- [08 · Experiência do desenvolvedor](08-developer-experience.md)
+- [09 · Acessibilidade](09-acessibilidade.md)
+- [10 · Segurança](10-seguranca.md)
+- [11 · Desempenho](11-desempenho.md)
+- [12 · Integração e coerência](12-integracao-e-coerencia.md)
+
+## Evolução e governança
+
+- [13 · Testes e qualidade](13-testes-e-qualidade.md)
+- [14 · Dependências e distribuição](14-dependencias-e-distribuicao.md)
+- [15 · Documentação e governança](15-documentacao-e-governanca.md)
+- [16 · Arquitetura proposta](16-arquitetura-proposta.md)
+- [17 · Padrões e convenções](17-padroes-e-convencoes.md)
+- [18 · Backlog de melhorias](18-backlog-de-melhorias.md)
+- [19 · Roadmap](19-roadmap.md)
+
+## Cobertura e acompanhamento
+
+- [20 · Matriz de componentes](20-matriz-de-componentes.md)
+- [21 · Maturidade](21-maturidade.md)
+- [22 · Evidências e cobertura](22-evidencias-e-cobertura.md)
+- [23 · Progresso](23-progresso.md)

@@ -19,6 +19,7 @@ public sealed class DataGridStateStorageService
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        cancellationToken.ThrowIfCancellationRequested();
         try
         {
             string? json = await _js.InvokeAsync<string?>(
@@ -43,12 +44,12 @@ public sealed class DataGridStateStorageService
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(state);
         try
         {
             string json = JsonSerializer.Serialize(state, OmniJsonSerializerContext.Default.DataGridViewState);
-            await _js.InvokeVoidAsync("storageSet", cancellationToken, Prefix + key, json);
-            return true;
+            return await _js.InvokeAsync<bool>("storageSet", cancellationToken, Prefix + key, json);
         }
         catch (Exception exception) when (IsUnavailableStorage(exception))
         {
@@ -62,10 +63,10 @@ public sealed class DataGridStateStorageService
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            await _js.InvokeVoidAsync("storageRemove", cancellationToken, Prefix + key);
-            return true;
+            return await _js.InvokeAsync<bool>("storageRemove", cancellationToken, Prefix + key);
         }
         catch (Exception exception) when (IsUnavailableStorage(exception))
         {

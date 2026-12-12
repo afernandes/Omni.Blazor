@@ -302,9 +302,11 @@ public partial class OmniDataGrid<TItem>
     {
         if (_columns.Count == 0) return;
         _initialViewState ??= CaptureViewState();
+        string? key = PersistKey;
+        int revision = Interlocked.Increment(ref _viewStatePersistSequence);
         await ApplyViewStateCoreAsync(_initialViewState);
-        if (clearPersisted && !string.IsNullOrWhiteSpace(PersistKey))
-            await StateStorage.RemoveAsync(PersistKey);
+        if (clearPersisted && !string.IsNullOrWhiteSpace(key))
+            await PersistViewStateAsync(key, null, revision);
         if (ViewStateChanged.HasDelegate)
             await ViewStateChanged.InvokeAsync(CaptureViewState());
     }
@@ -425,15 +427,26 @@ public partial class OmniDataGrid<TItem>
         if (!notifies && string.IsNullOrWhiteSpace(persistKey)) return;
 
         DataGridViewState state = CaptureViewState();
+        // A parent callback can reenter the grid and finish a newer update first.
+        int sequence = Interlocked.Increment(ref _viewStatePersistSequence);
         if (notifies) await ViewStateChanged.InvokeAsync(state);
         if (string.IsNullOrWhiteSpace(persistKey)) return;
 
-        int sequence = Interlocked.Increment(ref _viewStatePersistSequence);
+        await PersistViewStateAsync(persistKey, state, sequence);
+    }
+
+    private async Task PersistViewStateAsync(string persistKey, DataGridViewState? state, int sequence)
+    {
         await _viewStatePersistGate.WaitAsync();
         try
         {
-            if (sequence == Volatile.Read(ref _viewStatePersistSequence)
-                && Volatile.Read(ref _disposeState) == 0)
+            if (sequence != Volatile.Read(ref _viewStatePersistSequence)
+                || Volatile.Read(ref _disposeState) != 0)
+                return;
+
+            if (state is null)
+                await StateStorage.RemoveAsync(persistKey);
+            else
                 await StateStorage.SaveAsync(persistKey, state);
         }
         finally

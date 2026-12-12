@@ -4,6 +4,11 @@ namespace Forneria.Demo.Pages.Pages.Showcase;
 
 public partial class AuditRegressionsPage
 {
+    private Omni.Blazor.Components.OmniDataGrid<string> _grid = default!;
+
+    private Task SaveViewAsync() =>
+        _grid.ApplyViewStateAsync(_grid.CaptureViewState() with { Search = "segunda" });
+
     private string _html = "<p>Original</p>";
     private string _contents = "";
     private int _renders;

@@ -35,6 +35,29 @@ public sealed class DataGridStateStorageServiceTests : TestContextBase
         Assert.Equal("Ana", actual.Search);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Persist_BrowserReportsOutcome_ReturnsSameOutcome(bool success)
+    {
+        var service = Services.GetRequiredService<DataGridStateStorageService>();
+        JSInterop.Setup<bool>("omniBlazor.storageSet", _ => true).SetResult(success);
+        JSInterop.Setup<bool>("omniBlazor.storageRemove", _ => true).SetResult(success);
+        var token = Xunit.TestContext.Current.CancellationToken;
+        Assert.Equal(success, await service.SaveAsync("demo", State(), token));
+        Assert.Equal(success, await service.RemoveAsync("demo", token));
+    }
+
+    [Fact]
+    public async Task Persist_PreCanceledToken_DoesNotSendBrowserCommands()
+    {
+        var service = Services.GetRequiredService<DataGridStateStorageService>();
+        var token = new CancellationToken(canceled: true);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.SaveAsync("demo", State(), token).AsTask());
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.RemoveAsync("demo", token).AsTask());
+        Assert.Empty(JSInterop.Invocations);
+    }
+
     [Fact]
     public async Task Malformed_browser_state_fails_closed_without_leaking_an_exception()
     {

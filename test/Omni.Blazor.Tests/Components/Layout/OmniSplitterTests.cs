@@ -104,4 +104,32 @@ public class OmniSplitterTests : TestContextBase
 
         Assert.Equal("sp", cut.Find(".omni-splitter").GetAttribute("data-testid"));
     }
+
+    [Theory]
+    [InlineData(Orientation.Horizontal, "vertical")]
+    [InlineData(Orientation.Vertical, "horizontal")]
+    public void Resize_ConstrainedPanes_ExposesPositionAndSeparateActions(Orientation orientation, string axis)
+    {
+        JSInterop.Setup<double>("omniBlazor.splitterMeasure", _ => true).SetResult(1000);
+        var cut = Render<OmniSplitter>(p => p.Add(c => c.Orientation, orientation)
+            .AddChildContent<OmniSplitterPane>(a => a.Add(c => c.Size, "40%")
+                .Add(c => c.Min, "10%").Add(c => c.Collapsible, true))
+            .AddChildContent<OmniSplitterPane>(a => a.Add(c => c.Min, "20%")));
+        var bar = cut.Find("[role=separator]");
+        Assert.Equal(axis, bar.GetAttribute("aria-orientation"));
+        Assert.Equal("40", bar.GetAttribute("aria-valuenow"));
+        Assert.Equal("10", bar.GetAttribute("aria-valuemin"));
+        Assert.Equal("80", bar.GetAttribute("aria-valuemax"));
+        Assert.False(string.IsNullOrEmpty(bar.GetAttribute("aria-label")));
+        Assert.NotNull(cut.Find("#" + bar.GetAttribute("aria-controls")));
+        Assert.Empty(bar.QuerySelectorAll("button"));
+        bar.KeyDown("End");
+        Assert.Equal("80", bar.GetAttribute("aria-valuenow"));
+        bar.KeyDown("Home");
+        Assert.Equal("10", bar.GetAttribute("aria-valuenow"));
+        cut.Find(".omni-splitter-collapse-prev").Click();
+        Assert.Empty(cut.FindAll("[role=separator][tabindex='0']"));
+        cut.Find(".omni-splitter-expand-prev").Click();
+        Assert.Single(cut.FindAll("[role=separator][tabindex='0']"));
+    }
 }

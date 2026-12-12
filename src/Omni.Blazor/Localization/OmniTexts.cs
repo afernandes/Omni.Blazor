@@ -62,6 +62,10 @@ public class OmniTexts
             cultureAccessor ?? (static () => CultureInfo.CurrentUICulture),
             formattingCultureAccessor ?? (static () => CultureInfo.CurrentCulture));
 
+    internal string SplitterPaneLabel => Resolve(nameof(SplitterPaneLabel),
+        (_fixedTextCulture ?? _cultureAccessor?.Invoke())?.TwoLetterISOLanguageName == "en"
+            ? "Pane {0}" : "Painel {0}");
+
     private string Resolve(string key, string fallback)
     {
         if (_localizer is null)
