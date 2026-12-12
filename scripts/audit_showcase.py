@@ -1,0 +1,85 @@
+"""Report axe findings per catalog route. A route can host several components."""
+import argparse
+from collections import defaultdict
+from functools import partial
+from http.server import ThreadingHTTPServer
+import json
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+from serve_github_pages import GitHubPagesRequestHandler
+
+
+def inspect(page, url, axe):
+    response = page.goto(url, wait_until="domcontentloaded")
+    if not response or response.status != 200:
+        raise RuntimeError(f"Unexpected response for {url}")
+    page.locator("h1").first.wait_for(state="attached")
+    page.evaluate("document.fonts.ready.then(() => true)")
+    page.add_script_tag(path=str(axe))
+    return page.evaluate("""async () => {
+        const report = await axe.run(document, {
+            runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'] },
+            resultTypes: ['violations','incomplete']
+        });
+        return {
+            engine: report.testEngine.version,
+            requiresReview: report.incomplete.map(rule => rule.id),
+            violations: report.violations.map(rule => ({
+                id: rule.id, impact: rule.impact, count: rule.nodes.length,
+                examples: rule.nodes.slice(0, 3).map(n => n.target)
+            }))
+        };
+    }""")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("site", type=Path)
+    parser.add_argument("axe", type=Path)
+    parser.add_argument("--engine", choices=["chromium", "firefox", "webkit"], default="chromium")
+    parser.add_argument("--mobile", action="store_true")
+    parser.add_argument("--routes", nargs="+")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    catalog = json.loads(Path("docs/components.json").read_text(encoding="utf-8-sig"))
+    routes = defaultdict(list)
+    for component in catalog["components"]:
+        routes[component["showcaseRoute"]].append(component["name"])
+    width = 360 if args.mobile else 1366
+    output = args.output or Path(f"artifacts/accessibility-{args.engine}-{width}.json")
+    output.parent.mkdir(exist_ok=True)
+    selected = args.routes or sorted(routes)
+    if set(selected) - routes.keys():
+        parser.error("Unknown route in the requested catalog")
+    handler = partial(GitHubPagesRequestHandler, directory=str(args.site.resolve(strict=True)),
+                      path_base="/Omni.Blazor/")
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            browser = getattr(pw, args.engine).launch()
+            page = browser.new_page(locale="pt-BR", reduced_motion="reduce",
+                                    viewport={"width": width, "height": 900})
+            page.set_default_timeout(15000)
+            results = {}
+            for route in selected:
+                url = f"http://127.0.0.1:{server.server_port}/Omni.Blazor{route}"
+                results[route] = {"catalog": routes[route]}
+                try:
+                    results[route].update(inspect(page, url, args.axe.resolve(strict=True)))
+                except Exception as error:
+                    results[route]["error"] = type(error).__name__
+                    print(f"{route}: {error}", flush=True)
+                output.write_text(json.dumps(results, indent=2), encoding="utf-8")
+            browser.close()
+            print(f"{len(results)} routes, {sum(bool(r.get('violations')) for r in results.values())} with findings.")
+            return int(any("error" in entry for entry in results.values()))
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
