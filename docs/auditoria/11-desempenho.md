@@ -1,5 +1,7 @@
 # 11 · Desempenho e eficiência
 
+**Ensaio de controle de A15** — A expansão e a reconstrução da série histórica abaixo produziram só 10 de 100 e 910 de 1.000 linhas. Não usar essas duas séries como referência de desempenho. Consulte o [controle de cardinalidade](28-plano-lotes-3-a-6.md#a15--ensaio-de-controle-da-cardinalidade).
+
 ## Experimento reproduzível
 
 [BenchmarkDotNet](evidencias/benchmark.md), Release, SDK 10.0.405 em Windows. Executar `dotnet run -c Release --no-build --project benchmarks/Omni.Blazor.Benchmarks -- --filter '*DataGridHierarchy*' --job Short --inProcess`. O primeiro ensaio fora do processo atingiu o timeout de build de 120 s sem amostras. A segunda execução mediu oito combinações em processo, com outras atividades na máquina. Interpretar como exploração. A dispersão e os intervalos de erro impedem usar pequenas diferenças como orçamento.
@@ -22,3 +24,7 @@ OmniDataGrid.razor 292–299 usa OmniVirtualize com ItemSize, RowHeight e Oversc
 ## Próxima medição
 
 Separar inicialização fria e quente. Fixar hardware e repetir fora do processo. Capturar GC, alocações e retenção após 100 montagens de mídia e overlay, com e sem reconexão. Em Server comparar 1, 20 e 100 circuitos sintéticos. Em WASM medir entrada e rolagem com CPU limitada. Só introduzir pooling, Span ou cache quando um perfil indicar custo dominante e houver um teste de equivalência e descarte. Evitar reter arrays de dados de usuários entre circuitos.
+
+## Nova medição após A15
+
+A [tabela corrigida](../../benchmarks/README.md#datagrid-hierarchy) registra o trabalho e a alocação por operação. A execução de validação rejeitou a colisão induzida e materializou 10 e 100 linhas recolhidas e 100 e 1.000 linhas expandidas e reconstruídas. O cenário em processo tem três iterações, com dispersão elevada. Por exemplo, a reconstrução de 1.000 linhas levou em média 119,152 µs com desvio padrão de 12,075 µs. Não estabelecer limite de CI de latência a partir dessa amostra. A verificação automatizada de cardinalidade é determinística.

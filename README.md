@@ -9,6 +9,8 @@
 
 **[Explore the live component showcase](https://afernandes.github.io/Omni.Blazor/)**
 
+The sidebar counts example pages. A single page can demonstrate several components, such as Slider and Rating. The [generated catalog](docs/components.json) counts component types.
+
 > Modern Blazor component library for .NET 10 — **216 components**, warm cream/amber design system, dark mode, runtime accent swap, no Bootstrap dependency.
 
 ```xml

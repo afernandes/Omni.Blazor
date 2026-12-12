@@ -1,5 +1,11 @@
 # 00 · Auditoria do Omni.Blazor
 
+[30 · Resultados dos lotes 3 a 6](30-resultado-lotes-3-a-6.md) · [29 · Contratos e migração](29-contratos-e-migracao.md)
+
+[28 · Plano integrado dos lotes 3 a 6](28-plano-lotes-3-a-6.md)
+
+[27 · Resultado do lote 2](27-resultado-lote-2.md) · [26 · Plano de acessibilidade e teclado](26-plano-implementacao-lote-2.md)
+
 [25 · Resultado do lote 1 e testes de regressão](25-resultado-lote-1.md)
 
 [24 · Plano de implementação do primeiro lote — A01, A12, A11, A02, A07 e A13](24-plano-implementacao-lote-1.md)

@@ -1,12 +1,16 @@
 # 19 · Roadmap incremental
 
-**Lote 1 implementado localmente em 11/12/2026.** A01, A12, A11, A02, A07 e A13 têm testes de regressão no repositório. Consulte o [resultado do lote 1](25-resultado-lote-1.md) para cobertura e limites das etapas 1 a 4. A homologação assistiva e de implantação continua aberta.
+**Lote 1 integrado pelo [PR #110](https://github.com/afernandes/Omni.Blazor/pull/110).** A01, A12, A11, A02, A07 e A13 têm testes de regressão no repositório. Consulte o [resultado do lote 1](25-resultado-lote-1.md) para cobertura e limites das etapas 1 a 4. A homologação assistiva e de implantação continua aberta.
 
 **Critério de aceite para cada correção** — anexar um teste automatizado que reproduza o defeito na base anterior e passe após a mudança. Registrar comando, resultado e limites por ID. Quando houver alteração visual, incluir comparação nos dois temas. Uma execução sem o ambiente necessário não conta como aprovação.
 
-**Próximas etapas** — A03, A04, A05 e A08 em teclado e exemplos, A10 e A09 em interop e datas, A06, A14 e A16 em manutenção, A15 em desempenho e A17 em releases. A etapa 7 permanece uma avaliação de arquitetura.
+**Lote 2 implementado localmente.** A03, A04, A05 e A08 cobrem teclado, semântica e exemplos da etapa 5. Consulte os [testes e evidências](27-resultado-lote-2.md).
 
-O [backlog](18-backlog-de-melhorias.md) contém os critérios por ocorrência. As etapas abaixo definem como liberar grupos de alterações. Estimativas são relativas e incluem testes. Duas frentes podem começar juntas, proteção da demo e regressões de estado. Nenhuma etapa pressupõe reescrita.
+**Lotes 3 a 6 implementados localmente.** A10 e A09 cobrem ciclo de vida e datas. A06, A14 e A16 cobrem catálogo, rótulos e formatação. A15 valida a massa antes de medir. A17 compara o pacote e o catálogo com a referência estável. A etapa 7 foi revisada com os testes de vínculo, persistência e assinatura. Consulte os [resultados](30-resultado-lotes-3-a-6.md) e o [guia de compatibilidade](29-contratos-e-migracao.md).
+
+**Acompanhamento após integração.** Executar a matriz remota de CI e inspecionar o relatório por versão, testar leitores de tela e dispositivos físicos, repetir as medições em agente dedicado e verificar a configuração do ambiente de publicação. Nenhum desses ambientes externos foi homologado pela execução local.
+
+O [backlog](18-backlog-de-melhorias.md) preserva o diagnóstico original. A tabela mantém a sequência planejada, as dependências e os critérios de revisão.
 
 Etapa e objetivo | IDs e dependência | Benefício e aceite | Esforço, risco e impacto
 ---|---|---|---
@@ -21,6 +25,6 @@ Etapa e objetivo | IDs e dependência | Benefício e aceite | Esforço, risco e 
 9. Estabelecer orçamento confiável | A15 antes de otimizações | Validar IDs, contagem e novo baseline em agente dedicado. Comparar alocação com trabalho equivalente e medir UI separadamente | M. Risco de invalidar série histórica. Não alterar API por microbenchmark.
 10. Proteger releases | A17 após 8 e com baseline estável | Comparar versões, validar consumidor anterior, falha induzida na fixture e release candidata com smokes | G. Risco de falso positivo. Relatório informativo antes de bloquear tag.
 
-**Ganhos rápidos** — A05, A06, A14, A15 e A16 podem ser PRs pequenos. Antes de expor a demo, validar a configuração de A13 no destino.
+**Implantação** — Antes de expor a demo, validar a configuração de A13 no destino.
 
 Cada PR deve ter uma causa principal e rollback por reversão da mudança, sem apagar preferências existentes. Não alterar o formato persistido em A12. Se uma migração futura for inevitável, versionar o leitor e testar downgrade. Na consolidação visual, manter aliases até a retirada anunciada. Para A17, guardar resultados por tag e permitir exceção documentada com responsável, motivo e prazo.

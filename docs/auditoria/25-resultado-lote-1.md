@@ -41,3 +41,7 @@ dotnet test -c Release --no-build --filter "FullyQualifiedName!~PublishedRouteSw
 - Verificações de templates, segurança assíncrona, tokens e literais de localização passaram. Regeneração do catálogo e de recursos com alteração de apenas dois tokens no llms-full.txt.
 
 A cobertura é local. Continuam pendentes leitor de tela, dispositivos físicos, implantação e verificação da expiração pelo tempo real de dez minutos. A validação dos arquivos sintéticos ocorreu via HTTP. Os testes de interface verificaram o perfil desabilitado.
+
+## Complemento de 12/12/2026
+
+A expiração em tempo real de A13 foi confirmada em servidor isolado. A revisão de teclado de A02 também preserva o foco após alternar cada painel. Consulte a [validação complementar](30-resultado-lotes-3-a-6.md).
