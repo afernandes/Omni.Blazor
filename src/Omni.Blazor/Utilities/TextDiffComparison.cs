@@ -1,5 +1,5 @@
-using Omni.Blazor.Models;
 using System.Text.RegularExpressions;
+using Omni.Blazor.Models;
 
 namespace Omni.Blazor.Utilities;
 

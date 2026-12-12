@@ -194,9 +194,9 @@ public partial class OmniDialogHost
     private string DialogStyle(DialogReference d)
     {
         var s = new List<string>();
-        if (!string.IsNullOrEmpty(d.Options.Width))  s.Add($"width:{d.Options.Width}");
+        if (!string.IsNullOrEmpty(d.Options.Width)) s.Add($"width:{d.Options.Width}");
         if (!string.IsNullOrEmpty(d.Options.Height)) s.Add($"height:{d.Options.Height}");
-        if (!string.IsNullOrEmpty(d.Options.Style))  s.Add(d.Options.Style!);
+        if (!string.IsNullOrEmpty(d.Options.Style)) s.Add(d.Options.Style!);
         return string.Join(';', s);
     }
     private string SideCss(DialogReference d)

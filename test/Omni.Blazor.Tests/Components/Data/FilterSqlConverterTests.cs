@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Omni.Blazor.Components;
-using Omni.Blazor.Models;
 using Omni.Blazor.Localization;
-using System.Globalization;
+using Omni.Blazor.Models;
 
 namespace Omni.Blazor.Tests.Components.Data;
 
