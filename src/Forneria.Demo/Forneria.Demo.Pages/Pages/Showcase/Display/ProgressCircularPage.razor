@@ -16,6 +16,11 @@
             (<code>Indeterminate</code>), gira continuamente — ideal para esperas sem progresso conhecido.
             Tem 4 tamanhos (<code>Sm→Xl</code>), variantes semânticas e centro customizável via conteúdo.
         </p>
+        <p>
+            Nomeie a operação com <code>AriaLabel</code>. Se já houver um título visível,
+            use <code>aria-labelledby</code> com o ID desse título no lugar de <code>AriaLabel</code>.
+            O percentual sozinho não identifica a tarefa.
+        </p>
     </Overview>
 
     <WhenToUse>
@@ -36,32 +41,32 @@
     <ChildContent>
         <ShowcaseSection Title="BÁSICO"
                          Description="Determinado, tamanho médio. O rótulo central mostra Value + Unit (padrão %)."
-                         Code="@(@"<OmniProgressCircular Value=""65"" />")">
-            <OmniProgressCircular Value="65" />
+                         Code="@(@"<OmniProgressCircular AriaLabel=""Envio do arquivo"" Value=""65"" />")">
+            <OmniProgressCircular AriaLabel="Envio do arquivo" Value="65" />
         </ShowcaseSection>
 
         <ShowcaseSection Title="INTERATIVO"
                          Description="Ajuste o valor — o arco e o rótulo acompanham."
-                         Code="@(@"<OmniProgressCircular Value=""@v"" Size=""ComponentSize.Lg"" />
-<input type=""range"" min=""0"" max=""100"" @bind=""v"" @bind:event=""oninput"" />")">
+                         Code="@(@"<OmniProgressCircular AriaLabel=""Progresso da simulação"" Value=""@v"" Size=""ComponentSize.Lg"" />
+<input aria-label=""Ajustar simulação"" type=""range"" min=""0"" max=""100"" @bind=""v"" @bind:event=""oninput"" />")">
             <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
-                <OmniProgressCircular Value="_v" Size="ComponentSize.Lg" />
-                <input type="range" min="0" max="100" @bind="_v" @bind:event="oninput" style="width:220px" />
+                <OmniProgressCircular AriaLabel="Progresso da simulação" Value="_v" Size="ComponentSize.Lg" />
+                <input aria-label="Ajustar simulação" type="range" min="0" max="100" @bind="_v" @bind:event="oninput" style="width:220px" />
                 <span style="font-size:13px;color:var(--omni-fg-soft)">Value = <strong>@_v</strong></span>
             </div>
         </ShowcaseSection>
 
         <ShowcaseSection Title="TAMANHOS"
                          Description="Sm, Md, Lg e Xl. O rótulo escala com o anel."
-                         Code="@(@"<OmniProgressCircular Value=""72"" Size=""ComponentSize.Sm"" />
-<OmniProgressCircular Value=""72"" Size=""ComponentSize.Md"" />
-<OmniProgressCircular Value=""72"" Size=""ComponentSize.Lg"" />
-<OmniProgressCircular Value=""72"" Size=""ComponentSize.Xl"" />")">
+                         Code="@(@"<OmniProgressCircular AriaLabel=""Download Sm"" Value=""72"" Size=""ComponentSize.Sm"" />
+<OmniProgressCircular AriaLabel=""Download Md"" Value=""72"" Size=""ComponentSize.Md"" />
+<OmniProgressCircular AriaLabel=""Download Lg"" Value=""72"" Size=""ComponentSize.Lg"" />
+<OmniProgressCircular AriaLabel=""Download Xl"" Value=""72"" Size=""ComponentSize.Xl"" />")">
             <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
                 @foreach (var sz in new[] { ComponentSize.Sm, ComponentSize.Md, ComponentSize.Lg, ComponentSize.Xl })
                 {
                     <div style="text-align:center" @key="sz">
-                        <OmniProgressCircular Value="72" Size="sz" />
+                        <OmniProgressCircular AriaLabel="@($"Download {sz}")" Value="72" Size="sz" />
                         <div style="margin-top:6px;font-size:12px;color:var(--omni-fg-soft)">@sz</div>
                     </div>
                 }
@@ -70,9 +75,9 @@
 
         <ShowcaseSection Title="VARIANTES DE COR"
                          Description="Accent (padrão), Good, Warn, Danger e Info — mapeiam para os tokens semânticos."
-                         Code="@(@"<OmniProgressCircular Value=""80"" Variant=""BadgeVariant.Good"" />
-<OmniProgressCircular Value=""80"" Variant=""BadgeVariant.Warn"" />
-<OmniProgressCircular Value=""80"" Variant=""BadgeVariant.Danger"" />")">
+                         Code="@(@"<OmniProgressCircular AriaLabel=""Processamento Good"" Value=""80"" Variant=""BadgeVariant.Good"" />
+<OmniProgressCircular AriaLabel=""Processamento Warn"" Value=""80"" Variant=""BadgeVariant.Warn"" />
+<OmniProgressCircular AriaLabel=""Processamento Danger"" Value=""80"" Variant=""BadgeVariant.Danger"" />")">
             <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
                 @foreach (var (val, variant, name) in new[] {
                     (90, BadgeVariant.Accent, "Accent"),
@@ -82,7 +87,7 @@
                     (64, BadgeVariant.Info,   "Info") })
                 {
                     <div style="text-align:center" @key="name">
-                        <OmniProgressCircular Value="val" Variant="variant" Size="ComponentSize.Lg" />
+                        <OmniProgressCircular AriaLabel="@($"Processamento {name}")" Value="val" Variant="variant" Size="ComponentSize.Lg" />
                         <div style="margin-top:6px;font-size:12px;color:var(--omni-fg-soft)">@name</div>
                     </div>
                 }
@@ -91,27 +96,27 @@
 
         <ShowcaseSection Title="INDETERMINADO (SPINNER)"
                          Description="Sem progresso conhecido: o anel gira continuamente. Normalmente com ShowValue=false."
-                         Code="@(@"<OmniProgressCircular Indeterminate=""true"" ShowValue=""false"" Size=""ComponentSize.Sm"" />
-<OmniProgressCircular Indeterminate=""true"" ShowValue=""false"" />
-<OmniProgressCircular Indeterminate=""true"" ShowValue=""false"" Size=""ComponentSize.Lg"" Variant=""BadgeVariant.Good"" />")">
+                         Code="@(@"<OmniProgressCircular AriaLabel=""Buscando clientes"" Indeterminate=""true"" ShowValue=""false"" Size=""ComponentSize.Sm"" />
+<OmniProgressCircular AriaLabel=""Carregando pedidos"" Indeterminate=""true"" ShowValue=""false"" />
+<OmniProgressCircular AriaLabel=""Atualizando estoque"" Indeterminate=""true"" ShowValue=""false"" Size=""ComponentSize.Lg"" Variant=""BadgeVariant.Good"" />")">
             <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
-                <OmniProgressCircular Indeterminate="true" ShowValue="false" Size="ComponentSize.Sm" />
-                <OmniProgressCircular Indeterminate="true" ShowValue="false" />
-                <OmniProgressCircular Indeterminate="true" ShowValue="false" Size="ComponentSize.Lg" Variant="BadgeVariant.Good" />
+                <OmniProgressCircular AriaLabel="Buscando clientes" Indeterminate="true" ShowValue="false" Size="ComponentSize.Sm" />
+                <OmniProgressCircular AriaLabel="Carregando pedidos" Indeterminate="true" ShowValue="false" />
+                <OmniProgressCircular AriaLabel="Atualizando estoque" Indeterminate="true" ShowValue="false" Size="ComponentSize.Lg" Variant="BadgeVariant.Good" />
             </div>
         </ShowcaseSection>
 
         <ShowcaseSection Title="MAX, UNIT E CENTRO CUSTOMIZADO"
                          Description="Max muda a escala; Unit troca o sufixo. Forneça conteúdo para substituir o rótulo central."
-                         Code="@(@"<OmniProgressCircular Value=""750"" Max=""1000"" Unit="" vendas"" Size=""ComponentSize.Xl"" Variant=""BadgeVariant.Good"" />
+                         Code="@(@"<OmniProgressCircular AriaLabel=""Meta de vendas"" Value=""750"" Max=""1000"" Unit="" vendas"" Size=""ComponentSize.Xl"" Variant=""BadgeVariant.Good"" />
 
-<OmniProgressCircular Value=""4.6"" Max=""5"" ShowValue=""true"" Size=""ComponentSize.Xl"" Variant=""BadgeVariant.Warn"">
+<OmniProgressCircular AriaLabel=""Avaliação média"" Value=""4.6"" Max=""5"" ShowValue=""true"" Size=""ComponentSize.Xl"" Variant=""BadgeVariant.Warn"">
     <strong style=""font-size:1.2rem"">4.6</strong>
     <span style=""font-size:.7rem;color:var(--omni-fg-soft)"">/ 5</span>
 </OmniProgressCircular>")">
             <div style="display:flex;align-items:center;gap:32px;flex-wrap:wrap;">
-                <OmniProgressCircular Value="750" Max="1000" Unit=" vendas" Size="ComponentSize.Xl" Variant="BadgeVariant.Good" />
-                <OmniProgressCircular Value="4.6" Max="5" Size="ComponentSize.Xl" Variant="BadgeVariant.Warn">
+                <OmniProgressCircular AriaLabel="Meta de vendas" Value="750" Max="1000" Unit=" vendas" Size="ComponentSize.Xl" Variant="BadgeVariant.Good" />
+                <OmniProgressCircular AriaLabel="Avaliação média" Value="4.6" Max="5" Size="ComponentSize.Xl" Variant="BadgeVariant.Warn">
                     <div style="display:flex;flex-direction:column;align-items:center;line-height:1.1">
                         <strong style="font-size:1.2rem">4.6</strong>
                         <span style="font-size:.62rem;color:var(--omni-fg-soft)">de 5</span>
@@ -138,7 +143,3 @@
     </Api>
 
 </ShowcasePage>
-
-@code {
-    private int _v = 65;
-}

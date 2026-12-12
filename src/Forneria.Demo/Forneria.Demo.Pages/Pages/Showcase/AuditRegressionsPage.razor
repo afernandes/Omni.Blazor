@@ -22,3 +22,14 @@
 </OmniDataGrid>
 <OmniButton data-testid="save-view" OnClick="@(_ => SaveViewAsync())">Filtrar segunda linha</OmniButton>
 <OmniButton data-testid="reset-view" OnClick="@(_ => _grid.ResetViewStateAsync())">Restaurar grade</OmniButton>
+
+<section data-testid="time-zone">
+    <OmniButton data-testid="change-zone" OnClick="@(_ => _zone = TimeZoneInfo.Utc)">UTC</OmniButton>
+    <OmniChat Messages="@_messages" CurrentUserId="me" DisplayTimeZone="@_zone" DateSeparatorFormat="yyyy-MM-dd" />
+    <OmniGantt TItem="OmniChatMessage" Data="@_messages" Schema="@Timeline" DisplayTimeZone="@_zone" Clock="@_clock"
+               ViewStart="@_start" ViewEnd="@_start.AddDays(3)" ZoomLevel="GanttZoomLevel.Day" />
+    <OmniButton data-testid="change-dst" OnClick="@(_ => UseDaylightSaving())">Horário de verão</OmniButton>
+</section>
+<OmniMediaQuery Query="@_query" Change="@(value => _matched = value)" />
+<output data-testid="media-result">@(_matched ? "yes" : "no")</output>
+<OmniButton data-testid="stop-media" OnClick="@(_ => _query = null)">Desativar consulta</OmniButton>

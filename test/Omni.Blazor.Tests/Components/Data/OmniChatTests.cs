@@ -240,4 +240,32 @@ public class OmniChatTests : TestContextBase
         var msgs = new List<OmniChatMessage> { new() { Content = "ghost", UserId = null!, Timestamp = DateTime.Now } };
         Assert.Null(Record.Exception(() => RenderChat(messages: msgs)));
     }
+
+    [Fact]
+    public async Task SendAsync_ExplicitTimeZone_GroupsInstantsAndPreservesCivilTime()
+    {
+        var now = new DateTimeOffset(2026, 1, 2, 1, 0, 0, TimeSpan.Zero);
+        var zone = TimeZoneInfo.CreateCustomTimeZone("West", TimeSpan.FromHours(-3), "West", "West");
+        IEnumerable<OmniChatMessage> messages = [];
+        var cut = RenderChat(p => p.Add(c => c.Clock, new FixedInstantClock(now))
+            .Add(c => c.MessagesChanged, value => messages = value)
+            .Add(c => c.DisplayTimeZone, zone).Add(c => c.DateSeparatorFormat, "yyyy-MM-dd"),
+            [new() { Content = "Civil", UserId = "me", Timestamp = new DateTime(2026, 1, 1, 12, 0, 0) }]);
+        await cut.InvokeAsync(() => cut.Instance.SendAsync("New"));
+        Assert.Single(cut.FindAll(".omni-chat-date"));
+        Assert.Equal(["12:00", "22:00"], cut.FindAll(".omni-chat-time").Select(x => x.TextContent));
+        Assert.Equal(DateTimeKind.Utc, messages.Last().Timestamp.Kind);
+        cut.Render(p => p.Add(c => c.DisplayTimeZone, TimeZoneInfo.Utc).Add(c => c.Messages, messages));
+        Assert.Equal(2, cut.FindAll(".omni-chat-date").Count);
+        Assert.Equal("01:00", cut.FindAll(".omni-chat-time").Last().TextContent);
+    }
+
+    [Fact]
+    public void Render_DaylightSavingTransition_SkipsMissingHour()
+    {
+        var utc = new DateTime(2026, 3, 8, 6, 30, 0, DateTimeKind.Utc);
+        var cut = RenderChat(p => p.Add(c => c.DisplayTimeZone, TimeZoneInfo.FindSystemTimeZoneById("America/New_York")),
+            [new() { Timestamp = utc, UserId = "me" }, new() { Timestamp = utc.AddHours(1), UserId = "me" }]);
+        Assert.Equal(["01:30", "03:30"], cut.FindAll(".omni-chat-time").Select(x => x.TextContent));
+    }
 }

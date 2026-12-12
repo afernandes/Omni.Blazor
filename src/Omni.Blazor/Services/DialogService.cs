@@ -1,7 +1,7 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Localization;
 using Omni.Blazor.Models;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Omni.Blazor.Services;
 

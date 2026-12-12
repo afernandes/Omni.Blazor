@@ -1,0 +1,8 @@
+.omni-api-table-scroll {
+    display: block;
+}
+
+.omni-api-table-scroll:focus-visible {
+    outline: 2px solid var(--omni-accent);
+    outline-offset: 2px;
+}

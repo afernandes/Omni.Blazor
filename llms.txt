@@ -9,7 +9,7 @@ Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.
 - [OmniAiConversation](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor.Ai/Components/Ai/OmniAiConversation.razor): Drop-in AI chat: binds to an OmniChatClient (which wraps any IChatClient) and composes the AI primitives — OmniMessage/OmniStreamingText for turns, OmniPromptIn…
 - [OmniCitation](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Ai/OmniCitation.razor): Inline source citation badge ([n]) for AI answers — links to the reference and exposes the title/snippet on hover and to screen readers.
 - [OmniMessage](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Ai/OmniMessage.razor): A single chat message (user / assistant / system) with avatar, author and content (Markdown or streaming via OmniStreamingText), plus a footer slot for citation…
-- [OmniPromptInput](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Ai/OmniPromptInput.razor)
+- [OmniPromptInput](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Ai/OmniPromptInput.razor): AI prompt composer — multiline input bound to Value, with a character counter, Ctrl/Cmd+Enter to send (plain Enter inserts a newline), a send button, and an Act…
 - [OmniStreamingText](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Ai/OmniStreamingText.razor): Renders an assistant response as it streams in — accumulating Markdown (or plain text) with a blinking caret while Streaming is true.
 - [OmniSuggestionChips](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Ai/OmniSuggestionChips.razor): A row of clickable suggestion chips (follow-up questions / quick replies) for an AI conversation.
 - [OmniThinkingBlock](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Ai/OmniThinkingBlock.razor): Collapsible reasoning / "thinking" block for AI answers — collapsed by default; expand to reveal the model's chain of thought or tool steps.
@@ -43,7 +43,7 @@ Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.
 - [OmniGantt](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Data/Gantt/OmniGantt.razor): OmniGantt — project timeline inspired by RadzenGantt.
 - [OmniGanttColumn](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Data/Gantt/OmniGanttColumn.razor): Left-pane column for an OmniGantt.
 - [OmniGanttForm](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Data/Gantt/OmniGanttForm.razor): CRUD-enabled Gantt that edits detached tasks through OmniDataForm and the shared headless entity coordinator.
-- [OmniHtmlEditor](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditor.razor)
+- [OmniHtmlEditor](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditor.razor): OmniHtmlEditor — WYSIWYG rich-text editor (RadzenHtmlEditor port).
 - [OmniHtmlEditorButton](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditorButton.razor): A toolbar tool for OmniHtmlEditor.
 - [OmniKanban](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Data/OmniKanban.razor): OmniKanban — quadro de colunas com cards arrastáveis.
 - [OmniKanbanForm](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Data/OmniKanbanForm.razor): CRUD-enabled Kanban that edits detached cards through OmniDataForm and the shared headless entity coordinator.
@@ -104,7 +104,7 @@ Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.
 - [OmniSkeleton](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniSkeleton.razor): Animated placeholder for loading content.
 - [OmniSparkline](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniSparkline.razor): Mini chart inline em SVG — pra trends rápidos em Stat cards, células de tabela, headers de listas, parágrafos de texto.
 - [OmniSpinner](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniSpinner.razor): Pure-CSS circular spinner.
-- [OmniStat](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniStat.razor)
+- [OmniStat](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniStat.razor): Displays a metric with an optional label, trend and supporting visual.
 - [OmniStatGroup](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniStatGroup.razor): Responsive KPI strip — lays out a set of OmniStat cards in an even grid that collapses (Columns → 2 → 1) as the container narrows (container query, so it reacts…
 - [OmniStatusBadge](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniStatusBadge.razor): Pílula compacta de status — primitivo do design system para indicar estado operacional (caixa aberto, API online, sincronizando, fila vazia, etc.).
 - [OmniTimeline](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Display/OmniTimeline.razor): OmniTimeline — vertical/horizontal sequence of events along a connecting line, inspired by RadzenTimeline.
@@ -132,40 +132,40 @@ Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.
 
 - [OmniAutoComplete](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniAutoComplete.razor): Search-as-you-type selection with bounded local or cancellable server-side data.
 - [OmniCalendar](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniCalendar.razor): Calendar grid.
-- [OmniCheckBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniCheckBox.razor)
-- [OmniCheckBoxList](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniCheckBoxList.razor)
-- [OmniColorPicker](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniColorPicker.razor)
-- [OmniDatePicker](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniDatePicker.razor)
+- [OmniCheckBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniCheckBox.razor): Checkbox bound to a bool value, with an optional inline label.
+- [OmniCheckBoxList](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniCheckBoxList.razor): Grupo de checkboxes que faz two-way bind para um <c>IEnumerable&lt;TValue&gt;</c>.
+- [OmniColorPicker](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniColorPicker.razor): OmniColorPicker — seletor de cor com área saturação/valor (drag), slider de matiz (hue), slider de transparência opcional (alpha), campo hex e paleta de presets…
+- [OmniDatePicker](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniDatePicker.razor): Date / time picker with calendar popover.
 - [OmniDateRangePicker](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniDateRangePicker.razor): Date range picker with a single combined input.
 - [OmniEntityPicker](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniEntityPicker.razor): Selects a local or server-side entity through OmniDataGrid`1 while binding only its stable key to the surrounding EditContext.
 - [OmniFileUpload](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniFileUpload.razor): Drag-and-drop file uploader.
 - [OmniFormField](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniFormField.razor): Field wrapper around an input.
-- [OmniListBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniListBox.razor)
-- [OmniMaskedTextBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMaskedTextBox.razor)
-- [OmniMentionInput](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMentionInput.razor)
-- [OmniMultiListBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMultiListBox.razor)
+- [OmniListBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniListBox.razor): Lista sempre aberta de seleção única.
+- [OmniMaskedTextBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMaskedTextBox.razor): Input with runtime mask.
+- [OmniMentionInput](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMentionInput.razor): Multiline mention input with stable identities, cancellable suggestions, keyboard navigation and IME-safe insertion.
+- [OmniMultiListBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMultiListBox.razor): Always-open multi-selection list.
 - [OmniMultiSelect](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor): Multiple selection with chips and bounded local or cancellable server-side options.
-- [OmniNumeric](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniNumeric.razor)
-- [OmniPassword](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniPassword.razor)
+- [OmniNumeric](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniNumeric.razor): Generic numeric input.
+- [OmniPassword](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniPassword.razor): Password text input with an optional show/hide visibility toggle button.
 - [OmniPasswordStrength](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniPasswordStrength.razor): Password strength meter + configurable requirement checklist.
 - [OmniPickList](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniPickList.razor): OmniPickList — a dual-list "transfer" picker (RadzenPickList port).
-- [OmniQtyStepper](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniQtyStepper.razor)
+- [OmniQtyStepper](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniQtyStepper.razor): Stepper de quantidade — botões − / valor / +, arredondado, compacto.
 - [OmniRadio](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniRadio.razor): Single radio button; registers with the enclosing OmniRadioGroup via cascading parameter.
-- [OmniRadioGroup](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniRadioGroup.razor)
-- [OmniRating](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniRating.razor)
-- [OmniRecurrenceEditor](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniRecurrenceEditor.razor)
-- [OmniSecurityCode](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSecurityCode.razor)
+- [OmniRadioGroup](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniRadioGroup.razor): Mutually-exclusive choice container.
+- [OmniRating](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniRating.razor): Rating em estrelas (ou ícone customizado).
+- [OmniRecurrenceEditor](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniRecurrenceEditor.razor): Civil-time recurrence editor with a localized schedule preview and optional CRON exchange.
+- [OmniSecurityCode](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSecurityCode.razor): OmniSecurityCode — a row of single-character cells for entering an OTP / PIN / verification code (RadzenSecurityCode port).
 - [OmniSelect](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSelect.razor): Single-choice select with bounded local or cancellable server-side options.
 - [OmniSignaturePad](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSignaturePad.razor): Canvas-based signature input with undo, clear and PNG/JPEG/SVG export.
-- [OmniSlider](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSlider.razor)
+- [OmniSlider](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSlider.razor): Slider unificado — single ou range (2 thumbs) com Range=true.
 - [OmniSpeechToText](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSpeechToText.razor): Wrapper headless da Web Speech API (SpeechRecognition + webkit variant).
 - [OmniSpeechToTextButton](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSpeechToTextButton.razor): Botão pronto pra falar — wrapper visual de conveniência por cima do headless OmniSpeechToText.
-- [OmniSwitch](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSwitch.razor)
-- [OmniTagInput](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniTagInput.razor)
-- [OmniTextArea](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniTextArea.razor)
-- [OmniTextBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniTextBox.razor)
+- [OmniSwitch](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniSwitch.razor): Toggle switch bound to a bool value, with an optional inline label.
+- [OmniTagInput](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniTagInput.razor): OmniTagInput — entrada de múltiplos valores de texto livre (tags, e-mails, escopos, rótulos).
+- [OmniTextArea](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniTextArea.razor): Multi-line text input (<textarea>) bound to a string value.
+- [OmniTextBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniTextBox.razor): Single-line text input with optional leading/trailing icons, clear button, and character counter.
 - [OmniTimePicker](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniTimePicker.razor): Time picker.
-- [OmniVirtualKeyboard](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboard.razor)
+- [OmniVirtualKeyboard](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboard.razor): OmniVirtualKeyboard — an on-screen keyboard for touch terminals (self-checkout, kiosk, PDV) where there is no physical keyboard.
 
 ## Layout
 

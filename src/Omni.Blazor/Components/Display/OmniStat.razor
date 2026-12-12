@@ -2,6 +2,7 @@
 @inherits OmniComponentWithChildren
 @using Omni.Blazor.Utilities
 
+@* Displays a metric with an optional label, trend and supporting visual. *@
 <div class="@RootCss" style="@Style" @attributes="Attributes">
     @if (!string.IsNullOrEmpty(Label) || !string.IsNullOrEmpty(Icon))
     {

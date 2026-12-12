@@ -57,4 +57,14 @@ public class RazorScanTests
 
     [Fact]
     public void Tokens_empty_when_none() => Assert.Empty(RazorScan.Tokens("body { color: red; }"));
+
+    [Theory]
+    [InlineData("@inherits FormComponent<string>")]
+    [InlineData("@typeparam T where T : IComparable<T>")]
+    [InlineData("@inject IService<List<string>> Service")]
+    public void LeadComment_GenericDirective_StopsAtMarkup(string directive)
+    {
+        Assert.Equal("A field.", RazorScan.LeadComment($"{directive}\n@* A field. *@\n<input />"));
+        Assert.Null(RazorScan.LeadComment($"{directive}\n<input />\n@* Too late. *@"));
+    }
 }

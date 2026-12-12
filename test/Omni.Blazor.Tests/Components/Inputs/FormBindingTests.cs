@@ -67,4 +67,28 @@ public class FormBindingTests : TestContextBase
         first.Instance.Dispose();
         Assert.Null(registry.FindComponent("last"));
     }
+
+    [Fact]
+    public void Render_ExpressionClearedAndRebound_NotifiesOnlyBoundFields()
+    {
+        var model = new { First = "a", Second = "b" };
+        var context = new EditContext(model);
+        var registry = (IOmniFormRegistry)new OmniForm<object>();
+        var notifications = new List<string>();
+        context.OnFieldChanged += (_, e) => notifications.Add(e.FieldIdentifier.FieldName);
+        var cut = Render<OmniTextBox>(p => p.AddCascadingValue(registry).AddCascadingValue(context)
+            .Add(c => c.ValueExpression, () => model.First));
+        Assert.Same(cut.Instance, registry.FindComponent("First"));
+        cut.Find("input").Input("one");
+        cut.Render(p => p.Add(c => c.ValueExpression, (System.Linq.Expressions.Expression<Func<string?>>?)null));
+        Assert.Null(registry.FindComponent("First"));
+        cut.Find("input").Input("unbound");
+        cut.Render(p => p.Add(c => c.ValueExpression, () => model.Second));
+        Assert.Same(cut.Instance, registry.FindComponent("Second"));
+        cut.Find("input").Input("two");
+        cut.Instance.Dispose();
+        Assert.Null(registry.FindComponent("First"));
+        Assert.Null(registry.FindComponent("Second"));
+        Assert.Equal(["First", "Second"], notifications);
+    }
 }

@@ -183,6 +183,20 @@ jobs:
       - name: Smoke test exact packed artifacts
         run: python3 scripts/smoke_packages.py ${{ env.ARTIFACTS }} ${{ steps.minver.outputs.version }}
 
+      - name: Compare previous package and component contracts
+        run: |
+          python3 -m unittest discover -s scripts/tests -p 'test_contracts.py'
+          python3 scripts/check_contracts.py ./artifacts
+
+      - name: Preserve compatibility report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contracts-${{ github.sha }}
+          path: contract-reports/*.json
+          retention-days: 90
+          if-no-files-found: warn
+
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

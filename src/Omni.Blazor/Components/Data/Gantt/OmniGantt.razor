@@ -477,6 +477,7 @@
 
     private void Rebuild()
     {
+        _displayNow = GetDisplayTime();
         RebuildCount++;
         _draggable = TaskMove.HasDelegate;
         _resizable = TaskResize.HasDelegate;
@@ -564,7 +565,7 @@
                 if (e is not null) max = max is null ? e : (e > max ? e : max);
             }
         }
-        if (min is null || max is null) { _rangeStart = DateTime.Today; _rangeEnd = DateTime.Today.AddDays(14); return; }
+        if (min is null || max is null) { _rangeStart = _displayNow.Date; _rangeEnd = _displayNow.Date.AddDays(14); return; }
 
         var start = min.Value.Date;
         var end = max.Value.Date;
@@ -636,7 +637,7 @@
         if (cur is not null) _headerGroups.Add(new HeaderGroup(cur, width));
     }
 
-    private void BuildTodayAndMarkers() => _todayPx = ShowTodayLine ? PxAt(DateTime.Now) : null;
+    private void BuildTodayAndMarkers() => _todayPx = ShowTodayLine ? PxAt(_displayNow) : null;
 
     internal CultureInfo Culture => FormattingCulture;
     internal double TimelineWidthPx => _timelineWidth;
@@ -767,7 +768,7 @@
 
     private string ColHeadCss(TlCol c) => CssBuilder.Default("omni-gantt-tl-dayhead")
         .AddClass("omni-nonworking", c.NonWorking)
-        .AddClass("omni-today", c.Start.Date <= DateTime.Today && DateTime.Today < c.End.Date)
+        .AddClass("omni-today", c.Start.Date <= _displayNow.Date && _displayNow.Date < c.End.Date)
         .Build();
 
     private string ColCss(TlCol c) => CssBuilder.Default("omni-gantt-tl-daycol")

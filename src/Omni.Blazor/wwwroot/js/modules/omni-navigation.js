@@ -356,6 +356,74 @@ const ns = {};
     delete element.__tvsFabMenu;
   };
 
+// Manual activation keeps panel creation in Blazor. Native buttons handle Enter and Space.
+const tabListeners = new WeakMap();
+
+ns.attachTabs = function (bar) {
+  if (!bar || tabListeners.has(bar)) return;
+  const tabs = () => Array.from(bar.querySelectorAll(':scope > [role="tab"]'));
+  const selected = () => bar.querySelector(':scope > [aria-selected="true"]');
+  let focused = null;
+
+  function setStop(target) {
+    for (const tab of tabs()) {
+      tab.tabIndex = tab === target ? 0 : -1;
+    }
+  }
+
+  function focusIn(event) {
+    focused = event.target;
+    setStop(focused);
+  }
+
+  function focusOut(event) {
+    if (bar.contains(event.relatedTarget)) return;
+    if (!bar.contains(event.target)) return;
+    focused = null;
+    setStop(selected());
+  }
+
+  function keyDown(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const items = tabs();
+    const index = items.indexOf(event.target);
+    if (index < 0) return;
+    let next;
+    switch (event.key) {
+      case 'Home': next = 0; break;
+      case 'End': next = items.length - 1; break;
+      case 'ArrowLeft': next = (index + items.length - 1) % items.length; break;
+      case 'ArrowRight': next = (index + 1) % items.length; break;
+      default: return;
+    }
+    event.preventDefault();
+    items[next].focus();
+  }
+
+  const observer = new MutationObserver(() => {
+    if (focused && !bar.contains(focused)) {
+      focused = null;
+      if (document.activeElement === document.body) selected()?.focus();
+    }
+    setStop(focused || selected());
+  });
+  observer.observe(bar, { childList: true, attributes: true, subtree: true, attributeFilter: ['aria-selected'] });
+  bar.addEventListener('keydown', keyDown);
+  bar.addEventListener('focusin', focusIn);
+  bar.addEventListener('focusout', focusOut);
+  tabListeners.set(bar, () => {
+    observer.disconnect();
+    bar.removeEventListener('keydown', keyDown);
+    bar.removeEventListener('focusin', focusIn);
+    bar.removeEventListener('focusout', focusOut);
+  });
+};
+
+ns.detachTabs = function (bar) {
+  tabListeners.get(bar)?.();
+  tabListeners.delete(bar);
+};
+
 export function invoke(identifier, args) {
   return invokeApi(ns, identifier, args);
 }

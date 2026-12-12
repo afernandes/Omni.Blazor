@@ -17,5 +17,12 @@ namespace Omni.Blazor.Benchmarks;
 internal static class BenchmarkProgram
 {
     private static void Main(string[] args)
-        => BenchmarkSwitcher.FromAssembly(typeof(BenchmarkProgram).Assembly).Run(args);
+    {
+        if (args is ["--validate-hierarchy"])
+        {
+            HierarchyRegression.Setup_ValidAndDuplicateKeys_ChecksMeasuredWork();
+            return;
+        }
+        BenchmarkSwitcher.FromAssembly(typeof(BenchmarkProgram).Assembly).Run(args);
+    }
 }

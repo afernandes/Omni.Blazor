@@ -27,3 +27,11 @@ Atualizar por item com commit, ambiente, comando, resultado e link de evidência
 ## Implementação após aprovação do plano
 
 Em 11/12/2026, A01, A12, A11, A02, A07 e A13 receberam correções e testes de regressão locais sobre 3a9499b. O [resultado do lote 1](25-resultado-lote-1.md) separa as verificações executadas das pendências de homologação. Os demais itens seguem no [roadmap](19-roadmap.md).
+
+## Segundo lote
+
+O primeiro lote foi integrado pelo PR #110 em 33fc5ac. A03, A04, A05 e A08 receberam correções locais, testes automatizados e comparações visuais conforme o [plano aprovado](26-plano-implementacao-lote-2.md). Ver [resultados e limites](27-resultado-lote-2.md). A10 e A09 são os próximos itens da etapa 6.
+
+## Execução contínua em 12/12/2026
+
+Com o [plano integrado](28-plano-lotes-3-a-6.md) aprovado, os sete itens restantes foram implementados. A16 tem o commit local isolado 36ac837 para formatação. A revisão de A02 identificou e corrigiu a substituição do botão durante a alternância pelo teclado. O [relatório final](30-resultado-lotes-3-a-6.md) consolida evidência por lote, limites e testes. As entregas posteriores ao PR #110 permanecem no ambiente local.

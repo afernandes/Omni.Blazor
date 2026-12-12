@@ -88,10 +88,8 @@ public class OmniMediaQuery : ComponentBase, IAsyncDisposable
     /// </summary>
     [Parameter] public RenderFragment<bool>? ChildContent { get; set; }
 
-    private string _id = $"mq-{Guid.NewGuid():N}";
-    private string? _lastQuery;
-    private DotNetObjectReference<OmniMediaQuery>? _selfRef;
-    private bool _initialized;
+    private MediaQuerySubscription? _current;
+    private bool _disposed;
 
     /// <summary>Resolve a query final — explícita ou derivada do <see cref="Breakpoint"/>.</summary>
     private string? ResolvedQuery => Query ?? (Breakpoint is { } bp ? $"(min-width: {BreakpointPx(bp)}px)" : null);
@@ -121,58 +119,64 @@ public class OmniMediaQuery : ComponentBase, IAsyncDisposable
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        var resolved = ResolvedQuery;
+        var query = ResolvedQuery;
+        if (_disposed || _current?.Query == query) return;
 
-        // (Re)subscribe quando: 1ª render OU query mudou via parâmetro.
-        if (resolved is not null && resolved != _lastQuery)
+        var previous = _current;
+        var next = string.IsNullOrWhiteSpace(query) ? null : new MediaQuerySubscription(query, ReceiveAsync);
+        _current = next;
+        if (previous is not null) await previous.DisposeAsync();
+
+        if (_disposed || next != _current) return;
+        if (next is null)
         {
-            _lastQuery = resolved;
-            _selfRef ??= DotNetObjectReference.Create(this);
-
-            try
-            {
-                var initial = await JS.InvokeAsync<bool>(
-                    "subscribeMediaQuery",
-                    _id, resolved, _selfRef, nameof(OnMediaQueryChanged));
-                _initialized = true;
-
-                if (initial != Matches)
-                {
-                    await NotifyAsync(initial);
-                }
-            }
-            catch
-            {
-                // JS indisponível (pre-render / SSR puro) — ignora silenciosamente.
-                // A próxima OnAfterRenderAsync vai re-tentar quando o Blazor
-                // anexar o circuito.
-            }
+            await NotifyAsync(false);
+            return;
         }
+
+        bool initial;
+        try
+        {
+            initial = await next.ConnectAsync(JS);
+        }
+        catch (Exception error) when (error is JSDisconnectedException or JSException ||
+                                      (error is ObjectDisposedException && next != _current))
+        {
+            // A later render may retry. Never spin on a disconnected circuit.
+            if (next == _current) _current = null;
+            await next.DisposeAsync();
+            return;
+        }
+
+        if (!next.HasEvent) await ReceiveAsync(next, initial);
     }
 
-    /// <summary>Chamado pelo JS quando o media query flipa.</summary>
+    private Task ReceiveAsync(MediaQuerySubscription source, bool matches)
+        => source == _current && !_disposed ? NotifyAsync(matches) : Task.CompletedTask;
+
+    /// <summary>Applies a change to the active query.</summary>
     [JSInvokable]
-    public Task OnMediaQueryChanged(bool matches) => NotifyAsync(matches);
+    public Task OnMediaQueryChanged(bool matches)
+        => _current is null ? Task.CompletedTask : ReceiveAsync(_current, matches);
 
     private async Task NotifyAsync(bool matches)
     {
         if (matches == Matches) return;
+        var source = _current;
         Matches = matches;
         if (MatchesChanged.HasDelegate) await MatchesChanged.InvokeAsync(matches);
+        if (_disposed || source != _current || matches != Matches) return;
         if (Change.HasDelegate) await Change.InvokeAsync(matches);
-        StateHasChanged();
+        if (!_disposed) StateHasChanged();
     }
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        if (_initialized)
-        {
-            try { await JS.InvokeVoidAsync("unsubscribeMediaQuery", _id); }
-            catch { /* circuito morto durante navegação */ }
-        }
-        _selfRef?.Dispose();
-        _selfRef = null;
+        _disposed = true;
+        var subscription = _current;
+        _current = null;
+        if (subscription is not null) await subscription.DisposeAsync();
         GC.SuppressFinalize(this);
     }
 }

@@ -9,7 +9,7 @@ public class OmniChatMessage
     public string Id { get; set; } = Guid.NewGuid().ToString();
     public string Content { get; set; } = string.Empty;
     public string UserId { get; set; } = string.Empty;
-    public DateTime Timestamp { get; set; } = DateTime.Now;
+    public DateTime Timestamp { get; set; } = DateTimeOffset.UtcNow.LocalDateTime;
 
     /// <summary>When true, shows a streaming "…" affordance instead of rendering markdown.</summary>
     public bool IsStreaming { get; set; }

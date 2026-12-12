@@ -177,8 +177,15 @@ public static class RazorScan
     {
         int start = text.IndexOf("@*", StringComparison.Ordinal);
         if (start < 0) return null;
-        int markup = text.IndexOf('<');                          // first HTML element
-        if (markup >= 0 && start > markup) return null;          // comment isn't at the top
+        // A generic Razor directive can contain angle brackets before the first element.
+        foreach (string line in text[..start].Split('\n'))
+        {
+            string prefix = line.TrimStart();
+            if (!prefix.Contains('<')) continue;
+            string directive = prefix.Split([' ', '\t'], 2)[0];
+            if (directive is not ("@inherits" or "@typeparam" or "@inject" or "@implements" or "@using" or "@attribute"))
+                return null;
+        }
         int end = text.IndexOf("*@", start + 2, StringComparison.Ordinal);
         if (end < 0) return null;
 

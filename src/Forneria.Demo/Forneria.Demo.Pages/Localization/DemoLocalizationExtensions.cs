@@ -12,6 +12,7 @@ public static class DemoTranslationKeys
 {
     public const string Search = "Shell.Search";
     public const string Showcase = "Shell.Showcase";
+    public const string Examples = "Shell.Examples";
     public const string Components = "Shell.Components";
     public const string Wireframes = "Shell.Wireframes";
     public const string LocalizationTitle = "Localization.Title";
@@ -38,6 +39,7 @@ public static class DemoLocalizationExtensions
         [DemoTranslationKeys.Search] = "Search",
         [DemoTranslationKeys.Showcase] = "Showcase",
         [DemoTranslationKeys.Components] = "Components",
+        [DemoTranslationKeys.Examples] = "examples",
         [DemoTranslationKeys.Wireframes] = "Wireframes",
         [DemoTranslationKeys.LocalizationTitle] = "Localization & RTL",
         [DemoTranslationKeys.LocalizationSubtitle] = "Extensible translations, culture-aware formatting, pluralization and RTL direction.",
@@ -60,6 +62,7 @@ public static class DemoLocalizationExtensions
         [DemoTranslationKeys.Search] = "Buscar",
         [DemoTranslationKeys.Showcase] = "Demonstração",
         [DemoTranslationKeys.Components] = "Componentes",
+        [DemoTranslationKeys.Examples] = "exemplos",
         [DemoTranslationKeys.Wireframes] = "Wireframes",
         [DemoTranslationKeys.LocalizationTitle] = "Localização e RTL",
         [DemoTranslationKeys.LocalizationSubtitle] = "Traduções extensíveis, formatação por cultura, pluralização e direção RTL.",
@@ -87,6 +90,7 @@ public static class DemoLocalizationExtensions
             [DemoTranslationKeys.Search] = "Rechercher",
             [DemoTranslationKeys.Showcase] = "Démonstration",
             [DemoTranslationKeys.Components] = "Composants",
+            [DemoTranslationKeys.Examples] = "exemples",
             [DemoTranslationKeys.Wireframes] = "Maquettes",
             [DemoTranslationKeys.LocalizationTitle] = "Localisation et RTL",
             [DemoTranslationKeys.LocalizationSubtitle] = "Traductions extensibles, formatage culturel, pluriels et direction RTL.",
@@ -108,6 +112,7 @@ public static class DemoLocalizationExtensions
             [DemoTranslationKeys.Search] = "بحث",
             [DemoTranslationKeys.Showcase] = "عرض",
             [DemoTranslationKeys.Components] = "المكونات",
+            [DemoTranslationKeys.Examples] = "أمثلة",
             [DemoTranslationKeys.Wireframes] = "المخططات",
             [DemoTranslationKeys.LocalizationTitle] = "التعريب واتجاه RTL",
             [DemoTranslationKeys.LocalizationSubtitle] = "ترجمات قابلة للتوسعة وتنسيق حسب الثقافة وصيغ جمع واتجاه RTL.",

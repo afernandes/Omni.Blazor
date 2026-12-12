@@ -8,6 +8,16 @@ The version is derived from the latest `vX.Y.Z` git tag by [MinVer](https://gith
 
 ## [Unreleased]
 
+### Added
+
+- Optional `Clock` and `DisplayTimeZone` for Chat and Gantt. See the [migration notes](docs/auditoria/29-contratos-e-migracao.md).
+- Regression checks for component contracts, package compatibility and hierarchical grid benchmarks.
+
+### Fixed
+
+- Keyboard navigation and focus in Tabs, Rating and Splitter, progress semantics and keyboard access to showcase API tables.
+- Media query listener cleanup and recovery, component descriptions and localized example counts.
+
 ## [0.12.0] - 2026-09-08
 
 ### Added

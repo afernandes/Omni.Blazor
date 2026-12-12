@@ -56,6 +56,18 @@ jobs:
       - name: Restore
         run: dotnet restore Omni.Blazor.slnx
 
+      - name: Verify formatting of changed C# files
+        if: github.event_name == 'pull_request' && runner.os == 'Linux'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --name-only -z --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.cs' > "$RUNNER_TEMP/changed-csharp"
+          mapfile -d '' files < "$RUNNER_TEMP/changed-csharp"
+          if (( ${#files[@]} )); then
+            dotnet format Omni.Blazor.slnx --no-restore --verify-no-changes --include "${files[@]}"
+          fi
+
       - name: NuGet vulnerability gate
         if: matrix.os == 'ubuntu-latest'
         run: |
@@ -83,6 +95,10 @@ jobs:
       - name: Coverage gate (>= 80% line)
         if: matrix.os == 'ubuntu-latest'
         run: python3 scripts/check_coverage.py 80 coverage Omni.Blazor Omni.Blazor.Ai Omni.Localization Omni.Localization.Json Omni.Localization.Po Omni.Blazor.ManifestGen Omni.Blazor.Mcp
+
+      - name: Validate benchmark keys and expanded row counts
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet run -c Release --no-build --project benchmarks/Omni.Blazor.Benchmarks -- --validate-hierarchy
 
       - name: Templates have no copy-paste drift
         if: matrix.os == 'ubuntu-latest'
@@ -176,6 +192,21 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: python3 scripts/smoke_packages.py ./artifacts
 
+      - name: Compare previous package and component contracts
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          python3 -m unittest discover -s scripts/tests -p 'test_contracts.py'
+          python3 scripts/check_contracts.py ./artifacts
+
+      - name: Preserve compatibility report
+        if: always() && matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contracts-${{ github.sha }}
+          path: contract-reports/*.json
+          retention-days: 90
+          if-no-files-found: warn
+
       - name: Upload preview packages
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -245,11 +276,11 @@ jobs:
           - host: server
             project: src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj
             engine: firefox
-            filter: FullyQualifiedName~AuditEvolutionBrowserTests
+            filter: FullyQualifiedName~AuditEvolutionBrowserTests|FullyQualifiedName~ShowcaseAccessibilityBrowserTests|FullyQualifiedName~AuditLifecycleBrowserTests
           - host: server
             project: src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj
             engine: webkit
-            filter: FullyQualifiedName~AuditEvolutionBrowserTests
+            filter: FullyQualifiedName~AuditEvolutionBrowserTests|FullyQualifiedName~ShowcaseAccessibilityBrowserTests|FullyQualifiedName~AuditLifecycleBrowserTests
 
     steps:
       - name: Checkout

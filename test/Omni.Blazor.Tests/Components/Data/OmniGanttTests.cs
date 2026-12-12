@@ -296,4 +296,23 @@ public class OmniGanttTests : TestContextBase
         Assert.Contains("--omni-gantt-col-0:260px", style);
         Assert.Contains("width:350px", style); // 260 + 90
     }
+
+    [Fact]
+    public void Render_ZoneChanges_MovesTodayWithoutShiftingTasks()
+    {
+        var now = new DateTimeOffset(2026, 1, 2, 1, 0, 0, TimeSpan.Zero);
+        var start = new DateTime(2026, 1, 1);
+        var cut = RenderGantt(p => p.Add(c => c.Clock, new FixedInstantClock(now))
+            .Add(c => c.DisplayTimeZone, TimeZoneInfo.Utc)
+            .Add(c => c.ZoomLevel, GanttZoomLevel.Day)
+            .Add(c => c.ViewStart, start).Add(c => c.ViewEnd, start.AddDays(3)),
+            [new() { Id = 1, Name = "Task", Start = start, End = start.AddDays(2) }]);
+        Assert.Contains("left:50px", cut.Find(".omni-gantt-today-line").GetAttribute("style"));
+        var today = cut.Find(".omni-today").TextContent;
+        cut.Render(p => p.Add(c => c.DisplayTimeZone,
+            TimeZoneInfo.CreateCustomTimeZone("West", TimeSpan.FromHours(-3), "West", "West"))
+            .Add(c => c.ZoomLevel, GanttZoomLevel.Day));
+        Assert.Contains("left:44px", cut.Find(".omni-gantt-today-line").GetAttribute("style"));
+        Assert.NotEqual(today, cut.Find(".omni-today").TextContent);
+    }
 }

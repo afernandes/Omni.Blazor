@@ -13,7 +13,7 @@
     {
         <h3 class="omni-api-block-title">@Title</h3>
     }
-    <div class="omni-api-table-scroll">
+    <omni-api-scroll class="omni-api-table-scroll" data-label="@(string.IsNullOrWhiteSpace(Title) ? "Referência da API" : Title)">
         <table class="omni-api-table">
             <thead>
                 <tr>
@@ -30,19 +30,5 @@
                 @ChildContent
             </tbody>
         </table>
-    </div>
+    </omni-api-scroll>
 </div>
-
-@code {
-    /// <summary>Group heading — e.g. "Parâmetros", "Eventos", "Slots", "Métodos".</summary>
-    [Parameter] public string? Title { get; set; }
-
-    /// <summary>Header of the first column. Default "Nome".</summary>
-    [Parameter] public string NameHeader { get; set; } = "Nome";
-
-    /// <summary>Whether to render the "Padrão" column. Disable for Events/Slots tables.</summary>
-    [Parameter] public bool ShowDefault { get; set; } = true;
-
-    /// <summary>The <c>ShowcaseApiRow</c> rows.</summary>
-    [Parameter] public RenderFragment? ChildContent { get; set; }
-}
