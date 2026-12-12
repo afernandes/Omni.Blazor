@@ -110,16 +110,27 @@ Two things worth keeping in mind, both visible above:
 
 ### DataGrid hierarchy
 
+Run `dotnet run -c Release --project benchmarks/Omni.Blazor.Benchmarks -- --validate-hierarchy` before timing. The setup also checks unique keys and actual row counts outside the measured operations. Each root has nine leaves. Expanded sizes are 100 and 1,000 rows.
+
+Corrected exploratory baseline (Windows 11, i7-12700H, .NET 10.0.16, BenchmarkDotNet 0.15.8, ShortRun in-process, three iterations). Means and allocated bytes per operation are machine-specific. Repeat on a dedicated agent before setting budgets.
+
+| Benchmark | 100 rows | 1,000 rows |
+|---|---|---|
+| FlatRows | 6.257 µs / 20.70 KB | 56.874 µs / 176.17 KB |
+| TreeCollapsed | 1.036 µs / 3.24 KB | 6.446 µs / 20.70 KB |
+| TreeFullyExpanded | 6.752 µs / 19.91 KB | 68.608 µs / 172.41 KB |
+| RebuildOnItemsChange | 12.764 µs / 29.95 KB | 119.152 µs / 270.58 KB |
+
+#### Historical measurements with duplicate keys
+
+The following data predates the key correction. Expansion and rebuilding returned 10 and 910 rows. Do not compare these timings to the corrected baseline.
+
 | Benchmark | 100 rows | 1 000 rows |
 |---|---|---|
 | `FlatRows` | 6.3 µs / **20.7 KB** | 57.6 µs / **176 KB** |
 | `TreeCollapsed` | 1.0 µs / **3.2 KB** | 7.0 µs / **20.7 KB** |
 | `TreeFullyExpanded` | 1.5 µs / **4.2 KB** | 53.8 µs / **132 KB** |
 | `RebuildOnItemsChange` | 2.4 µs / **5.6 KB** | 98.2 µs / **191 KB** |
-
-Scales linearly with visible rows, which is the expected shape — a collapsed tree
-costs a fraction of an expanded one, so collapsing is a real saving rather than a
-cosmetic one.
 
 ### Manifest generator
 

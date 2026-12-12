@@ -30,15 +30,33 @@ public class DataGridHierarchyBenchmarks
         // Flat: the ordinary grid, no children at all.
         _flat = Enumerable.Range(0, RowCount).Select(i => new Node(i, [])).ToArray();
 
-        // Tree: 10 children per root, so RowCount total rows once fully expanded.
-        int roots = Math.Max(1, RowCount / 10);
+        // Each group contains one root and nine leaves. Keep the two key ranges disjoint.
+        if (RowCount <= 0 || RowCount % 10 != 0)
+            throw new ArgumentOutOfRangeException(nameof(RowCount));
+        int roots = RowCount / 10;
         _tree = Enumerable.Range(0, roots)
             .Select(r => new Node(
                 r,
-                Enumerable.Range(0, 9).Select(c => new Node(r * 100 + c + 1, [])).ToArray()))
+                Enumerable.Range(0, 9).Select(c => new Node(roots + r * 9 + c, [])).ToArray()))
             .ToArray();
 
         _allKeys = _tree.Select(n => (object)n.Id).ToHashSet();
+        ValidateKeys(_tree, RowCount);
+        if (FlatRows() != RowCount || TreeCollapsed() != roots ||
+            TreeFullyExpanded() != RowCount || RebuildOnItemsChange() != RowCount)
+            throw new InvalidOperationException("Hierarchy benchmark did not materialize the expected rows.");
+    }
+
+    internal static void ValidateKeys(Node[] tree, int expected)
+    {
+        var keys = new HashSet<int>();
+        foreach (var root in tree)
+        {
+            if (!keys.Add(root.Id) || root.Children.Any(child => !keys.Add(child.Id)))
+                throw new InvalidOperationException("Hierarchy benchmark keys must be unique.");
+        }
+        if (keys.Count != expected)
+            throw new InvalidOperationException("Unexpected hierarchy cardinality.");
     }
 
     private static HierarchyState<Node> CreateState()
