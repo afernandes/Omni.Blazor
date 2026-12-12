@@ -292,4 +292,12 @@ public class OmniCatalogToolsTests
         ComponentCatalog c = Catalog();
         Assert.Equal(c.SearchText("grid"), OmniCatalogTools.SearchComponents(c, "grid"));
     }
+
+    [Fact]
+    public void Search_GenericInputSummary_FindsTextBoxInCompleteCatalog()
+    {
+        var catalog = Catalog();
+        Assert.Contains(catalog.Search("character counter"), c => c.Name == "OmniTextBox");
+        Assert.All(catalog.List(null), c => Assert.False(string.IsNullOrWhiteSpace(c.Summary), c.Name));
+    }
 }

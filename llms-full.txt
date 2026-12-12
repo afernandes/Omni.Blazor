@@ -53,6 +53,7 @@ Slots:
 - `Footer`: RenderFragment — Footer slot for citations (OmniCitation), reasoning (OmniThinkingBlock) or actions.
 
 ### OmniPromptInput
+AI prompt composer — multiline input bound to Value, with a character counter, Ctrl/Cmd+Enter to send (plain Enter inserts a newline), a send button, and an Actions slot for extras like voice dictation.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Ai/OmniPromptInput.razor · role: component · showcase: /showcase/prompt-input_
 
 Parameters:
@@ -253,9 +254,11 @@ _base: OmniComponent · source: src/Omni.Blazor/Components/Data/Chat/OmniChat.ra
 
 Parameters:
 - `ClearButtonText`: string — Label for the clear button. Default "Limpar".
+- `Clock`: TimeProvider — Clock for the current instant. Defaults to the system clock.
 - `CurrentUserId`: string =  — The id of the current user — their messages align right; others' align left.
 - `DateSeparatorFormat`: string = D — Date format for the day separators. Default "D".
 - `Disabled`: bool = false — Disables the whole chat (compose box, send, clear). Default false.
+- `DisplayTimeZone`: TimeZoneInfo — Presentation time zone. Null preserves host-local defaults and existing civil dates.
 - `EmptyMessage`: string — Text shown when there are no messages. Default "Nenhuma mensagem ainda. Comece a conversa!".
 - `Height`: string = 480px — Height of the chat (CSS). Default 480px.
 - `InputLabel`: string — Accessible label (aria-label) for the compose textarea — describes the field, not the send action. Default "Mensagem".
@@ -663,8 +666,10 @@ _base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Componen
 
 Parameters:
 - `AllowColumnResize`: bool — Lets the user resize left-pane columns by dragging the right edge of a header cell. Default true.
+- `Clock`: TimeProvider — Clock for the current instant. Defaults to the system clock.
 - `Data`: IEnumerable<TItem> — The task source.
 - `Dependencies`: IEnumerable<GanttDependency<TItem>> — Typed task dependencies rendered as arrows.
+- `DisplayTimeZone`: TimeZoneInfo — Presentation time zone. Null preserves host-local defaults and existing civil dates.
 - `LeftPaneWidth`: string — Fallback width for the left task pane when no columns are declared. When columns exist the pane auto-sizes to the sum of their (effective) widths, so a column never overflows into the timeline.
 - `Markers`: IEnumerable<GanttMarker> — Optional vertical date markers (e.g. deadlines) drawn on the timeline.
 - `NonWorkingDays`: IEnumerable<DayOfWeek> — Which days count as non-working (shaded). Default Saturday + Sunday.
@@ -736,6 +741,7 @@ Slots:
 - `ToolbarContent`: RenderFragment — Additional generated toolbar content.
 
 ### OmniHtmlEditor
+OmniHtmlEditor — WYSIWYG rich-text editor (RadzenHtmlEditor port).
 _base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditor.razor · role: component · showcase: /showcase/html-editor_
 
 Parameters:
@@ -1671,6 +1677,7 @@ Parameters:
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} = Md — Spinner size (Md default): Sm, Md, Lg, or Xl.
 
 ### OmniStat
+Displays a metric with an optional label, trend and supporting visual.
 _base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniStat.razor · role: component · showcase: /showcase/stat_
 
 Parameters:
@@ -1981,6 +1988,7 @@ Slots:
 - `Footer`: RenderFragment — Slot rendered below the day grid (e.g. a "Today" button).
 
 ### OmniCheckBox
+Checkbox bound to a bool value, with an optional inline label.
 _base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniCheckBox.razor · role: form-input · showcase: /showcase/chat_
 
 Parameters:
@@ -1990,6 +1998,7 @@ Slots:
 - `ChildContent`: RenderFragment — Custom label content; rendered instead of Label when provided.
 
 ### OmniCheckBoxList
+Grupo de checkboxes que faz two-way bind para um <c>IEnumerable&lt;TValue&gt;</c>.
 _base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniCheckBoxList.razor · role: form-input · showcase: /showcase/label-link_
 
 Parameters:
@@ -2004,6 +2013,7 @@ Slots:
 - `ChildContent`: RenderFragment — Conteúdo customizado adicional (renderizado APÓS os itens).
 
 ### OmniColorPicker
+OmniColorPicker — seletor de cor com área saturação/valor (drag), slider de matiz (hue), slider de transparência opcional (alpha), campo hex e paleta de presets.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniColorPicker.razor · role: form-input · showcase: /showcase/colorpicker_
 
 Parameters:
@@ -2015,6 +2025,7 @@ Parameters:
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} = Md — Tamanho do trigger. Default Md (igual aos demais inputs).
 
 ### OmniDatePicker
+Date / time picker with calendar popover.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniDatePicker.razor · role: form-input · showcase: /showcase/datepicker_
 
 Parameters:
@@ -2136,6 +2147,7 @@ Slots:
 - `LabelContent`: RenderFragment — Custom label markup; rendered instead of Label when provided.
 
 ### OmniListBox
+Lista sempre aberta de seleção única.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniListBox.razor · role: form-input · showcase: /showcase/selection-extras_
 
 Parameters:
@@ -2149,6 +2161,7 @@ Parameters:
 - `ValueSelector`: Func<TValue, TValue> — Extrai o valor de bind de cada item. Default = o próprio item (identidade).
 
 ### OmniMaskedTextBox
+Input with runtime mask.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMaskedTextBox.razor · role: form-input · showcase: /showcase/masked_
 
 Parameters:
@@ -2159,6 +2172,7 @@ Parameters:
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} = Md — Visual size of the input. Default Md.
 
 ### OmniMentionInput
+Multiline mention input with stable identities, cancellable suggestions, keyboard navigation and IME-safe insertion.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMentionInput.razor · role: form-input · showcase: /showcase/mention-input_
 
 Parameters:
@@ -2173,6 +2187,7 @@ Events:
 - `MentionsChanged`: EventCallback<IReadOnlyList<MentionSelection>> — Current structured mentions. Editing a mention removes its identity; edits before it adjust its span.
 
 ### OmniMultiListBox
+Always-open multi-selection list.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMultiListBox.razor · role: form-input · showcase: /showcase/selection-extras_
 
 Parameters:
@@ -2214,6 +2229,7 @@ Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
 
 ### OmniNumeric
+Generic numeric input.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniNumeric.razor · role: form-input · showcase: /showcase/numeric_
 
 Parameters:
@@ -2231,6 +2247,7 @@ Parameters:
 - `Wrap`: bool — When true, stepping past Max wraps to Min and vice versa. Useful for cyclical inputs (hours, minutes, day of week). Requires both Min and Max to be set.
 
 ### OmniPassword
+Password text input with an optional show/hide visibility toggle button.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniPassword.razor · role: form-input · showcase: /showcase/stepper_
 
 Parameters:
@@ -2289,6 +2306,7 @@ Slots:
 - `TargetHeader`: RenderFragment — Custom markup for the target pane header; overrides TargetTitle.
 
 ### OmniQtyStepper
+Stepper de quantidade — botões − / valor / +, arredondado, compacto.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniQtyStepper.razor · role: form-input · showcase: /showcase/qty-stepper_
 
 Parameters:
@@ -2306,6 +2324,7 @@ Parameters:
 - `Value`: TValue *required* — Value this radio represents; the group is selected when it equals the group's bound value. Required.
 
 ### OmniRadioGroup
+Mutually-exclusive choice container.
 _base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniRadioGroup.razor · role: form-input · showcase: /showcase/checkbox-switch-radio_
 
 Parameters:
@@ -2314,6 +2333,7 @@ Slots:
 - `ChildContent`: RenderFragment — The OmniRadio children that make up the group.
 
 ### OmniRating
+Rating em estrelas (ou ícone customizado).
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniRating.razor · role: form-input · showcase: /showcase/slider-rating_
 
 Parameters:
@@ -2329,6 +2349,7 @@ Parameters:
 - `ValueFormatter`: Func<double, string> — Formatador customizado do label numérico. Default v.ToString("0.#").
 
 ### OmniRecurrenceEditor
+Civil-time recurrence editor with a localized schedule preview and optional CRON exchange.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniRecurrenceEditor.razor · role: form-input · showcase: /showcase/recurrence-editor_
 
 Parameters:
@@ -2336,6 +2357,7 @@ Parameters:
 - `ShowCron`: bool = false — Shows optional Unix and Quartz CRON import and export controls.
 
 ### OmniSecurityCode
+OmniSecurityCode — a row of single-character cells for entering an OTP / PIN / verification code (RadzenSecurityCode port).
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniSecurityCode.razor · role: form-input · showcase: /showcase/security-code_
 
 Parameters:
@@ -2393,6 +2415,7 @@ Events:
 - `StrokeCompleted`: EventCallback<string> — Raised after the user completes, removes or clears a stroke.
 
 ### OmniSlider
+Slider unificado — single ou range (2 thumbs) com Range=true.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniSlider.razor · role: form-input · showcase: /showcase/slider-rating_
 
 Parameters:
@@ -2465,6 +2488,7 @@ Events:
 - `OnStateChange`: EventCallback<SpeechRecognitionState> — Disparado a cada transição da state machine de reconhecimento.
 
 ### OmniSwitch
+Toggle switch bound to a bool value, with an optional inline label.
 _base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniSwitch.razor · role: form-input · showcase: /showcase/tour_
 
 Parameters:
@@ -2473,6 +2497,7 @@ Slots:
 - `ChildContent`: RenderFragment — Custom label content; rendered instead of Label when provided.
 
 ### OmniTagInput
+OmniTagInput — entrada de múltiplos valores de texto livre (tags, e-mails, escopos, rótulos).
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniTagInput.razor · role: form-input · showcase: /showcase/taginput_
 
 Parameters:
@@ -2489,6 +2514,7 @@ Events:
 - `OnTagRemoved`: EventCallback<string> — Disparado após uma tag ser removida, com o texto da tag.
 
 ### OmniTextArea
+Multi-line text input (<textarea>) bound to a string value.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniTextArea.razor · role: form-input · showcase: /showcase/textbox_
 
 Parameters:
@@ -2497,6 +2523,7 @@ Parameters:
 - `Rows`: int = 4 — Visible number of text rows. Default 4.
 
 ### OmniTextBox
+Single-line text input with optional leading/trailing icons, clear button, and character counter.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniTextBox.razor · role: form-input · showcase: /showcase/grid_
 
 Parameters:
@@ -2531,6 +2558,7 @@ Events:
 - `TimeChanged`: EventCallback<TimeOnly> — Fires when the time changes. Two-way via @bind-Time.
 
 ### OmniVirtualKeyboard
+OmniVirtualKeyboard — an on-screen keyboard for touch terminals (self-checkout, kiosk, PDV) where there is no physical keyboard.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboard.razor · role: form-input · showcase: /showcase/virtual-keyboard_
 
 Parameters:

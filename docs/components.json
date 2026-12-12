@@ -337,6 +337,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "AI prompt composer — multiline input bound to Value, with a character counter, Ctrl/Cmd+Enter to send (plain Enter inserts a newline), a send button, and an Actions slot for extras like voice dictation.",
       "source": "src/Omni.Blazor/Components/Ai/OmniPromptInput.razor",
       "parameters": [
         {
@@ -2189,6 +2190,13 @@
           "summary": "Label for the clear button. Default \"Limpar\"."
         },
         {
+          "name": "Clock",
+          "kind": "parameter",
+          "type": "TimeProvider",
+          "required": false,
+          "summary": "Clock for the current instant. Defaults to the system clock."
+        },
+        {
           "name": "CurrentUserId",
           "kind": "parameter",
           "type": "string",
@@ -2211,6 +2219,13 @@
           "default": "false",
           "required": false,
           "summary": "Disables the whole chat (compose box, send, clear). Default false."
+        },
+        {
+          "name": "DisplayTimeZone",
+          "kind": "parameter",
+          "type": "TimeZoneInfo",
+          "required": false,
+          "summary": "Presentation time zone. Null preserves host-local defaults and existing civil dates."
         },
         {
           "name": "EmptyMessage",
@@ -5110,6 +5125,13 @@
           "summary": "Left-pane column definitions (OmniGanttColumn) — pass them as child content."
         },
         {
+          "name": "Clock",
+          "kind": "parameter",
+          "type": "TimeProvider",
+          "required": false,
+          "summary": "Clock for the current instant. Defaults to the system clock."
+        },
+        {
           "name": "ColumnResized",
           "kind": "event",
           "type": "EventCallback<GanttColumnResizedEventArgs>",
@@ -5129,6 +5151,13 @@
           "type": "IEnumerable<GanttDependency<TItem>>",
           "required": false,
           "summary": "Typed task dependencies rendered as arrows."
+        },
+        {
+          "name": "DisplayTimeZone",
+          "kind": "parameter",
+          "type": "TimeZoneInfo",
+          "required": false,
+          "summary": "Presentation time zone. Null preserves host-local defaults and existing civil dates."
         },
         {
           "name": "LeftPaneWidth",
@@ -5609,6 +5638,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": true,
+      "summary": "OmniHtmlEditor — WYSIWYG rich-text editor (RadzenHtmlEditor port).",
       "source": "src/Omni.Blazor/Components/Data/HtmlEditor/OmniHtmlEditor.razor",
       "parameters": [
         {
@@ -12788,6 +12818,7 @@
       "baseType": "OmniComponentWithChildren",
       "isInput": false,
       "hasChildContent": true,
+      "summary": "Displays a metric with an optional label, trend and supporting visual.",
       "source": "src/Omni.Blazor/Components/Display/OmniStat.razor",
       "parameters": [
         {
@@ -15251,6 +15282,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": true,
+      "summary": "Checkbox bound to a bool value, with an optional inline label.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniCheckBox.razor",
       "parameters": [
         {
@@ -15397,6 +15429,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": true,
+      "summary": "Grupo de checkboxes que faz two-way bind para um <c>IEnumerable&lt;TValue&gt;</c>.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniCheckBoxList.razor",
       "parameters": [
         {
@@ -15583,6 +15616,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "OmniColorPicker — seletor de cor com área saturação/valor (drag), slider de matiz (hue), slider de transparência opcional (alpha), campo hex e paleta de presets.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniColorPicker.razor",
       "parameters": [
         {
@@ -15772,6 +15806,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Date / time picker with calendar popover.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniDatePicker.razor",
       "parameters": [
         {
@@ -16816,6 +16851,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Lista sempre aberta de seleção única.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniListBox.razor",
       "parameters": [
         {
@@ -16992,6 +17028,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Input with runtime mask.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniMaskedTextBox.razor",
       "parameters": [
         {
@@ -17172,6 +17209,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Multiline mention input with stable identities, cancellable suggestions, keyboard navigation and IME-safe insertion.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniMentionInput.razor",
       "parameters": [
         {
@@ -17355,6 +17393,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Always-open multi-selection list.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniMultiListBox.razor",
       "parameters": [
         {
@@ -17799,6 +17838,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Generic numeric input.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniNumeric.razor",
       "parameters": [
         {
@@ -18021,6 +18061,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Password text input with an optional show/hide visibility toggle button.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniPassword.razor",
       "parameters": [
         {
@@ -18571,6 +18612,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Stepper de quantidade — botões − / valor / +, arredondado, compacto.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniQtyStepper.razor",
       "parameters": [
         {
@@ -18802,6 +18844,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": true,
+      "summary": "Mutually-exclusive choice container.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniRadioGroup.razor",
       "parameters": [
         {
@@ -18946,6 +18989,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Rating em estrelas (ou ícone customizado).",
       "source": "src/Omni.Blazor/Components/Inputs/OmniRating.razor",
       "parameters": [
         {
@@ -19166,6 +19210,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Civil-time recurrence editor with a localized schedule preview and optional CRON exchange.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniRecurrenceEditor.razor",
       "parameters": [
         {
@@ -19306,6 +19351,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "OmniSecurityCode — a row of single-character cells for entering an OTP / PIN / verification code (RadzenSecurityCode port).",
       "source": "src/Omni.Blazor/Components/Inputs/OmniSecurityCode.razor",
       "parameters": [
         {
@@ -19992,6 +20038,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Slider unificado — single ou range (2 thumbs) com Range=true.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniSlider.razor",
       "parameters": [
         {
@@ -20587,6 +20634,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": true,
+      "summary": "Toggle switch bound to a bool value, with an optional inline label.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniSwitch.razor",
       "parameters": [
         {
@@ -20726,6 +20774,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "OmniTagInput — entrada de múltiplos valores de texto livre (tags, e-mails, escopos, rótulos).",
       "source": "src/Omni.Blazor/Components/Inputs/OmniTagInput.razor",
       "parameters": [
         {
@@ -20943,6 +20992,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Multi-line text input (<textarea>) bound to a string value.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniTextArea.razor",
       "parameters": [
         {
@@ -21089,6 +21139,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "Single-line text input with optional leading/trailing icons, clear button, and character counter.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniTextBox.razor",
       "parameters": [
         {
@@ -21423,6 +21474,7 @@
       "baseType": "FormComponent<T>",
       "isInput": true,
       "hasChildContent": false,
+      "summary": "OmniVirtualKeyboard — an on-screen keyboard for touch terminals (self-checkout, kiosk, PDV) where there is no physical keyboard.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboard.razor",
       "parameters": [
         {

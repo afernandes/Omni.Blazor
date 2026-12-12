@@ -164,6 +164,14 @@ public class ManifestBuilderTests
         Assert.Contains(fixture.Members, member => member.Kind == "method" && member.Signature.StartsWith("static ", StringComparison.Ordinal));
         Assert.Empty(ConfigurationApiBuilder.Build(typeof(DataImportFixtureSchema).Assembly, [], new Dictionary<string, string>()));
     }
+
+    [Fact]
+    public void Build_XmlAndRazorDocumentation_PrefersXml()
+    {
+        var components = Build(new() { ["T:Omni.Blazor.Components.OmniTextBox"] = "XML." },
+            new() { ["OmniTextBox"] = "Razor." });
+        Assert.Equal("XML.", components.Single(c => c.Name == "OmniTextBox").Summary);
+    }
 }
 
 public readonly struct DataImportFixtureSchema
