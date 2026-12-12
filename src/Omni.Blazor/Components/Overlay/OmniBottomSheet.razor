@@ -159,7 +159,7 @@
     private int _snapIndex;
     private bool _useDesktopFallback;
     private string _id = $"omni-bs-{Guid.NewGuid():N}";
-    private string TitleId => $"{_id}-title";
+    private string? TitleId => Header is null && !string.IsNullOrWhiteSpace(Title) ? $"{_id}-title" : null;
     private string AriaModal => Variant == BottomSheetVariant.Modal ? "true" : "false";
 
     /// <summary>Frações de snap normalizadas. Sem SnapPoints, default = [0.6].
@@ -216,8 +216,8 @@
             builder.AddAttribute(10, "Variant", ButtonVariant.Ghost);
             builder.AddAttribute(11, "Size", ComponentSize.Sm);
             builder.AddAttribute(12, "Class", "omni-bs-close");
-            builder.AddAttribute(13, "title", "Fechar");
-            builder.AddAttribute(14, "aria-label", "Fechar");
+            builder.AddAttribute(13, "title", Texts.Close);
+            builder.AddAttribute(14, "aria-label", Texts.Close);
             builder.AddAttribute(15, "OnClick",
                 EventCallback.Factory.Create<MouseEventArgs>(this, () => CloseAsync()));
             builder.CloseComponent();
