@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Omni.Blazor.Models;
 
 namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
 
@@ -11,6 +12,15 @@ public partial class ThemeStudio
     private int Radius { get; set; } = 12;
     private int Gap { get; set; } = 16;
     private bool _confirmed;
+    private ComponentSize _size = ComponentSize.Md;
+    private string _state = "ready";
+    private bool Disabled => _state == "disabled";
+    private bool Loading => _state == "loading";
+    private string Caption => _confirmed ? "Desfazer" : "Confirmar";
+    private string Markup =>
+        $"<OmniButton Variant=\"ButtonVariant.Primary\" Size=\"ComponentSize.{_size}\"" +
+        (Disabled ? " Disabled=\"true\"" : Loading ? " Loading=\"true\"" : "") +
+        $">{Caption}</OmniButton>";
     private string _input = "";
     private string _status = "";
 
@@ -30,6 +40,7 @@ public partial class ThemeStudio
 
     private void Reset()
     {
+        (_size, _state) = (ComponentSize.Md, "ready");
         (Accent, Foreground, Surface, Text) = ("#115e59", "#ffffff", "#f0fdfa", "#134e4a");
         (Radius, Gap, _input, _status, _confirmed) = (12, 16, "", "Padrão restaurado.", false);
     }

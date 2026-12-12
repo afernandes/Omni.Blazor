@@ -18,6 +18,12 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         var json = studio.GetByLabel("JSON do tema");
         var css = studio.GetByLabel("CSS do tema");
         var initial = await json.InputValueAsync();
+        await studio.GetByLabel("Tamanho do botão").SelectOptionAsync("Lg");
+        await studio.GetByLabel("Estado do botão").SelectOptionAsync("loading");
+        await Assertions.Expect(studio.Locator("button[aria-busy=true]")).ToHaveCountAsync(2);
+        var markup = await studio.GetByLabel("Exemplo Razor").InputValueAsync();
+        Assert.Contains("ComponentSize.Lg", markup);
+        Assert.Contains("Loading=\"true\"", markup);
         var apply = studio.GetByRole(AriaRole.Button, new() { Name = "Aplicar JSON" });
         await input.FillAsync(initial.Replace("#115e59", "red;}a{"));
         await apply.ClickAsync();
