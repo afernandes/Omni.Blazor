@@ -57,7 +57,7 @@ dotnet new uninstall $destino
 
 Também estão disponíveis omni-blazor-server, omni-blazor-wasm, omni-blazor-webapp, omni-dashboard, omni-admin e omni-saas. WebApp e Server usam interatividade Server. O SaaS é um exemplo local de cadastro de organizações. Autorização, isolamento entre clientes e armazenamento persistente ficam a cargo da aplicação.
 
-A opção --source Produto.cs usa Roslyn para ler uma única classe ou record. Projeta propriedades string públicas com get e set públicos. Ignora outros tipos, gera Id próprio e exige preenchimento de cada campo. Confira a projeção antes de usar dados reais. As telas trabalham em memória e perdem as linhas ao recarregar. O histórico de lote é limpo após uma edição individual. O comando python scripts/test_starter_browser.py cobre instalação, criação, compilação, inclusão, rejeição atômica, edição, desfazer e refazer no Chromium.
+A opção --source Produto.cs usa Roslyn para ler uma única classe ou record. Projeta propriedades string públicas com get e set públicos. Ignora outros tipos, gera Id próprio e exige preenchimento de cada campo. Confira a projeção antes de usar dados reais. As telas trabalham em memória e perdem as linhas ao recarregar. O histórico de lote é limpo após uma edição individual. O comando python scripts/smoke_starter_browser.py cobre instalação, criação, compilação, inclusão, rejeição atômica, edição, desfazer e refazer no Chromium.
 
 ### Ferramentas
 
