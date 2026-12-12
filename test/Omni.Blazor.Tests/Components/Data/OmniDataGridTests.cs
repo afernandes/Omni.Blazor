@@ -1012,6 +1012,36 @@ public class OmniDataGridTests : TestContextBase
         });
     }
 
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(5, false)]
+    public async Task Export_ServerCapsPageSize_AdvancesByReturnedRows(int limit, bool truncated)
+    {
+        var offsets = new List<int>();
+
+        ValueTask<GridLoadResult<Person>> Provider(GridState<Person> state, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            offsets.Add(state.Skip);
+            var page = Enumerable.Range(1, 5).Skip(state.Skip).Take(Math.Min(state.Top, 2))
+                .Select(index => new Person($"Pessoa {index}", index)).ToArray();
+            return ValueTask.FromResult(new GridLoadResult<Person>(page, 5));
+        }
+
+        var cut = Render<OmniDataGrid<Person>>(parameters => parameters
+            .Add(component => component.DataProvider, Provider)
+            .Add(component => component.AllowExport, true)
+            .Add(component => component.MaxExportRows, limit)
+            .Add(component => component.ExportBatchSize, 100)
+            .Add(component => component.Columns, ColumnsFragment()));
+        offsets.Clear();
+        await cut.FindAll("button").Single(button => button.TextContent.Contains("Exportar")).ClickAsync(new());
+
+        Assert.Equal(truncated ? new[] { 0, 2 } : new[] { 0, 2, 4 }, offsets);
+        Assert.Equal(truncated, cut.Instance.LastExportWasTruncated);
+        JSInterop.VerifyInvoke("omniBlazor.downloadStream");
+    }
+
     [Fact]
     public async Task Export_pages_provider_streams_download_and_reports_truncation()
     {

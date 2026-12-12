@@ -816,7 +816,8 @@ public partial class OmniDataGrid<TItem>
 
             skip += consumed;
             var totalCount = Math.Max(0, page.TotalCount);
-            if (skip >= totalCount || consumed < take) yield break;
+            // Remote services can cap page size below Top. Advance by the actual rows returned.
+            if (skip >= totalCount) yield break;
             if (iteration.Rows >= maxRows)
             {
                 iteration.Truncated = skip < totalCount;
