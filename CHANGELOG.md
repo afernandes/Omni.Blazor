@@ -10,10 +10,16 @@ The version is derived from the latest `vX.Y.Z` git tag by [MinVer](https://gith
 
 ### Added
 
+- A theme editor in the showcase with JSON import, CSS export, contrast checks and interactive Razor button examples.
+- MCP `validate_component` checks parameter names, required members and literal enum and Boolean values.
+- A generator for local .NET 10 templates, including batch entry and bounded undo and redo for the CRUD, admin and SaaS examples.
+
 - Optional `Clock` and `DisplayTimeZone` for Chat and Gantt. See the [migration notes](docs/auditoria/29-contratos-e-migracao.md).
 - Regression checks for component contracts, package compatibility and hierarchical grid benchmarks.
 
 ### Fixed
+
+- DataGrid CSV exports continue across short remote pages until the reported total, configured cap or an empty page. The catalog now links DataGrid to its own example.
 
 - Keyboard navigation and focus in Tabs, Rating and Splitter, progress semantics and keyboard access to showcase API tables.
 - Media query listener cleanup and recovery, component descriptions and localized example counts.
