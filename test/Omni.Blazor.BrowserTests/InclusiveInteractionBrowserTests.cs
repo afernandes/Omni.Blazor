@@ -7,6 +7,46 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class InclusiveInteractionBrowserTests(BrowserFixture fixture)
 {
     [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public async Task Showcase_VisibleHeadingsAndBadges_ProvideTextContrast(string theme)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/alert");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.EvaluateAsync("theme => document.documentElement.dataset.theme = theme", theme);
+        await page.EvaluateAsync("async () => { await document.fonts.ready; }");
+        foreach (var selector in new[] { ".sc-aside .sc-cat-name", ".sc-aside .omni-panel-menu-count.omni-meta-accent", ".omni-section-title" })
+        {
+            var item = page.Locator(selector).First;
+            await item.ScrollIntoViewIfNeededAsync();
+            await Assertions.Expect(item).ToBeVisibleAsync();
+            Assert.DoesNotContain((await item.RunAxe()).Violations, v => v.Id == "color-contrast");
+        }
+    }
+
+    [Fact]
+    public async Task Dialog_KeyboardDismissal_ReturnsFocusToTrigger()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trigger = page.GetByRole(AriaRole.Button, new() { Name = "Modal pequeno (320px)" });
+        await trigger.PressAsync("Enter");
+        var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Compacto", Exact = true });
+        await Assertions.Expect(dialog).ToBeVisibleAsync();
+        await Assertions.Expect(dialog.Locator(":focus")).ToHaveCountAsync(1);
+        await page.Keyboard.PressAsync("Shift+Tab");
+        await Assertions.Expect(dialog.Locator(":focus")).ToHaveCountAsync(1);
+        Assert.DoesNotContain((await dialog.RunAxe()).Violations, v => v.Id == "aria-dialog-name");
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(dialog).ToHaveCountAsync(0);
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+    }
+
+    [Theory]
     [InlineData("tabs", ".omni-tabs [role=tablist]", "[role=tab]")]
     [InlineData("slider-rating", ".omni-rating[role=slider]", null)]
     [InlineData("splitter", ".omni-splitter [role=separator]", null)]

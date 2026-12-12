@@ -164,7 +164,7 @@
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--omni-fg-soft);
+  color: var(--omni-fg-muted);
   font-weight: 600;
   font-family: var(--omni-font-mono);
 }

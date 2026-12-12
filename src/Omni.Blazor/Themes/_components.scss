@@ -857,7 +857,7 @@
 .omni-panel-menu-count.omni-meta-danger { color: var(--omni-danger); background: color-mix(in oklab, var(--omni-danger) 12%, transparent); }
 .omni-panel-menu-item.omni-active .omni-panel-menu-count.omni-meta-good,
 .omni-panel-menu-count.omni-meta-good   { color: var(--omni-on-good-subtle); background: var(--omni-good-subtle); }
-.omni-panel-menu-count.omni-meta-accent { color: var(--omni-accent); background: var(--omni-accent-soft); }
+.omni-panel-menu-count.omni-meta-accent { color: var(--omni-fg); background: var(--omni-accent-soft); }
 
 // "in-trail" — this row is an ancestor of the currently active leaf.
 // Bolder text + dark fg, NO bg (cleaner hierarchy than highlighting both).
