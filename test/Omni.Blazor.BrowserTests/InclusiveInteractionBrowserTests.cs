@@ -17,10 +17,11 @@ public sealed class InclusiveInteractionBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync();
         var page = await context.NewPageAsync();
         await page.SetViewportSizeAsync(320, 640);
-        await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce, ForcedColors = ForcedColors.Active });
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/{route}");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce, ForcedColors = ForcedColors.Active });
         await page.EvaluateAsync("() => { document.documentElement.dir = 'rtl'; document.documentElement.dataset.density = 'compact'; }");
+        await page.EvaluateAsync("async () => { await document.fonts.ready; await new Promise(requestAnimationFrame); }");
         var group = page.Locator(selector).First;
         var control = child is null ? group : group.Locator(child).First;
         await Assertions.Expect(control).ToBeVisibleAsync();

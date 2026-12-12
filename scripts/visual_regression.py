@@ -57,7 +57,7 @@ def capture(page, url, update):
         page.goto(f"{url}/showcase/{route}")
         control = page.locator(selector).first
         control.wait_for()
-        page.evaluate("document.fonts.ready")
+        page.evaluate("document.fonts.ready.then(() => true)")
         for theme, density, direction, width in PROFILES:
             page.set_viewport_size({"width": width, "height": 900})
             page.evaluate("""([theme,density,dir]) => {
@@ -65,8 +65,16 @@ def capture(page, url, update):
                 Object.assign(root.dataset, {theme,density});
                 root.dir = dir;
             }""", [theme, density, direction])
+            control.evaluate("e => e.scrollIntoView({block:'center', behavior:'instant'})")
             if route == "tabs":
                 control.get_by_role("tab").first.focus()
+            elif route == "splitter":
+                page.mouse.move(1, 1)
+                control.focus()
+                page.wait_for_function("""() => {
+                    const bar = document.querySelector('.omni-splitter-bar');
+                    return bar && !bar.matches(':hover') && !bar.getAnimations({subtree:true}).length;
+                }""")
             else:
                 control.hover()
             name = f"{route}-{theme}-{density}-{direction}-{width}"
