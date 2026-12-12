@@ -26,6 +26,17 @@ def compare(before, after):
     return changes
 
 
+def restore_reference(report):
+    return {
+        path: {
+            "catalog": row["components"],
+            "engine": report["summary"]["engine"],
+            "violations": [{"id": key, "count": count} for key, count in row["after"].items()],
+        }
+        for path, row in report["routes"].items()
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("before", type=Path)
@@ -33,6 +44,8 @@ def main():
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     before = json.loads(args.before.read_text(encoding="utf-8"))
+    if "summary" in before and "routes" in before:
+        before = restore_reference(before)
     after = json.loads(args.after.read_text(encoding="utf-8"))
     routes = compare(before, after)
     summary = {"engine": next(iter(after.values()))["engine"], "routes": len(routes)}
@@ -44,7 +57,11 @@ def main():
     print(json.dumps(summary))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps({"summary": summary, "routes": routes}, indent=2) + "\n", encoding="utf-8")
+    increases = [(path, rule) for path, row in routes.items() for rule in row["increased"]]
+    for path, rule in increases:
+        print(f"{path} {rule} increased")
+    return int(bool(increases))
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -1,5 +1,11 @@
 # Roadmap — Omni.Blazor
 
+## Dezembro de 2026
+
+O [roadmap da auditoria](docs/auditoria/19-roadmap.md) registra a primeira fase, integrada nos PRs #110 e #111. A [segunda fase](docs/auditoria/31-evolucao.md) reúne os lotes 7 a 18, os ensaios reproduzíveis e o trabalho em aberto. A [matriz de acessibilidade](docs/auditoria/32-acessibilidade.md) separa os resultados por rota e identifica as validações manuais necessárias. O catálogo continua com 216 componentes.
+
+## Histórico de setembro
+
 > Estado do código em **2026-09-09** · **216 componentes no catálogo** (215 no pacote principal e 1 no pacote de IA).
 > Esta revisão não cria uma release. Versões de pacotes continuam derivadas das tags pelo MinVer.
 

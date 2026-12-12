@@ -11,7 +11,7 @@ O [PR #111](https://github.com/afernandes/Omni.Blazor/pull/111) integrou os lote
 | 9 | Quatro testes de axe em região delimitada a 320 px, com movimento reduzido, cores forçadas, RTL e foco nos controles interativos. | Navegação completa com NVDA e VoiceOver, zoom real, toque físico e avaliação WCAG por componente. |
 | 10 | Medição do tempo de interação, retenção de nós, listeners e heap JS em WASM. | Perfis .NET, ambientes dedicados e orçamentos de regressão. |
 | 11 | Exportação CSV continua quando o serviço devolve menos registros que Top. A paginação recupera a última janela após exclusão e ignora respostas atrasadas. | Virtualização horizontal, seleção de retângulos e ensaio de rede com serviço externo. |
-| 12 | Análise de sintaxe C# com Roslyn em componentes, incluindo parâmetros sem XML, injeção direta, async void e relógio local. Cinco parâmetros documentados. Os dois usos de Today no Scheduler representam datas civis e pedem decisão sobre fuso. | Análise semântica, Razor e correções automáticas. |
+| 12 | Análise de sintaxe C# com Roslyn nos componentes e no código gerado pelo Razor. Cinco parâmetros documentados. Os dois usos de Today no Scheduler representam datas civis e pedem decisão sobre fuso. | Análise semântica, controle de falsos positivos e correções automáticas. |
 | 13 | Estúdio na página de Theme Picker, com duas amostras, JSON, CSS, contraste de texto, raio e espaçamento. | Tipografia, sombras, animações e persistência por cliente. |
 | 14 | Sete modelos instaláveis com dotnet new. | Integrações remotas, identidade e guias de migração entre bibliotecas. |
 | 15 | Exemplo Razor interativo para estados e tamanhos de botão e correção do destino do DataGrid no manifesto. | Expandir a edição interativa e as fichas de acessibilidade a todas as páginas. |
@@ -67,6 +67,28 @@ A opção --source Produto.cs usa Roslyn para ler uma única classe ou record. P
 
 Execute dotnet run --project tools/Omni.Blazor.Architecture para o relatório informativo em arquivos C#. O verificador confere uma amostra com diagnósticos conhecidos antes de examinar as duas bibliotecas.
 
+Para incluir a saída do compilador Razor, execute na raiz do repositório em uma cópia limpa.
+
+```powershell
+dotnet build Omni.Blazor.slnx -c Release -p:EmitCompilerGeneratedFiles=true
+dotnet run -c Release --no-build --project tools/Omni.Blazor.Architecture -- --razor src/Omni.Blazor/obj/Release/net10.0/generated src/Omni.Blazor.Ai/obj/Release/net10.0/generated
+```
+
+| Diagnóstico | Indício examinado |
+|---|---|
+| OMNI001 | Propriedade Parameter sem comentário XML no arquivo C# |
+| OMNI002 | Injeção de propriedade IJSRuntime |
+| OMNI003 | RootCss expresso por interpolação ou operação binária |
+| OMNI004 | Método async void |
+| OMNI005 | Timer, PeriodicTimer ou CancellationTokenSource criado e descartado sem referência |
+| OMNI006 | ValueChanged.InvokeAsync direto em classe com base FormComponent declarada |
+| OMNI007 | Raiz HTML gerada sem AddMultipleAttributes antes do primeiro fechamento |
+| OMNI008 | foreach que abre componentes sem SetKey no mesmo laço |
+| OMNI009 | Uso direto de Now ou Today |
+| OMNI010 | Valor literal de aria-label, title ou placeholder no código gerado |
+
+Os resultados indicam pontos para inspeção. Um fragmento sem elemento raiz próprio, um laço de conteúdo estático e uma data civil podem justificar exceções. Um diagnóstico sozinho não prova uma falha. As verificações sintáticas não resolvem aliases, chamadas indiretas ou todos os caminhos de execução.
+
 No MCP, consulte get_catalog_info e get_component antes de validate_component. Exemplo de argumentos para a nova ferramenta.
 
 ```json
@@ -80,3 +102,11 @@ A ferramenta inspeciona os nomes declarados, obrigatoriedade e literais booleano
 No Radzen Blazor b400e7bd4, RadzenDataGrid.razor.cs separa virtualização de linhas e grupos e oferece LoadData. O Omni já declara Virtualize, DataProvider, AllowGrouping, Frozen e exportação paginada. O caso que motivou uma alteração foi a resposta curta de um provedor remoto. O ABP d0b88ab1dd organiza comandos de CRUD, políticas e mapeamentos em AbpCrudPageBase.cs. Os modelos gerados aqui usam DataGridFormSchema e mantêm a persistência fora da biblioteca.
 
 O catálogo também já inclui PivotGrid, DataFilter, DiagramCanvas, DocumentViewer, SignaturePad, CommandPalette, Barcode e DiffViewer. A existência desses tipos não demonstra paridade funcional com outros produtos.
+
+## Validação da segunda fase em 12/12/2026
+
+O [PR #112](https://github.com/afernandes/Omni.Blazor/pull/112) passou nas nove verificações do GitHub na revisão 6cffb2e. As análises adicionais de Razor, correções de acessibilidade e a [matriz das 131 rotas](32-acessibilidade.md) foram validadas localmente em uma etapa posterior.
+
+A compilação Release em cópia limpa de 276f285 terminou sem erros ou avisos. A suíte da solução excluiu PublishedRouteSweepBrowserTests e registrou 2.844 aprovações. O teste de catálogo exclusivo do site preparado foi ignorado no servidor e passou no conjunto de 16 testes do site WebAssembly. As 12 imagens de referência ficaram iguais. A verificação de formatação dos quatro arquivos C# adicionais saiu com código zero e aviso de carregamento do workspace.
+
+A validação de consumo dos seis pacotes 0.12.1-alpha.0.33 passou. O ApiCompat não sinalizou incompatibilidade nas cinco bibliotecas comparadas com 0.12.0. A comparação do catálogo apontou 114 adições e nenhuma remoção. Os modelos de projeto têm sua própria versão de referência, indicada acima.

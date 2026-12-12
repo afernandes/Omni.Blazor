@@ -50,3 +50,4 @@ Comece pelo [diagnóstico](01-resumo-executivo.md). Para reproduzir os dois prob
 - [22 · Evidências e cobertura](22-evidencias-e-cobertura.md)
 - [23 · Progresso](23-progresso.md)
 - [31 · Evolução após a auditoria](31-evolucao.md)
+- [32 · Acessibilidade por rota](32-acessibilidade.md)
