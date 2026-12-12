@@ -132,5 +132,6 @@ public abstract class OmniComponent : ComponentBase
 /// </summary>
 public abstract class OmniComponentWithChildren : OmniComponent
 {
+    /// <summary>Content rendered inside the component.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 }

@@ -21,6 +21,7 @@
     <Project Path="src/Omni.Templates/Omni.Templates.Host/Omni.Templates.Host.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/Omni.Blazor.Architecture/Omni.Blazor.Architecture.csproj" />
     <Project Path="tools/Omni.Blazor.ManifestGen/Omni.Blazor.ManifestGen.csproj" />
     <Project Path="tools/Omni.Blazor.Mcp/Omni.Blazor.Mcp.csproj" />
   </Folder>

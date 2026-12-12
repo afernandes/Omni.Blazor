@@ -339,7 +339,7 @@ Parameters:
 
 ### OmniDataGrid
 Rich data grid with sorting, filtering, grouping, editing, virtualization and optional hierarchical rows.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataGrid.razor · role: component · showcase: /showcase/card_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataGrid.razor · role: component · showcase: /showcase/datagrid_
 
 Parameters:
 - `AllowColumnFilter`: bool — Habilita uma linha de filtros por coluna abaixo do header. Só colunas com Filterable exibem o input.

@@ -63,10 +63,14 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
 
     /// <summary>Valor atual.</summary>
     [Parameter] public TValue? Value { get; set; }
+    /// <summary>Notifica o consumidor quando o campo altera o valor.</summary>
     [Parameter] public EventCallback<TValue?> ValueChanged { get; set; }
+    /// <summary>Expressão que identifica o campo no formulário e nas mensagens de validação.</summary>
     [Parameter] public Expression<Func<TValue?>>? ValueExpression { get; set; }
 
+    /// <summary>Desabilita a interação com o campo.</summary>
     [Parameter] public bool Disabled { get; set; }
+    /// <summary>Exibe o valor sem permitir sua edição pelo usuário.</summary>
     [Parameter] public bool ReadOnly { get; set; }
 
     /// <summary>Nome lógico do campo. Use com validators irmãos (<c>&lt;OmniRequiredValidator Component="email" /&gt;</c>).
