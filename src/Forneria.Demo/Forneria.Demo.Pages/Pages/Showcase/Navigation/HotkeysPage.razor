@@ -86,8 +86,8 @@ protected override async Task OnInitializedAsync()
                     <OmniKbd Text="Ctrl + E" />
                     <span class="omni-meta">Registrado em <code>OnInitializedAsync</code>. Mostra um toast e está sujeito ao switch abaixo.</span>
                 </div>
-                <OmniFormField Label="Disabled" Hint="Liga/desliga o hotkey sem desregistrar — usa setHotkeyDisabled no JS.">
-                    <OmniSwitch @bind-Value="ctrlEDisabled" />
+                <OmniFormField For="hotkeys-ctrledisabled" Label="Disabled" Hint="Liga/desliga o hotkey sem desregistrar — usa setHotkeyDisabled no JS.">
+                    <OmniSwitch InputId="hotkeys-ctrledisabled" @bind-Value="ctrlEDisabled" />
                 </OmniFormField>
             </div>
         </ShowcaseSection>

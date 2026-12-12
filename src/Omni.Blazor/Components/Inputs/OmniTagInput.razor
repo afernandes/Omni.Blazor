@@ -54,6 +54,7 @@
             }
         }
         <input @ref="_inputRef"
+               id="@InputId"
                class="omni-taginput-entry"
                type="text"
                value="@_buffer"
@@ -63,8 +64,8 @@
                name="@Name"
                autocomplete="off"
                role="combobox"
-               aria-expanded="@(_open ? "true" : "false")"
-               aria-controls="@($"{Id}-panel")"
+               aria-expanded="@(_open && _filtered.Count > 0 ? "true" : "false")"
+               aria-controls="@(_open && _filtered.Count > 0 ? $"{Id}-panel" : null)"
                aria-autocomplete="list"
                @oninput="OnInputAsync"
                @onfocus="OnFocus"

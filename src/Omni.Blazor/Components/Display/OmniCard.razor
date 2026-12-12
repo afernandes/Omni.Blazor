@@ -48,7 +48,7 @@
 
     @if (ChildContent is not null)
     {
-        <div class="@BodyCss" style="@BodyStyle">@ChildContent</div>
+        <div class="@BodyCss" style="@BodyStyle" tabindex="@(string.IsNullOrEmpty(MaxBodyHeight) ? null : "0")">@ChildContent</div>
     }
 
     @if (FooterContent is not null)

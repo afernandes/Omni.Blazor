@@ -55,19 +55,19 @@
                 <OmniStep Title="Conta" Icon="user" Description="Email e senha">
                     <div class="omni-stack omni-stack-12">
                         <p class="omni-muted">Etapa 1 — dados básicos.</p>
-                        <OmniFormField Label="E-mail" Required>
-                            <OmniTextBox @bind-Value="email" Placeholder="voce@email.com" />
+                        <OmniFormField For="stepper-email" Label="E-mail" Required>
+                            <OmniTextBox InputId="stepper-email" @bind-Value="email" Placeholder="voce@email.com" />
                         </OmniFormField>
-                        <OmniFormField Label="Senha" Required>
-                            <OmniPassword @bind-Value="senha" />
+                        <OmniFormField For="stepper-senha" Label="Senha" Required>
+                            <OmniPassword InputId="stepper-senha" @bind-Value="senha" />
                         </OmniFormField>
                     </div>
                 </OmniStep>
                 <OmniStep Title="Estabelecimento" Icon="package" Description="Nome e segmento">
                     <div class="omni-stack omni-stack-12">
                         <p class="omni-muted">Etapa 2 — sobre o negócio.</p>
-                        <OmniFormField Label="Nome fantasia">
-                            <OmniTextBox @bind-Value="estab" Placeholder="Forno do Bairro" />
+                        <OmniFormField For="stepper-estab" Label="Nome fantasia">
+                            <OmniTextBox InputId="stepper-estab" @bind-Value="estab" Placeholder="Forno do Bairro" />
                         </OmniFormField>
                     </div>
                 </OmniStep>

@@ -49,8 +49,8 @@ await _chat.SetUserTypingAsync(""user2"", true);
 await Task.Delay(1500);
 await _chat.SetUserTypingAsync(""user2"", false);")">
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
-                <span style="font-size:13px;color:var(--omni-fg-soft);">Sou:</span>
-                <select class="omni-he-select" @bind="_me" @bind:after="OnMeChanged" style="height:32px;">
+                <label for="chat-user" style="font-size:13px;color:var(--omni-fg-soft);">Sou:</label>
+                <select id="chat-user" class="omni-he-select" @bind="_me" @bind:after="OnMeChanged" style="height:32px;">
                     @foreach (var u in _users)
                     {
                         <option value="@u.Id">@u.Name</option>
@@ -126,7 +126,7 @@ await _chat.SetUserTypingAsync(""user2"", false);")">
     private readonly List<OmniChatUser> _users = new()
     {
         new() { Id = "user1", Name = "Você",      Color = "#2563eb" },
-        new() { Id = "user2", Name = "Bob Silva", Color = "#16a34a" },
+        new() { Id = "user2", Name = "Bob Silva", Color = "#15733d" },
         new() { Id = "user3", Name = "Ana Costa", Color = "#db2777" },
     };
 

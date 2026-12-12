@@ -84,7 +84,7 @@
     }
     else if (!string.IsNullOrEmpty(Path) && !Disabled)
     {
-        <a class="@ItemCss" href="@Path">
+        <a class="@ItemCss" href="@Path" aria-label="@(IsCollapsed && Depth == 0 ? Text : null)">
             @if (!string.IsNullOrEmpty(Icon))
             {
                 <span class="omni-panel-menu-icon"><OmniIcon Name="@Icon" /></span>
@@ -106,7 +106,7 @@
     }
     else
     {
-        <button type="button" class="@ItemCss" disabled="@Disabled" @onclick="HandleClickAsync">
+        <button type="button" class="@ItemCss" aria-label="@(IsCollapsed && Depth == 0 ? Text : null)" disabled="@Disabled" @onclick="HandleClickAsync">
             @if (!string.IsNullOrEmpty(Icon))
             {
                 <span class="omni-panel-menu-icon"><OmniIcon Name="@Icon" /></span>

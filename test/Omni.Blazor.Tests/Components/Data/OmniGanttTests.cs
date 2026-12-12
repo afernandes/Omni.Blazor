@@ -167,6 +167,10 @@ public class OmniGanttTests : TestContextBase
         var cut = RenderGantt();
         var dia = cut.FindAll(".omni-gantt-zoom-btn").First(b => b.TextContent.Trim() == "Dia");
         dia.Click();
+        Assert.Equal("group", cut.Find(".omni-gantt-zoom").GetAttribute("role"));
+        Assert.Equal("Dia", Assert.Single(cut.FindAll(".omni-gantt-zoom-btn[aria-pressed=true]")).TextContent.Trim());
+        Assert.Equal(3, cut.FindAll(".omni-gantt-zoom-btn[aria-pressed=false]").Count);
+        Assert.Equal("0", cut.Find(".omni-gantt-scroll").GetAttribute("tabindex"));
         Assert.Contains("omni-active", cut.FindAll(".omni-gantt-zoom-btn").First(b => b.TextContent.Trim() == "Dia").ClassName);
     }
 

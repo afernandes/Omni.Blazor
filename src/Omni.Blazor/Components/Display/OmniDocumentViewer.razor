@@ -19,7 +19,7 @@
     else if (_error) { <div role="alert">@Texts.FileOperationFailed @if (Provider is not null) { <OmniButton OnClick="@(_ => ReloadAsync())">@Texts.Retry</OmniButton> }</div> }
     else if (_document is not null)
     {
-        <div class="omni-document-content">
+        <div tabindex="0" class="omni-document-content">
             @if (ZoomTemplate is not null) { @ZoomTemplate(new DocumentViewContext(_document, _zoom)) }
             else if (ContentTemplate is not null) { @ContentTemplate(_document) }
             else if (_document.Kind == DocumentKind.Text) { <pre style="font-size:@(_zoom)%">@_document.Text</pre> }

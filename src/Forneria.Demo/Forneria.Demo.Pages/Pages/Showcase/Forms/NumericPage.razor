@@ -56,16 +56,16 @@
 <OmniNumeric TValue=""double?"" @bind-Value=""db"" Decimals=""3"" />")">
             <div class="omni-grid-3">
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">int não-nulo</label>
-                    <OmniNumeric TValue="int" @bind-Value="iv" Min="0" Max="999" />
+                    <label for="numeric-iv" class="omni-field-label">int não-nulo</label>
+                    <OmniNumeric InputId="numeric-iv" TValue="int" @bind-Value="iv" Min="0" Max="999" />
                 </div>
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">decimal?</label>
-                    <OmniNumeric TValue="decimal?" @bind-Value="dv" Decimals="2" />
+                    <label for="numeric-dv" class="omni-field-label">decimal?</label>
+                    <OmniNumeric InputId="numeric-dv" TValue="decimal?" @bind-Value="dv" Decimals="2" />
                 </div>
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">double?</label>
-                    <OmniNumeric TValue="double?" @bind-Value="db" Decimals="3" />
+                    <label for="numeric-db" class="omni-field-label">double?</label>
+                    <OmniNumeric InputId="numeric-db" TValue="double?" @bind-Value="db" Decimals="3" />
                 </div>
             </div>
         </ShowcaseSection>
@@ -80,18 +80,18 @@
               Decimals=""4"" AutoDecimalSeparator ShowSpinButtons=""false"" />")">
             <div class="omni-grid-3">
                 <div class="omni-stack omni-stack-4" data-testid="numeric-auto-2">
-                    <label class="omni-field-label">2 casas</label>
-                    <OmniNumeric TValue="decimal" @bind-Value="amount2" Decimals="2"
+                    <label for="numeric-amount2" class="omni-field-label">2 casas</label>
+                    <OmniNumeric InputId="numeric-amount2" TValue="decimal" @bind-Value="amount2" Decimals="2"
                                  AutoDecimalSeparator ShowSpinButtons="false" />
                 </div>
                 <div class="omni-stack omni-stack-4" data-testid="numeric-auto-3">
-                    <label class="omni-field-label">3 casas</label>
-                    <OmniNumeric TValue="decimal" @bind-Value="amount3" Decimals="3"
+                    <label for="numeric-amount3" class="omni-field-label">3 casas</label>
+                    <OmniNumeric InputId="numeric-amount3" TValue="decimal" @bind-Value="amount3" Decimals="3"
                                  AutoDecimalSeparator ShowSpinButtons="false" />
                 </div>
                 <div class="omni-stack omni-stack-4" data-testid="numeric-auto-4">
-                    <label class="omni-field-label">4 casas</label>
-                    <OmniNumeric TValue="decimal" @bind-Value="amount4" Decimals="4"
+                    <label for="numeric-amount4" class="omni-field-label">4 casas</label>
+                    <OmniNumeric InputId="numeric-amount4" TValue="decimal" @bind-Value="amount4" Decimals="4"
                                  AutoDecimalSeparator ShowSpinButtons="false" />
                 </div>
             </div>
@@ -104,9 +104,12 @@
 <OmniNumeric TValue=""decimal?"" @bind-Value=""pct"" Suffix=""%"" Decimals=""1""
               Min=""0"" Max=""100"" Step=""0.5m"" />")">
             <div class="omni-grid-3">
-                <OmniNumeric TValue="decimal?" @bind-Value="preco" Prefix="R$" Decimals="2" Min="0" />
-                <OmniNumeric TValue="int"      @bind-Value="qtd"   Suffix="un" Min="0" Max="9999" />
-                <OmniNumeric TValue="decimal?" @bind-Value="pct"   Suffix="%" Decimals="1" Min="0" Max="100" Step="0.5m" />
+                <label class="omni-visually-hidden" for="numeric-price">Preço</label>
+                <OmniNumeric InputId="numeric-price" TValue="decimal?" @bind-Value="preco" Prefix="R$" Decimals="2" Min="0" />
+                <label class="omni-visually-hidden" for="numeric-quantity">Quantidade</label>
+                <OmniNumeric InputId="numeric-quantity" TValue="int"      @bind-Value="qtd"   Suffix="un" Min="0" Max="9999" />
+                <label class="omni-visually-hidden" for="numeric-percent">Percentual</label>
+                <OmniNumeric InputId="numeric-percent" TValue="decimal?" @bind-Value="pct"   Suffix="%" Decimals="1" Min="0" Max="100" Step="0.5m" />
             </div>
         </ShowcaseSection>
 
@@ -117,9 +120,12 @@
 <OmniNumeric TValue=""decimal?"" @bind-Value=""ns2"" Prefix=""kg""
               ShowSpinButtons=""false"" Decimals=""3"" />")">
             <div class="omni-grid-3">
-                <OmniNumeric TValue="int" @bind-Value="ns1" ShowSpinButtons="false" Placeholder="Apenas digitar" />
-                <OmniNumeric TValue="decimal?" @bind-Value="ns2" Prefix="kg" ShowSpinButtons="false" Decimals="3" />
-                <OmniNumeric TValue="int" @bind-Value="ns3" Size="ComponentSize.Sm" />
+                <label class="omni-visually-hidden" for="numeric-plain">Valor sem botões</label>
+                <OmniNumeric InputId="numeric-plain" TValue="int" @bind-Value="ns1" ShowSpinButtons="false" Placeholder="Apenas digitar" />
+                <label class="omni-visually-hidden" for="numeric-weight">Peso em quilos</label>
+                <OmniNumeric InputId="numeric-weight" TValue="decimal?" @bind-Value="ns2" Prefix="kg" ShowSpinButtons="false" Decimals="3" />
+                <label class="omni-visually-hidden" for="numeric-compact">Quantidade compacta</label>
+                <OmniNumeric InputId="numeric-compact" TValue="int" @bind-Value="ns3" Size="ComponentSize.Sm" />
             </div>
         </ShowcaseSection>
 
@@ -128,8 +134,10 @@
                          Code="@(@"<OmniNumeric TValue=""decimal?"" Value=""1234.56m"" Disabled Prefix=""R$"" Decimals=""2"" />
 <OmniNumeric TValue=""int"" Value=""42"" ReadOnly Suffix=""ms"" />")">
             <div class="omni-grid-2">
-                <OmniNumeric TValue="decimal?" Value="1234.56m" Disabled Prefix="R$" Decimals="2" />
-                <OmniNumeric TValue="int" Value="42" ReadOnly Suffix="ms" />
+                <label class="omni-visually-hidden" for="numeric-disabled">Preço desabilitado</label>
+                <OmniNumeric InputId="numeric-disabled" TValue="decimal?" Value="1234.56m" Disabled Prefix="R$" Decimals="2" />
+                <label class="omni-visually-hidden" for="numeric-readonly">Duração em milissegundos</label>
+                <OmniNumeric InputId="numeric-readonly" TValue="int" Value="42" ReadOnly Suffix="ms" />
             </div>
         </ShowcaseSection>
     </ChildContent>

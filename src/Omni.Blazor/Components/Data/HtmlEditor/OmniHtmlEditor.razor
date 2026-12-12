@@ -74,7 +74,7 @@
         @Sep
         <label class="omni-he-color" title="@Texts.TextColor">
             <OmniIcon Name="droplet" Size="ComponentSize.Sm" />
-            <input type="color" disabled="@(!CanEdit)"
+            <input type="color" aria-label="@Texts.TextColor" disabled="@(!CanEdit)"
                    @onmousedown="@(_ => SaveSelectionAsync())" @onchange="@(e => OnColorAsync("foreColor", e))" />
         </label>
         <button type="button" class="omni-he-btn" disabled="@Disabled" title="@Texts.InsertLink"

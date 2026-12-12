@@ -26,11 +26,13 @@
         <div class="omni-gantt-nav">
             <div class="omni-gantt-nav-title">@Title</div>
             <div class="omni-gantt-nav-actions">
-                <div class="omni-gantt-zoom" role="tablist">
+                <div class="omni-gantt-zoom" role="group">
                     @foreach (var z in _zoomLevels)
                     {
                         var zl = z;
-                        <button type="button" class="@ZoomBtnCss(zl)" @onclick="@(() => SetZoomAsync(zl))">@ZoomLabel(zl)</button>
+                        <button type="button" class="@ZoomBtnCss(zl)"
+                                aria-pressed="@(zl == ZoomLevel ? "true" : "false")"
+                                @onclick="@(() => SetZoomAsync(zl))">@ZoomLabel(zl)</button>
                     }
                 </div>
                 <button type="button" class="omni-gantt-nav-btn" title="@(ZoomToFitText ?? Texts.FitToView)"
@@ -41,7 +43,7 @@
         </div>
     }
 
-    <div class="omni-gantt-scroll">
+    <div tabindex="0" class="omni-gantt-scroll">
         <div class="omni-gantt-panes">
             @* ─── Left pane: hierarchical task tree ─── *@
             <div class="@LeftPaneCss" id="@($"{Id}-gleft")" style="@LeftPaneStyle">

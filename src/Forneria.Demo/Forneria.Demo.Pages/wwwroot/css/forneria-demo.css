@@ -421,7 +421,7 @@
   font-family: var(--omni-font-mono);
   font-size: 12px;
   font-weight: 600;
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
   background: transparent;
   padding: 0;
 }

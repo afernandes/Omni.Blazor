@@ -42,7 +42,7 @@
                          Description="Edite o Markdown à esquerda e veja o resultado à direita. O switch liga/desliga HTML embutido."
                          Code="@(@"<OmniMarkdown Text=""@_md"" AllowHtml=""@_allowHtml"" />")">
             <div class="omni-grid-2" style="gap:16px;align-items:start;">
-                <OmniTextArea @bind-Value="_md" Rows="18" Style="font-family:var(--omni-font-mono);font-size:13px;" />
+                <OmniTextArea aria-label="Fonte Markdown" @bind-Value="_md" Rows="18" Style="font-family:var(--omni-font-mono);font-size:13px;" />
                 <div style="border:1px solid var(--omni-line);border-radius:10px;background:var(--omni-bg-elev);padding:16px;">
                     <OmniMarkdown Text="@_md" AllowHtml="_allowHtml" />
                 </div>

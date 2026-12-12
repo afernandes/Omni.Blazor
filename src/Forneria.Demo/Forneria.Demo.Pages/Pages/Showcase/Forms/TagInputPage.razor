@@ -28,8 +28,8 @@
                          Description="Digite e tecle Enter ou vírgula. Backspace no campo vazio remove a última tag."
                          Code="@(@"<OmniTagInput @bind-Value=""tags"" Placeholder=""Adicionar tag..."" />")">
             <div style="max-width:480px;">
-                <OmniLabel Text="Tags do produto" Size="ComponentSize.Sm" />
-                <OmniTagInput @bind-Value="_tags" Placeholder="Adicionar tag..." />
+                <OmniLabel For="tags-tags" Text="Tags do produto" Size="ComponentSize.Sm" />
+                <OmniTagInput InputId="tags-tags" @bind-Value="_tags" Placeholder="Adicionar tag..." />
                 <p class="omni-muted omni-mono" style="font-size:11px;margin-top:8px;">
                     @(_tags?.Count() ?? 0) tag(s): @string.Join(" · ", _tags ?? Array.Empty<string>())
                 </p>
@@ -42,8 +42,8 @@
               Suggestions=""@todosIngredientes""
               Placeholder=""Adicionar ingrediente..."" />")">
             <div style="max-width:480px;">
-                <OmniLabel Text="Ingredientes" Size="ComponentSize.Sm" />
-                <OmniTagInput @bind-Value="_ingredientes"
+                <OmniLabel For="tags-ingredientes" Text="Ingredientes" Size="ComponentSize.Sm" />
+                <OmniTagInput InputId="tags-ingredientes" @bind-Value="_ingredientes"
                               Suggestions="@_ingredientesPool"
                               Placeholder="Adicionar ingrediente..." />
                 <p class="omni-muted omni-mono" style="font-size:11px;margin-top:8px;">
@@ -59,8 +59,8 @@
               AllowCustom=""false""
               Placeholder=""Adicionar escopo..."" />")">
             <div style="max-width:480px;">
-                <OmniLabel Text="Escopos OAuth (só da lista)" Size="ComponentSize.Sm" />
-                <OmniTagInput @bind-Value="_escopos"
+                <OmniLabel For="tags-escopos" Text="Escopos OAuth (só da lista)" Size="ComponentSize.Sm" />
+                <OmniTagInput InputId="tags-escopos" @bind-Value="_escopos"
                               Suggestions="@_escoposPool"
                               AllowCustom="false"
                               Placeholder="Adicionar escopo..." />
@@ -77,16 +77,16 @@
 <OmniTagInput @bind-Value=""tags"" CaseSensitive=""true"" />")">
             <div class="omni-grid-3">
                 <div>
-                    <OmniLabel Text="Máximo 3" Size="ComponentSize.Sm" />
-                    <OmniTagInput @bind-Value="_maxTags" Max="3" Placeholder="Até 3 tags..." />
+                    <OmniLabel For="tags-maxtags" Text="Máximo 3" Size="ComponentSize.Sm" />
+                    <OmniTagInput InputId="tags-maxtags" @bind-Value="_maxTags" Max="3" Placeholder="Até 3 tags..." />
                 </div>
                 <div>
-                    <OmniLabel Text="Permite duplicatas" Size="ComponentSize.Sm" />
-                    <OmniTagInput @bind-Value="_dupTags" AllowDuplicates="true" Placeholder="Repetir ok..." />
+                    <OmniLabel For="tags-duptags" Text="Permite duplicatas" Size="ComponentSize.Sm" />
+                    <OmniTagInput InputId="tags-duptags" @bind-Value="_dupTags" AllowDuplicates="true" Placeholder="Repetir ok..." />
                 </div>
                 <div>
-                    <OmniLabel Text="Case-sensitive" Size="ComponentSize.Sm" />
-                    <OmniTagInput @bind-Value="_caseTags" CaseSensitive="true" Placeholder="API ≠ api..." />
+                    <OmniLabel For="tags-casetags" Text="Case-sensitive" Size="ComponentSize.Sm" />
+                    <OmniTagInput InputId="tags-casetags" @bind-Value="_caseTags" CaseSensitive="true" Placeholder="API ≠ api..." />
                 </div>
             </div>
         </ShowcaseSection>
@@ -96,9 +96,12 @@
                          Code="@(@"<OmniTagInput Size=""ComponentSize.Sm"" ... />
 <OmniTagInput Size=""ComponentSize.Lg"" ... />")">
             <OmniStack Gap="14">
-                <OmniTagInput @bind-Value="_sizeSm" Size="ComponentSize.Sm" Placeholder="Small..." />
-                <OmniTagInput @bind-Value="_sizeMd" Size="ComponentSize.Md" Placeholder="Medium (default)..." />
-                <OmniTagInput @bind-Value="_sizeLg" Size="ComponentSize.Lg" Placeholder="Large..." />
+                <label class="omni-visually-hidden" for="tags-sm">Tags em tamanho pequeno</label>
+                <OmniTagInput InputId="tags-sm" @bind-Value="_sizeSm" Size="ComponentSize.Sm" Placeholder="Small..." />
+                <label class="omni-visually-hidden" for="tags-md">Tags em tamanho médio</label>
+                <OmniTagInput InputId="tags-md" @bind-Value="_sizeMd" Size="ComponentSize.Md" Placeholder="Medium (default)..." />
+                <label class="omni-visually-hidden" for="tags-lg">Tags em tamanho grande</label>
+                <OmniTagInput InputId="tags-lg" @bind-Value="_sizeLg" Size="ComponentSize.Lg" Placeholder="Large..." />
             </OmniStack>
         </ShowcaseSection>
 
@@ -108,12 +111,12 @@
 <OmniTagInput @bind-Value=""tags"" ReadOnly />")">
             <OmniStack Gap="14">
                 <div>
-                    <OmniLabel Text="Disabled" Size="ComponentSize.Sm" />
-                    <OmniTagInput @bind-Value="_estadoTags" Disabled />
+                    <OmniLabel For="tags-estadotags" Text="Disabled" Size="ComponentSize.Sm" />
+                    <OmniTagInput InputId="tags-estadotags" @bind-Value="_estadoTags" Disabled />
                 </div>
                 <div>
-                    <OmniLabel Text="ReadOnly" Size="ComponentSize.Sm" />
-                    <OmniTagInput @bind-Value="_estadoTags" ReadOnly />
+                    <OmniLabel For="tags-estadotags-readonly" Text="ReadOnly" Size="ComponentSize.Sm" />
+                    <OmniTagInput InputId="tags-estadotags-readonly" @bind-Value="_estadoTags" ReadOnly />
                 </div>
             </OmniStack>
         </ShowcaseSection>
@@ -124,8 +127,8 @@
               Placeholder=""nome@empresa.com, outro@empresa.com...""
               OnTagAdded=""e => Console.WriteLine(e)"" />")">
             <div style="max-width:560px;">
-                <OmniLabel Text="Convidar membros" Size="ComponentSize.Sm" />
-                <OmniTagInput @bind-Value="_emails"
+                <OmniLabel For="tags-emails" Text="Convidar membros" Size="ComponentSize.Sm" />
+                <OmniTagInput InputId="tags-emails" @bind-Value="_emails"
                               Placeholder="nome@empresa.com, outro@empresa.com..."
                               OnTagAdded="OnEmailAdded" />
                 <p class="omni-muted omni-mono" style="font-size:11px;margin-top:8px;">

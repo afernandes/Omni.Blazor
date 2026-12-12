@@ -8,7 +8,7 @@ O [PR #111](https://github.com/afernandes/Omni.Blazor/pull/111) integrou os lote
 |---|---|---|
 | 7 | Consolidação, changelog, migração, PR, merge e CI. A raiz utiliza index.html e as outras 168 rotas têm arquivos individuais. | A publicação de versão exige decisão própria. |
 | 8 | Doze referências de quatro controles no Chromium com foco ou hover, dois temas, três densidades, LTR e RTL. | Cobrir os demais estados, controles e motores com referências próprias. |
-| 9 | Testes de axe a 320 px, foco por teclado, verificação de nomes em 15 rotas, contraste nos dois temas e [varredura das 131 rotas](32-acessibilidade.md). | Restam 214 ocorrências automáticas, validação com NVDA e VoiceOver, zoom real, toque físico e avaliação WCAG por componente. |
+| 9 | Testes de axe a 320 px, foco por teclado, nomes, rótulos, contraste nos dois temas e [varredura das 131 rotas](32-acessibilidade.md) sem violações automáticas no Chromium. | Revisão dos resultados inconclusivos em 41 rotas, validação com NVDA e VoiceOver, zoom real, toque físico e avaliação WCAG por componente. |
 | 10 | Medição do tempo de interação, retenção de nós, listeners e heap JS em WASM. | Perfis .NET, ambientes dedicados e orçamentos de regressão. |
 | 11 | Exportação CSV continua quando o serviço devolve menos registros que Top. A paginação recupera a última janela após exclusão e ignora respostas atrasadas. | Virtualização horizontal, seleção de retângulos e ensaio de rede com serviço externo. |
 | 12 | Análise de sintaxe C# com Roslyn nos componentes e no código gerado pelo Razor. Cinco parâmetros documentados. Os dois usos de Today no Scheduler representam datas civis e pedem decisão sobre fuso. | Análise semântica, controle de falsos positivos e correções automáticas. |

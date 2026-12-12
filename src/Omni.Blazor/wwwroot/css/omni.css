@@ -1688,7 +1688,7 @@ progress {
 }
 
 .omni-status-label {
-  color: var(--omni-status-color);
+  color: color-mix(in oklab, var(--omni-status-color) 55%, var(--omni-fg));
 }
 
 .omni-status-meta {
@@ -1892,12 +1892,12 @@ progress {
 .omni-panel-menu-item.omni-meta-warn { /* count pill colour variants */ }
 
 .omni-panel-menu-count.omni-meta-warn {
-  color: var(--omni-warn);
+  color: color-mix(in oklab, var(--omni-warn) 55%, var(--omni-fg));
   background: color-mix(in oklab, var(--omni-warn) 12%, transparent);
 }
 
 .omni-panel-menu-count.omni-meta-danger {
-  color: var(--omni-danger);
+  color: color-mix(in oklab, var(--omni-danger) 55%, var(--omni-fg));
   background: color-mix(in oklab, var(--omni-danger) 12%, transparent);
 }
 
@@ -2205,7 +2205,7 @@ progress {
 .omni-btn-link {
   background: transparent;
   border-color: transparent;
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
   padding: 4px 8px;
 }
 
@@ -4866,6 +4866,8 @@ button.omni-select-load-more:disabled {
 }
 
 .omni-entity-picker-clear {
+  min-width: 24px;
+  min-height: 24px;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -5624,27 +5626,27 @@ button.omni-select-load-more:disabled {
 
 .omni-badge-good {
   background: color-mix(in oklab, var(--omni-good) 12%, transparent);
-  color: var(--omni-good);
+  color: color-mix(in oklab, var(--omni-good) 55%, var(--omni-fg));
 }
 
 .omni-badge-warn {
   background: color-mix(in oklab, var(--omni-warn) 14%, transparent);
-  color: var(--omni-warn);
+  color: color-mix(in oklab, var(--omni-warn) 55%, var(--omni-fg));
 }
 
 .omni-badge-danger {
   background: color-mix(in oklab, var(--omni-danger) 12%, transparent);
-  color: var(--omni-danger);
+  color: color-mix(in oklab, var(--omni-danger) 55%, var(--omni-fg));
 }
 
 .omni-badge-info {
   background: color-mix(in oklab, var(--omni-info) 12%, transparent);
-  color: var(--omni-info);
+  color: color-mix(in oklab, var(--omni-info) 55%, var(--omni-fg));
 }
 
 .omni-badge-accent {
   background: var(--omni-accent-soft);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
 }
 
 .omni-badge-plain {
@@ -5983,11 +5985,11 @@ button.omni-select-load-more:disabled {
   font-family: var(--omni-font-mono);
   font-size: 11px;
   font-weight: 600;
-  color: var(--omni-good);
+  color: color-mix(in oklab, var(--omni-good) 55%, var(--omni-fg));
 }
 
 .omni-stat-delta-down {
-  color: var(--omni-danger);
+  color: color-mix(in oklab, var(--omni-danger) 55%, var(--omni-fg));
 }
 
 .omni-stat-caption {
@@ -9894,7 +9896,7 @@ button.omni-upload-file-remove:hover {
 
 .omni-demo-cell {
   background: var(--omni-accent-soft);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
   padding: 18px 8px;
   text-align: center;
   border-radius: 6px;
@@ -9979,7 +9981,7 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-label-disabled {
-  opacity: 0.5;
+  color: var(--omni-fg-muted);
   cursor: not-allowed;
 }
 
@@ -10635,7 +10637,7 @@ button.omni-upload-file-remove:hover {
   gap: 4px;
   padding: 2px 4px 2px 8px;
   background: var(--omni-accent-soft);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
   border-radius: 999px;
   font: 12px/1 var(--omni-font-ui);
   font-weight: 500;
@@ -12740,6 +12742,7 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-scheduler-mv-event {
+  min-height: 24px;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -14137,12 +14140,13 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-markdown a {
-  color: var(--omni-accent);
-  text-decoration: none;
+  color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .omni-markdown a:hover {
-  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 .omni-markdown strong {
@@ -14618,13 +14622,13 @@ button.omni-upload-file-remove:hover {
 
 .omni-chat-message-mine .omni-chat-bubble {
   background: var(--omni-accent);
-  color: #fff;
+  color: var(--omni-accent-fg);
   border-start-start-radius: 14px;
   border-start-end-radius: 4px;
 }
 
 .omni-chat-message-mine .omni-chat-bubble a {
-  color: #fff;
+  color: inherit;
   text-decoration: underline;
 }
 
@@ -16115,11 +16119,11 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-diagram-portname-true {
-  color: var(--omni-good);
+  color: color-mix(in oklab, var(--omni-good) 55%, var(--omni-fg));
 }
 
 .omni-diagram-portname-false {
-  color: var(--omni-danger);
+  color: color-mix(in oklab, var(--omni-danger) 55%, var(--omni-fg));
 }
 
 .omni-diagram-marquee {
@@ -16972,7 +16976,7 @@ button.omni-upload-file-remove:hover {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-weight: 700;
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
   background: var(--omni-accent-soft);
   border-radius: 5px;
   padding: 2px 6px;
@@ -17384,7 +17388,7 @@ button.omni-upload-file-remove:hover {
   font-weight: 600;
   line-height: 1;
   vertical-align: super;
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
   background: var(--omni-accent-soft);
   border-radius: 5px;
   text-decoration: none;
@@ -17394,7 +17398,7 @@ button.omni-upload-file-remove:hover {
 
 a.omni-citation:hover {
   background: var(--omni-accent);
-  color: var(--omni-bg);
+  color: var(--omni-accent-fg);
 }
 
 span.omni-citation {

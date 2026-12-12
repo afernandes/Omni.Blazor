@@ -57,7 +57,8 @@
                         {
                             var cat = group.Category;
                             var collapsed = _query.Length == 0 && _collapsed.Contains(cat);
-                            <button type="button" class="sc-cat" @onclick="@(() => ToggleCat(cat))" aria-expanded="@(!collapsed)">
+                            <button type="button" class="sc-cat" @onclick="@(() => ToggleCat(cat))"
+                                    aria-expanded="@(collapsed ? "false" : "true")">
                                 <OmniIcon Name="@(collapsed ? "chevron-right" : "chevron-down")" Size="ComponentSize.Sm" />
                                 <span class="sc-cat-name">@cat</span>
                                 <span class="sc-cat-count">@(CategoryTotals.GetValueOrDefault(cat))</span>

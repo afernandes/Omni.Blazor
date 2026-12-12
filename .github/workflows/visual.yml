@@ -5,6 +5,10 @@ on:
     paths:
       - 'src/**'
       - 'scripts/visual_regression.py'
+      - 'scripts/audit_showcase.py'
+      - 'scripts/compare_accessibility.py'
+      - 'docs/auditoria/evidencias/evolucao/acessibilidade.json'
+      - 'docs/components.json'
       - 'scripts/create_starters.py'
       - 'scripts/smoke_starter_browser.py'
       - 'test/visual/**'
@@ -25,14 +29,11 @@ jobs:
       - run: python scripts/create_starters.py "${{ runner.temp }}/omni-starters" --verify
       - run: python scripts/smoke_starter_browser.py
       - run: dotnet publish src/Forneria.Demo/Forneria.Demo.Wasm -c Release -o artifacts/site
-      - run: python scripts/prepare_github_pages.py artifacts/site/wwwroot /Omni.Blazor/ --routes-from src/Forneria.Demo/Forneria.Demo.Pages
+      - run: python scripts/prepare_github_pages.py artifacts/site/wwwroot /Omni.Blazor/ --routes-from src/Forneria.Demo/Forneria.Demo.Pages --routes-from src/Forneria.Demo/Forneria.Demo.Wasm
       - run: python scripts/visual_regression.py artifacts/site/wwwroot
-      - if: github.event_name == 'workflow_dispatch'
-        run: npm install --prefix artifacts/axe --ignore-scripts --no-audit --no-fund axe-core@4.10.3
-      - if: github.event_name == 'workflow_dispatch'
-        run: python scripts/audit_showcase.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js --output artifacts/visual/axe.json
-      - if: github.event_name == 'workflow_dispatch'
-        run: python scripts/compare_accessibility.py docs/auditoria/evidencias/evolucao/acessibilidade.json artifacts/visual/axe.json artifacts/visual/comparison.json
+      - run: npm install --prefix artifacts/axe --ignore-scripts --no-audit --no-fund axe-core@4.10.3
+      - run: python scripts/audit_showcase.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js --output artifacts/visual/axe.json
+      - run: python scripts/compare_accessibility.py docs/auditoria/evidencias/evolucao/acessibilidade.json artifacts/visual/axe.json artifacts/visual/comparison.json --require-clean
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

@@ -59,27 +59,27 @@
                 <OmniValidationSummary Title="Não consegui salvar — verifique:" />
 
                 <div class="omni-row omni-row-gap-12" style="margin-top:12px; flex-wrap:wrap;">
-                    <OmniFormField Label="Nome" Required Style="flex:1 1 220px;"
+                    <OmniFormField For="formvalidation-user-name" Label="Nome" Required Style="flex:1 1 220px;"
                                     ValidationFor="@(() => user.Name)">
-                        <OmniTextBox @bind-Value="user.Name" Placeholder="Como você se chama?" />
+                        <OmniTextBox InputId="formvalidation-user-name" @bind-Value="user.Name" Placeholder="Como você se chama?" />
                     </OmniFormField>
 
-                    <OmniFormField Label="Email" Required Style="flex:1 1 220px;"
+                    <OmniFormField For="formvalidation-user-email" Label="Email" Required Style="flex:1 1 220px;"
                                     ValidationFor="@(() => user.Email)">
-                        <OmniTextBox @bind-Value="user.Email" Placeholder="voce@email.com" />
+                        <OmniTextBox InputId="formvalidation-user-email" @bind-Value="user.Email" Placeholder="voce@email.com" />
                     </OmniFormField>
                 </div>
 
                 <div class="omni-row omni-row-gap-12" style="margin-top:12px; flex-wrap:wrap;">
-                    <OmniFormField Label="Idade" Style="flex:0 1 180px;"
+                    <OmniFormField For="formvalidation-user-age" Label="Idade" Style="flex:0 1 180px;"
                                     ValidationFor="@(() => user.Age)">
-                        <OmniNumeric TValue="int" @bind-Value="user.Age" Min="0" Max="120" />
+                        <OmniNumeric InputId="formvalidation-user-age" TValue="int" @bind-Value="user.Age" Min="0" Max="120" />
                     </OmniFormField>
 
-                    <OmniFormField Label="Senha" Required Style="flex:1 1 220px;"
+                    <OmniFormField For="formvalidation-user-password" Label="Senha" Required Style="flex:1 1 220px;"
                                     Hint="Mínimo 8 caracteres."
                                     ValidationFor="@(() => user.Password)">
-                        <OmniPassword @bind-Value="user.Password" />
+                        <OmniPassword InputId="formvalidation-user-password" @bind-Value="user.Password" />
                     </OmniFormField>
                 </div>
 
@@ -110,14 +110,14 @@
                        Validation="ValidateSignup" @ref="signupForm">
 
                 <div class="omni-row omni-row-gap-12" style="flex-wrap:wrap;">
-                    <OmniFormField Label="Senha" Required Style="flex:1 1 220px;"
+                    <OmniFormField For="formvalidation-signup-password" Label="Senha" Required Style="flex:1 1 220px;"
                                     ValidationFor="@(() => signup.Password)">
-                        <OmniPassword @bind-Value="signup.Password" />
+                        <OmniPassword InputId="formvalidation-signup-password" @bind-Value="signup.Password" />
                     </OmniFormField>
 
-                    <OmniFormField Label="Confirmação" Required Style="flex:1 1 220px;"
+                    <OmniFormField For="formvalidation-signup-passwordconfirm" Label="Confirmação" Required Style="flex:1 1 220px;"
                                     ValidationFor="@(() => signup.PasswordConfirm)">
-                        <OmniPassword @bind-Value="signup.PasswordConfirm" />
+                        <OmniPassword InputId="formvalidation-signup-passwordconfirm" @bind-Value="signup.PasswordConfirm" />
                     </OmniFormField>
                 </div>
 
@@ -143,15 +143,15 @@
                        @bind-IsTouched="asyncTouched"
                        @ref="asyncForm">
                 <div class="omni-row omni-row-gap-12" style="flex-wrap:wrap;">
-                    <OmniFormField Label="Username" Required Style="flex:1 1 240px;"
+                    <OmniFormField For="formvalidation-asyncmodel-username" Label="Username" Required Style="flex:1 1 240px;"
                                     ValidationFor="@(() => asyncModel.Username)"
                                     Hint="Tente: admin, root, alice — esses estão 'tomados'. Espere ~600ms após parar de digitar.">
-                        <OmniTextBox @bind-Value="asyncModel.Username" Placeholder="seu_usuario" />
+                        <OmniTextBox InputId="formvalidation-asyncmodel-username" @bind-Value="asyncModel.Username" Placeholder="seu_usuario" />
                     </OmniFormField>
 
-                    <OmniFormField Label="Display name" Style="flex:1 1 220px;"
+                    <OmniFormField For="formvalidation-asyncmodel-displayname" Label="Display name" Style="flex:1 1 220px;"
                                     ValidationFor="@(() => asyncModel.DisplayName)">
-                        <OmniTextBox @bind-Value="asyncModel.DisplayName" Placeholder="Como aparece pros outros" />
+                        <OmniTextBox InputId="formvalidation-asyncmodel-displayname" @bind-Value="asyncModel.DisplayName" Placeholder="Como aparece pros outros" />
                     </OmniFormField>
                 </div>
 
@@ -191,14 +191,14 @@
             <OmniForm Model="mud" @ref="mudForm">
                 <div class="omni-row omni-row-gap-12" style="flex-wrap:wrap;">
                     <div style="flex:1 1 240px; min-width:240px;">
-                        <OmniFormField Label="Username" Required ValidationFor="@(() => mud.Username)">
-                            <OmniTextBox @bind-Value="mud.Username"                                          Required RequiredError="Informe o username."
+                        <OmniFormField For="formvalidation-mud-username" Label="Username" Required ValidationFor="@(() => mud.Username)">
+                            <OmniTextBox InputId="formvalidation-mud-username" @bind-Value="mud.Username"                                          Required RequiredError="Informe o username."
                                           Validation="@(new Func<string?, string?>(v => v?.Length is int n && n < 3 ? "Mín. 3 caracteres." : null))" />
                         </OmniFormField>
                     </div>
                     <div style="flex:1 1 240px; min-width:240px;">
-                        <OmniFormField Label="Idade" ValidationFor="@(() => mud.Age)">
-                            <OmniNumeric TValue="int" @bind-Value="mud.Age"                                          Validation="@(new Func<int, IEnumerable<string>>(AgeRules))" />
+                        <OmniFormField For="formvalidation-mud-age" Label="Idade" ValidationFor="@(() => mud.Age)">
+                            <OmniNumeric InputId="formvalidation-mud-age" TValue="int" @bind-Value="mud.Age"                                          Validation="@(new Func<int, IEnumerable<string>>(AgeRules))" />
                         </OmniFormField>
                     </div>
                 </div>
@@ -232,8 +232,8 @@
                 <OmniValidationSummary Title="Erros:" />
                 <div class="omni-row omni-row-gap-12" style="flex-wrap:wrap;">
                     <div style="flex:1 1 240px; min-width:240px;">
-                        <OmniFormField Label="E-mail" Required ValidationFor="@(() => rad.Email)">
-                            <OmniTextBox Name="email" @bind-Value="rad.Email" />
+                        <OmniFormField For="formvalidation-rad-email" Label="E-mail" Required ValidationFor="@(() => rad.Email)">
+                            <OmniTextBox InputId="formvalidation-rad-email" Name="email" @bind-Value="rad.Email" />
                         </OmniFormField>
                         <OmniRequiredValidator Component="email" Text="E-mail é obrigatório." />
                         <OmniEmailValidator    Component="email" Text="Formato de e-mail inválido." />
@@ -241,16 +241,16 @@
                                               Validator="@IsEmailUnique" Text="Já cadastrado." />
                     </div>
                     <div style="flex:1 1 240px; min-width:240px;">
-                        <OmniFormField Label="Quantidade" ValidationFor="@(() => rad.Quantity)">
-                            <OmniNumeric TValue="int" Name="quantity" @bind-Value="rad.Quantity" />
+                        <OmniFormField For="formvalidation-rad-quantity" Label="Quantidade" ValidationFor="@(() => rad.Quantity)">
+                            <OmniNumeric InputId="formvalidation-rad-quantity" TValue="int" Name="quantity" @bind-Value="rad.Quantity" />
                         </OmniFormField>
                         <OmniRangeValidator Component="quantity" Min="@(1)" Max="@(10)" Text="Escolha de 1 a 10 unidades." />
-                        <OmniFormField Label="Referência" ValidationFor="@(() => rad.Reference)">
-                            <OmniTextBox Name="reference" @bind-Value="rad.Reference" />
+                        <OmniFormField For="formvalidation-rad-reference" Label="Referência" ValidationFor="@(() => rad.Reference)">
+                            <OmniTextBox InputId="formvalidation-rad-reference" Name="reference" @bind-Value="rad.Reference" />
                         </OmniFormField>
                         <OmniDataAnnotationValidator Component="reference" Property="@(() => rad.Reference)" />
-                        <OmniFormField Label="CEP" ValidationFor="@(() => rad.Cep)">
-                            <OmniTextBox Name="cep" @bind-Value="rad.Cep" />
+                        <OmniFormField For="formvalidation-rad-cep" Label="CEP" ValidationFor="@(() => rad.Cep)">
+                            <OmniTextBox InputId="formvalidation-rad-cep" Name="cep" @bind-Value="rad.Cep" />
                         </OmniFormField>
                         <OmniRegexValidator Component="cep" Pattern="^\d{5}-?\d{3}$"
                                              Text="CEP deve ser 00000-000." />
@@ -258,15 +258,15 @@
                 </div>
                 <div class="omni-row omni-row-gap-12" style="margin-top:12px; flex-wrap:wrap;">
                     <div style="flex:1 1 240px; min-width:240px;">
-                        <OmniFormField Label="Senha" Required ValidationFor="@(() => rad.Password)">
-                            <OmniTextBox Name="password" @bind-Value="rad.Password" />
+                        <OmniFormField For="formvalidation-rad-password" Label="Senha" Required ValidationFor="@(() => rad.Password)">
+                            <OmniTextBox InputId="formvalidation-rad-password" Name="password" @bind-Value="rad.Password" />
                         </OmniFormField>
                         <OmniRequiredValidator Component="password" Text="Senha é obrigatória." />
                         <OmniLengthValidator   Component="password" Min="8" Text="Mínimo 8 caracteres." />
                     </div>
                     <div style="flex:1 1 240px; min-width:240px;">
-                        <OmniFormField Label="Confirmar senha" Required ValidationFor="@(() => rad.Confirm)">
-                            <OmniTextBox Name="confirm" @bind-Value="rad.Confirm" />
+                        <OmniFormField For="formvalidation-rad-confirm" Label="Confirmar senha" Required ValidationFor="@(() => rad.Confirm)">
+                            <OmniTextBox InputId="formvalidation-rad-confirm" Name="confirm" @bind-Value="rad.Confirm" />
                         </OmniFormField>
                         <OmniCompareValidator Component="confirm" OtherComponent="password"
                                                Text="As senhas não conferem." />
@@ -334,13 +334,13 @@
             <OmniForm Model="undo" @ref="undoForm">
                 <div class="omni-row omni-row-gap-12" style="flex-wrap:wrap;">
                     <div style="flex:1 1 240px; min-width:240px;">
-                        <OmniFormField Label="Nome" ValidationFor="@(() => undo.Name)">
-                            <OmniTextBox @bind-Value="undo.Name" />
+                        <OmniFormField For="formvalidation-undo-name" Label="Nome" ValidationFor="@(() => undo.Name)">
+                            <OmniTextBox InputId="formvalidation-undo-name" @bind-Value="undo.Name" />
                         </OmniFormField>
                     </div>
                     <div style="flex:1 1 240px; min-width:240px;">
-                        <OmniFormField Label="Idade" ValidationFor="@(() => undo.Age)">
-                            <OmniNumeric TValue="int" @bind-Value="undo.Age" />
+                        <OmniFormField For="formvalidation-undo-age" Label="Idade" ValidationFor="@(() => undo.Age)">
+                            <OmniNumeric InputId="formvalidation-undo-age" TValue="int" @bind-Value="undo.Age" />
                         </OmniFormField>
                     </div>
                 </div>
@@ -365,7 +365,7 @@
     <OmniValidationMessage For=""@(() => inline.Name)"" />
 </OmniForm>")">
             <OmniForm Model="inline" @ref="inlineForm">
-                <input class="omni-textbox" style="max-width:280px;"
+                <input aria-label="Nome" class="omni-textbox" style="max-width:280px;"
                        value="@inline.Name"
                        @oninput="@(e => inline.Name = e.Value?.ToString())" />
                 <OmniValidationMessage For="@(() => inline.Name)" />

@@ -19,6 +19,9 @@ The version is derived from the latest `vX.Y.Z` git tag by [MinVer](https://gith
 
 ### Fixed
 
+- Improved contrast for status text, badges, chat, inline links and showcase examples. Markdown links now stay underlined.
+- Associated field labels with their inputs, forwarded accessible names to MultiSelect and exposed TagInput's input ID. Global search and tag suggestions reference their lists only while options are available.
+- Corrected file grid cells, Gantt zoom state, Kanban card groups, keyboard access to scrolling content and names in collapsed navigation. Increased the minimum target size for EntityPicker clear and Scheduler month events.
 - Icon actions now have accessible names in Gantt, PivotGrid, Pagination, Stepper, collapsed PanelMenu triggers and the affected showcase examples. Tree nodes and checkboxes reference their visible labels, and expanded nodes own their child groups.
 - Improved avatar initials and secondary text contrast. The default `--omni-fg-soft` is darker in light mode and lighter in dark mode.
 - DataGrid CSV exports continue across short remote pages until the reported total, configured cap or an empty page. The catalog now links DataGrid to its own example.
