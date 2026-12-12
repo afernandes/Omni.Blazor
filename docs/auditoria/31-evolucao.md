@@ -10,7 +10,7 @@ O [PR #111](https://github.com/afernandes/Omni.Blazor/pull/111) integrou os lote
 | 8 | Doze referências de quatro controles no Chromium com foco ou hover, dois temas, três densidades, LTR e RTL. | Cobrir os demais estados, controles e motores com referências próprias. |
 | 9 | Quatro testes de axe em região delimitada a 320 px, com movimento reduzido, cores forçadas, RTL e foco nos controles interativos. | Navegação completa com NVDA e VoiceOver, zoom real, toque físico e avaliação WCAG por componente. |
 | 10 | Medição do tempo de interação, retenção de nós, listeners e heap JS em WASM. | Perfis .NET, ambientes dedicados e orçamentos de regressão. |
-| 11 | Exportação CSV continua quando o serviço devolve menos registros que Top. Os dois testes falharam antes e passaram após a correção. | Virtualização horizontal, seleção de retângulos e ensaio remoto de um milhão de registros. |
+| 11 | Exportação CSV continua quando o serviço devolve menos registros que Top. A paginação recupera a última janela após exclusão e ignora respostas atrasadas. | Virtualização horizontal, seleção de retângulos e ensaio de rede com serviço externo. |
 | 12 | Análise de sintaxe C# com Roslyn em componentes, incluindo parâmetros sem XML, injeção direta, async void e relógio local. Cinco parâmetros documentados. Os dois usos de Today no Scheduler representam datas civis e pedem decisão sobre fuso. | Análise semântica, Razor e correções automáticas. |
 | 13 | Estúdio na página de Theme Picker, com duas amostras, JSON, CSS, contraste de texto, raio e espaçamento. | Tipografia, sombras, animações e persistência por cliente. |
 | 14 | Sete modelos instaláveis com dotnet new. | Integrações remotas, identidade e guias de migração entre bibliotecas. |
@@ -41,6 +41,10 @@ python scripts/profile_showcase.py artifacts/site/wwwroot --scenario themes --cy
 Inspecione original, atual e máscara em artifacts/visual. Dimensões diferentes reprovam. O teste tolera até 0,5% de pixels com diferença superior a 16 em algum canal. Use --update apenas para uma alteração intencional e revise os arquivos de test/visual no PR. A CI não atualiza as referências.
 
 A medição descarta o ciclo inicial da série e o conserva no JSON. A navegação entre grid e abas mantém o documento vivo. A amostragem de memória usa o coletor do Chromium, sem medir o heap gerenciado do .NET. O teste de temas troca o atributo CSS, sem simular gravação de preferências.
+
+Nos [cinco ensaios de dezembro](evidencias/evolucao/wasm.json), os contadores de listeners terminaram no valor registrado após o aquecimento. As 500 montagens do grid terminaram com 37 listeners e 2.739 nós. O heap JavaScript passou de 4.937.440 para 7.304.028 bytes. As 1.000 montagens do formulário também terminaram com 37 listeners e 2.739 nós. Houve crescimento no heap após a coleta. A série não identifica a origem desse crescimento. As execuções locais se sobrepuseram e os tempos são exploratórios.
+
+GridRemoteWindowTests usa um provedor simulado com totais de 1.000, 10.000, 100.000 e 1.000.000. O maior caso tem 100 colunas. O teste verifica janelas de dez linhas e o deslocamento da segunda página. Se exclusões invalidam a página atual, o grid consulta a última disponível. Se ela também desaparecer, consulta a primeira. A requisição mais recente continua tendo precedência.
 
 ### Modelos e geração
 
