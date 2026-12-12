@@ -180,4 +180,41 @@ public class OmniTabsTests : TestContextBase
 
         Assert.Contains("omni-active", cut.FindAll(".omni-tab")[0].ClassName);
     }
+
+    [Fact]
+    public void Render_MultipleTabs_ResolvesEachPanelWithoutMountingInactiveContent()
+    {
+        var events = new List<int>();
+        var cut = Render<OmniTabs>(p => p
+            .Add(c => c.ActiveIndexChanged, events.Add)
+            .AddChildContent<OmniTabItem>(t => t.Add(c => c.Title, "One").AddChildContent("First body"))
+            .AddChildContent<OmniTabItem>(t => t.Add(c => c.Title, "Two").AddChildContent("Second body")));
+
+        var tabs = cut.FindAll("[role=tab]");
+        Assert.Equal(["0", "-1"], tabs.Select(tab => tab.GetAttribute("tabindex")));
+        foreach (var tab in tabs)
+        {
+            var panel = cut.Find("#" + tab.GetAttribute("aria-controls"));
+            Assert.Equal(tab.Id, panel.GetAttribute("aria-labelledby"));
+            Assert.Equal(tab.GetAttribute("aria-selected") == "false", panel.HasAttribute("hidden"));
+        }
+        Assert.DoesNotContain("Second body", cut.Markup);
+        tabs[1].Click();
+        cut.FindAll("[role=tab]")[1].Click();
+        Assert.Equal([1], events);
+        Assert.DoesNotContain("First body", cut.Markup);
+        Assert.Contains("Second body", cut.Markup);
+    }
+
+    [Fact]
+    public void Render_SelectedTabRemoved_RestoresSingleTabStop()
+    {
+        var cut = Render<OmniTabs>(p => p
+            .AddChildContent<OmniTabItem>(t => t.Add(c => c.Title, "One"))
+            .AddChildContent<OmniTabItem>(t => t.Add(c => c.Title, "Two")));
+        cut.FindAll("[role=tab]")[1].Click();
+        cut.Render(p => p.AddChildContent<OmniTabItem>(t => t.Add(c => c.Title, "One")));
+        Assert.Single(cut.FindAll("[role=tab][tabindex='0'][aria-selected=true]"));
+        Assert.Single(cut.FindAll("[role=tabpanel]"));
+    }
 }

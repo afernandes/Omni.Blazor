@@ -62,11 +62,12 @@
             DateTime? prevDate = null;
             @foreach (var m in _messages)
             {
-                if (ShowDateSeparator && m.Timestamp.Date != prevDate)
+                var timestamp = DisplayTimestamp(m.Timestamp);
+                if (ShowDateSeparator && timestamp.Date != prevDate)
                 {
-                    prevDate = m.Timestamp.Date;
-                    <div class="omni-chat-date" @key="@($"d-{m.Timestamp.Date.Ticks}")">
-                        <span>@m.Timestamp.ToString(DateSeparatorFormat, Culture)</span>
+                    prevDate = timestamp.Date;
+                    <div class="omni-chat-date" @key="@($"d-{m.Id}")">
+                        <span>@timestamp.ToString(DateSeparatorFormat, Culture)</span>
                     </div>
                 }
                 var user = GetUser(m.UserId);
@@ -87,7 +88,7 @@
                                 {
                                     <span class="omni-chat-name" style="@(user.Color is null ? null : $"color:{user.Color}")">@user.Name</span>
                                 }
-                                <span class="omni-chat-time">@m.Timestamp.ToString(TimestampFormat, Culture)</span>
+                                <span class="omni-chat-time">@timestamp.ToString(TimestampFormat, Culture)</span>
                             </div>
                             <div class="omni-chat-bubble">
                                 @if (m.IsStreaming)
@@ -316,7 +317,7 @@
         var sender = userId ?? CurrentUserId;
         if (string.IsNullOrEmpty(sender)) return;
 
-        var msg = new OmniChatMessage { Content = text, UserId = sender, Timestamp = DateTime.Now };
+        var msg = new OmniChatMessage { Content = text, UserId = sender, Timestamp = NewTimestamp() };
         var list = _messages.ToList();
         list.Add(msg);
         while (list.Count > MaxMessages) list.RemoveAt(0);

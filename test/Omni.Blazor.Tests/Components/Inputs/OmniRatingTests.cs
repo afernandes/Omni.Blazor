@@ -95,4 +95,39 @@ public class OmniRatingTests : TestContextBase
 
         Assert.Equal("rate", cut.Find("div.omni-rating").GetAttribute("data-testid"));
     }
+
+    [Theory]
+    [InlineData("pt-BR", "3,5")]
+    [InlineData("en-US", "3.5")]
+    public void Render_ReadOnlyChanged_SeparatesLocalizedNameAndNumericAttributes(string culture, string expected)
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new(culture);
+            var cut = Render<OmniRating>(p => p.Add(c => c.Value, 3.5).Add(c => c.ReadOnly, true));
+            var image = cut.Find("[role=img]");
+            Assert.Contains(expected, image.GetAttribute("aria-label"));
+            Assert.Empty(cut.FindAll("[role=img]:is([aria-valuenow],[aria-valuemin],[aria-valuemax])"));
+            cut.Render(p => p.Add(c => c.ReadOnly, false).Add(c => c.AriaLabel, "Score"));
+            var slider = cut.Find("[role=slider]");
+            Assert.Equal("3.5", slider.GetAttribute("aria-valuenow"));
+            Assert.Equal("Score", slider.GetAttribute("aria-label"));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Fact]
+    public void Render_DisabledHalfStep_PreservesNumericValueAndIgnoresKeys()
+    {
+        var cut = Render<OmniRating>(p => p.Add(c => c.Value, 4.5)
+            .Add(c => c.HalfStep, true).Add(c => c.Disabled, true));
+        var slider = cut.Find("[role=slider]");
+        Assert.Equal("-1", slider.GetAttribute("tabindex"));
+        slider.KeyDown("ArrowRight");
+        Assert.Equal("4.5", slider.GetAttribute("aria-valuenow"));
+    }
 }

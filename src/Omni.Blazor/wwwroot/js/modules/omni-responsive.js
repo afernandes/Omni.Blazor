@@ -88,21 +88,16 @@ const ns = {};
     if (!key || !query || !dotnet) return false;
     // Tear down prior subscription with same key (idempotent re-subscribe)
     ns.unsubscribeMediaQuery(key);
-    try {
-      const mql = window.matchMedia(query);
-      const listener = function (e) {
-        try { dotnet.invokeMethodAsync(method || 'OnMediaQueryChanged', e.matches); }
-        catch { /* ref disposed */ }
-      };
-      // `addEventListener` is the modern API; `addListener` is the deprecated
-      // fallback for older Safari. We try modern first, then fall back.
-      if (mql.addEventListener) mql.addEventListener('change', listener);
-      else mql.addListener(listener);
-      mediaQueryRegistry.set(key, { mql, listener });
-      return mql.matches;
-    } catch {
-      return false;
-    }
+    const mql = window.matchMedia(query);
+    const listener = function (e) {
+      dotnet.invokeMethodAsync(method || 'OnMediaQueryChanged', e.matches).catch(error => {
+        if (mediaQueryRegistry.has(key)) console.error(error);
+      });
+    };
+    if (mql.addEventListener) mql.addEventListener('change', listener);
+    else mql.addListener(listener);
+    mediaQueryRegistry.set(key, { mql, listener });
+    return mql.matches;
   };
 
   ns.unsubscribeMediaQuery = function (key) {

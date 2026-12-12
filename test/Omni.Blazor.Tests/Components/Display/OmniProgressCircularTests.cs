@@ -145,4 +145,20 @@ public class OmniProgressCircularTests : TestContextBase
         Assert.Contains("margin:4px", root.GetAttribute("style") ?? "");
         Assert.Equal("pc1", root.GetAttribute("data-testid"));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Render_NamedExample_PreservesOperationOrExternalLabel(bool indeterminate)
+    {
+        var cut = Render(p => p.Add(c => c.Indeterminate, indeterminate)
+            .Add(c => c.Value, 65).Add(c => c.AriaLabel, "Envio do arquivo"));
+        Assert.Equal("Envio do arquivo", cut.Find("[role=progressbar]").GetAttribute("aria-label"));
+
+        var external = Render(p => p.Add(c => c.Indeterminate, indeterminate)
+            .AddUnmatched("aria-labelledby", "task-title"));
+        var ring = external.Find("[role=progressbar]");
+        Assert.Equal("task-title", ring.GetAttribute("aria-labelledby"));
+        Assert.False(ring.HasAttribute("aria-label"));
+    }
 }

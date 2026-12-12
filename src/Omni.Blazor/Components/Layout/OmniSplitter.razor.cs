@@ -1,9 +1,21 @@
 using System.Globalization;
+using Omni.Blazor.Models;
 
 namespace Omni.Blazor.Components;
 
 public partial class OmniSplitter
 {
+    private void TogglePane(int index)
+    {
+        if (_panes[index].IsCollapsed) ExpandPane(index);
+        else CollapsePane(index);
+    }
+
+    private string Chevron(bool forward)
+        => Orientation == Orientation.Horizontal
+            ? forward ? "chevron-right" : "chevron-left"
+            : forward ? "chevron-down" : "chevron-up";
+
     private static string PercentText(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 
     private string PaneLabel(OmniSplitterPane pane, int index)

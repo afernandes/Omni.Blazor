@@ -6,6 +6,7 @@
 @using Microsoft.AspNetCore.Components.Routing
 @inject Microsoft.AspNetCore.Components.NavigationManager Nav
 @inject ScrollManager Scroll
+@inject IOmniLocalizer<DemoResource> DemoL
 
 @* Component browser. Nav is auto-built from every routable /showcase page (ShowcaseCatalog):
    categories are collapsible; live filter (accent-insensitive + synonyms); per-category
@@ -32,11 +33,11 @@
                     <div class="sc-aside-count">
                         @if (_query.Length == 0)
                         {
-                            <span><strong>@ShowcaseCatalog.All.Count</strong> componentes</span>
+                            <span><strong>@ShowcaseCatalog.All.Count</strong> @DemoL[DemoTranslationKeys.Examples]</span>
                         }
                         else
                         {
-                            <span><strong>@_matchedCount</strong> de @ShowcaseCatalog.All.Count</span>
+                            <span><strong>@_matchedCount</strong> / @ShowcaseCatalog.All.Count @DemoL[DemoTranslationKeys.Examples]</span>
                         }
                     </div>
                 </div>

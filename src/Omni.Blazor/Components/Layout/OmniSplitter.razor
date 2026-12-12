@@ -70,47 +70,27 @@
                          @onpointercancel="@(e => OnBarUp(e, idx))"
                          @ondblclick="@(() => OnBarDoubleClick(idx))"
                          @onkeydown="@(e => OnBarKey(e, idx))"></div>
-                    @if (pane.Collapsible && !pane.IsCollapsed)
+                    @if (pane.Collapsible || pane.IsCollapsed)
                     {
-                        <button type="button" class="omni-splitter-collapse-prev"
-                                @onclick="@(() => CollapsePane(idx))"
+                        <button @key="pane" type="button"
+                                class="@(pane.IsCollapsed ? "omni-splitter-expand-prev" : "omni-splitter-collapse-prev")"
+                                @onclick="@(() => TogglePane(idx))"
                                 @onclick:stopPropagation="true"
                                 @onpointerdown:stopPropagation="true"
-                                aria-label="@Texts.CollapsePreviousPane">
-                            <OmniIcon Name="@(Orientation == Orientation.Horizontal ? "chevron-left" : "chevron-up")" Size="ComponentSize.Sm" />
+                                aria-label="@(pane.IsCollapsed ? Texts.ExpandPreviousPane : Texts.CollapsePreviousPane)">
+                            <OmniIcon Name="@Chevron(pane.IsCollapsed)" Size="ComponentSize.Sm" />
                         </button>
                     }
-                    else if (pane.IsCollapsed)
-                    {
-                        <button type="button" class="omni-splitter-expand-prev"
-                                @onclick="@(() => ExpandPane(idx))"
-                                @onclick:stopPropagation="true"
-                                @onpointerdown:stopPropagation="true"
-                                aria-label="@Texts.ExpandPreviousPane">
-                            <OmniIcon Name="@(Orientation == Orientation.Horizontal ? "chevron-right" : "chevron-down")" Size="ComponentSize.Sm" />
-                        </button>
-                    }
-
                     <span class="omni-splitter-handle" aria-hidden="true"></span>
-
-                    @if (nextPane.Collapsible && !nextPane.IsCollapsed)
+                    @if (nextPane.Collapsible || nextPane.IsCollapsed)
                     {
-                        <button type="button" class="omni-splitter-collapse-next"
-                                @onclick="@(() => CollapseNextPane(idx))"
+                        <button @key="nextPane" type="button"
+                                class="@(nextPane.IsCollapsed ? "omni-splitter-expand-next" : "omni-splitter-collapse-next")"
+                                @onclick="@(() => TogglePane(idx + 1))"
                                 @onclick:stopPropagation="true"
                                 @onpointerdown:stopPropagation="true"
-                                aria-label="@Texts.CollapseNextPane">
-                            <OmniIcon Name="@(Orientation == Orientation.Horizontal ? "chevron-right" : "chevron-down")" Size="ComponentSize.Sm" />
-                        </button>
-                    }
-                    else if (nextPane.IsCollapsed)
-                    {
-                        <button type="button" class="omni-splitter-expand-next"
-                                @onclick="@(() => ExpandNextPane(idx))"
-                                @onclick:stopPropagation="true"
-                                @onpointerdown:stopPropagation="true"
-                                aria-label="@Texts.ExpandNextPane">
-                            <OmniIcon Name="@(Orientation == Orientation.Horizontal ? "chevron-left" : "chevron-up")" Size="ComponentSize.Sm" />
+                                aria-label="@(nextPane.IsCollapsed ? Texts.ExpandNextPane : Texts.CollapseNextPane)">
+                            <OmniIcon Name="@Chevron(!nextPane.IsCollapsed)" Size="ComponentSize.Sm" />
                         </button>
                     }
                 </div>
@@ -512,8 +492,6 @@
         StateHasChanged();
     }
 
-    private void CollapseNextPane(int barIdx) => CollapsePane(barIdx + 1);
-    private void ExpandNextPane(int barIdx) => ExpandPane(barIdx + 1);
 
     // ─── Public API (MudBlazor-equivalent programmatic control) ───────────
 
