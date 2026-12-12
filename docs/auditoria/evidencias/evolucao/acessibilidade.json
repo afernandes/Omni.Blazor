@@ -3,12 +3,12 @@
     "engine": "4.10.3",
     "routes": 131,
     "before": {
-      "affected_routes": 131,
-      "rule_node_pairs": 1268
-    },
-    "after": {
       "affected_routes": 79,
       "rule_node_pairs": 618
+    },
+    "after": {
+      "affected_routes": 59,
+      "rule_node_pairs": 214
     }
   },
   "routes": {
@@ -19,11 +19,10 @@
       ],
       "before": {
         "button-name": 16,
-        "color-contrast": 16
+        "color-contrast": 15
       },
       "after": {
-        "button-name": 16,
-        "color-contrast": 15
+        "color-contrast": 10
       },
       "review": [
         "color-contrast"
@@ -35,7 +34,6 @@
         "OmniPaneHeader"
       ],
       "before": {
-        "color-contrast": 6,
         "scrollable-region-focusable": 1
       },
       "after": {
@@ -51,9 +49,7 @@
         "OmniAppBar",
         "OmniMain"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -67,7 +63,6 @@
         "OmniAccordionItem"
       ],
       "before": {
-        "color-contrast": 5,
         "label": 2
       },
       "after": {
@@ -82,9 +77,7 @@
       "components": [
         "OmniAiConversation"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -95,9 +88,7 @@
       "components": [
         "OmniAlert"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -109,10 +100,10 @@
         "OmniAppearanceToggle"
       ],
       "before": {
-        "color-contrast": 15
+        "color-contrast": 10
       },
       "after": {
-        "color-contrast": 10
+        "color-contrast": 3
       },
       "review": [
         "aria-valid-attr-value",
@@ -124,9 +115,7 @@
       "components": [
         "OmniAuthLayout"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -139,11 +128,9 @@
         "OmniAvatar"
       ],
       "before": {
-        "color-contrast": 14
-      },
-      "after": {
         "color-contrast": 9
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -154,10 +141,10 @@
         "OmniAvatarGroup"
       ],
       "before": {
-        "color-contrast": 27
+        "color-contrast": 22
       },
       "after": {
-        "color-contrast": 22
+        "color-contrast": 3
       },
       "review": [
         "aria-valid-attr-value"
@@ -168,9 +155,7 @@
       "components": [
         "OmniBanner"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -181,9 +166,7 @@
       "components": [
         "OmniBarcode"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -197,10 +180,10 @@
         "OmniBentoItem"
       ],
       "before": {
-        "color-contrast": 13
+        "color-contrast": 9
       },
       "after": {
-        "color-contrast": 9
+        "color-contrast": 3
       },
       "review": [
         "aria-valid-attr-value"
@@ -211,9 +194,7 @@
       "components": [
         "OmniBottomSheet"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -225,9 +206,7 @@
       "components": [
         "OmniBreadcrumb"
       ],
-      "before": {
-        "color-contrast": 7
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -238,9 +217,7 @@
       "components": [
         "OmniBreakpointProvider"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -254,10 +231,9 @@
       ],
       "before": {
         "button-name": 3,
-        "color-contrast": 7
+        "color-contrast": 1
       },
       "after": {
-        "button-name": 3,
         "color-contrast": 1
       },
       "review": [
@@ -275,11 +251,9 @@
       ],
       "before": {
         "button-name": 2,
-        "color-contrast": 6,
         "scrollable-region-focusable": 1
       },
       "after": {
-        "button-name": 2,
         "scrollable-region-focusable": 1
       },
       "review": [
@@ -292,10 +266,10 @@
         "OmniCardGroup"
       ],
       "before": {
-        "color-contrast": 9
+        "color-contrast": 4
       },
       "after": {
-        "color-contrast": 4
+        "color-contrast": 3
       },
       "review": [
         "aria-valid-attr-value"
@@ -307,9 +281,7 @@
         "OmniCarousel",
         "OmniCarouselItem"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -320,9 +292,7 @@
       "components": [
         "OmniChart"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -336,11 +306,11 @@
         "OmniCheckBox"
       ],
       "before": {
-        "color-contrast": 12,
+        "color-contrast": 8,
         "select-name": 1
       },
       "after": {
-        "color-contrast": 8,
+        "color-contrast": 6,
         "select-name": 1
       },
       "review": [
@@ -353,9 +323,7 @@
         "OmniRadio",
         "OmniRadioGroup"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -367,15 +335,14 @@
         "OmniCitation"
       ],
       "before": {
-        "color-contrast": 20
+        "color-contrast": 16
       },
       "after": {
-        "color-contrast": 16
+        "color-contrast": 7
       },
       "review": [
         "aria-prohibited-attr",
-        "aria-valid-attr-value",
-        "color-contrast"
+        "aria-valid-attr-value"
       ],
       "increased": []
     },
@@ -383,9 +350,7 @@
       "components": [
         "OmniColorPicker"
       ],
-      "before": {
-        "color-contrast": 6
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -396,9 +361,7 @@
       "components": [
         "OmniCommandPalette"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -411,10 +374,10 @@
         "OmniConfirmPrompt"
       ],
       "before": {
-        "color-contrast": 12
+        "color-contrast": 8
       },
       "after": {
-        "color-contrast": 8
+        "color-contrast": 2
       },
       "review": [
         "aria-valid-attr-value"
@@ -426,7 +389,7 @@
         "OmniContainer"
       ],
       "before": {
-        "color-contrast": 8
+        "color-contrast": 4
       },
       "after": {
         "color-contrast": 4
@@ -441,12 +404,9 @@
         "OmniContextMenuHost"
       ],
       "before": {
-        "button-name": 3,
-        "color-contrast": 4
-      },
-      "after": {
         "button-name": 3
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -456,9 +416,7 @@
       "components": [
         "OmniCulturePicker"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -470,11 +428,9 @@
         "OmniDataForm"
       ],
       "before": {
-        "color-contrast": 7
-      },
-      "after": {
         "color-contrast": 2
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value",
         "form-field-multiple-labels"
@@ -486,7 +442,6 @@
         "OmniDataFormWizard"
       ],
       "before": {
-        "color-contrast": 4,
         "listitem": 3
       },
       "after": {
@@ -502,7 +457,6 @@
         "OmniDataGridForm"
       ],
       "before": {
-        "color-contrast": 4,
         "listitem": 3
       },
       "after": {
@@ -518,11 +472,11 @@
         "OmniDataImport"
       ],
       "before": {
-        "color-contrast": 12,
+        "color-contrast": 8,
         "listitem": 3
       },
       "after": {
-        "color-contrast": 8,
+        "color-contrast": 2,
         "listitem": 3
       },
       "review": [
@@ -535,9 +489,7 @@
         "OmniDataFilter",
         "OmniDataFilterItem"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -552,8 +504,6 @@
         "OmniDataGridColumn"
       ],
       "before": {
-        "button-name": 22,
-        "color-contrast": 5,
         "scrollable-region-focusable": 1
       },
       "after": {
@@ -572,9 +522,7 @@
         "OmniDateRangePicker",
         "OmniTimePicker"
       ],
-      "before": {
-        "color-contrast": 6
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -589,10 +537,10 @@
         "OmniStatusBadge"
       ],
       "before": {
-        "color-contrast": 14
+        "color-contrast": 9
       },
       "after": {
-        "color-contrast": 9
+        "color-contrast": 1
       },
       "review": [
         "aria-valid-attr-value"
@@ -604,10 +552,10 @@
         "OmniDiagramCanvas"
       ],
       "before": {
-        "color-contrast": 10
+        "color-contrast": 5
       },
       "after": {
-        "color-contrast": 5
+        "color-contrast": 2
       },
       "review": [
         "aria-valid-attr-value",
@@ -622,9 +570,7 @@
         "OmniDialogHost",
         "OmniOverlayHosts"
       ],
-      "before": {
-        "color-contrast": 6
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -635,9 +581,7 @@
       "components": [
         "OmniDiffViewer"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-prohibited-attr",
@@ -651,7 +595,6 @@
         "OmniDocumentViewer"
       ],
       "before": {
-        "color-contrast": 4,
         "scrollable-region-focusable": 1
       },
       "after": {
@@ -669,9 +612,7 @@
         "OmniDropZoneContainer",
         "OmniDropZoneItem"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -682,9 +623,7 @@
       "components": [
         "OmniEmptyState"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -696,12 +635,11 @@
         "OmniEntityPicker"
       ],
       "before": {
-        "color-contrast": 6,
+        "color-contrast": 1,
         "listitem": 3,
         "target-size": 2
       },
       "after": {
-        "color-contrast": 1,
         "listitem": 3,
         "target-size": 2
       },
@@ -714,9 +652,7 @@
       "components": [
         "OmniExitPrompt"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -732,11 +668,10 @@
       ],
       "before": {
         "button-name": 1,
-        "color-contrast": 8
+        "color-contrast": 2
       },
       "after": {
-        "button-name": 1,
-        "color-contrast": 2
+        "color-contrast": 1
       },
       "review": [
         "aria-valid-attr-value",
@@ -750,11 +685,11 @@
       ],
       "before": {
         "aria-required-children": 3,
-        "color-contrast": 12
+        "color-contrast": 7
       },
       "after": {
         "aria-required-children": 3,
-        "color-contrast": 7
+        "color-contrast": 1
       },
       "review": [
         "aria-valid-attr-value"
@@ -776,11 +711,10 @@
         "OmniValidationSummary"
       ],
       "before": {
-        "color-contrast": 5,
+        "color-contrast": 1,
         "label": 15
       },
       "after": {
-        "color-contrast": 1,
         "label": 15
       },
       "review": [
@@ -798,13 +732,11 @@
       "before": {
         "aria-required-children": 7,
         "button-name": 24,
-        "color-contrast": 20,
+        "color-contrast": 16,
         "scrollable-region-focusable": 2
       },
       "after": {
         "aria-required-children": 7,
-        "button-name": 24,
-        "color-contrast": 16,
         "scrollable-region-focusable": 2
       },
       "review": [
@@ -820,16 +752,13 @@
       "before": {
         "aria-required-children": 1,
         "button-name": 1,
-        "color-contrast": 20
-      },
-      "after": {
-        "aria-required-children": 1,
-        "button-name": 1,
         "color-contrast": 16
       },
+      "after": {
+        "aria-required-children": 1
+      },
       "review": [
-        "aria-valid-attr-value",
-        "color-contrast"
+        "aria-valid-attr-value"
       ],
       "increased": []
     },
@@ -839,11 +768,10 @@
       ],
       "before": {
         "aria-required-children": 1,
-        "color-contrast": 9
+        "color-contrast": 3
       },
       "after": {
-        "aria-required-children": 1,
-        "color-contrast": 3
+        "aria-required-children": 1
       },
       "review": [
         "aria-valid-attr-value"
@@ -858,7 +786,7 @@
         "OmniRow"
       ],
       "before": {
-        "color-contrast": 18
+        "color-contrast": 13
       },
       "after": {
         "color-contrast": 13
@@ -874,7 +802,7 @@
         "OmniHidden"
       ],
       "before": {
-        "color-contrast": 6
+        "color-contrast": 1
       },
       "after": {
         "color-contrast": 1
@@ -890,7 +818,6 @@
         "OmniHotkey"
       ],
       "before": {
-        "color-contrast": 5,
         "label": 1
       },
       "after": {
@@ -907,7 +834,6 @@
         "OmniHtmlEditorButton"
       ],
       "before": {
-        "color-contrast": 4,
         "label": 2,
         "scrollable-region-focusable": 1
       },
@@ -925,11 +851,9 @@
         "OmniImage"
       ],
       "before": {
-        "color-contrast": 9
-      },
-      "after": {
         "color-contrast": 3
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -940,7 +864,7 @@
         "OmniKanban"
       ],
       "before": {
-        "color-contrast": 10,
+        "color-contrast": 4,
         "nested-interactive": 4
       },
       "after": {
@@ -957,11 +881,9 @@
         "OmniKanbanForm"
       ],
       "before": {
-        "color-contrast": 5
-      },
-      "after": {
         "color-contrast": 1
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -971,9 +893,7 @@
       "components": [
         "OmniKbd"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -987,10 +907,10 @@
         "OmniCheckBoxList"
       ],
       "before": {
-        "color-contrast": 8
+        "color-contrast": 2
       },
       "after": {
-        "color-contrast": 2
+        "color-contrast": 1
       },
       "review": [
         "aria-prohibited-attr",
@@ -1004,9 +924,7 @@
         "OmniLayout",
         "OmniSplitView"
       ],
-      "before": {
-        "color-contrast": 6
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1019,12 +937,9 @@
       ],
       "before": {
         "button-name": 1,
-        "color-contrast": 8
-      },
-      "after": {
-        "button-name": 1,
         "color-contrast": 1
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -1034,9 +949,7 @@
       "components": [
         "OmniCultureScope"
       ],
-      "before": {
-        "color-contrast": 6
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -1049,7 +962,7 @@
         "OmniMarkdown"
       ],
       "before": {
-        "color-contrast": 5,
+        "color-contrast": 1,
         "label": 1
       },
       "after": {
@@ -1069,9 +982,7 @@
         "OmniMosaic",
         "OmniMosaicCard"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1083,11 +994,9 @@
         "OmniMaskedTextBox"
       ],
       "before": {
-        "color-contrast": 6
-      },
-      "after": {
         "color-contrast": 1
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -1097,9 +1006,7 @@
       "components": [
         "OmniMasonry"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1111,7 +1018,7 @@
         "OmniMediaQuery"
       ],
       "before": {
-        "color-contrast": 6
+        "color-contrast": 1
       },
       "after": {
         "color-contrast": 1
@@ -1125,9 +1032,7 @@
       "components": [
         "OmniMentionInput"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -1140,9 +1045,7 @@
         "OmniMenuBar",
         "OmniMenuBarItem"
       ],
-      "before": {
-        "color-contrast": 7
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1154,10 +1057,10 @@
         "OmniMessage"
       ],
       "before": {
-        "color-contrast": 23
+        "color-contrast": 19
       },
       "after": {
-        "color-contrast": 19
+        "color-contrast": 6
       },
       "review": [
         "aria-valid-attr-value"
@@ -1168,9 +1071,7 @@
       "components": [
         "OmniNotificationHost"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1181,9 +1082,7 @@
       "components": [
         "OmniNotificationCenter"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1195,7 +1094,6 @@
         "OmniNumeric"
       ],
       "before": {
-        "color-contrast": 5,
         "label": 13
       },
       "after": {
@@ -1212,10 +1110,10 @@
         "OmniOptionCard"
       ],
       "before": {
-        "color-contrast": 15
+        "color-contrast": 11
       },
       "after": {
-        "color-contrast": 11
+        "color-contrast": 2
       },
       "review": [
         "aria-valid-attr-value"
@@ -1226,9 +1124,7 @@
       "components": [
         "OmniOverlay"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1240,12 +1136,9 @@
         "OmniPagination"
       ],
       "before": {
-        "button-name": 8,
-        "color-contrast": 7
-      },
-      "after": {
         "button-name": 8
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -1259,12 +1152,10 @@
       ],
       "before": {
         "button-name": 3,
-        "color-contrast": 7,
+        "color-contrast": 2,
         "link-name": 2
       },
       "after": {
-        "button-name": 3,
-        "color-contrast": 2,
         "link-name": 2
       },
       "review": [
@@ -1277,9 +1168,7 @@
         "OmniParallax",
         "OmniParallaxLayer"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -1292,10 +1181,10 @@
         "OmniPasswordStrength"
       ],
       "before": {
-        "color-contrast": 16
+        "color-contrast": 8
       },
       "after": {
-        "color-contrast": 8
+        "color-contrast": 1
       },
       "review": [
         "aria-valid-attr-value",
@@ -1308,14 +1197,11 @@
         "OmniPickList"
       ],
       "before": {
-        "color-contrast": 10
-      },
-      "after": {
         "color-contrast": 3
       },
+      "after": {},
       "review": [
-        "aria-valid-attr-value",
-        "color-contrast"
+        "aria-valid-attr-value"
       ],
       "increased": []
     },
@@ -1328,12 +1214,9 @@
       ],
       "before": {
         "button-name": 5,
-        "color-contrast": 9
-      },
-      "after": {
-        "button-name": 5,
         "color-contrast": 4
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -1346,9 +1229,7 @@
         "OmniMenuSeparator",
         "OmniPopover"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1359,9 +1240,7 @@
       "components": [
         "OmniProgress"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1373,11 +1252,9 @@
         "OmniProgressCircular"
       ],
       "before": {
-        "color-contrast": 7
-      },
-      "after": {
         "color-contrast": 2
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value",
         "color-contrast"
@@ -1389,14 +1266,13 @@
         "OmniPromptInput"
       ],
       "before": {
-        "color-contrast": 17
-      },
-      "after": {
         "color-contrast": 13
       },
+      "after": {
+        "color-contrast": 5
+      },
       "review": [
-        "aria-valid-attr-value",
-        "color-contrast"
+        "aria-valid-attr-value"
       ],
       "increased": []
     },
@@ -1404,9 +1280,7 @@
       "components": [
         "OmniPropertyGrid"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -1419,9 +1293,7 @@
       "components": [
         "OmniQRCode"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1432,9 +1304,7 @@
       "components": [
         "OmniQtyStepper"
       ],
-      "before": {
-        "color-contrast": 6
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -1446,9 +1316,7 @@
       "components": [
         "OmniRecurrenceEditor"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -1460,9 +1328,7 @@
       "components": [
         "OmniResult"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1497,11 +1363,9 @@
         "OmniSchedulerForm"
       ],
       "before": {
-        "color-contrast": 8
-      },
-      "after": {
         "color-contrast": 4
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -1512,11 +1376,9 @@
         "OmniSecurityCode"
       ],
       "before": {
-        "color-contrast": 7
-      },
-      "after": {
         "color-contrast": 1
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -1528,11 +1390,9 @@
         "OmniSelect"
       ],
       "before": {
-        "color-contrast": 7
-      },
-      "after": {
         "color-contrast": 2
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -1546,11 +1406,10 @@
       ],
       "before": {
         "aria-input-field-name": 6,
-        "color-contrast": 9
+        "color-contrast": 4
       },
       "after": {
-        "aria-input-field-name": 6,
-        "color-contrast": 4
+        "aria-input-field-name": 6
       },
       "review": [
         "aria-prohibited-attr",
@@ -1562,9 +1421,7 @@
       "components": [
         "OmniSignaturePad"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1575,9 +1432,7 @@
       "components": [
         "OmniSkeleton"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1589,9 +1444,7 @@
         "OmniRating",
         "OmniSlider"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1602,9 +1455,7 @@
       "components": [
         "OmniSocialButton"
       ],
-      "before": {
-        "color-contrast": 6
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1615,9 +1466,7 @@
       "components": [
         "OmniSparkline"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1630,11 +1479,9 @@
         "OmniSpeechToTextButton"
       ],
       "before": {
-        "color-contrast": 6
-      },
-      "after": {
         "color-contrast": 1
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value",
         "color-contrast",
@@ -1648,12 +1495,9 @@
         "OmniToggleButton"
       ],
       "before": {
-        "button-name": 6,
-        "color-contrast": 7
-      },
-      "after": {
         "button-name": 6
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -1664,9 +1508,7 @@
         "OmniSplitter",
         "OmniSplitterPane"
       ],
-      "before": {
-        "color-contrast": 6
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -1679,9 +1521,7 @@
         "OmniChip",
         "OmniStack"
       ],
-      "before": {
-        "color-contrast": 6
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1693,10 +1533,10 @@
         "OmniStat"
       ],
       "before": {
-        "color-contrast": 16
+        "color-contrast": 11
       },
       "after": {
-        "color-contrast": 11
+        "color-contrast": 3
       },
       "review": [
         "aria-valid-attr-value"
@@ -1708,10 +1548,10 @@
         "OmniStatGroup"
       ],
       "before": {
-        "color-contrast": 21
+        "color-contrast": 16
       },
       "after": {
-        "color-contrast": 16
+        "color-contrast": 5
       },
       "review": [
         "aria-valid-attr-value"
@@ -1726,12 +1566,10 @@
       ],
       "before": {
         "button-name": 8,
-        "color-contrast": 9,
+        "color-contrast": 4,
         "label": 1
       },
       "after": {
-        "button-name": 8,
-        "color-contrast": 4,
         "label": 1
       },
       "review": [
@@ -1744,10 +1582,10 @@
         "OmniStreamingText"
       ],
       "before": {
-        "color-contrast": 15
+        "color-contrast": 11
       },
       "after": {
-        "color-contrast": 11
+        "color-contrast": 3
       },
       "review": [
         "aria-valid-attr-value"
@@ -1759,10 +1597,10 @@
         "OmniSuggestionChips"
       ],
       "before": {
-        "color-contrast": 17
+        "color-contrast": 13
       },
       "after": {
-        "color-contrast": 13
+        "color-contrast": 4
       },
       "review": [
         "aria-valid-attr-value"
@@ -1773,9 +1611,7 @@
       "components": [
         "OmniSwipeArea"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1787,9 +1623,7 @@
         "OmniTabItem",
         "OmniTabs"
       ],
-      "before": {
-        "color-contrast": 5
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1802,7 +1636,7 @@
         "OmniTagInput"
       ],
       "before": {
-        "color-contrast": 10,
+        "color-contrast": 4,
         "label": 9
       },
       "after": {
@@ -1819,7 +1653,6 @@
         "OmniTextArea"
       ],
       "before": {
-        "color-contrast": 5,
         "label": 2
       },
       "after": {
@@ -1835,9 +1668,7 @@
         "OmniTheme",
         "OmniThemePicker"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value",
@@ -1850,10 +1681,10 @@
         "OmniThinkingBlock"
       ],
       "before": {
-        "color-contrast": 16
+        "color-contrast": 12
       },
       "after": {
-        "color-contrast": 12
+        "color-contrast": 3
       },
       "review": [
         "aria-valid-attr-value"
@@ -1866,11 +1697,9 @@
         "OmniTimelineItem"
       ],
       "before": {
-        "color-contrast": 9
-      },
-      "after": {
         "color-contrast": 4
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -1882,11 +1711,10 @@
       ],
       "before": {
         "button-name": 1,
-        "color-contrast": 12
+        "color-contrast": 6
       },
       "after": {
-        "button-name": 1,
-        "color-contrast": 6
+        "color-contrast": 2
       },
       "review": [
         "aria-valid-attr-value"
@@ -1901,7 +1729,7 @@
         "OmniTourStep"
       ],
       "before": {
-        "color-contrast": 9,
+        "color-contrast": 1,
         "label": 1
       },
       "after": {
@@ -1918,9 +1746,7 @@
       "components": [
         "OmniTransferQueue"
       ],
-      "before": {
-        "color-contrast": 6
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1936,14 +1762,9 @@
       "before": {
         "aria-required-children": 5,
         "aria-required-parent": 42,
-        "button-name": 11,
-        "color-contrast": 5
-      },
-      "after": {
-        "aria-required-children": 5,
-        "aria-required-parent": 42,
         "button-name": 11
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -1955,11 +1776,9 @@
         "OmniTreeGridColumn"
       ],
       "before": {
-        "color-contrast": 8
-      },
-      "after": {
         "color-contrast": 3
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -1970,11 +1789,9 @@
         "OmniFileUpload"
       ],
       "before": {
-        "color-contrast": 6
-      },
-      "after": {
         "color-contrast": 1
       },
+      "after": {},
       "review": [
         "aria-valid-attr-value"
       ],
@@ -1984,9 +1801,7 @@
       "components": [
         "OmniVirtualKeyboard"
       ],
-      "before": {
-        "color-contrast": 4
-      },
+      "before": {},
       "after": {},
       "review": [
         "aria-valid-attr-value"
@@ -1998,11 +1813,10 @@
         "OmniVirtualize"
       ],
       "before": {
-        "color-contrast": 10,
-        "scrollable-region-focusable": 2
+        "color-contrast": 5,
+        "scrollable-region-focusable": 1
       },
       "after": {
-        "color-contrast": 5,
         "scrollable-region-focusable": 1
       },
       "review": [
@@ -2018,7 +1832,7 @@
         "color-contrast": 3
       },
       "after": {
-        "color-contrast": 3
+        "color-contrast": 1
       },
       "review": [],
       "increased": []
@@ -2031,7 +1845,7 @@
         "color-contrast": 3
       },
       "after": {
-        "color-contrast": 3
+        "color-contrast": 2
       },
       "review": [],
       "increased": []
@@ -2045,7 +1859,7 @@
         "scrollable-region-focusable": 1
       },
       "after": {
-        "color-contrast": 3,
+        "color-contrast": 2,
         "scrollable-region-focusable": 1
       },
       "review": [],
@@ -2069,7 +1883,7 @@
         "OmniWorkflowDesigner"
       ],
       "before": {
-        "color-contrast": 6
+        "color-contrast": 2
       },
       "after": {
         "color-contrast": 2

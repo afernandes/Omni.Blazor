@@ -77,6 +77,8 @@
                                     @if (row.HasChildren)
                                     {
                                         <button type="button" class="omni-gantt-chevron"
+                                                aria-label="@($"{(row.IsExpanded ? Texts.Collapse : Texts.Expand)} {TextOf(item) ?? col.GetText(item)}")"
+                                                aria-expanded="@row.IsExpanded.ToString().ToLowerInvariant()"
                                                 @onclick="@(() => ToggleExpand(row))" @onclick:stopPropagation="true">
                                             <OmniIcon Name="@(row.IsExpanded ? "chevron-down" : "chevron-right")" Size="ComponentSize.Sm" />
                                         </button>

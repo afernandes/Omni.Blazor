@@ -57,7 +57,7 @@
                             <div style="font-weight: 600;">@item.Nome</div>
                             <div class="omni-muted" style="font-size: 11px;">@item.Email</div>
                         </div>
-                        <OmniButton IconOnly Icon="more-vertical" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+                        <OmniButton IconOnly Icon="more-vertical" aria-label="@($"Mais opções para {item.Nome}")" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
                                      OnClick="@(e => OpenMenu(e, item))" />
                     </div>
                 }

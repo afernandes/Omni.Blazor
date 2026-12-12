@@ -77,14 +77,14 @@
                          Code="@(@"<OmniButton Text=""Salvar"" Icon=""save"" Variant=""ButtonVariant.Primary"" />
 <OmniButton Text=""Próximo"" TrailingIcon=""arrow-right"" Variant=""ButtonVariant.Primary"" />
 <OmniButton Text=""Baixar relatório"" Icon=""download"" />
-<OmniButton Icon=""settings"" IconOnly />
-<OmniButton Icon=""more-vertical"" IconOnly Variant=""ButtonVariant.Ghost"" />")">
+<OmniButton Icon=""settings"" aria-label=""Configurações"" IconOnly />
+<OmniButton Icon=""more-vertical"" aria-label=""Mais opções"" IconOnly Variant=""ButtonVariant.Ghost"" />")">
             <div class="omni-row omni-row-wrap omni-row-gap-8">
                 <OmniButton Text="Salvar" Icon="save" Variant="ButtonVariant.Primary" />
                 <OmniButton Text="Próximo" TrailingIcon="arrow-right" Variant="ButtonVariant.Primary" />
                 <OmniButton Text="Baixar relatório" Icon="download" />
-                <OmniButton Icon="settings" IconOnly />
-                <OmniButton Icon="more-vertical" IconOnly Variant="ButtonVariant.Ghost" />
+                <OmniButton Icon="settings" aria-label="Configurações" IconOnly />
+                <OmniButton Icon="more-vertical" aria-label="Mais opções" IconOnly Variant="ButtonVariant.Ghost" />
             </div>
         </ShowcaseSection>
 
@@ -101,7 +101,7 @@
                              LoadingText="Salvando..."
                              OnClick="OnLoadingDemo" />
                 <OmniButton Text="Recarregar" Icon="refresh" Loading="@loading" OnClick="OnLoadingDemo" />
-                <OmniButton IconOnly Icon="refresh" Variant="ButtonVariant.Ghost" Loading="@loading" OnClick="OnLoadingDemo" />
+                <OmniButton IconOnly Icon="refresh" aria-label="Atualizar" Variant="ButtonVariant.Ghost" Loading="@loading" OnClick="OnLoadingDemo" />
             </div>
         </ShowcaseSection>
 

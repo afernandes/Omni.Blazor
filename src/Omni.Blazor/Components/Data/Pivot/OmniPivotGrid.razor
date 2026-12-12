@@ -98,7 +98,10 @@
                                     <span class="omni-pivot-head-inner">
                                         @if (AllowDrillDown && cell.HasChildren)
                                         {
-                                            <button type="button" class="omni-pivot-toggle" @onclick="@(() => ToggleCol(cell.PathKey))">
+                                            <button type="button" class="omni-pivot-toggle"
+                                                    aria-label="@($"{(cell.Collapsed ? Texts.Expand : Texts.Collapse)} {cell.Text}")"
+                                                    aria-expanded="@((!cell.Collapsed).ToString().ToLowerInvariant())"
+                                                    @onclick="@(() => ToggleCol(cell.PathKey))">
                                                 <OmniIcon Name="@(cell.Collapsed ? "chevron-right" : "chevron-down")" Size="ComponentSize.Sm" />
                                             </button>
                                         }
@@ -157,7 +160,10 @@
                                     <span class="omni-pivot-head-inner">
                                         @if (AllowDrillDown && h.HasChildren)
                                         {
-                                            <button type="button" class="omni-pivot-toggle" @onclick="@(() => ToggleRow(h.PathKey))">
+                                            <button type="button" class="omni-pivot-toggle"
+                                                    aria-label="@($"{(h.Collapsed ? Texts.Expand : Texts.Collapse)} {h.Text}")"
+                                                    aria-expanded="@((!h.Collapsed).ToString().ToLowerInvariant())"
+                                                    @onclick="@(() => ToggleRow(h.PathKey))">
                                                 <OmniIcon Name="@(h.Collapsed ? "chevron-right" : "chevron-down")" Size="ComponentSize.Sm" />
                                             </button>
                                         }

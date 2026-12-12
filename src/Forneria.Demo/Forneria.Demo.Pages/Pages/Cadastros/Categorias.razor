@@ -48,8 +48,8 @@
         <OmniDataGridColumn TItem="Categoria" Title="" Sortable="false" Width="140px">
             <Template>
                 <div class="omni-row omni-row-gap-4 omni-row-end">
-                    <OmniButton IconOnly Icon="edit"  Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm" />
-                    <OmniButton IconOnly Icon="trash" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm" />
+                    <OmniButton IconOnly Icon="edit" aria-label="@($"Editar {context.Nome}")"  Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm" />
+                    <OmniButton IconOnly Icon="trash" aria-label="@($"Excluir {context.Nome}")" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm" />
                 </div>
             </Template>
         </OmniDataGridColumn>

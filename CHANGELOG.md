@@ -19,6 +19,8 @@ The version is derived from the latest `vX.Y.Z` git tag by [MinVer](https://gith
 
 ### Fixed
 
+- Icon actions now have accessible names in Gantt, PivotGrid, Pagination, Stepper, collapsed PanelMenu triggers and the affected showcase examples. Tree nodes and checkboxes reference their visible labels, and expanded nodes own their child groups.
+- Improved avatar initials and secondary text contrast. The default `--omni-fg-soft` is darker in light mode and lighter in dark mode.
 - DataGrid CSV exports continue across short remote pages until the reported total, configured cap or an empty page. The catalog now links DataGrid to its own example.
 
 - Keyboard navigation and focus in Tabs, Rating and Splitter, progress semantics and keyboard access to showcase API tables.

@@ -20,7 +20,7 @@
     }
 
     <div class="omni-pagination-controls">
-        <OmniButton IconOnly Icon="chevron-left" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+        <OmniButton IconOnly Icon="chevron-left" aria-label="@Texts.Previous" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
                      Disabled="@(CurrentPage <= 0)"
                      OnClick="@(_ => SetPageAsync(CurrentPage - 1))" />
 
@@ -48,7 +48,7 @@
             <span class="omni-pagination-current">@(CurrentPage + 1) / @TotalPages</span>
         }
 
-        <OmniButton IconOnly Icon="chevron-right" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+        <OmniButton IconOnly Icon="chevron-right" aria-label="@Texts.Next" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
                      Disabled="@(CurrentPage >= TotalPages - 1)"
                      OnClick="@(_ => SetPageAsync(CurrentPage + 1))" />
     </div>

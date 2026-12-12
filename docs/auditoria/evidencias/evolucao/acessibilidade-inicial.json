@@ -1,0 +1,2084 @@
+{
+  "summary": {
+    "engine": "4.10.3",
+    "routes": 131,
+    "before": {
+      "affected_routes": 131,
+      "rule_node_pairs": 1268
+    },
+    "after": {
+      "affected_routes": 79,
+      "rule_node_pairs": 618
+    }
+  },
+  "routes": {
+    "/cadastros/categorias": {
+      "components": [
+        "OmniPaneToolbar",
+        "OmniSplitAsideLabel"
+      ],
+      "before": {
+        "button-name": 16,
+        "color-contrast": 16
+      },
+      "after": {
+        "button-name": 16,
+        "color-contrast": 15
+      },
+      "review": [
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase": {
+      "components": [
+        "OmniPaneHeader"
+      ],
+      "before": {
+        "color-contrast": 6,
+        "scrollable-region-focusable": 1
+      },
+      "after": {
+        "scrollable-region-focusable": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/a11y": {
+      "components": [
+        "OmniAppBar",
+        "OmniMain"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "th-has-data-cells"
+      ],
+      "increased": []
+    },
+    "/showcase/accordion": {
+      "components": [
+        "OmniAccordion",
+        "OmniAccordionItem"
+      ],
+      "before": {
+        "color-contrast": 5,
+        "label": 2
+      },
+      "after": {
+        "label": 2
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/ai-conversation": {
+      "components": [
+        "OmniAiConversation"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/alert": {
+      "components": [
+        "OmniAlert"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/appearance-toggle": {
+      "components": [
+        "OmniAppearanceToggle"
+      ],
+      "before": {
+        "color-contrast": 15
+      },
+      "after": {
+        "color-contrast": 10
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "th-has-data-cells"
+      ],
+      "increased": []
+    },
+    "/showcase/auth-layout": {
+      "components": [
+        "OmniAuthLayout"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/avatar": {
+      "components": [
+        "OmniAvatar"
+      ],
+      "before": {
+        "color-contrast": 14
+      },
+      "after": {
+        "color-contrast": 9
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/avatar-group": {
+      "components": [
+        "OmniAvatarGroup"
+      ],
+      "before": {
+        "color-contrast": 27
+      },
+      "after": {
+        "color-contrast": 22
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/banner": {
+      "components": [
+        "OmniBanner"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/barcode": {
+      "components": [
+        "OmniBarcode"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/bento": {
+      "components": [
+        "OmniBento",
+        "OmniBentoItem"
+      ],
+      "before": {
+        "color-contrast": 13
+      },
+      "after": {
+        "color-contrast": 9
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/bottom-sheet": {
+      "components": [
+        "OmniBottomSheet"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "th-has-data-cells"
+      ],
+      "increased": []
+    },
+    "/showcase/breadcrumb": {
+      "components": [
+        "OmniBreadcrumb"
+      ],
+      "before": {
+        "color-contrast": 7
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/breakpoints": {
+      "components": [
+        "OmniBreakpointProvider"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/buttons": {
+      "components": [
+        "OmniButton",
+        "OmniIcon"
+      ],
+      "before": {
+        "button-name": 3,
+        "color-contrast": 7
+      },
+      "after": {
+        "button-name": 3,
+        "color-contrast": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/card": {
+      "components": [
+        "OmniBadge",
+        "OmniCard",
+        "OmniCardBody",
+        "OmniCardMedia",
+        "OmniSegmentedControl"
+      ],
+      "before": {
+        "button-name": 2,
+        "color-contrast": 6,
+        "scrollable-region-focusable": 1
+      },
+      "after": {
+        "button-name": 2,
+        "scrollable-region-focusable": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/card-group": {
+      "components": [
+        "OmniCardGroup"
+      ],
+      "before": {
+        "color-contrast": 9
+      },
+      "after": {
+        "color-contrast": 4
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/carousel": {
+      "components": [
+        "OmniCarousel",
+        "OmniCarouselItem"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/chart": {
+      "components": [
+        "OmniChart"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/chat": {
+      "components": [
+        "OmniChat",
+        "OmniCheckBox"
+      ],
+      "before": {
+        "color-contrast": 12,
+        "select-name": 1
+      },
+      "after": {
+        "color-contrast": 8,
+        "select-name": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/checkbox-switch-radio": {
+      "components": [
+        "OmniRadio",
+        "OmniRadioGroup"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/citation": {
+      "components": [
+        "OmniCitation"
+      ],
+      "before": {
+        "color-contrast": 20
+      },
+      "after": {
+        "color-contrast": 16
+      },
+      "review": [
+        "aria-prohibited-attr",
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/colorpicker": {
+      "components": [
+        "OmniColorPicker"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/command-palette": {
+      "components": [
+        "OmniCommandPalette"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/confirm-prompt": {
+      "components": [
+        "OmniConfirmPrompt"
+      ],
+      "before": {
+        "color-contrast": 12
+      },
+      "after": {
+        "color-contrast": 8
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/container": {
+      "components": [
+        "OmniContainer"
+      ],
+      "before": {
+        "color-contrast": 8
+      },
+      "after": {
+        "color-contrast": 4
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/context-menu": {
+      "components": [
+        "OmniContextMenuHost"
+      ],
+      "before": {
+        "button-name": 3,
+        "color-contrast": 4
+      },
+      "after": {
+        "button-name": 3
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/culture-picker": {
+      "components": [
+        "OmniCulturePicker"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/data-form": {
+      "components": [
+        "OmniDataForm"
+      ],
+      "before": {
+        "color-contrast": 7
+      },
+      "after": {
+        "color-contrast": 2
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "form-field-multiple-labels"
+      ],
+      "increased": []
+    },
+    "/showcase/data-form-wizard": {
+      "components": [
+        "OmniDataFormWizard"
+      ],
+      "before": {
+        "color-contrast": 4,
+        "listitem": 3
+      },
+      "after": {
+        "listitem": 3
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/data-grid-form": {
+      "components": [
+        "OmniDataGridForm"
+      ],
+      "before": {
+        "color-contrast": 4,
+        "listitem": 3
+      },
+      "after": {
+        "listitem": 3
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/data-import": {
+      "components": [
+        "OmniDataImport"
+      ],
+      "before": {
+        "color-contrast": 12,
+        "listitem": 3
+      },
+      "after": {
+        "color-contrast": 8,
+        "listitem": 3
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/datafilter": {
+      "components": [
+        "OmniDataFilter",
+        "OmniDataFilterItem"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast",
+        "target-size"
+      ],
+      "increased": []
+    },
+    "/showcase/datagrid": {
+      "components": [
+        "OmniDataGrid",
+        "OmniDataGridColumn"
+      ],
+      "before": {
+        "button-name": 22,
+        "color-contrast": 5,
+        "scrollable-region-focusable": 1
+      },
+      "after": {
+        "scrollable-region-focusable": 1
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "th-has-data-cells"
+      ],
+      "increased": []
+    },
+    "/showcase/datepicker": {
+      "components": [
+        "OmniCalendar",
+        "OmniDatePicker",
+        "OmniDateRangePicker",
+        "OmniTimePicker"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "target-size"
+      ],
+      "increased": []
+    },
+    "/showcase/description-list": {
+      "components": [
+        "OmniDescriptionItem",
+        "OmniDescriptionList",
+        "OmniStatusBadge"
+      ],
+      "before": {
+        "color-contrast": 14
+      },
+      "after": {
+        "color-contrast": 9
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/diagram": {
+      "components": [
+        "OmniDiagramCanvas"
+      ],
+      "before": {
+        "color-contrast": 10
+      },
+      "after": {
+        "color-contrast": 5
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/dialog": {
+      "components": [
+        "AlertDialog",
+        "ConfirmDialog",
+        "OmniDialogHost",
+        "OmniOverlayHosts"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/diff-viewer": {
+      "components": [
+        "OmniDiffViewer"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-prohibited-attr",
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/document-viewer": {
+      "components": [
+        "OmniDocumentViewer"
+      ],
+      "before": {
+        "color-contrast": 4,
+        "scrollable-region-focusable": 1
+      },
+      "after": {
+        "scrollable-region-focusable": 1
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/dropzone": {
+      "components": [
+        "OmniDropZone",
+        "OmniDropZoneContainer",
+        "OmniDropZoneItem"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/empty-state": {
+      "components": [
+        "OmniEmptyState"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/entity-picker": {
+      "components": [
+        "OmniEntityPicker"
+      ],
+      "before": {
+        "color-contrast": 6,
+        "listitem": 3,
+        "target-size": 2
+      },
+      "after": {
+        "color-contrast": 1,
+        "listitem": 3,
+        "target-size": 2
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/exit-prompt": {
+      "components": [
+        "OmniExitPrompt"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/fab": {
+      "components": [
+        "OmniFab",
+        "OmniFabMenu",
+        "OmniFabMenuItem",
+        "OmniScrollToTopButton"
+      ],
+      "before": {
+        "button-name": 1,
+        "color-contrast": 8
+      },
+      "after": {
+        "button-name": 1,
+        "color-contrast": 2
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "th-has-data-cells"
+      ],
+      "increased": []
+    },
+    "/showcase/file-manager": {
+      "components": [
+        "OmniFileManager"
+      ],
+      "before": {
+        "aria-required-children": 3,
+        "color-contrast": 12
+      },
+      "after": {
+        "aria-required-children": 3,
+        "color-contrast": 7
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/form-validation": {
+      "components": [
+        "OmniCompareValidator",
+        "OmniCustomValidator",
+        "OmniDataAnnotationValidator",
+        "OmniEmailValidator",
+        "OmniForm",
+        "OmniLengthValidator",
+        "OmniRangeValidator",
+        "OmniRegexValidator",
+        "OmniRequiredValidator",
+        "OmniValidationMessage",
+        "OmniValidationSummary"
+      ],
+      "before": {
+        "color-contrast": 5,
+        "label": 15
+      },
+      "after": {
+        "color-contrast": 1,
+        "label": 15
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "target-size",
+        "th-has-data-cells"
+      ],
+      "increased": []
+    },
+    "/showcase/gantt": {
+      "components": [
+        "OmniGantt",
+        "OmniGanttColumn"
+      ],
+      "before": {
+        "aria-required-children": 7,
+        "button-name": 24,
+        "color-contrast": 20,
+        "scrollable-region-focusable": 2
+      },
+      "after": {
+        "aria-required-children": 7,
+        "button-name": 24,
+        "color-contrast": 16,
+        "scrollable-region-focusable": 2
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/gantt-form": {
+      "components": [
+        "OmniGanttForm"
+      ],
+      "before": {
+        "aria-required-children": 1,
+        "button-name": 1,
+        "color-contrast": 20
+      },
+      "after": {
+        "aria-required-children": 1,
+        "button-name": 1,
+        "color-contrast": 16
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/global-search": {
+      "components": [
+        "OmniGlobalSearch"
+      ],
+      "before": {
+        "aria-required-children": 1,
+        "color-contrast": 9
+      },
+      "after": {
+        "aria-required-children": 1,
+        "color-contrast": 3
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/grid": {
+      "components": [
+        "OmniFormField",
+        "OmniTextBox",
+        "OmniCol",
+        "OmniRow"
+      ],
+      "before": {
+        "color-contrast": 18
+      },
+      "after": {
+        "color-contrast": 13
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/hidden": {
+      "components": [
+        "OmniHidden"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {
+        "color-contrast": 1
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "th-has-data-cells"
+      ],
+      "increased": []
+    },
+    "/showcase/hotkeys": {
+      "components": [
+        "OmniHotkey"
+      ],
+      "before": {
+        "color-contrast": 5,
+        "label": 1
+      },
+      "after": {
+        "label": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/html-editor": {
+      "components": [
+        "OmniHtmlEditor",
+        "OmniHtmlEditorButton"
+      ],
+      "before": {
+        "color-contrast": 4,
+        "label": 2,
+        "scrollable-region-focusable": 1
+      },
+      "after": {
+        "label": 2,
+        "scrollable-region-focusable": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/image": {
+      "components": [
+        "OmniImage"
+      ],
+      "before": {
+        "color-contrast": 9
+      },
+      "after": {
+        "color-contrast": 3
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/kanban": {
+      "components": [
+        "OmniKanban"
+      ],
+      "before": {
+        "color-contrast": 10,
+        "nested-interactive": 4
+      },
+      "after": {
+        "color-contrast": 4,
+        "nested-interactive": 4
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/kanban-form": {
+      "components": [
+        "OmniKanbanForm"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {
+        "color-contrast": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/kbd": {
+      "components": [
+        "OmniKbd"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/label-link": {
+      "components": [
+        "OmniLink",
+        "OmniCheckBoxList"
+      ],
+      "before": {
+        "color-contrast": 8
+      },
+      "after": {
+        "color-contrast": 2
+      },
+      "review": [
+        "aria-prohibited-attr",
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/layout": {
+      "components": [
+        "OmniBrand",
+        "OmniLayout",
+        "OmniSplitView"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/loading": {
+      "components": [
+        "OmniSpinner"
+      ],
+      "before": {
+        "button-name": 1,
+        "color-contrast": 8
+      },
+      "after": {
+        "button-name": 1,
+        "color-contrast": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/localization": {
+      "components": [
+        "OmniCultureScope"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "target-size"
+      ],
+      "increased": []
+    },
+    "/showcase/markdown": {
+      "components": [
+        "OmniMarkdown"
+      ],
+      "before": {
+        "color-contrast": 5,
+        "label": 1
+      },
+      "after": {
+        "color-contrast": 1,
+        "label": 1
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/marketing": {
+      "components": [
+        "OmniEyebrow",
+        "OmniHero",
+        "OmniMosaic",
+        "OmniMosaicCard"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/masked": {
+      "components": [
+        "OmniMaskedTextBox"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {
+        "color-contrast": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/masonry": {
+      "components": [
+        "OmniMasonry"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/media-query": {
+      "components": [
+        "OmniMediaQuery"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {
+        "color-contrast": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/mention-input": {
+      "components": [
+        "OmniMentionInput"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/menubar": {
+      "components": [
+        "OmniMenuBar",
+        "OmniMenuBarItem"
+      ],
+      "before": {
+        "color-contrast": 7
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/message": {
+      "components": [
+        "OmniMessage"
+      ],
+      "before": {
+        "color-contrast": 23
+      },
+      "after": {
+        "color-contrast": 19
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/notification": {
+      "components": [
+        "OmniNotificationHost"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/notification-center": {
+      "components": [
+        "OmniNotificationCenter"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/numeric": {
+      "components": [
+        "OmniNumeric"
+      ],
+      "before": {
+        "color-contrast": 5,
+        "label": 13
+      },
+      "after": {
+        "label": 13
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "target-size"
+      ],
+      "increased": []
+    },
+    "/showcase/option-card": {
+      "components": [
+        "OmniOptionCard"
+      ],
+      "before": {
+        "color-contrast": 15
+      },
+      "after": {
+        "color-contrast": 11
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/overlay": {
+      "components": [
+        "OmniOverlay"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/pagination": {
+      "components": [
+        "OmniPagination"
+      ],
+      "before": {
+        "button-name": 8,
+        "color-contrast": 7
+      },
+      "after": {
+        "button-name": 8
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/panel-menu": {
+      "components": [
+        "OmniPanelMenu",
+        "OmniPanelMenuItem",
+        "OmniPanelMenuSection"
+      ],
+      "before": {
+        "button-name": 3,
+        "color-contrast": 7,
+        "link-name": 2
+      },
+      "after": {
+        "button-name": 3,
+        "color-contrast": 2,
+        "link-name": 2
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/parallax": {
+      "components": [
+        "OmniParallax",
+        "OmniParallaxLayer"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/password-strength": {
+      "components": [
+        "OmniPasswordStrength"
+      ],
+      "before": {
+        "color-contrast": 16
+      },
+      "after": {
+        "color-contrast": 8
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "target-size"
+      ],
+      "increased": []
+    },
+    "/showcase/picklist": {
+      "components": [
+        "OmniPickList"
+      ],
+      "before": {
+        "color-contrast": 10
+      },
+      "after": {
+        "color-contrast": 3
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/pivot": {
+      "components": [
+        "OmniPivotColumn",
+        "OmniPivotGrid",
+        "OmniPivotRow",
+        "OmniPivotValue"
+      ],
+      "before": {
+        "button-name": 5,
+        "color-contrast": 9
+      },
+      "after": {
+        "button-name": 5,
+        "color-contrast": 4
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/popover": {
+      "components": [
+        "OmniMenu",
+        "OmniMenuItem",
+        "OmniMenuSeparator",
+        "OmniPopover"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/progress": {
+      "components": [
+        "OmniProgress"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/progress-circular": {
+      "components": [
+        "OmniProgressCircular"
+      ],
+      "before": {
+        "color-contrast": 7
+      },
+      "after": {
+        "color-contrast": 2
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/prompt-input": {
+      "components": [
+        "OmniPromptInput"
+      ],
+      "before": {
+        "color-contrast": 17
+      },
+      "after": {
+        "color-contrast": 13
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/property-grid": {
+      "components": [
+        "OmniPropertyGrid"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "form-field-multiple-labels",
+        "target-size"
+      ],
+      "increased": []
+    },
+    "/showcase/qrcode": {
+      "components": [
+        "OmniQRCode"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/qty-stepper": {
+      "components": [
+        "OmniQtyStepper"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/recurrence-editor": {
+      "components": [
+        "OmniRecurrenceEditor"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "target-size"
+      ],
+      "increased": []
+    },
+    "/showcase/result": {
+      "components": [
+        "OmniResult"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/scheduler": {
+      "components": [
+        "OmniDayView",
+        "OmniMonthView",
+        "OmniMultiDayView",
+        "OmniScheduler",
+        "OmniWeekView",
+        "OmniYearPlannerView",
+        "OmniYearTimelineView",
+        "OmniYearView"
+      ],
+      "before": {
+        "target-size": 2
+      },
+      "after": {
+        "target-size": 2
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/scheduler-form": {
+      "components": [
+        "OmniSchedulerForm"
+      ],
+      "before": {
+        "color-contrast": 8
+      },
+      "after": {
+        "color-contrast": 4
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/security-code": {
+      "components": [
+        "OmniSecurityCode"
+      ],
+      "before": {
+        "color-contrast": 7
+      },
+      "after": {
+        "color-contrast": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/select": {
+      "components": [
+        "OmniAutoComplete",
+        "OmniSelect"
+      ],
+      "before": {
+        "color-contrast": 7
+      },
+      "after": {
+        "color-contrast": 2
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/selection-extras": {
+      "components": [
+        "OmniListBox",
+        "OmniMultiListBox",
+        "OmniMultiSelect"
+      ],
+      "before": {
+        "aria-input-field-name": 6,
+        "color-contrast": 9
+      },
+      "after": {
+        "aria-input-field-name": 6,
+        "color-contrast": 4
+      },
+      "review": [
+        "aria-prohibited-attr",
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/signature-pad": {
+      "components": [
+        "OmniSignaturePad"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/skeleton": {
+      "components": [
+        "OmniSkeleton"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/slider-rating": {
+      "components": [
+        "OmniRating",
+        "OmniSlider"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/social-button": {
+      "components": [
+        "OmniSocialButton"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/sparkline": {
+      "components": [
+        "OmniSparkline"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/speech-to-text": {
+      "components": [
+        "OmniSpeechToText",
+        "OmniSpeechToTextButton"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {
+        "color-contrast": 1
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast",
+        "th-has-data-cells"
+      ],
+      "increased": []
+    },
+    "/showcase/split-toggle-button": {
+      "components": [
+        "OmniSplitButton",
+        "OmniToggleButton"
+      ],
+      "before": {
+        "button-name": 6,
+        "color-contrast": 7
+      },
+      "after": {
+        "button-name": 6
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/splitter": {
+      "components": [
+        "OmniSplitter",
+        "OmniSplitterPane"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    },
+    "/showcase/stack": {
+      "components": [
+        "OmniChip",
+        "OmniStack"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/stat": {
+      "components": [
+        "OmniStat"
+      ],
+      "before": {
+        "color-contrast": 16
+      },
+      "after": {
+        "color-contrast": 11
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/stat-group": {
+      "components": [
+        "OmniStatGroup"
+      ],
+      "before": {
+        "color-contrast": 21
+      },
+      "after": {
+        "color-contrast": 16
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/stepper": {
+      "components": [
+        "OmniPassword",
+        "OmniStep",
+        "OmniStepper"
+      ],
+      "before": {
+        "button-name": 8,
+        "color-contrast": 9,
+        "label": 1
+      },
+      "after": {
+        "button-name": 8,
+        "color-contrast": 4,
+        "label": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/streaming-text": {
+      "components": [
+        "OmniStreamingText"
+      ],
+      "before": {
+        "color-contrast": 15
+      },
+      "after": {
+        "color-contrast": 11
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/suggestion-chips": {
+      "components": [
+        "OmniSuggestionChips"
+      ],
+      "before": {
+        "color-contrast": 17
+      },
+      "after": {
+        "color-contrast": 13
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/swipearea": {
+      "components": [
+        "OmniSwipeArea"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/tabs": {
+      "components": [
+        "OmniTabItem",
+        "OmniTabs"
+      ],
+      "before": {
+        "color-contrast": 5
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/taginput": {
+      "components": [
+        "OmniLabel",
+        "OmniTagInput"
+      ],
+      "before": {
+        "color-contrast": 10,
+        "label": 9
+      },
+      "after": {
+        "color-contrast": 4,
+        "label": 9
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/textbox": {
+      "components": [
+        "OmniTextArea"
+      ],
+      "before": {
+        "color-contrast": 5,
+        "label": 2
+      },
+      "after": {
+        "label": 2
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/theme-picker": {
+      "components": [
+        "OmniTheme",
+        "OmniThemePicker"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value",
+        "th-has-data-cells"
+      ],
+      "increased": []
+    },
+    "/showcase/thinking-block": {
+      "components": [
+        "OmniThinkingBlock"
+      ],
+      "before": {
+        "color-contrast": 16
+      },
+      "after": {
+        "color-contrast": 12
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/timeline": {
+      "components": [
+        "OmniTimeline",
+        "OmniTimelineItem"
+      ],
+      "before": {
+        "color-contrast": 9
+      },
+      "after": {
+        "color-contrast": 4
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/tooltip": {
+      "components": [
+        "OmniTooltipHost"
+      ],
+      "before": {
+        "button-name": 1,
+        "color-contrast": 12
+      },
+      "after": {
+        "button-name": 1,
+        "color-contrast": 6
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/tour": {
+      "components": [
+        "OmniSwitch",
+        "OmniTour",
+        "OmniTourHost",
+        "OmniTourStep"
+      ],
+      "before": {
+        "color-contrast": 9,
+        "label": 1
+      },
+      "after": {
+        "color-contrast": 1,
+        "label": 1
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "form-field-multiple-labels"
+      ],
+      "increased": []
+    },
+    "/showcase/transfer-queue": {
+      "components": [
+        "OmniTransferQueue"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/tree": {
+      "components": [
+        "OmniTree",
+        "OmniTreeItem",
+        "OmniTreeLevel"
+      ],
+      "before": {
+        "aria-required-children": 5,
+        "aria-required-parent": 42,
+        "button-name": 11,
+        "color-contrast": 5
+      },
+      "after": {
+        "aria-required-children": 5,
+        "aria-required-parent": 42,
+        "button-name": 11
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/tree-grid": {
+      "components": [
+        "OmniTreeGrid",
+        "OmniTreeGridColumn"
+      ],
+      "before": {
+        "color-contrast": 8
+      },
+      "after": {
+        "color-contrast": 3
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/upload": {
+      "components": [
+        "OmniFileUpload"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {
+        "color-contrast": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/virtual-keyboard": {
+      "components": [
+        "OmniVirtualKeyboard"
+      ],
+      "before": {
+        "color-contrast": 4
+      },
+      "after": {},
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/virtualize": {
+      "components": [
+        "OmniVirtualize"
+      ],
+      "before": {
+        "color-contrast": 10,
+        "scrollable-region-focusable": 2
+      },
+      "after": {
+        "color-contrast": 5,
+        "scrollable-region-focusable": 1
+      },
+      "review": [
+        "aria-valid-attr-value"
+      ],
+      "increased": []
+    },
+    "/showcase/wireframes/appbar-left-drawer-persistent": {
+      "components": [
+        "OmniDrawer"
+      ],
+      "before": {
+        "color-contrast": 3
+      },
+      "after": {
+        "color-contrast": 3
+      },
+      "review": [],
+      "increased": []
+    },
+    "/showcase/wireframes/appbar-toolbar": {
+      "components": [
+        "OmniToolBar"
+      ],
+      "before": {
+        "color-contrast": 3
+      },
+      "after": {
+        "color-contrast": 3
+      },
+      "review": [],
+      "increased": []
+    },
+    "/showcase/wireframes/left-right-drawer": {
+      "components": [
+        "OmniDrawerToggle"
+      ],
+      "before": {
+        "color-contrast": 3,
+        "scrollable-region-focusable": 1
+      },
+      "after": {
+        "color-contrast": 3,
+        "scrollable-region-focusable": 1
+      },
+      "review": [],
+      "increased": []
+    },
+    "/showcase/wireframes/marketing": {
+      "components": [
+        "OmniFooter"
+      ],
+      "before": {
+        "color-contrast": 1
+      },
+      "after": {
+        "color-contrast": 1
+      },
+      "review": [],
+      "increased": []
+    },
+    "/showcase/workflow-designer": {
+      "components": [
+        "OmniWorkflowDesigner"
+      ],
+      "before": {
+        "color-contrast": 6
+      },
+      "after": {
+        "color-contrast": 2
+      },
+      "review": [
+        "aria-valid-attr-value",
+        "color-contrast"
+      ],
+      "increased": []
+    }
+  }
+}

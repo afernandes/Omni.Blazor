@@ -28,6 +28,7 @@
     @if (HasChildren)
     {
         <button type="button" class="@ItemCss"
+                aria-label="@(IsCollapsedTrigger ? Text : null)"
                 aria-haspopup="@(IsCollapsedTrigger ? "menu" : null)"
                 @onclick="ToggleExpanded">
             @if (!string.IsNullOrEmpty(Icon))

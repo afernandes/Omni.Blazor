@@ -3313,7 +3313,7 @@ button.omni-select-load-more:disabled {
   display: inline-grid; place-items: center;
   width: 28px; height: 28px;
   border-radius: 50%;
-  background: var(--omni-accent-soft); color: var(--omni-accent);
+  background: var(--omni-accent-soft); color: color-mix(in oklab, var(--omni-fg) 65%, var(--omni-accent));
   font-weight: 600; font-size: 12px;
   letter-spacing: 0;
   font-family: var(--omni-font-ui);
