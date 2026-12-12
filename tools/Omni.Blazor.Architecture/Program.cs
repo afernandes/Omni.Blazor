@@ -1,5 +1,11 @@
 using Omni.Blazor.Architecture;
 
+if (args is ["--model", var path])
+{
+    Console.WriteLine(ModelReader.Extract(File.ReadAllText(path)));
+    return;
+}
+
 const string sample = """
     class Example
     {
