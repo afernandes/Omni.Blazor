@@ -24,6 +24,17 @@ class ContractTests(unittest.TestCase):
         self.component["parameters"].pop(0)
         self.assertEqual(["Field.Text"], compare(self.old, self.snapshot())["removed"])
 
+    def test_compare_removed_overload_preserves_other_signatures(self):
+        api = {"name": "Builder", "kind": "class", "members": [
+            {"kind": "method", "signature": f"Builder Add({t} value)"} for t in ("int", "string")
+        ]}
+        manifest = {"components": [], "configurationApis": [api]}
+        before = contract(manifest, "", "")
+        api["members"].pop()
+        delta = compare(before, contract(manifest, "", ""))
+        self.assertEqual(["configuration:Builder.Builder Add(string value)"], delta["removed"])
+        self.assertFalse(delta["changed"])
+
     def test_compare_changed_default_reports_old_and_new(self):
         self.component["parameters"][0]["default"] = "new"
         delta = compare(self.old, self.snapshot())["changed"]["Field.Text"]
