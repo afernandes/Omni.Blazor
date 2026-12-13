@@ -39,6 +39,36 @@
                             }
                         </OmniRadioGroup>
                         break;
+                    case "OmniPivotGrid":
+                        <OmniPivotGrid TItem="PlaygroundOrder" Data="@Purchases"
+                                       ShowRowTotals="@Flag("ShowRowTotals")" ShowColumnTotals="@Flag("ShowColumnTotals")"
+                                       GrandTotalText="@Get("GrandTotalText")" TotalsText="@Get("TotalsText")">
+                            <Rows>
+                                <OmniPivotRow TItem="PlaygroundOrder" Value="@(o => o.City)" Title="Cidade" />
+                            </Rows>
+                            <Columns>
+                                <OmniPivotColumn TItem="PlaygroundOrder" Value="@(o => o.Channel)" Title="Canal" />
+                            </Columns>
+                            <Values>
+                                <OmniPivotValue TItem="PlaygroundOrder" Value="@(o => o.Units)" Title="Unidades" Aggregate="AggregateFunction.Sum" />
+                            </Values>
+                        </OmniPivotGrid>
+                        break;
+                    case "OmniTimeline":
+                        <OmniTimeline Orientation="@Choice("Orientation", Orientation.Vertical)"
+                                      LinePosition="@Choice("LinePosition", TimelineLinePosition.Center)" Reverse="@Flag("Reverse")">
+                            <OmniTimelineItem Label="09h" Text="Recebido" />
+                            <OmniTimelineItem Label="10h" Text="Em transporte" />
+                            <OmniTimelineItem Label="12h" Text="Entregue" />
+                        </OmniTimeline>
+                        break;
+                    case "OmniDiffViewer":
+                        <OmniDiffViewer Before="@Get("Before")" After="@Get("After")" AriaLabel="@AccessibleLabel"
+                                        SideBySide="@Flag("SideBySide")" IgnoreCase="@Flag("IgnoreCase")"
+                                        IgnoreLineBreaks="@Flag("IgnoreLineBreaks")" CollapseUnchanged="@Flag("CollapseUnchanged")"
+                                        DetectSimilarLines="@Flag("DetectSimilarLines")" ContextLines="@Number("ContextLines", 3, 0, 20)"
+                                        Granularity="@Choice("Granularity", DiffGranularity.Line)" />
+                        break;
                     case "OmniCalendar":
                         <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
                                       DisableWeekends="@Flag("DisableWeekends")" ShowWeekNumbers="@Flag("ShowWeekNumbers")"

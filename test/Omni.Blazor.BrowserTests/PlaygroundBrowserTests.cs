@@ -46,6 +46,28 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(code).ToHaveValueAsync(initial);
     }
 
+    [Fact]
+    public async Task Edit_DataViews_UpdatesTotalsComparisonAndTimeline()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "PivotGrid");
+        await Expect(preview).ToContainTextAsync("Recife");
+        await Expect(preview).ToContainTextAsync("35");
+        await panel.Locator("[data-parameter=ShowColumnTotals] input").UncheckAsync();
+        await Expect(preview.GetByText("35", new() { Exact = true })).ToHaveCountAsync(0);
+        await SelectAsync(panel, "Timeline");
+        await Expect(preview).ToContainTextAsync("Em transporte");
+        await panel.Locator("[data-parameter=Orientation] select").SelectOptionAsync("Horizontal");
+        await Expect(preview.Locator("[class*='horizontal']").First).ToBeAttachedAsync();
+        await SelectAsync(panel, "DiffViewer");
+        var after = panel.Locator("[data-parameter=After] input");
+        await after.FillAsync("Pedido cancelado");
+        await after.PressAsync("Tab");
+        await Expect(preview).ToContainTextAsync("cancelado");
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -78,7 +100,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Banner", "Label", "Stack", "Row", "Container", "Brand", "Markdown",
             "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect",
             "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
-            "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "ListBox", "MultiListBox", "RadioGroup"
+            "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup"
         ];
         foreach (var name in names)
         {
@@ -104,17 +126,17 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         var files = panel.GetByTestId("example-files");
         foreach (var name in new[] { "DataGrid", "DataForm", "Chart", "Select", "MultiSelect", "AutoComplete",
                      "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
-                     "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "ListBox", "MultiListBox", "RadioGroup" })
+                     "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup" })
         {
             await SelectAsync(panel, name);
             await files.Locator("summary").ClickAsync();
             var source = files.Locator("textarea");
-            var model = name is "DataGridForm" or "DataForm" or "Scheduler";
+            var model = name is "PivotGrid" or "DataGridForm" or "DataForm" or "Scheduler";
             await Expect(source).ToHaveCountAsync(model ? 3 : 2);
             Assert.Contains($"<Omni{name}", await source.First.InputValueAsync());
             Assert.Contains($"partial class {name}Example", await source.Nth(1).InputValueAsync());
             if (model)
-                Assert.Contains(name == "Scheduler" ? "PlaygroundMeeting" : "PlaygroundContact",
+                Assert.Contains(name == "PivotGrid" ? "PlaygroundOrder" : name == "Scheduler" ? "PlaygroundMeeting" : "PlaygroundContact",
                     await source.Last.InputValueAsync());
         }
         await SelectAsync(panel, "Button");

@@ -1,0 +1,14 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniPivotGrid TItem="PlaygroundOrder" Data="@Purchases" ShowRowTotals="true" ShowColumnTotals="true">
+    <Rows>
+        <OmniPivotRow TItem="PlaygroundOrder" Value="@(o => o.City)" Title="Cidade" />
+    </Rows>
+    <Columns>
+        <OmniPivotColumn TItem="PlaygroundOrder" Value="@(o => o.Channel)" Title="Canal" />
+    </Columns>
+    <Values>
+        <OmniPivotValue TItem="PlaygroundOrder" Value="@(o => o.Units)" Title="Unidades" Aggregate="AggregateFunction.Sum" />
+    </Values>
+</OmniPivotGrid>

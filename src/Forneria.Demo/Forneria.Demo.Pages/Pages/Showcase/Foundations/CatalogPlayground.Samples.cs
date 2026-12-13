@@ -5,6 +5,12 @@ namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
 
 public partial class CatalogPlayground
 {
+    private static readonly PlaygroundOrder[] Purchases =
+    [
+        new("Recife", "Loja", 12), new("Recife", "Site", 8),
+        new("Manaus", "Loja", 9), new("Manaus", "Site", 6)
+    ];
+
     private static readonly DataGridFormSchema<PlaygroundContact, Guid> ContactSchema =
         DataGridFormSchema<PlaygroundContact, Guid>.Create(crud => crud
             .Key(c => c.Id)

@@ -87,7 +87,7 @@ public partial class CatalogPlayground
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
+        ("OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
     private IEnumerable<JsonElement> Fields => Properties.Where(Editable);
@@ -112,6 +112,28 @@ public partial class CatalogPlayground
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniPivotGrid")
+                return start + """
+                     TItem="PlaygroundOrder" Data="@Purchases">
+                        <Rows>
+                            <OmniPivotRow TItem="PlaygroundOrder" Value="@(o => o.City)" Title="Cidade" />
+                        </Rows>
+                        <Columns>
+                            <OmniPivotColumn TItem="PlaygroundOrder" Value="@(o => o.Channel)" Title="Canal" />
+                        </Columns>
+                        <Values>
+                            <OmniPivotValue TItem="PlaygroundOrder" Value="@(o => o.Units)" Title="Unidades" Aggregate="AggregateFunction.Sum" />
+                        </Values>
+                    </OmniPivotGrid>
+                    """;
+            if (_name == "OmniTimeline")
+                return start + """
+                    >
+                        <OmniTimelineItem Label="09h" Text="Recebido" />
+                        <OmniTimelineItem Label="10h" Text="Em transporte" />
+                        <OmniTimelineItem Label="12h" Text="Entregue" />
+                    </OmniTimeline>
+                    """;
             if (_name == "OmniCalendar")
                 return start + """ Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate" />""";
             if (_name == "OmniTimePicker") return start + """ Time="@_time" TimeChanged="ChangeTime" />""";
@@ -190,6 +212,16 @@ public partial class CatalogPlayground
         LoadExamples();
         switch (_name)
         {
+            case "OmniPivotGrid":
+                _values["ShowRowTotals"] = _values["ShowColumnTotals"] = "true";
+                _values["GrandTotalText"] = "Total geral";
+                _values["TotalsText"] = "Total";
+                break;
+            case "OmniDiffViewer":
+                _values["Before"] = "Pedido recebido";
+                _values["After"] = "Pedido enviado";
+                _values["AriaLabel"] = "Revisão do pedido";
+                break;
             case "OmniDataGrid":
                 _values["PageSize"] = "3";
                 _values["AriaLabel"] = "Cidades";
