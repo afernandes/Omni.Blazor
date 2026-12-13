@@ -271,7 +271,10 @@ public partial class OmniDataGridForm<
     private string ActionsMenuLabel => string.IsNullOrWhiteSpace(ActionsMenuAriaLabel ?? ActionsColumnOptions.MenuAriaLabel)
         ? Texts.DataGridFormMoreActions
         : ActionsMenuAriaLabel ?? ActionsColumnOptions.MenuAriaLabel!;
-    private bool IsActionsMenuOpen => ContextMenu.IsOwnedBy(_actionsMenuOwner);
+    private TKey? _actionsMenuKey;
+    private bool IsActionsMenuOpen(TItem item) =>
+        ContextMenu.IsOwnedBy(_actionsMenuOwner) &&
+        EqualityComparer<TKey>.Default.Equals(_actionsMenuKey, ResolveKey(item));
     private bool IsBulkActionsMenuOpen => ContextMenu.IsOwnedBy(_bulkActionsMenuOwner);
     private string BulkActionsMenuLabel => string.IsNullOrWhiteSpace(Schema.BulkActionsBar.MenuAriaLabel)
         ? Texts.DataGridFormMoreActions
@@ -905,7 +908,10 @@ public partial class OmniDataGridForm<
         }
 
         if (items.Count != 0)
+        {
+            _actionsMenuKey = ResolveKey(item);
             ContextMenu.OpenAnchored(args, items, _actionsMenuOwner);
+        }
         return Task.CompletedTask;
     }
 

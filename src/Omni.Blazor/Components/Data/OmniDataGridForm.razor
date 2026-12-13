@@ -213,7 +213,7 @@
                                             Disabled="@IsActionsMenuDisabled(item)"
                                             aria-label="@ActionsMenuLabel"
                                             aria-haspopup="menu"
-                                            aria-expanded="@(IsActionsMenuOpen ? "true" : "false")"
+                                            aria-expanded="@(IsActionsMenuOpen(item) ? "true" : "false")"
                                             aria-controls="@ContextMenu.Id"
                                             OnClick="@(args => OpenActionsMenuAsync(args, item))" />
                             }
