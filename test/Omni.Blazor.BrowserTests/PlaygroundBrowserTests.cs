@@ -244,6 +244,36 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview).ToContainTextAsync("Produto 1000");
     }
 
+    [Fact]
+    public async Task Edit_SuggestionsAndVolume_RetainsValidDataAndResets()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var code = panel.GetByRole(AriaRole.Textbox, new() { Name = "Trecho Razor" });
+        await SelectAsync(panel, "TagInput");
+        var suggestions = panel.Locator("[data-editor=suggestions]");
+        await suggestions.Locator("input").FillAsync("Norte; Sul; norte");
+        await suggestions.GetByRole(AriaRole.Button).ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Suggestions · 2");
+        var valid = await code.InputValueAsync();
+        Assert.Contains("Norte", valid);
+        await suggestions.Locator("input").FillAsync("Norte;;Sul");
+        await suggestions.GetByRole(AriaRole.Button).ClickAsync();
+        await Expect(panel.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
+        await Expect(code).ToHaveValueAsync(valid);
+        await SelectAsync(panel, "Virtualize");
+        await panel.Locator("[data-editor=volume] select").SelectOptionAsync("100");
+        await Expect(panel.Locator("output")).ToContainTextAsync("Items · 100");
+        Assert.Contains("Products[..100]", await code.InputValueAsync());
+        await Expect(panel.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
+        await SelectAsync(panel, "Kanban");
+        await panel.Locator(".preview").GetByText("Emitir nota").First.ClickAsync();
+        await Expect(panel.Locator("[data-editor=events] li")).ToContainTextAsync("CardClick · Emitir nota");
+        await SelectAsync(panel, "SegmentedControl");
+        await panel.Locator(".preview").GetByText("Semana").ClickAsync();
+        await Expect(panel.Locator("[data-editor=events] li")).ToContainTextAsync("ValueChanged · Semana");
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]

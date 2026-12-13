@@ -113,8 +113,8 @@ public partial class CatalogPlayground
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
             if (_name == "OmniVirtualize")
-                return start + """
-                     TItem="string" Items="@Products" ItemSize="40">
+                return start + $"""
+                     TItem="string" Items="@(Products[..{_products.Length}])" ItemSize="40">
                         <ItemContent Context="product">
                             <div style="height:40px">@product</div>
                         </ItemContent>
@@ -143,7 +143,7 @@ public partial class CatalogPlayground
                     """;
             if (_name == "OmniPassword") return start + """ @bind-Value="_password" />""";
             if (_name == "OmniPasswordStrength") return start + """ Password="@_password" />""";
-            if (_name == "OmniTagInput") return start + """ Suggestions="@Cities" @bind-Value="_tags" />""";
+            if (_name == "OmniTagInput") return start + $""" Suggestions="{SuggestionsExpression}" @bind-Value="_tags" />""";
             if (_name == "OmniSegmentedControl") return start + """ TValue="string" Items="@Periods" @bind-Value="_period" />""";
             if (_name == "OmniPivotGrid")
                 return start + $"""

@@ -86,7 +86,7 @@
                         break;
                     case "OmniTagInput":
                         <label for="play-tags">Marcadores</label>
-                        <OmniTagInput InputId="play-tags" Value="@_tags" ValueChanged="ChangeTags" Suggestions="@Cities"
+                        <OmniTagInput InputId="play-tags" Value="@_tags" ValueChanged="ChangeTags" Suggestions="@_suggestions"
                                       Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Size="@Size" Placeholder="@Get("Placeholder")"
                                       Max="@Number("Max", 10, 1, 32)" MaxSuggestions="@Number("MaxSuggestions", 8, 1, 12)"
                                       AllowCustom="@Flag("AllowCustom")" AllowDuplicates="@Flag("AllowDuplicates")"
@@ -111,13 +111,13 @@
                         </OmniBento>
                         break;
                     case "OmniKanban":
-                        <OmniKanban TCard="string" Items="@Cards" Columns="@BoardColumns" ColumnSelector="Stage" ColumnSetter="MoveCard"
+                        <OmniKanban TCard="string" Items="@Cards" Columns="@BoardColumns" ColumnSelector="Stage" ColumnSetter="MoveCard" CardClick="CardSelected"
                                     CardId="@(card => card)" CardTitle="@(card => card)" SearchSelector="@(card => card)"
                                     ShowCount="@Flag("ShowCount")" ShowSearch="@Flag("ShowSearch")" SearchPlaceholder="@Get("SearchPlaceholder")"
                                     DragDisabled="@Flag("DragDisabled")" Collapsible="@Flag("Collapsible")" Style="height:340px" />
                         break;
                     case "OmniGantt":
-                        <OmniGantt TItem="string" Data="@Activities" Schema="@Plan" ViewStart="@ProjectStart"
+                        <OmniGantt TItem="string" Data="@Activities" Schema="@Plan" TaskClick="TaskSelected" ViewStart="@ProjectStart"
                                    ViewEnd="@ProjectStart.AddDays(10)" Style="height:320px"
                                    ZoomLevel="@Choice("ZoomLevel", GanttZoomLevel.Day)" ShowNavigation="@Flag("ShowNavigation")"
                                    ShowTodayLine="@Flag("ShowTodayLine")" ShowWeekends="@Flag("ShowWeekends")"
@@ -126,7 +126,7 @@
                         </OmniGantt>
                         break;
                     case "OmniVirtualize":
-                        <OmniVirtualize TItem="string" Items="@Products" ItemSize="40"
+                        <OmniVirtualize TItem="string" Items="@_products" @key="_products" ItemSize="40"
                                         Height="@Get("Height")" OverscanCount="@Number("OverscanCount", 3, 0, 20)">
                             <ItemContent Context="product">
                                 <div style="height:40px">@product</div>
@@ -396,6 +396,25 @@
             <p class="omni-meta">A prévia usa valores de exemplo e limites seguros. O trecho Razor inclui também as propriedades sem prévia direta.</p>
             <details open>
                 <summary>Propriedades</summary>
+                @if (_name == "OmniTagInput")
+                {
+                    <div class="fields" data-editor="suggestions">
+                        <label>Sugestões separadas por ponto e vírgula
+                            <input maxlength="512" @bind="_suggestionText" @bind:event="oninput" />
+                        </label>
+                        <button type="button" class="omni-btn" @onclick="ApplySuggestions">Aplicar sugestões</button>
+                    </div>
+                }
+                @if (_name == "OmniVirtualize")
+                {
+                    <label data-editor="volume">Quantidade de produtos
+                        <select value="@_products.Length" @onchange="ChangeVolume">
+                            <option value="100">100</option>
+                            <option value="500">500</option>
+                            <option value="1000">1000</option>
+                        </select>
+                    </label>
+                }
                 @if (_name == "OmniSparkline")
                 {
                     <div class="fields" data-editor="series">

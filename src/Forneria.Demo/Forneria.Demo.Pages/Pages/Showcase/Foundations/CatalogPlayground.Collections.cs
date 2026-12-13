@@ -11,11 +11,15 @@ public partial class CatalogPlayground
     private double[] _trend = [];
     private string _points = "";
     private string? _collectionError;
-    private bool TrackEvents => IsCitySelector || _name == "OmniButton";
+    private bool TrackEvents => IsCitySelector || _name is "OmniButton" or "OmniTagInput"
+        or "OmniSegmentedControl" or "OmniKanban" or "OmniGantt";
 
     private void ResetCollections()
     {
         _events.Clear();
+        _suggestions = Cities;
+        _suggestionText = string.Join("; ", Cities);
+        _products = Products;
         _collectionError = null;
         _purchases = InitialPurchases;
         _trend = InitialTrend;

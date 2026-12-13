@@ -12,7 +12,14 @@ public partial class CatalogPlayground
 
     private string Stage(string card) => _stages.GetValueOrDefault(card, card == "Emitir nota" ? "done" : "todo");
 
-    private void MoveCard(string card, string stage) => _stages[card] = stage;
+    private void MoveCard(string card, string stage)
+    {
+        _stages[card] = stage;
+        RecordEvent($"ColumnSetter · {card} · {stage}");
+    }
+
+    private void CardSelected(string card) => RecordEvent($"CardClick · {card}");
+    private void TaskSelected(string task) => RecordEvent($"TaskClick · {task}");
 
     private static readonly DateTime ProjectStart = new(2026, 9, 14);
     private static readonly string[] Activities = ["Planejamento", "Execução", "Entrega"];
