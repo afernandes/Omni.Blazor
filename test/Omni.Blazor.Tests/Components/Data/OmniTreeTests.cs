@@ -69,6 +69,28 @@ public class OmniTreeTests : TestContextBase
     // ─── Data-bound render ────────────────────────────────────────────────
 
     [Fact]
+    public void Render_ExpandedCheckableNodes_ReferenceVisibleLabelsAndOwnedGroups()
+    {
+        var cut = RenderDataTree(p => p.Add(t => t.AllowCheckboxes, true), expanded: true);
+        var nodes = cut.FindAll("[role=treeitem]");
+        Assert.NotEmpty(nodes);
+        foreach (var node in nodes)
+        {
+            var label = node.QuerySelector(".omni-tree-label")!;
+            Assert.False(string.IsNullOrWhiteSpace(label.Id));
+            Assert.Single(cut.FindAll($"#{label.Id}"));
+            Assert.Equal(label.Id, node.GetAttribute("aria-labelledby"));
+            Assert.Equal(label.Id, node.QuerySelector("[role=checkbox]")!.GetAttribute("aria-labelledby"));
+        }
+
+        var first = nodes[0];
+        var group = cut.Find($"#{first.GetAttribute("aria-owns")}");
+        Assert.Equal("group", group.GetAttribute("role"));
+        first.QuerySelector(".omni-tree-toggle")!.Click();
+        Assert.Null(cut.Find("[role=treeitem]").GetAttribute("aria-owns"));
+    }
+
+    [Fact]
     public void Renders_root_nodes_from_data()
     {
         var cut = RenderDataTree();

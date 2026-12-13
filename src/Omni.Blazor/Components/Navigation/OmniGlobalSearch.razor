@@ -13,15 +13,16 @@
         <OmniIcon Name="search" Size="ComponentSize.Sm" />
         <input class="omni-global-search-input"
                type="search"
+               aria-label="@EffectiveAriaLabel"
                value="@_query"
                placeholder="@EffectivePlaceholder"
                autocomplete="off"
                spellcheck="false"
                role="combobox"
                aria-autocomplete="list"
-               aria-expanded="@(_results.Count > 0 ? "true" : "false")"
-               aria-controls="@ResultsId"
-               aria-activedescendant="@ActiveDescendant"
+               aria-expanded="@(ShowOptions ? "true" : "false")"
+               aria-controls="@(ShowOptions ? ResultsId : null)"
+               aria-activedescendant="@(ShowOptions ? ActiveDescendant : null)"
                @oninput="OnInputAsync"
                @onkeydown="OnKeyDownAsync" />
         @if (_loading)
@@ -39,7 +40,9 @@
         }
     </div>
 
-    <div id="@ResultsId" class="omni-global-search-results" role="listbox">
+    <div id="@ResultsId" class="omni-global-search-results"
+         role="@(ShowOptions ? "listbox" : null)"
+         aria-label="@(ShowOptions ? EffectiveAriaLabel : null)">
         @if (_error is not null)
         {
             <div class="omni-global-search-message omni-global-search-error" role="alert">

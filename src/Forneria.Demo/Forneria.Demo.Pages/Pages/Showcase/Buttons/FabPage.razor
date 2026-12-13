@@ -70,7 +70,7 @@
                 <OmniFab Icon="trash" Title="Excluir" Position="FabPosition.Static"
                           Variant="ButtonVariant.Danger"
                           OnClick="@(_ => Log("FAB excluir clicado"))" />
-                <OmniFab Icon="check" Position="FabPosition.Static" Disabled />
+                <OmniFab Icon="check" AriaLabel="Confirmar" Position="FabPosition.Static" Disabled />
             </div>
             <div class="fab-log">
                 <strong>Última ação:</strong> <code>@_log</code>
@@ -370,7 +370,7 @@
         border-left: 3px solid var(--omni-accent);
         border-radius: 6px;
     }
-    .fab-log code { color: var(--omni-accent); font-weight: 600; }
+    .fab-log code { color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg)); font-weight: 600; }
 
     .fab-grid {
         display: grid;

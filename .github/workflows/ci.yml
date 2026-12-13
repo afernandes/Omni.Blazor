@@ -76,7 +76,7 @@ jobs:
           python3 scripts/check_vulnerable_packages.py vulnerable-packages.json
 
       - name: Build
-        run: dotnet build Omni.Blazor.slnx --configuration Release --no-restore
+        run: dotnet build Omni.Blazor.slnx --configuration Release --no-restore -p:EmitCompilerGeneratedFiles=true
 
       - name: Test (+ coverage)
         shell: bash
@@ -95,6 +95,10 @@ jobs:
       - name: Coverage gate (>= 80% line)
         if: matrix.os == 'ubuntu-latest'
         run: python3 scripts/check_coverage.py 80 coverage Omni.Blazor Omni.Blazor.Ai Omni.Localization Omni.Localization.Json Omni.Localization.Po Omni.Blazor.ManifestGen Omni.Blazor.Mcp
+
+      - name: Report component conventions with Roslyn
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet run -c Release --no-build --project tools/Omni.Blazor.Architecture -- --razor src/Omni.Blazor/obj/Release/net10.0/generated src/Omni.Blazor.Ai/obj/Release/net10.0/generated
 
       - name: Validate benchmark keys and expanded row counts
         if: matrix.os == 'ubuntu-latest'
@@ -276,11 +280,11 @@ jobs:
           - host: server
             project: src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj
             engine: firefox
-            filter: FullyQualifiedName~AuditEvolutionBrowserTests|FullyQualifiedName~ShowcaseAccessibilityBrowserTests|FullyQualifiedName~AuditLifecycleBrowserTests
+            filter: FullyQualifiedName~AuditEvolutionBrowserTests|FullyQualifiedName~ShowcaseAccessibilityBrowserTests|FullyQualifiedName~AuditLifecycleBrowserTests|FullyQualifiedName~InclusiveInteractionBrowserTests
           - host: server
             project: src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj
             engine: webkit
-            filter: FullyQualifiedName~AuditEvolutionBrowserTests|FullyQualifiedName~ShowcaseAccessibilityBrowserTests|FullyQualifiedName~AuditLifecycleBrowserTests
+            filter: FullyQualifiedName~AuditEvolutionBrowserTests|FullyQualifiedName~ShowcaseAccessibilityBrowserTests|FullyQualifiedName~AuditLifecycleBrowserTests|FullyQualifiedName~InclusiveInteractionBrowserTests
 
     steps:
       - name: Checkout

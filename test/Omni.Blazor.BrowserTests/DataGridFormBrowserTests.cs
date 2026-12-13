@@ -100,14 +100,14 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture)
         ILocator actionsMenu = page.Locator(".omni-context-menu");
         await actionsMenu.WaitForAsync();
         Assert.Equal("true", await moreActions.GetAttributeAsync("aria-expanded"));
-        Assert.True(await actionsMenu.EvaluateAsync<bool>(
-            "menu => {" +
-            " const m = menu.getBoundingClientRect();" +
-            " const trigger = document.querySelector('button[aria-expanded=\"true\"]');" +
-            " if (!trigger) return false;" +
-            " const t = trigger.getBoundingClientRect();" +
-            " return m.left < t.right && m.right > t.left && m.top > 4 && m.left > 4;" +
-            "}"));
+        var expanded = scope.Locator("button.omni-data-grid-form-more-actions[aria-expanded=true]");
+        await Assertions.Expect(expanded).ToHaveCountAsync(1);
+        var trigger = await moreActions.BoundingBoxAsync();
+        var menu = await actionsMenu.BoundingBoxAsync();
+        Assert.NotNull(trigger);
+        Assert.NotNull(menu);
+        Assert.True(menu.X < trigger.X + trigger.Width && menu.X + menu.Width > trigger.X &&
+                    menu.Y > 4 && menu.X > 4);
         await page.WaitForFunctionAsync(
             "() => document.activeElement?.getAttribute('role') === 'menuitem'");
         Assert.Equal(

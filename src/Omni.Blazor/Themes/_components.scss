@@ -687,7 +687,7 @@
   flex-shrink: 0;
 }
 
-.omni-status-label { color: var(--omni-status-color); }
+.omni-status-label { color: color-mix(in oklab, var(--omni-status-color) 55%, var(--omni-fg)); }
 .omni-status-meta {
   color: var(--omni-fg-muted);
   font-family: var(--omni-font-mono);
@@ -853,11 +853,11 @@
   display: none;
 }
 .omni-panel-menu-item.omni-meta-warn   { /* count pill colour variants */ }
-.omni-panel-menu-count.omni-meta-warn   { color: var(--omni-warn);   background: color-mix(in oklab, var(--omni-warn) 12%, transparent); }
-.omni-panel-menu-count.omni-meta-danger { color: var(--omni-danger); background: color-mix(in oklab, var(--omni-danger) 12%, transparent); }
+.omni-panel-menu-count.omni-meta-warn   { color: color-mix(in oklab, var(--omni-warn) 55%, var(--omni-fg));   background: color-mix(in oklab, var(--omni-warn) 12%, transparent); }
+.omni-panel-menu-count.omni-meta-danger { color: color-mix(in oklab, var(--omni-danger) 55%, var(--omni-fg)); background: color-mix(in oklab, var(--omni-danger) 12%, transparent); }
 .omni-panel-menu-item.omni-active .omni-panel-menu-count.omni-meta-good,
 .omni-panel-menu-count.omni-meta-good   { color: var(--omni-on-good-subtle); background: var(--omni-good-subtle); }
-.omni-panel-menu-count.omni-meta-accent { color: var(--omni-accent); background: var(--omni-accent-soft); }
+.omni-panel-menu-count.omni-meta-accent { color: var(--omni-fg); background: var(--omni-accent-soft); }
 
 // "in-trail" — this row is an ancestor of the currently active leaf.
 // Bolder text + dark fg, NO bg (cleaner hierarchy than highlighting both).
@@ -1081,7 +1081,7 @@
 
 .omni-btn-link {
   background: transparent; border-color: transparent;
-  color: var(--omni-accent); padding: 4px 8px;
+  color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg)); padding: 4px 8px;
 }
 .omni-btn-link:hover:not(:disabled) { background: var(--omni-accent-soft); }
 
@@ -2784,6 +2784,8 @@ button.omni-select-load-more:disabled {
 }
 
 .omni-entity-picker-clear {
+  min-width: 24px;
+  min-height: 24px;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -3194,11 +3196,11 @@ button.omni-select-load-more:disabled {
   text-transform: uppercase;
   white-space: nowrap;
 }
-.omni-badge-good   { background: color-mix(in oklab, var(--omni-good) 12%, transparent); color: var(--omni-good); }
-.omni-badge-warn   { background: color-mix(in oklab, var(--omni-warn) 14%, transparent); color: var(--omni-warn); }
-.omni-badge-danger { background: color-mix(in oklab, var(--omni-danger) 12%, transparent); color: var(--omni-danger); }
-.omni-badge-info   { background: color-mix(in oklab, var(--omni-info) 12%, transparent); color: var(--omni-info); }
-.omni-badge-accent { background: var(--omni-accent-soft); color: var(--omni-accent); }
+.omni-badge-good   { background: color-mix(in oklab, var(--omni-good) 12%, transparent); color: color-mix(in oklab, var(--omni-good) 55%, var(--omni-fg)); }
+.omni-badge-warn   { background: color-mix(in oklab, var(--omni-warn) 14%, transparent); color: color-mix(in oklab, var(--omni-warn) 55%, var(--omni-fg)); }
+.omni-badge-danger { background: color-mix(in oklab, var(--omni-danger) 12%, transparent); color: color-mix(in oklab, var(--omni-danger) 55%, var(--omni-fg)); }
+.omni-badge-info   { background: color-mix(in oklab, var(--omni-info) 12%, transparent); color: color-mix(in oklab, var(--omni-info) 55%, var(--omni-fg)); }
+.omni-badge-accent { background: var(--omni-accent-soft); color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg)); }
 .omni-badge-plain  { background: transparent; padding-left: 0; }
 .omni-badge-solid  { background: var(--omni-fg); color: var(--omni-bg); }
 
@@ -3313,7 +3315,7 @@ button.omni-select-load-more:disabled {
   display: inline-grid; place-items: center;
   width: 28px; height: 28px;
   border-radius: 50%;
-  background: var(--omni-accent-soft); color: var(--omni-accent);
+  background: var(--omni-accent-soft); color: color-mix(in oklab, var(--omni-fg) 65%, var(--omni-accent));
   font-weight: 600; font-size: 12px;
   letter-spacing: 0;
   font-family: var(--omni-font-ui);
@@ -3404,9 +3406,9 @@ button.omni-select-load-more:disabled {
 .omni-stat-delta-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .omni-stat-delta {
   font-family: var(--omni-font-mono); font-size: 11px; font-weight: 600;
-  color: var(--omni-good);
+  color: color-mix(in oklab, var(--omni-good) 55%, var(--omni-fg));
 }
-.omni-stat-delta-down { color: var(--omni-danger); }
+.omni-stat-delta-down { color: color-mix(in oklab, var(--omni-danger) 55%, var(--omni-fg)); }
 .omni-stat-caption {
   font-size: 11px; color: var(--omni-fg-soft); font-weight: 500;
 }
@@ -3497,6 +3499,15 @@ button.omni-select-load-more:disabled {
   background: var(--omni-bg-elev);
 }
 .omni-grid-search { flex: 1; max-width: 320px; }
+.omni-grid-scroller[data-range-version] td[data-range-column] {
+  cursor: cell;
+  user-select: none;
+}
+.omni-grid-scroller[data-range-version] td[data-range-column][aria-selected=true] {
+  box-shadow: inset 0 0 0 2px var(--omni-accent);
+  background: color-mix(in oklab, var(--omni-accent) 12%, var(--omni-bg-elev));
+}
+.omni-grid-table :is(th, td).omni-grid-gap { padding: 0; pointer-events: none; }
 .omni-grid-scroller { overflow: auto; flex: 1; min-height: 0; }
 .omni-grid-table {
   width: 100%; border-collapse: separate; border-spacing: 0;
@@ -6233,7 +6244,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 // without polluting demos with full Card components.
 .omni-demo-cell {
   background: var(--omni-accent-soft);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
   padding: 18px 8px;
   text-align: center;
   border-radius: 6px;
@@ -6295,7 +6306,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   text-transform: none;
   letter-spacing: 0;
 }
-.omni-label-disabled { opacity: 0.5; cursor: not-allowed; }
+.omni-label-disabled { color: var(--omni-fg-muted); cursor: not-allowed; }
 
 // ——— Link ———————————————————————————————————————————————————————————————
 .omni-link {
@@ -6790,7 +6801,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   gap: 4px;
   padding: 2px 4px 2px 8px;
   background: var(--omni-accent-soft);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
   border-radius: 999px;
   font: 12px/1 var(--omni-font-ui);
   font-weight: 500;
@@ -8486,6 +8497,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   overflow: hidden;
 }
 .omni-scheduler-mv-event {
+  min-height: 24px;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -9461,8 +9473,8 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 .omni-markdown h5 { font-size: 0.95em; color: var(--omni-fg-soft); }
 .omni-markdown h6 { font-size: 0.85em; color: var(--omni-fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .omni-markdown p { margin: 0 0 1em; }
-.omni-markdown a { color: var(--omni-accent); text-decoration: none; }
-.omni-markdown a:hover { text-decoration: underline; }
+.omni-markdown a { color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg)); text-decoration: underline; text-underline-offset: 0.15em; }
+.omni-markdown a:hover { text-decoration-thickness: 2px; }
 .omni-markdown strong { font-weight: 700; }
 .omni-markdown em { font-style: italic; }
 .omni-markdown del { color: var(--omni-fg-muted); }
@@ -9735,11 +9747,11 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 }
 .omni-chat-message-mine .omni-chat-bubble {
   background: var(--omni-accent);
-  color: #fff;
+  color: var(--omni-accent-fg);
   border-start-start-radius: 14px;
   border-start-end-radius: 4px;
 }
-.omni-chat-message-mine .omni-chat-bubble a { color: #fff; text-decoration: underline; }
+.omni-chat-message-mine .omni-chat-bubble a { color: inherit; text-decoration: underline; }
 .omni-chat-bubble .omni-markdown { font-size: inherit; line-height: inherit; color: inherit; }
 .omni-chat-bubble .omni-markdown > :first-child { margin-top: 0; }
 .omni-chat-bubble .omni-markdown > :last-child { margin-bottom: 0; }
@@ -10748,8 +10760,8 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   border: 1px solid var(--omni-line);
   white-space: nowrap;
 }
-.omni-diagram-portname-true { color: var(--omni-good); }
-.omni-diagram-portname-false { color: var(--omni-danger); }
+.omni-diagram-portname-true { color: color-mix(in oklab, var(--omni-good) 55%, var(--omni-fg)); }
+.omni-diagram-portname-false { color: color-mix(in oklab, var(--omni-danger) 55%, var(--omni-fg)); }
 
 // ——— marquee ———
 .omni-diagram-marquee {
@@ -11241,7 +11253,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 .omni-option-desc { display: block; font-size: 12px; color: var(--omni-fg-muted); margin-top: 3px; line-height: 1.4; }
 .omni-option-badge {
   font-family: var(--omni-font-mono); font-size: 9.5px; text-transform: uppercase;
-  letter-spacing: 0.08em; font-weight: 700; color: var(--omni-accent);
+  letter-spacing: 0.08em; font-weight: 700; color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
   background: var(--omni-accent-soft); border-radius: 5px; padding: 2px 6px;
 }
 
@@ -11481,14 +11493,14 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   font-weight: 600;
   line-height: 1;
   vertical-align: super;
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
   background: var(--omni-accent-soft);
   border-radius: 5px;
   text-decoration: none;
   cursor: pointer;
   transition: background var(--omni-dur, 0.15s);
 }
-a.omni-citation:hover { background: var(--omni-accent); color: var(--omni-bg); }
+a.omni-citation:hover { background: var(--omni-accent); color: var(--omni-accent-fg); }
 span.omni-citation { cursor: default; }
 
 // OmniThinkingBlock — collapsible reasoning disclosure.

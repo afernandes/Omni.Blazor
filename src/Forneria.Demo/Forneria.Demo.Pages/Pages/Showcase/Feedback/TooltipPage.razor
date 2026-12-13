@@ -57,7 +57,7 @@
                       @onmouseleave="@(_ => Tooltip.Close())">
                     Status da equipe
                 </span>
-                <OmniButton IconOnly Icon="help-circle" Variant="ButtonVariant.Ghost"
+                <OmniButton IconOnly Icon="help-circle" aria-label="Ajuda" Variant="ButtonVariant.Ghost"
                              @onmouseenter="@(e => ShowTooltip(e, "Documentação completa em /docs"))"
                              @onmouseleave="@(_ => Tooltip.Close())" />
             </div>

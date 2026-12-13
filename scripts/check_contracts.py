@@ -24,6 +24,11 @@ def contract(manifest, index, theme):
         for member in component["parameters"]:
             key = f"{name}.{member['name']}"
             result[key] = {k: member.get(k) for k in ("kind", "type", "default", "required", "enumValues")}
+    for api in manifest.get("configurationApis", []):
+        key = "configuration:" + api["name"]
+        result[key] = api["kind"]
+        for member in api["members"]:
+            result[f"{key}.{member['signature']}"] = member["kind"]
     for token in re.findall(r"^- \x60(--omni-[^\x60]+)\x60$", index, re.M):
         values = re.findall(rf"^\s*{re.escape(token)}\s*:\s*([^;]+);", theme, re.M)
         result[token] = [value.strip() for value in values]
@@ -128,11 +133,34 @@ def main():
         if result.returncode and not diagnostics:
             raise RuntimeError(result.stdout)
         report["api_compat"] = {"exit": result.returncode, "diagnostics": diagnostics}
+        report["additional_packages"] = {}
+        for name in ("Omni.Blazor.Ai", "Omni.Localization", "Omni.Localization.Json", "Omni.Localization.Po"):
+            package_id = "AndersonN." + name
+            previous = stable.parents[1] / package_id.lower() / BASELINE / f"{package_id.lower()}.{BASELINE}.nupkg"
+            current = folder / f"{package_id}.{version}.nupkg"
+            with ZipFile(previous) as archive:
+                if commit not in archive.read(f"{package_id}.nuspec").decode("utf-8"):
+                    raise RuntimeError(f"Unexpected source revision in {previous.name}")
+            check = api_check(root, previous, current)
+            issues = [line.strip() for line in check.stdout.splitlines() if re.search(r"\bCP\d{4}\b", line)]
+            if check.returncode and not issues:
+                raise RuntimeError(check.stdout)
+            report["additional_packages"][name] = {
+                "sha256": hashlib.sha256(current.read_bytes()).hexdigest(),
+                "exit": check.returncode, "diagnostics": issues,
+            }
+        tool = folder / f"AndersonN.Omni.Blazor.Mcp.{version}.nupkg"
+        with ZipFile(tool) as archive:
+            settings, = [path for path in archive.namelist() if path.endswith("/DotnetToolSettings.xml")]
+            if b'Name="omni-blazor-mcp"' not in archive.read(settings):
+                raise RuntimeError("The MCP command changed.")
+        report["mcp_command"] = {"name": "omni-blazor-mcp", "sha256": hashlib.sha256(tool.read_bytes()).hexdigest()}
         save()
         candidate = run(binary, "dotnet", "Consumer.dll", check=False)
         report["candidate_consumer"] = {"exit": candidate.returncode, "output": candidate.stdout.strip()}
         save()
-        if result.returncode or candidate.returncode or report["catalog"]["removed"] or report["catalog"]["changed"]:
+        if (result.returncode or candidate.returncode or report["catalog"]["removed"] or report["catalog"]["changed"]
+                or any(check["exit"] for check in report["additional_packages"].values())):
             print("::warning::Review the compatibility report before release.")
         print(output)
 

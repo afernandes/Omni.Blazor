@@ -19,7 +19,8 @@
 
 .sc-cat { display: flex; align-items: center; gap: 4px; width: 100%; border: 0; background: transparent; cursor: pointer; padding: 12px 8px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--omni-fg-soft); font-weight: 600; font-family: var(--omni-font-mono); }
 .sc-cat:hover { color: var(--omni-fg); }
-.sc-cat-name { flex: 1; text-align: left; }
+.sc-cat-name { flex: 1; text-align: start; color: var(--omni-fg-muted); }
+.sc-cat:hover .sc-cat-name { color: var(--omni-fg); }
 .sc-cat-count { font-weight: 400; color: var(--omni-fg-muted); }
 
 .sc-aside-list ::deep .sc-menu-child { margin-inline-start: 14px; width: calc(100% - 14px); }

@@ -11,12 +11,14 @@
     expanded, a nested <ul> of children (which may be lazily loaded).
 *@
 
-<li class="omni-tree-node" style="@Style" @attributes="Attributes">
+<li role="none" class="omni-tree-node" style="@Style" @attributes="Attributes">
     <div class="@ContentCss" role="treeitem" @ref="_contentRef"
          tabindex="@(Tree?.TabIndexFor(this) ?? -1)"
          aria-selected="@IsSelected.ToString().ToLowerInvariant()"
          aria-expanded="@(HasNodeChildren ? _expanded.ToString().ToLowerInvariant() : null)"
          aria-level="@(Depth + 1)"
+         aria-labelledby="@($"{Id}-label")"
+         aria-owns="@(_expanded && EffectiveChildContent is not null ? $"{Id}-children" : null)"
          style="@($"padding-inline-start:{Depth * 18 + 6}px;")"
          @onclick="SelectAsync" @onfocus="OnFocus">
         @if (HasNodeChildren)
@@ -34,7 +36,7 @@
         @if (Tree?.AllowCheckboxes == true)
         {
             var state = Tree.CheckStateOf(this);
-            <button type="button" class="@CheckCss(state)" role="checkbox"
+            <button type="button" class="@CheckCss(state)" role="checkbox" aria-labelledby="@($"{Id}-label")"
                     aria-checked="@(state == OmniTree.TreeCheckState.Indeterminate ? "mixed" : (state == OmniTree.TreeCheckState.Checked).ToString().ToLowerInvariant())"
                     disabled="@(!Checkable)"
                     @onclick="OnCheckToggleAsync" @onclick:stopPropagation>
@@ -51,11 +53,11 @@
 
         @if (Template is not null)
         {
-            <span class="omni-tree-label">@Template(this)</span>
+            <span class="omni-tree-label" id="@($"{Id}-label")">@Template(this)</span>
         }
         else
         {
-            <span class="omni-tree-label">
+            <span class="omni-tree-label" id="@($"{Id}-label")">
                 @if (!string.IsNullOrEmpty(Icon))
                 {
                     <OmniIcon Name="@Icon" Size="ComponentSize.Sm" Class="omni-tree-icon" />
@@ -68,7 +70,7 @@
     @if (_expanded && EffectiveChildContent is not null)
     {
         <CascadingValue Value="this" IsFixed="true">
-            <ul class="omni-tree-children">
+            <ul class="omni-tree-children" role="group" id="@($"{Id}-children")">
                 @EffectiveChildContent
             </ul>
         </CascadingValue>

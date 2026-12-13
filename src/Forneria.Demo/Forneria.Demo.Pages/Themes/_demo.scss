@@ -46,7 +46,7 @@
 }
 .omni-section-title {
   font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
-  color: var(--omni-fg-soft); font-weight: 600;
+  color: var(--omni-fg-muted); font-weight: 600;
   font-family: var(--omni-font-mono);
 }
 .omni-section-desc {
@@ -190,7 +190,7 @@
 .omni-api-table tbody tr:last-child td { border-bottom: 0; }
 .omni-api-name code {
   font-family: var(--omni-font-mono); font-size: 12px;
-  font-weight: 600; color: var(--omni-accent);
+  font-weight: 600; color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));
   background: transparent; padding: 0;
 }
 .omni-api-type code {

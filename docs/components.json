@@ -309,6 +309,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -426,6 +427,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -459,6 +461,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -507,6 +510,7 @@
           "kind": "event",
           "type": "EventCallback<string>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -514,6 +518,7 @@
           "kind": "parameter",
           "type": "Expression<Func<string>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -645,6 +650,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -711,6 +717,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -886,6 +893,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -1990,6 +1998,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -2144,6 +2153,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -2808,6 +2818,13 @@
       "source": "src/Omni.Blazor/Components/Data/OmniDataGrid.razor",
       "parameters": [
         {
+          "name": "AllowCellRange",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Enable rectangular selection and plain TSV copying for the current flat data page. Grouped, hierarchical and active row editors are excluded."
+        },
+        {
           "name": "AllowColumnFilter",
           "kind": "parameter",
           "type": "bool",
@@ -2899,6 +2916,20 @@
           "summary": "Puts focus in the search box on first render. Meant for a grid that opens inside a dialog, where the user's first act is to type."
         },
         {
+          "name": "CellRangeChanged",
+          "kind": "event",
+          "type": "EventCallback<DataGridCellRange>",
+          "required": false,
+          "summary": "Raised when a user chooses a rectangle or clears it with Escape. Coordinates are zero based."
+        },
+        {
+          "name": "CellsPasted",
+          "kind": "event",
+          "type": "EventCallback<IReadOnlyList<DataGridCellChange<TItem>>>",
+          "required": false,
+          "summary": "Receives the entire validated batch once. The consumer applies it atomically. Paste is disabled without this callback and ValidatePaste."
+        },
+        {
           "name": "Children",
           "kind": "parameter",
           "type": "Func<TItem, IEnumerable<TItem>>",
@@ -2918,6 +2949,13 @@
           "type": "string",
           "required": false,
           "summary": "Accessible label for collapsing a hierarchy row."
+        },
+        {
+          "name": "ColumnOverscan",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Extra pixels to render on each side of the horizontal viewport. Defaults to 240."
         },
         {
           "name": "ColumnResized",
@@ -3326,6 +3364,13 @@
           "summary": "Quantidade de linhas por página. Default 10."
         },
         {
+          "name": "PasteRejected",
+          "kind": "event",
+          "type": "EventCallback<string>",
+          "required": false,
+          "summary": "Receives validation feedback or a reason code (size, bounds, shape or busy)."
+        },
+        {
           "name": "PersistKey",
           "kind": "parameter",
           "type": "string",
@@ -3438,6 +3483,13 @@
           "summary": "Conteúdo extra na toolbar (entre a busca e os botões à direita)."
         },
         {
+          "name": "ValidatePaste",
+          "kind": "parameter",
+          "type": "Func<IReadOnlyList<DataGridCellChange<TItem>>, string>",
+          "required": false,
+          "summary": "Validate the complete proposed rectangle without mutating rows. Return null to accept or an explanation to reject. Required for paste."
+        },
+        {
           "name": "ViewState",
           "kind": "parameter",
           "type": "DataGridViewState",
@@ -3457,6 +3509,13 @@
           "type": "bool",
           "required": false,
           "summary": "Liga a virtualização do <tbody>: somente as linhas visíveis (e um overscan pequeno) são montadas no DOM. **Ignora AllowPaging** — paging e virtualize são mutuamente exclusivos. Requer Height definido (default 520px). Implementação via OmniVirtualize com SpacerElement=\"tr\"."
+        },
+        {
+          "name": "VirtualizeColumns",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Render only columns near the viewport plus frozen columns. Requires positive integer pixel widths. Other units and active row editors use the full layout."
         },
         {
           "name": "Attributes",
@@ -3483,7 +3542,7 @@
           "inheritedFrom": "OmniComponent"
         }
       ],
-      "showcaseRoute": "/showcase/card",
+      "showcaseRoute": "/showcase/datagrid",
       "role": "component"
     },
     {
@@ -4569,6 +4628,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -4670,6 +4730,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -5725,6 +5786,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -5758,6 +5820,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -5806,6 +5869,7 @@
           "kind": "event",
           "type": "EventCallback<string>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -5813,6 +5877,7 @@
           "kind": "parameter",
           "type": "Expression<Func<string>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -8926,6 +8991,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -9014,6 +9080,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -9120,6 +9187,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -9290,6 +9358,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -9477,6 +9546,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -9830,6 +9900,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -9890,6 +9961,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -9960,6 +10032,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -10055,6 +10128,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -10315,6 +10389,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -10638,6 +10713,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -10689,6 +10765,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -10749,6 +10826,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -11089,6 +11167,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -11308,6 +11387,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -11415,6 +11495,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -11547,6 +11628,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -11846,6 +11928,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -12164,6 +12247,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -12488,6 +12572,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -12893,6 +12978,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -12945,6 +13031,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -13144,6 +13231,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -14965,6 +15053,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -14996,6 +15085,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -15043,6 +15133,7 @@
           "kind": "event",
           "type": "EventCallback<TItem>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -15050,6 +15141,7 @@
           "kind": "parameter",
           "type": "Expression<Func<TItem>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -15328,6 +15420,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -15361,6 +15454,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -15410,6 +15504,7 @@
           "kind": "event",
           "type": "EventCallback<bool>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -15417,6 +15512,7 @@
           "kind": "parameter",
           "type": "Expression<Func<bool>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -15519,6 +15615,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -15550,6 +15647,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -15597,6 +15695,7 @@
           "kind": "event",
           "type": "EventCallback<IEnumerable<TValue>>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -15604,6 +15703,7 @@
           "kind": "parameter",
           "type": "Expression<Func<IEnumerable<TValue>>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -15706,6 +15806,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -15739,6 +15840,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -15787,6 +15889,7 @@
           "kind": "event",
           "type": "EventCallback<string>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -15794,6 +15897,7 @@
           "kind": "parameter",
           "type": "Expression<Func<string>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -16018,6 +16122,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -16049,6 +16154,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -16096,6 +16202,7 @@
           "kind": "event",
           "type": "EventCallback<TValue>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -16103,6 +16210,7 @@
           "kind": "parameter",
           "type": "Expression<Func<TValue>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -16543,6 +16651,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -16574,6 +16683,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -16621,6 +16731,7 @@
           "kind": "event",
           "type": "EventCallback<TKey>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -16628,6 +16739,7 @@
           "kind": "parameter",
           "type": "Expression<Func<TKey>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -16823,6 +16935,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -16931,6 +17044,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -16962,6 +17076,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17009,6 +17124,7 @@
           "kind": "event",
           "type": "EventCallback<TValue>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17016,6 +17132,7 @@
           "kind": "parameter",
           "type": "Expression<Func<TValue>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -17109,6 +17226,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17142,6 +17260,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17190,6 +17309,7 @@
           "kind": "event",
           "type": "EventCallback<string>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17197,6 +17317,7 @@
           "kind": "parameter",
           "type": "Expression<Func<string>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -17293,6 +17414,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17326,6 +17448,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17374,6 +17497,7 @@
           "kind": "event",
           "type": "EventCallback<string>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17381,6 +17505,7 @@
           "kind": "parameter",
           "type": "Expression<Func<string>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -17473,6 +17598,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17504,6 +17630,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17551,6 +17678,7 @@
           "kind": "event",
           "type": "EventCallback<IEnumerable<TValue>>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17558,6 +17686,7 @@
           "kind": "parameter",
           "type": "Expression<Func<IEnumerable<TValue>>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -17741,6 +17870,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17772,6 +17902,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17819,6 +17950,7 @@
           "kind": "event",
           "type": "EventCallback<IEnumerable<TValue>>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17826,6 +17958,7 @@
           "kind": "parameter",
           "type": "Expression<Func<IEnumerable<TValue>>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -17964,6 +18097,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -17995,6 +18129,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -18042,6 +18177,7 @@
           "kind": "event",
           "type": "EventCallback<TValue>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -18049,6 +18185,7 @@
           "kind": "parameter",
           "type": "Expression<Func<TValue>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -18142,6 +18279,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -18175,6 +18313,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -18223,6 +18362,7 @@
           "kind": "event",
           "type": "EventCallback<string>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -18230,6 +18370,7 @@
           "kind": "parameter",
           "type": "Expression<Func<string>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -18678,6 +18819,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -18711,6 +18853,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -18760,6 +18903,7 @@
           "kind": "event",
           "type": "EventCallback<int>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -18767,6 +18911,7 @@
           "kind": "parameter",
           "type": "Expression<Func<int>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -18816,6 +18961,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -18892,6 +19038,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -18923,6 +19070,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -18970,6 +19118,7 @@
           "kind": "event",
           "type": "EventCallback<TValue>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -18977,6 +19126,7 @@
           "kind": "parameter",
           "type": "Expression<Func<TValue>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -19109,6 +19259,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19142,6 +19293,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19191,6 +19343,7 @@
           "kind": "event",
           "type": "EventCallback<double>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19198,6 +19351,7 @@
           "kind": "parameter",
           "type": "Expression<Func<double>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -19251,6 +19405,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19284,6 +19439,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19332,6 +19488,7 @@
           "kind": "event",
           "type": "EventCallback<RecurrenceRule>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19339,6 +19496,7 @@
           "kind": "parameter",
           "type": "Expression<Func<RecurrenceRule>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -19421,6 +19579,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19454,6 +19613,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19502,6 +19662,7 @@
           "kind": "event",
           "type": "EventCallback<string>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19509,6 +19670,7 @@
           "kind": "parameter",
           "type": "Expression<Func<string>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -19704,6 +19866,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19735,6 +19898,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19782,6 +19946,7 @@
           "kind": "event",
           "type": "EventCallback<TValue>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19789,6 +19954,7 @@
           "kind": "parameter",
           "type": "Expression<Func<TValue>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -19938,6 +20104,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -19971,6 +20138,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -20019,6 +20187,7 @@
           "kind": "event",
           "type": "EventCallback<string>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -20026,6 +20195,7 @@
           "kind": "parameter",
           "type": "Expression<Func<string>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -20169,6 +20339,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -20202,6 +20373,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -20251,6 +20423,7 @@
           "kind": "event",
           "type": "EventCallback<double>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -20258,6 +20431,7 @@
           "kind": "parameter",
           "type": "Expression<Func<double>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -20673,6 +20847,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -20706,6 +20881,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -20755,6 +20931,7 @@
           "kind": "event",
           "type": "EventCallback<bool>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -20762,6 +20939,7 @@
           "kind": "parameter",
           "type": "Expression<Func<bool>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -20892,6 +21070,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -20925,6 +21104,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -20973,6 +21153,7 @@
           "kind": "event",
           "type": "EventCallback<IEnumerable<string>>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -20980,6 +21161,7 @@
           "kind": "parameter",
           "type": "Expression<Func<IEnumerable<string>>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -21039,6 +21221,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -21072,6 +21255,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -21120,6 +21304,7 @@
           "kind": "event",
           "type": "EventCallback<string>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -21127,6 +21312,7 @@
           "kind": "parameter",
           "type": "Expression<Func<string>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -21277,6 +21463,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -21310,6 +21497,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -21358,6 +21546,7 @@
           "kind": "event",
           "type": "EventCallback<string>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -21365,6 +21554,7 @@
           "kind": "parameter",
           "type": "Expression<Func<string>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -21556,6 +21746,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Desabilita a interação com o campo.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -21589,6 +21780,7 @@
           "type": "bool",
           "default": "false",
           "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -21637,6 +21829,7 @@
           "kind": "event",
           "type": "EventCallback<string>",
           "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
           "inheritedFrom": "FormComponent"
         },
         {
@@ -21644,6 +21837,7 @@
           "kind": "parameter",
           "type": "Expression<Func<string>>",
           "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
           "inheritedFrom": "FormComponent"
         }
       ],
@@ -21730,6 +21924,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -21971,6 +22166,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -22078,6 +22274,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -22243,6 +22440,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -22493,6 +22691,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -22653,6 +22852,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -22726,6 +22926,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -22820,6 +23021,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -22982,6 +23184,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -23185,6 +23388,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -23321,6 +23525,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -23429,6 +23634,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -23496,6 +23702,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -23581,6 +23788,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -23669,6 +23877,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -23838,6 +24047,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -23882,6 +24092,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -24014,6 +24225,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -24095,6 +24307,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -24147,6 +24360,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -24198,6 +24412,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -24470,6 +24685,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -24566,6 +24782,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -24759,6 +24976,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -24873,6 +25091,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -25013,6 +25232,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -25072,6 +25292,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -25158,6 +25379,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -25202,6 +25424,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -25772,6 +25995,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -25969,6 +26193,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -26112,6 +26337,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -26275,6 +26501,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -26326,6 +26553,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -26561,6 +26789,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -26679,6 +26908,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -27229,6 +27459,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -27347,6 +27578,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -27442,6 +27674,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {
@@ -27918,6 +28151,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
+          "summary": "Content rendered inside the component.",
           "inheritedFrom": "OmniComponentWithChildren"
         },
         {

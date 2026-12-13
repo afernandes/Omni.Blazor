@@ -334,6 +334,124 @@ function notifyReceiver(receiver, method, ...args) {
     for (const key of ['__omniInput', '__omniKeydown', '__omniPaste', '__omniSel', '__omniRange', '__omniDestroy']) delete ref[key];
   };
 
+// Range events are confined to this scroller. Never intercept a nested editor.
+const viewportBindings = new WeakMap();
+
+ns.gridDetachViewport = function (host) {
+  viewportBindings.get(host)?.();
+};
+
+ns.gridObserveViewport = function (host, receiver, generation, enabled) {
+  if (!host) return;
+  ns.gridDetachViewport(host);
+  if (!enabled) return;
+  const lifetime = new AbortController();
+  const options = { signal: lifetime.signal };
+  let frame = 0, previousLeft = -1, previousWidth = -1;
+  let selected = null, dragging = false;
+  const version = () => host.dataset.rangeVersion;
+  const active = () => selected && selected.version === version();
+  const restore = () => {
+    const d = host.dataset;
+    selected = d.rangeEndRow == null ? null : {
+      version: version(),
+      range: { anchorRow: +d.rangeAnchorRow, anchorColumn: +d.rangeAnchorColumn,
+               row: +d.rangeEndRow, column: +d.rangeEndColumn }
+    };
+  };
+  restore();
+  const selectionObserver = new MutationObserver(restore);
+  selectionObserver.observe(host, { attributes: true, attributeFilter: [
+    'data-range-anchor-row', 'data-range-anchor-column', 'data-range-end-row',
+    'data-range-end-column', 'data-range-version'
+  ] });
+  const report = error => {
+    if (!lifetime.signal.aborted) console.error('Grid interaction failed', error);
+  };
+  const measure = () => {
+    frame = 0;
+    const left = Math.round(Math.abs(host.scrollLeft)), width = host.clientWidth;
+    if (left === previousLeft && width === previousWidth) return;
+    previousLeft = left;
+    previousWidth = width;
+    receiver.invokeMethodAsync('GridViewportChanged', generation, left, width).catch(report);
+  };
+  const schedule = () => {
+    if (host.dataset.windowColumns && !frame) frame = requestAnimationFrame(measure);
+  };
+  const observer = new ResizeObserver(schedule);
+  observer.observe(host);
+  host.addEventListener('scroll', schedule, { passive: true, signal: lifetime.signal });
+  const editor = 'input,textarea,select,button,a,[contenteditable=true],[role=combobox]';
+  const cellAt = element => {
+    if (!element || element.closest(editor) || element.closest('.omni-grid-scroller') !== host) return null;
+    return element.closest('td[data-range-column]');
+  };
+  function choose(row, column, extend) {
+    const id = version();
+    if (id == null || row < 0 || row >= +host.dataset.rangeRows || column < 0 || column >= +host.dataset.rangeColumns) return;
+    const anchor = extend && active() ? selected.range : { anchorRow: row, anchorColumn: column };
+    const range = { anchorRow: anchor.anchorRow, anchorColumn: anchor.anchorColumn, row, column };
+    if ((Math.abs(range.anchorRow - row) + 1) * (Math.abs(range.anchorColumn - column) + 1) > 10000) return;
+    selected = { version: id, range };
+    receiver.invokeMethodAsync('GridSelectCells', +id, range.anchorRow, range.anchorColumn, row, column).catch(report);
+  }
+  host.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    const cell = cellAt(event.target);
+    if (!cell) return;
+    dragging = event.pointerType === 'mouse';
+    if (dragging) event.preventDefault();
+    host.focus({ preventScroll: true });
+    choose(+cell.dataset.rangeRow, +cell.dataset.rangeColumn, event.shiftKey);
+  }, options);
+  host.addEventListener('pointerover', event => {
+    if (!dragging || !(event.buttons & 1) || !active()) return;
+    const cell = cellAt(event.target);
+    if (cell && !cell.contains(event.relatedTarget)) choose(+cell.dataset.rangeRow, +cell.dataset.rangeColumn, true);
+  }, options);
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+    host.addEventListener(type, () => { dragging = false; }, options);
+  }
+  host.addEventListener('keydown', event => {
+    if (event.target !== host || version() == null || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape' && active()) {
+      selected = null;
+      receiver.invokeMethodAsync('GridSelectCells', +version(), -1, -1, -1, -1).catch(report);
+      return;
+    }
+    const delta = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    const row = active() ? selected.range.row + delta[0] : 0;
+    const column = active() ? selected.range.column + delta[1] : 0;
+    choose(row, column, event.shiftKey);
+    const cell = host.querySelector('td[data-range-row="' + row + '"][data-range-column="' + column + '"]');
+    if (cell) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    else host.scrollBy(delta[1] * host.clientWidth / 2, delta[0] * 44);
+  }, options);
+  host.addEventListener('copy', event => {
+    if (event.target !== host || !active() || host.dataset.rangeText == null || !event.clipboardData) return;
+    event.clipboardData.setData('text/plain', host.dataset.rangeText);
+    event.preventDefault();
+  }, options);
+  host.addEventListener('paste', event => {
+    if (event.target !== host || !active() || !event.clipboardData || !host.dataset.rangePaste) return;
+    event.preventDefault();
+    if (!event.clipboardData.types.includes('text/plain')) return;
+    const text = event.clipboardData.getData('text/plain');
+    receiver.invokeMethodAsync('GridPasteCells', +version(), text.length > 1048576 ? null : text).catch(report);
+  }, options);
+  viewportBindings.set(host, () => {
+    lifetime.abort();
+    observer.disconnect();
+    selectionObserver.disconnect();
+    cancelAnimationFrame(frame);
+    viewportBindings.delete(host);
+  });
+  schedule();
+};
+
 export function invoke(identifier, args) {
   return invokeApi(ns, identifier, args);
 }

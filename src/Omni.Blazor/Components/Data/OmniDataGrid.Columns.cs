@@ -1,0 +1,122 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+using Omni.Blazor.Models;
+
+namespace Omni.Blazor.Components;
+
+public partial class OmniDataGrid<TItem> : IAsyncDisposable
+{
+    /// <summary>Render only columns near the viewport plus frozen columns. Requires positive integer pixel widths. Other units and active row editors use the full layout.</summary>
+    [Parameter] public bool VirtualizeColumns { get; set; }
+
+    /// <summary>Extra pixels to render on each side of the horizontal viewport. Defaults to 240.</summary>
+    [Parameter] public int ColumnOverscan { get; set; } = 240;
+
+    private readonly List<GridColumnSlot<TItem>> _slots = [];
+    private OmniDataGridColumn<TItem>[] _logicalColumns = [];
+    private int _scrollLeft;
+    private int _viewportWidth = 1024;
+    private int _viewportGeneration;
+    private bool _observingGrid;
+    private bool _observingColumns;
+    private long _minLeft, _maxLeft, _minRight, _maxRight;
+    private ElementReference _scroller;
+    private string? _windowStyle;
+    private bool HasWindow => _windowStyle is not null;
+    private int PrefixCount => (AllowMultiSelection ? 1 : 0) + (DetailTemplate is not null ? 1 : 0);
+    private int? LogicalIndex(int index) => HasWindow || RangeEnabled ? PrefixCount + index + 1 : null;
+
+    private void PrepareColumns()
+    {
+        var columns = VisibleColumns.ToArray();
+        SynchronizeRange(columns);
+        _logicalColumns = columns;
+        _slots.Clear();
+        _windowStyle = null;
+        if (!VirtualizeColumns || columns.Length == 0 ||
+            (EditMode != DataGridEditMode.None && _editingRow is not null) ||
+            columns.Any(c => ParsePxWidth(c.EffectiveWidth) is not > 0))
+        {
+            for (var i = 0; i < columns.Length; i++)
+                _slots.Add(new(columns[i], i));
+            return;
+        }
+
+        _minLeft = _minRight = long.MinValue;
+        _maxLeft = _maxRight = long.MaxValue;
+        long offset = 36 * PrefixCount;
+        long gap = 0;
+        var extra = Math.Max(0, ColumnOverscan);
+        for (var i = 0; i < columns.Length; i++)
+        {
+            var column = columns[i];
+            var width = ParsePxWidth(column.EffectiveWidth)!.Value;
+            if (!column.EffectiveFrozen.HasValue)
+            {
+                // Crossing either edge changes the set of mounted columns.
+                var end = offset + width + extra;
+                var start = offset - extra;
+                if (end <= _scrollLeft) _minLeft = Math.Max(_minLeft, end);
+                else _maxLeft = Math.Min(_maxLeft, end);
+                if (start < _scrollLeft + (long)_viewportWidth) _minRight = Math.Max(_minRight, start);
+                else _maxRight = Math.Min(_maxRight, start);
+            }
+            var visible = column.EffectiveFrozen.HasValue ||
+                (offset + (long)width > _scrollLeft - (long)extra &&
+                 offset < _scrollLeft + (long)_viewportWidth + extra);
+            if (visible)
+            {
+                if (gap > 0) _slots.Add(new(null, i, gap));
+                gap = 0;
+                _slots.Add(new(column, i));
+            }
+            else
+            {
+                gap += width;
+            }
+            offset += width;
+        }
+        if (gap > 0) _slots.Add(new(null, columns.Length, gap));
+        if (EditMode != DataGridEditMode.None) offset += 110;
+        _windowStyle = $"width:max(100%, {offset}px)";
+    }
+
+    private async ValueTask ConfigureViewportAsync()
+    {
+        if (Volatile.Read(ref _disposeState) != 0) return;
+        var enabled = VirtualizeColumns || RangeEnabled;
+        if (_observingGrid == enabled && _observingColumns == VirtualizeColumns) return;
+        _observingColumns = VirtualizeColumns;
+        _observingGrid = enabled;
+        _selfRef ??= DotNetObjectReference.Create(this);
+        await GridInterop.ObserveAsync(_scroller, _selfRef, ++_viewportGeneration, enabled);
+    }
+
+    /// <summary>Updates the measured viewport for the current observer.</summary>
+    [JSInvokable]
+    public Task GridViewportChanged(int generation, int left, int width) => InvokeAsync(() =>
+    {
+        if (!_observingGrid || generation != _viewportGeneration || _disposeState != 0 ||
+            !VirtualizeColumns || width <= 0 || left < 0 || (_scrollLeft == left && _viewportWidth == width)) return;
+        _scrollLeft = left;
+        _viewportWidth = width;
+        var right = left + (long)width;
+        if (HasWindow && (left < _minLeft || left >= _maxLeft || right <= _minRight || right > _maxRight))
+            StateHasChanged();
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        var detach = _observingGrid;
+        _observingGrid = false;
+        Dispose();
+        if (!detach) return;
+        try
+        {
+            await GridInterop.DetachAsync(_scroller);
+        }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
+        GC.SuppressFinalize(this);
+    }
+}

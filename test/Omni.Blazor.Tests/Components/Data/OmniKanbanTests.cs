@@ -596,6 +596,8 @@ public class OmniKanbanTests : TestContextBase
         var with = Render(new() { new Card { Id = 1 } }, TwoCols(), p => p
             .Add(c => c.CardActions, c => new[] { new KanbanCardAction { Id = "x", Label = "X" } }));
         Assert.NotNull(with.Find(".omni-kanban-card-menu"));
+        Assert.Equal("group", with.Find(".omni-kanban-card").GetAttribute("role"));
+        Assert.Empty(with.FindAll("[role=button] .omni-kanban-card-menu"));
     }
 
     [Fact]

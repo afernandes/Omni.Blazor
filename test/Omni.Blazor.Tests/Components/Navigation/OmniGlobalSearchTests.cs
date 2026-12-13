@@ -29,6 +29,24 @@ public class OmniGlobalSearchTests : TestContextBase
     }
 
     [Fact]
+    public void Search_ResultsChange_OnlyExposesListboxWhenOptionsExist()
+    {
+        var cut = Render<OmniGlobalSearch>(p => p
+            .Add(c => c.Items, Items)
+            .Add(c => c.MinQueryLength, 1));
+
+        Assert.Empty(cut.FindAll("[role=listbox]"));
+        cut.Find("input").Input("cliente");
+        var list = cut.Find("[role=listbox]");
+        Assert.Equal(list.Id, cut.Find("input").GetAttribute("aria-controls"));
+        Assert.Single(list.QuerySelectorAll("[role=option]"));
+        cut.Find("input").Input("ausente");
+        Assert.Empty(cut.FindAll("[role=listbox]"));
+        Assert.Null(cut.Find("input").GetAttribute("aria-controls"));
+        Assert.Null(cut.Find("input").GetAttribute("aria-activedescendant"));
+    }
+
+    [Fact]
     public void Filters_local_items_without_allocating_normalized_copies()
     {
         var cut = Render<OmniGlobalSearch>(parameters => parameters

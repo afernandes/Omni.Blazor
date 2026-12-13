@@ -92,7 +92,7 @@
   {
     "name": "OmniDataGrid",
     "role": "component",
-    "route": "/showcase/card"
+    "route": "/showcase/datagrid"
   },
   {
     "name": "OmniDataGridColumn",

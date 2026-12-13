@@ -17,7 +17,7 @@
 <div class="@RootCss" style="@Style" @attributes="Attributes" role="tree"
      aria-multiselectable="@(AllowCheckboxes ? "true" : null)" tabindex="-1"
      @onkeydown="OnKeyDownAsync" @onkeydown:preventDefault="_preventKeyDefault">
-    <ul class="omni-tree-list">
+    <ul class="omni-tree-list" role="none">
         <CascadingValue Value="this" IsFixed="true">
             @ChildContent
             @if (Data is not null && _levels.Count > 0)

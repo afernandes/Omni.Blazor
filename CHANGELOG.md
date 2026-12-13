@@ -10,10 +10,24 @@ The version is derived from the latest `vX.Y.Z` git tag by [MinVer](https://gith
 
 ### Added
 
+- Opt-in horizontal column virtualization, rectangular selection and validated TSV paste for the DataGrid.
+- An inventory planning example, a standalone OmniReport PDF sample, workflow export and interactive alert, card and progress examples.
+- Browser-local theme storage, typography, shadows, transition duration and WebAssembly navigation budgets.
+- A theme editor in the showcase with JSON import, CSS export, contrast checks and interactive Razor button examples.
+- MCP `validate_component` checks parameter names, required members and literal enum and Boolean values.
+- A generator for local .NET 10 templates, including batch entry and bounded undo and redo for the CRUD, admin and SaaS examples.
+
 - Optional `Clock` and `DisplayTimeZone` for Chat and Gantt. See the [migration notes](docs/auditoria/29-contratos-e-migracao.md).
 - Regression checks for component contracts, package compatibility and hierarchical grid benchmarks.
 
 ### Fixed
+
+- Improved contrast for status text, badges, chat, inline links and showcase examples. Markdown links now stay underlined.
+- Associated field labels with their inputs, forwarded accessible names to MultiSelect and exposed TagInput's input ID. Global search and tag suggestions reference their lists only while options are available.
+- Corrected file grid cells, Gantt zoom state, Kanban card groups, keyboard access to scrolling content and names in collapsed navigation. Increased the minimum target size for EntityPicker clear and Scheduler month events.
+- Icon actions now have accessible names in Gantt, PivotGrid, Pagination, Stepper, collapsed PanelMenu triggers and the affected showcase examples. Tree nodes and checkboxes reference their visible labels, and expanded nodes own their child groups.
+- Improved avatar initials and secondary text contrast. The default `--omni-fg-soft` is darker in light mode and lighter in dark mode.
+- DataGrid CSV exports continue across short remote pages until the reported total, configured cap or an empty page. The catalog now links DataGrid to its own example.
 
 - Keyboard navigation and focus in Tabs, Rating and Splitter, progress semantics and keyboard access to showcase API tables.
 - Media query listener cleanup and recovery, component descriptions and localized example counts.

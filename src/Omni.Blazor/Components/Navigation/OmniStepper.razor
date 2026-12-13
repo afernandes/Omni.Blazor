@@ -161,6 +161,7 @@
                 {
                     <button type="button"
                             class="omni-stepper-bubble"
+                            aria-label="@string.Format(FormattingCulture, Texts.GoToStep, idx + 1, step.Title)"
                             disabled="@(!canClick || step.Disabled)"
                             @onclick="@(_ => GoToAsync(idx))">
                         @RenderBubbleContent(step, status, idx)

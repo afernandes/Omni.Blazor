@@ -14,6 +14,27 @@ namespace Omni.Blazor.Components;
 /// </summary>
 public partial class OmniDataGrid<TItem>
 {
+    private async ValueTask<(GridLoadResult<TItem>? Page, int Offset)> LoadWindowAsync(
+        GridDataProvider<TItem> provider, GridState<TItem> request, bool paged, CancellationToken token)
+    {
+        // A delete can remove the current page between requests. Always publish rows and
+        // the offset from the same response. A second shrink falls back to the first page.
+        for (var attempt = 0; ; attempt++)
+        {
+            token.ThrowIfCancellationRequested();
+            var page = await provider(request, token);
+            token.ThrowIfCancellationRequested();
+            if (!paged || request.Skip == 0 || page is null)
+                return (page, request.Skip);
+
+            var total = Count ?? page.TotalCount;
+            if (total <= 0) return (page, 0);
+            if (request.Skip < total) return (page, request.Skip);
+            var lastOffset = (total - 1) / request.Top * request.Top;
+            request = request with { Skip = attempt == 0 ? lastOffset : 0 };
+        }
+    }
+
     /// <summary>
     /// Application-owned loading state, including in-memory Data populated outside
     /// the grid. Combined with provider activity; setting false never hides an
@@ -213,6 +234,7 @@ public partial class OmniDataGrid<TItem>
         if (ChildrenProvider is not null && Volatile.Read(ref _disposeState) == 0)
             ObserveHierarchyTask(_hierarchy.LoadPendingExpandedAsync());
         await InitializeOrApplyViewStateAsync();
+        await ConfigureViewportAsync();
 
         var keyboardEnabled = FlatKeyboardNavigationEnabled;
         if (keyboardEnabled != _keyboardInteropEnabled)
@@ -816,7 +838,8 @@ public partial class OmniDataGrid<TItem>
 
             skip += consumed;
             var totalCount = Math.Max(0, page.TotalCount);
-            if (skip >= totalCount || consumed < take) yield break;
+            // Remote services can cap page size below Top. Advance by the actual rows returned.
+            if (skip >= totalCount) yield break;
             if (iteration.Rows >= maxRows)
             {
                 iteration.Truncated = skip < totalCount;

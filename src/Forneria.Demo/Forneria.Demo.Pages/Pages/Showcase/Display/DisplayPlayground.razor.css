@@ -1,0 +1,4 @@
+.playground { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+label { display: grid; gap: .5rem; }
+select, textarea { color: inherit; background: var(--omni-bg); border: 1px solid var(--omni-border); padding: .65rem; }
+textarea { font-family: monospace; resize: vertical; }

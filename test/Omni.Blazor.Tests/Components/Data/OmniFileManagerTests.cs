@@ -26,6 +26,11 @@ public class OmniFileManagerTests : TestContextBase
             Assert.Equal("min-height: 20rem", root.GetAttribute("style"));
             Assert.Equal("files", root.GetAttribute("data-testid"));
             Assert.Equal(2, cut.FindAll(".omni-file-manager-item").Count);
+            Assert.All(cut.FindAll(".omni-file-manager-item"), row =>
+            {
+                Assert.Equal("row", row.GetAttribute("role"));
+                Assert.NotEmpty(row.QuerySelectorAll("[role=gridcell]"));
+            });
         });
         Assert.Equal(2, provider.LastRequest?.Take);
     }

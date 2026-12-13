@@ -103,6 +103,9 @@ public partial class OmniGlobalSearch
     /// <summary>Current immutable result view.</summary>
     public IReadOnlyList<GlobalSearchResult> Results => _results;
 
+    private bool ShowOptions =>
+        _error is null && _results.Count > 0 && (ShowAllWhenEmpty || _query.Trim().Length >= MinQueryLength);
+
     private string ResultsId => $"{Id}-results";
     private string? ActiveDescendant =>
         _results.Count > 0 && _activeIndex >= 0 && _activeIndex < _results.Count

@@ -77,6 +77,7 @@
                     <OmniLabel Text="Mesa selecionada" Size="ComponentSize.Sm" />
                     <OmniListBox TValue="string"
                                   Items="@_mesas"
+                                  AriaLabel="Mesa"
                                   @bind-Value="_mesaSel"
                                   MaxHeight="200px" />
                     <p class="omni-muted omni-mono" style="font-size:11px;margin-top:6px;">Selecionada: @_mesaSel</p>
@@ -88,6 +89,7 @@
                                   TextSelector="@(c => c?.Name ?? "")"
                                   IconSelector="@(c => c?.Icon)"
                                   DescriptionSelector="@(c => c?.Desc)"
+                                  AriaLabel="Categoria do produto"
                                   @bind-Value="_catSel"
                                   MaxHeight="200px" />
                 </div>
@@ -103,6 +105,7 @@
                 <OmniLabel Text="Mesas reservadas (multi)" Size="ComponentSize.Sm" />
                 <OmniMultiListBox TValue="string"
                               Items="@_mesas"
+                              AriaLabel="Mesas"
                               @bind-Value="_mesasMulti"
                               MaxHeight="200px" />
                 <p class="omni-muted omni-mono" style="font-size:11px;margin-top:6px;">
@@ -121,6 +124,7 @@
                 <OmniLabel Text="Categorias do produto" Size="ComponentSize.Sm" Required />
                 <OmniMultiSelect TValue="string"
                                   Items="@_categoriasPizza"
+                                  aria-label="Categorias de pizza"
                                   @bind-Value="_categoriasSel"
                                   Placeholder="Selecione categorias..." />
                 <p class="omni-muted omni-mono" style="font-size:11px;margin-top:6px;">
@@ -140,6 +144,7 @@
                 <OmniLabel Text="Bairros atendidos" Size="ComponentSize.Sm" />
                 <OmniMultiSelect TValue="string"
                                   Items="@_bairrosOptions"
+                                  aria-label="Bairros"
                                   @bind-Value="_bairrosSel"
                                   Searchable
                                   SearchPlaceholder="Buscar bairro..." />
@@ -162,6 +167,7 @@
                                   MaxProviderItems="15"
                                   Searchable
                                   SearchPlaceholder="Buscar no servidor..."
+                                  aria-label="Bairros da consulta remota"
                                   @bind-Value="_bairrosRemotos"
                                   Placeholder="Selecione bairros..." />
             </div>

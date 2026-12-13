@@ -168,16 +168,16 @@
                         @ondblclick="@(() => OpenAsync(item))">
                     @if (ItemTemplate is not null)
                     {
-                        @ItemTemplate(item)
+                        <span role="gridcell">@ItemTemplate(item)</span>
                     }
                     else
                     {
-                        <span class="omni-file-manager-item-icon">
+                        <span role="gridcell" class="omni-file-manager-item-icon">
                             <OmniIcon Name="@IconFor(item)" />
                         </span>
-                        <span class="omni-file-manager-item-name">@item.Name</span>
-                        <span class="omni-file-manager-item-size">@FormatSize(item)</span>
-                        <span class="omni-file-manager-item-modified">@FormatModified(item.ModifiedAt)</span>
+                        <span role="gridcell" class="omni-file-manager-item-name">@item.Name</span>
+                        <span role="gridcell" class="omni-file-manager-item-size">@FormatSize(item)</span>
+                        <span role="gridcell" class="omni-file-manager-item-modified">@FormatModified(item.ModifiedAt)</span>
                     }
                 </button>
             }

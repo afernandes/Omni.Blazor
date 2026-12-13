@@ -35,6 +35,15 @@ public partial class WorkflowDesignerPage
                       Validator="@Validar" />
 """;
 
+    [Microsoft.AspNetCore.Components.Inject]
+    private Omni.Blazor.Services.FileDownloadService Downloads { get; set; } = default!;
+
+    private async Task DownloadAsync()
+    {
+        using var stream = new MemoryStream(CaptureDocument());
+        await Downloads.DownloadAsync("fluxo.json", stream, "application/json");
+    }
+
     private byte[]? _savedDocument;
     private string _savedText = "";
     private DiagramViewport _viewport = DiagramViewport.Default;

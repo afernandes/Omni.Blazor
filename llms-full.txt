@@ -339,9 +339,10 @@ Parameters:
 
 ### OmniDataGrid
 Rich data grid with sorting, filtering, grouping, editing, virtualization and optional hierarchical rows.
-_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataGrid.razor · role: component · showcase: /showcase/card_
+_base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataGrid.razor · role: component · showcase: /showcase/datagrid_
 
 Parameters:
+- `AllowCellRange`: bool — Enable rectangular selection and plain TSV copying for the current flat data page. Grouped, hierarchical and active row editors are excluded.
 - `AllowColumnFilter`: bool — Habilita uma linha de filtros por coluna abaixo do header. Só colunas com Filterable exibem o input.
 - `AllowColumnResize`: bool — Lets the user resize columns by dragging the right edge of a header cell.
 - `AllowColumnVisibility`: bool — Shows the column visibility menu in the toolbar.
@@ -358,6 +359,7 @@ Parameters:
 - `Children`: Func<TItem, IEnumerable<TItem>> — Synchronous child selector that enables hierarchy mode for in-memory trees.
 - `ChildrenProvider`: HierarchyChildrenProvider<TItem> — Asynchronous, cancellable child source that enables lazy hierarchy mode.
 - `CollapseText`: string — Accessible label for collapsing a hierarchy row.
+- `ColumnOverscan`: int — Extra pixels to render on each side of the horizontal viewport. Defaults to 240.
 - `Count`: int — Override do total quando server-side (caso o consumidor não preencha TotalCount no resultado).
 - `Data`: IEnumerable<TItem> — Fonte de dados in-memory. Ignorado se DataProvider for setado. Filtro/ordenação/agrupamento são memoizados por referência e contagem: trocar a coleção ou acrescentar itens reprocessa sozinho; para itens MUTADOS no lugar (mesma coleção, mesma contagem), chame RefreshAsync().
 - `DataProvider`: GridDataProvider<TItem> — Callback server-side. Quando setado, o DataGrid delega filter/sort/page ao consumidor. O retorno é a janela de items a renderizar + total count.
@@ -409,9 +411,13 @@ Parameters:
 - `SelectionFollowsFocus`: bool — When true, moving keyboard focus with ArrowUp/ArrowDown/Home/End also changes SelectedItem. When false, Enter or Space commits the focused row, matching the Radzen-style interaction. Default true.
 - `ShowAggregateRow`: bool — Renderiza uma linha de agregação (<tfoot>) somando/contando/etc. colunas que definam Aggregate. Em modo server-side, valores vêm de Aggregates; client-side, calculados sobre o dataset filtrado completo (não só a página atual).
 - `ShowGroupFooters`: bool — Renders a per-group aggregate footer row (reuses each column's Aggregate). Requires aggregated columns.
+- `ValidatePaste`: Func<IReadOnlyList<DataGridCellChange<TItem>>, string> — Validate the complete proposed rectangle without mutating rows. Return null to accept or an explanation to reject. Required for paste.
 - `ViewState`: DataGridViewState — Controlled view preferences. Replace the record instance when changing it; row data, selection and hierarchy expansion are intentionally outside this state.
 - `Virtualize`: bool — Liga a virtualização do <tbody>: somente as linhas visíveis (e um overscan pequeno) são montadas no DOM. **Ignora AllowPaging** — paging e virtualize são mutuamente exclusivos. Requer Height definido (default 520px). Implementação via OmniVirtualize com SpacerElement="tr".
+- `VirtualizeColumns`: bool — Render only columns near the viewport plus frozen columns. Requires positive integer pixel widths. Other units and active row editors use the full layout.
 Events:
+- `CellRangeChanged`: EventCallback<DataGridCellRange> — Raised when a user chooses a rectangle or clears it with Escape. Coordinates are zero based.
+- `CellsPasted`: EventCallback<IReadOnlyList<DataGridCellChange<TItem>>> — Receives the entire validated batch once. The consumer applies it atomically. Paste is disabled without this callback and ValidatePaste.
 - `ColumnResized`: EventCallback<DataGridColumnResizedEventArgs> — Fired after a column is resized (drag of the header handle finished).
 - `DataLoadFailed`: EventCallback<Exception> — Diagnostic callback when a remote load fails. The grid displays a localized retry action.
 - `ExpandedKeysChanged`: EventCallback<IReadOnlyCollection<object>> — Raised with an immutable snapshot after hierarchy expansion changes.
@@ -422,6 +428,7 @@ Events:
 - `OnRowClick`: EventCallback<TItem> — Emitido quando uma linha é clicada (fora do modo edição).
 - `OnRowCollapse`: EventCallback<TItem> — Emitido quando uma linha é colapsada.
 - `OnRowExpand`: EventCallback<TItem> — Emitido quando uma linha é expandida.
+- `PasteRejected`: EventCallback<string> — Receives validation feedback or a reason code (size, bounds, shape or busy).
 - `RowUpdated`: EventCallback<TItem> — Fired when the user confirms an inline edit (clicks check). Use to persist changes.
 - `SelectedItemChanged`: EventCallback<TItem> — Raised when the keyboard or a row click changes SelectedItem.
 - `SelectedItemsChanged`: EventCallback<HashSet<TItem>> — Emitido quando a seleção muda. O argumento é o set atual.

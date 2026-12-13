@@ -12,6 +12,15 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 /// </summary>
 public class OmniMultiSelectTests : TestContextBase
 {
+    [Theory]
+    [InlineData("aria-label", "Categorias")]
+    [InlineData("aria-labelledby", "category-label")]
+    public void Render_AccessibleName_LabelsCombobox(string attribute, string value)
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p.AddUnmatched(attribute, value));
+        Assert.Equal(value, cut.Find("[role=combobox]").GetAttribute(attribute));
+    }
+
     [Fact]
     public void Renders_root_with_base_class()
     {

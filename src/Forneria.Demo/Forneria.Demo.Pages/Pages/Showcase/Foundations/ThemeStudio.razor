@@ -1,0 +1,67 @@
+<div class="studio" data-testid="theme-studio">
+    <div class="settings">
+        <label>Cor principal <input type="color" @bind="Accent" @bind:event="oninput" /></label>
+        <label>Texto do botão <input type="color" @bind="Foreground" @bind:event="oninput" /></label>
+        <label>Fundo <input type="color" @bind="Surface" @bind:event="oninput" /></label>
+        <label>Texto <input type="color" @bind="Text" @bind:event="oninput" /></label>
+        <label>Raio de @Radius px <input type="range" min="0" max="32" @bind="Radius" @bind:event="oninput" /></label>
+        <label>Espaçamento de @Gap px <input type="range" min="4" max="32" @bind="Gap" @bind:event="oninput" /></label>
+    </div>
+    <div class="settings">
+        <label>Tipografia
+            <select @bind="Font">
+                <option value="system">Sistema</option>
+                <option value="serif">Serifada</option>
+                <option value="mono">Monoespaçada</option>
+            </select>
+        </label>
+        <label>Sombra de @Shadow px<input type="range" min="0" max="32" @bind="Shadow" @bind:event="oninput" /></label>
+        <label>Transição de @Motion ms<input type="range" min="0" max="600" step="25" @bind="Motion" @bind:event="oninput" /></label>
+    </div>
+    <div class="settings">
+        <label>Tamanho do botão
+            <select @bind="_size">
+                @foreach (var size in Enum.GetValues<ComponentSize>())
+                {
+                    <option value="@size">@size</option>
+                }
+            </select>
+        </label>
+        <label>Estado do botão
+            <select @bind="_state">
+                <option value="ready">Disponível</option>
+                <option value="loading">Carregando</option>
+                <option value="disabled">Desabilitado</option>
+            </select>
+        </label>
+    </div>
+    <div class="comparison">
+        <div class="preview">
+            <strong>Tema atual</strong>
+            <span>Pedido pronto para revisão</span>
+            <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
+        </div>
+        <div class="preview" style="@Tokens">
+            <strong>Proposta</strong>
+            <span>Pedido pronto para revisão</span>
+            <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
+        </div>
+    </div>
+    <output aria-live="polite">
+        Contraste do botão @Contrast(Accent, Foreground) · Texto @Contrast(Surface, Text)
+    </output>
+    <div class="comparison">
+        <label>CSS do tema<textarea readonly value="@Css" rows="7"></textarea></label>
+        <label>JSON do tema<textarea readonly value="@Json" rows="7"></textarea></label>
+    </div>
+    <label>Exemplo Razor<textarea readonly value="@Markup" rows="3"></textarea></label>
+    <label>Importar JSON<textarea maxlength="2048" @bind="_input" rows="3"></textarea></label>
+    <div class="actions">
+        <button type="button" class="omni-btn omni-btn-primary" @onclick="Import">Aplicar JSON</button>
+        <button type="button" class="omni-btn" @onclick="Reset">Restaurar padrão</button>
+        <button type="button" class="omni-btn" @onclick="SaveAsync">Salvar neste navegador</button>
+        <button type="button" class="omni-btn" @onclick="LoadAsync">Carregar tema salvo</button>
+        <button type="button" class="omni-btn" @onclick="RemoveAsync">Remover tema salvo</button>
+        <span role="status">@_status</span>
+    </div>
+</div>

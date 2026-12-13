@@ -9,6 +9,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="AndersonN.Omni.Blazor" Version="[$(StableVersion)]" GeneratePathProperty="true" />
+    <PackageDownload Include="AndersonN.Omni.Blazor.Ai;AndersonN.Omni.Localization;AndersonN.Omni.Localization.Json;AndersonN.Omni.Localization.Po" Version="[$(StableVersion)]" />
   </ItemGroup>
   <Target Name="BaselineFile" AfterTargets="Build">
     <WriteLinesToFile File="baseline.txt" Lines="$(PkgAndersonN_Omni_Blazor)" Overwrite="true" />

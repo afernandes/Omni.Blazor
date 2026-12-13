@@ -14,6 +14,16 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniTagInputTests : TestContextBase
 {
     [Fact]
+    public void Render_InputId_ConnectsLabelToEditableControl()
+    {
+        var cut = Render<OmniTagInput>(p => p.Add(c => c.InputId, "ingredients"));
+        Assert.Equal("ingredients", cut.Find("input.omni-taginput-entry").Id);
+        Assert.Equal("false", cut.Find("input").GetAttribute("aria-expanded"));
+        Assert.Null(cut.Find("input").GetAttribute("aria-controls"));
+        Assert.Single(cut.FindAll("#ingredients"));
+    }
+
+    [Fact]
     public void Renders_root_with_base_class()
     {
         var cut = Render<OmniTagInput>();

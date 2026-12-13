@@ -63,10 +63,7 @@
 
             <OmniStack Direction="StackDirection.Row" Gap="12" Wrap="true" Style="align-items:center;">
                 <OmniButton Text="▶ Iniciar tour (declarativo)" OnClick="@(() => _iniciarDecl = true)" Variant="ButtonVariant.Primary" />
-                <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
-                    <OmniSwitch @bind-Value="_persist" />
-                    "Não mostrar de novo" (persiste por TourId)
-                </label>
+                <OmniSwitch @bind-Value="_persist" Label="Não mostrar de novo (persiste por TourId)" />
                 <OmniButton Text="Resetar dispensa" OnClick="ResetarDispensa" Variant="ButtonVariant.Ghost" />
             </OmniStack>
         </ShowcaseSection>
@@ -104,7 +101,7 @@
 
 <style>
     .tour-chip { padding: 8px 14px; border: 1px solid var(--omni-line); border-radius: 8px; background: var(--omni-bg-elev); font-size: 13px; }
-    .tour-chip-accent { border-color: var(--omni-accent); color: var(--omni-accent); }
+    .tour-chip-accent { border-color: var(--omni-accent); color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg)); }
 </style>
 
 @code {

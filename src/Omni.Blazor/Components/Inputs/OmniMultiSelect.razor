@@ -15,6 +15,8 @@
             <div class="@TriggerCss"
                  tabindex="@(Disabled ? -1 : 0)"
                  role="combobox"
+                 aria-label="@(Attributes?.GetValueOrDefault("aria-label"))"
+                 aria-labelledby="@(Attributes?.GetValueOrDefault("aria-labelledby"))"
                  aria-haspopup="listbox"
                  aria-expanded="@(_open ? "true" : "false")"
                  aria-busy="@_loading"

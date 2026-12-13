@@ -47,7 +47,7 @@
             <p class="omni-muted">Atual viewport: <strong>@_currentLabel</strong></p>
             <div style="padding: 16px; background: var(--omni-bg-elev); border-radius: 8px; border: 1px solid var(--omni-line);">
                 <OmniHidden Breakpoint="Breakpoint.Md" Mode="HiddenMode.Down">
-                    <strong style="color: var(--omni-accent);">✓ Visível</strong>
+                    <strong style="color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));">✓ Visível</strong>
                     — viewport ≥ Md (1024px). Este bloco existe no DOM.
                 </OmniHidden>
                 <OmniHidden Breakpoint="Breakpoint.Md" Mode="HiddenMode.Down" Invert>
@@ -64,7 +64,7 @@
 </OmniHidden>")">
             <div style="padding: 16px; background: var(--omni-bg-elev); border-radius: 8px; border: 1px solid var(--omni-line);">
                 <OmniHidden Breakpoint="Breakpoint.Md" Mode="HiddenMode.Up">
-                    <strong style="color: var(--omni-accent);">✓ Visível</strong> — viewport &lt; Md.
+                    <strong style="color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));">✓ Visível</strong> — viewport &lt; Md.
                 </OmniHidden>
                 <OmniHidden Breakpoint="Breakpoint.Md" Mode="HiddenMode.Up" Invert>
                     <strong style="color: var(--omni-fg-muted);">✗ Escondido</strong> — viewport ≥ Md.
@@ -79,7 +79,7 @@
 </OmniHidden>")">
             <div style="padding: 16px; background: var(--omni-bg-elev); border-radius: 8px; border: 1px solid var(--omni-line);">
                 <OmniHidden Breakpoint="Breakpoint.Md" Mode="HiddenMode.Only" Invert>
-                    <strong style="color: var(--omni-accent);">✓ Visível</strong> — estamos em Md (apenas).
+                    <strong style="color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg));">✓ Visível</strong> — estamos em Md (apenas).
                 </OmniHidden>
                 <OmniHidden Breakpoint="Breakpoint.Md" Mode="HiddenMode.Only">
                     <strong style="color: var(--omni-fg-muted);">✗ Escondido</strong> — não estamos em Md.
@@ -99,7 +99,7 @@
                 <div class="omni-col omni-col-12 omni-col-md-6">
                     <OmniCard Title="Versão Desktop">
                         <OmniHidden Breakpoint="Breakpoint.Md" Mode="HiddenMode.Down">
-                            <p style="color: var(--omni-accent); font-weight: 600;">✓ ATIVA</p>
+                            <p style="color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg)); font-weight: 600;">✓ ATIVA</p>
                             <p class="omni-muted">DataGrid 12-cols + sidebar de filtros</p>
                         </OmniHidden>
                         <OmniHidden Breakpoint="Breakpoint.Md" Mode="HiddenMode.Down" Invert>
@@ -110,7 +110,7 @@
                 <div class="omni-col omni-col-12 omni-col-md-6">
                     <OmniCard Title="Versão Mobile">
                         <OmniHidden Breakpoint="Breakpoint.Md" Mode="HiddenMode.Up">
-                            <p style="color: var(--omni-accent); font-weight: 600;">✓ ATIVA</p>
+                            <p style="color: color-mix(in oklab, var(--omni-accent) 55%, var(--omni-fg)); font-weight: 600;">✓ ATIVA</p>
                             <p class="omni-muted">Swipe cards + bottom navigation</p>
                         </OmniHidden>
                         <OmniHidden Breakpoint="Breakpoint.Md" Mode="HiddenMode.Up" Invert>

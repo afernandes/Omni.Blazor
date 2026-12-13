@@ -30,6 +30,11 @@ public static class OmniCatalogTools
         [Description("Exact component name, e.g. OmniButton.")] string name)
         => catalog.Describe(name);
 
+    [McpServerTool(Name = "validate_component")]
+    [Description("Check declared parameter names, required members and bool/enum literals. Expand bindings, omit HTML attributes and use @ for expressions. Does not execute or compile Razor.")]
+    public static string ValidateComponent(ComponentCatalog catalog, string name, Dictionary<string, string> parameters)
+        => ComponentUsage.Validate(catalog, name, parameters);
+
     [McpServerTool(Name = "search_components")]
     [Description("Search Omni.Blazor components by name, category or description. Returns matching components (name matches first).")]
     public static string SearchComponents(

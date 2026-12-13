@@ -155,17 +155,17 @@
 
         <ShowcaseSection Title="TOGGLE BUTTON — toolbar de formatação"
                          Description="Padrão clássico: vários toggles juntos numa toolbar. IconOnly + Sm = compacto."
-                         Code="@(@"<OmniToggleButton Icon=""bold""       @bind-Active=""b"" IconOnly Size=""ComponentSize.Sm"" />
-<OmniToggleButton Icon=""italic""     @bind-Active=""i"" IconOnly Size=""ComponentSize.Sm"" />
-<OmniToggleButton Icon=""underline""  @bind-Active=""u"" IconOnly Size=""ComponentSize.Sm"" />")">
+                         Code="@(@"<OmniToggleButton Icon=""bold"" aria-label=""Negrito""       @bind-Active=""b"" IconOnly Size=""ComponentSize.Sm"" />
+<OmniToggleButton Icon=""italic"" aria-label=""Itálico""     @bind-Active=""i"" IconOnly Size=""ComponentSize.Sm"" />
+<OmniToggleButton Icon=""underline"" aria-label=""Sublinhado""  @bind-Active=""u"" IconOnly Size=""ComponentSize.Sm"" />")">
             <OmniStack Direction="StackDirection.Row" Gap="4">
-                <OmniToggleButton Icon="bold" @bind-Active="_bold" IconOnly Size="ComponentSize.Sm" Variant="ToggleVariant.Ghost" />
-                <OmniToggleButton Icon="italic" @bind-Active="_italic" IconOnly Size="ComponentSize.Sm" Variant="ToggleVariant.Ghost" />
-                <OmniToggleButton Icon="underline" @bind-Active="_underline" IconOnly Size="ComponentSize.Sm" Variant="ToggleVariant.Ghost" />
+                <OmniToggleButton Icon="bold" aria-label="Negrito" @bind-Active="_bold" IconOnly Size="ComponentSize.Sm" Variant="ToggleVariant.Ghost" />
+                <OmniToggleButton Icon="italic" aria-label="Itálico" @bind-Active="_italic" IconOnly Size="ComponentSize.Sm" Variant="ToggleVariant.Ghost" />
+                <OmniToggleButton Icon="underline" aria-label="Sublinhado" @bind-Active="_underline" IconOnly Size="ComponentSize.Sm" Variant="ToggleVariant.Ghost" />
                 <span style="width:1px; background:var(--omni-line); margin:0 4px;"></span>
-                <OmniToggleButton Icon="align-left" @bind-Active="_alignLeft" IconOnly Size="ComponentSize.Sm" Variant="ToggleVariant.Ghost" />
-                <OmniToggleButton Icon="align-center" @bind-Active="_alignCenter" IconOnly Size="ComponentSize.Sm" Variant="ToggleVariant.Ghost" />
-                <OmniToggleButton Icon="align-right" @bind-Active="_alignRight" IconOnly Size="ComponentSize.Sm" Variant="ToggleVariant.Ghost" />
+                <OmniToggleButton Icon="align-left" aria-label="Alinhar à esquerda" @bind-Active="_alignLeft" IconOnly Size="ComponentSize.Sm" Variant="ToggleVariant.Ghost" />
+                <OmniToggleButton Icon="align-center" aria-label="Centralizar" @bind-Active="_alignCenter" IconOnly Size="ComponentSize.Sm" Variant="ToggleVariant.Ghost" />
+                <OmniToggleButton Icon="align-right" aria-label="Alinhar à direita" @bind-Active="_alignRight" IconOnly Size="ComponentSize.Sm" Variant="ToggleVariant.Ghost" />
             </OmniStack>
         </ShowcaseSection>
     </ChildContent>
