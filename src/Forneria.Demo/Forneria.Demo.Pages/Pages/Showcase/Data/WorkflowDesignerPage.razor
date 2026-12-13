@@ -22,6 +22,7 @@
         <ShowcaseSection Title="DOCUMENTO VERSIONADO" Description="Snapshot tipado em memória, com limite de tamanho e validação de schema, identidades e portas; a aplicação escolhe onde persistir.">
             <OmniButton OnClick="@(_ => SaveDocument())">Salvar snapshot</OmniButton>
             <OmniButton OnClick="@(_ => RestoreDocument())" Disabled="@(_savedDocument is null)">Restaurar snapshot</OmniButton>
+            <OmniButton OnClick="@(_ => DownloadAsync())">Baixar fluxo JSON</OmniButton>
             @if (_savedDocument is not null)
             {
                 <OmniDiffViewer Before="@_savedText" After="@CurrentDocumentText" SideBySide />

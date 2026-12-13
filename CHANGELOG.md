@@ -10,6 +10,9 @@ The version is derived from the latest `vX.Y.Z` git tag by [MinVer](https://gith
 
 ### Added
 
+- Opt-in horizontal column virtualization, rectangular selection and validated TSV paste for the DataGrid.
+- An inventory planning example, a standalone OmniReport PDF sample, workflow export and interactive alert, card and progress examples.
+- Browser-local theme storage, typography, shadows, transition duration and WebAssembly navigation budgets.
 - A theme editor in the showcase with JSON import, CSS export, contrast checks and interactive Razor button examples.
 - MCP `validate_component` checks parameter names, required members and literal enum and Boolean values.
 - A generator for local .NET 10 templates, including batch entry and bounded undo and redo for the CRUD, admin and SaaS examples.

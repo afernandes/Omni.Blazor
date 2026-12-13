@@ -8,6 +8,17 @@
         <label>Espaçamento de @Gap px <input type="range" min="4" max="32" @bind="Gap" @bind:event="oninput" /></label>
     </div>
     <div class="settings">
+        <label>Tipografia
+            <select @bind="Font">
+                <option value="system">Sistema</option>
+                <option value="serif">Serifada</option>
+                <option value="mono">Monoespaçada</option>
+            </select>
+        </label>
+        <label>Sombra de @Shadow px<input type="range" min="0" max="32" @bind="Shadow" @bind:event="oninput" /></label>
+        <label>Transição de @Motion ms<input type="range" min="0" max="600" step="25" @bind="Motion" @bind:event="oninput" /></label>
+    </div>
+    <div class="settings">
         <label>Tamanho do botão
             <select @bind="_size">
                 @foreach (var size in Enum.GetValues<ComponentSize>())
@@ -48,6 +59,9 @@
     <div class="actions">
         <button type="button" class="omni-btn omni-btn-primary" @onclick="Import">Aplicar JSON</button>
         <button type="button" class="omni-btn" @onclick="Reset">Restaurar padrão</button>
+        <button type="button" class="omni-btn" @onclick="SaveAsync">Salvar neste navegador</button>
+        <button type="button" class="omni-btn" @onclick="LoadAsync">Carregar tema salvo</button>
+        <button type="button" class="omni-btn" @onclick="RemoveAsync">Remover tema salvo</button>
         <span role="status">@_status</span>
     </div>
 </div>

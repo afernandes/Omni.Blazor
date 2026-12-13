@@ -1,0 +1,34 @@
+<ShowcaseSection Title="Experimente" Description="Altere os controles para atualizar a prévia e o código Razor.">
+    <div class="playground" data-testid="display-playground">
+        @if (Kind == "alert")
+        {
+            <label>Severidade
+                <select @bind="_severity">
+                    @foreach (var severity in Enum.GetValues<NotificationSeverity>())
+                    {
+                        <option value="@severity">@severity</option>
+                    }
+                </select>
+            </label>
+            <OmniAlert Severity="@_severity" Title="Atualização do pedido" />
+        }
+        else
+        {
+            <label>Progresso de @_percent%
+                <input type="range" min="0" max="100" @bind="_percent" @bind:event="oninput" />
+            </label>
+            @if (Kind == "card")
+            {
+                <OmniCard>
+                    <p>Separação do pedido · @_percent%</p>
+                    <OmniProgress Value="@_percent" Variant="BadgeVariant.Good" />
+                </OmniCard>
+            }
+            else
+            {
+                <OmniProgress Value="@_percent" Variant="BadgeVariant.Good" />
+            }
+        }
+        <label>Código Razor<textarea rows="5" readonly value="@Snippet"></textarea></label>
+    </div>
+</ShowcaseSection>

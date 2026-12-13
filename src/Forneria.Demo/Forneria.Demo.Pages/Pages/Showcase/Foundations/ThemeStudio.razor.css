@@ -26,6 +26,9 @@ input, textarea, select {
 textarea { font: .85rem/1.5 var(--omni-font-mono); resize: vertical; }
 
 .preview {
+    font-family: var(--omni-font-ui);
+    box-shadow: var(--omni-shadow);
+    transition: background-color var(--omni-dur, 150ms), box-shadow var(--omni-dur, 150ms);
     gap: var(--studio-gap, 16px);
     padding: 1.5rem;
     background: var(--omni-bg);
@@ -34,6 +37,10 @@ textarea { font: .85rem/1.5 var(--omni-font-mono); resize: vertical; }
     border: 1px solid currentColor;
     align-content: center;
     justify-items: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .preview { transition: none; }
 }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }

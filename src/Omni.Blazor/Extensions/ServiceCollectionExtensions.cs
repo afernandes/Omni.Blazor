@@ -91,6 +91,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped(static provider => new ClipboardService(provider.GetRequiredService<IOmniCoreJsModule>()));
         services.AddScoped(static provider => new ClickOutsideService(provider.GetRequiredService<IOmniOverlayJsModule>()));
         services.AddScoped(static provider => new DataGridInteropService(provider.GetRequiredService<IOmniDataJsModule>()));
+        services.AddScoped(static provider => new ThemePresetStorageService(provider.GetRequiredService<IOmniCoreJsModule>()));
         services.AddScoped(static provider => new DataGridStateStorageService(provider.GetRequiredService<IOmniCoreJsModule>()));
         services.TryAddScoped<IDataGridFormPolicyEvaluator, AspNetCoreDataGridFormPolicyEvaluator>();
         return services;
