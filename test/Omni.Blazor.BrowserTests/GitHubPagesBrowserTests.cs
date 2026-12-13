@@ -67,22 +67,46 @@ public sealed class GitHubPagesBrowserTests(BrowserFixture fixture)
         await submit.ClickAsync();
         await Assertions.Expect(error).ToHaveCountAsync(0);
     }
-    [Fact]
-    public async Task Dialogo_Escape_DevolveFocoAntesDeRemoverModal()
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Dialogo_Escape_DevolveFocoAntesDeRemoverModal(bool delayOverlay)
     {
         await using var context = await fixture.CreateContextAsync();
         var page = await context.NewPageAsync();
-        await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
-        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var requested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (delayOverlay)
+        {
+            await page.RouteAsync("**/omni-overlay*.js*", async route =>
+            {
+                requested.TrySetResult();
+                await release.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+                await route.ContinueAsync();
+            });
+        }
         var opener = page.GetByRole(AriaRole.Button, new() { Name = "Confirmar simples", Exact = true });
-        // Orca can move focus during activation, before Blazor opens the modal.
-        await opener.EvaluateAsync("""
-            button => button.addEventListener('click', () => {
-                document.querySelector('.omni-skip-link').focus();
-            }, { once: true })
-            """);
-        await opener.FocusAsync();
-        await opener.PressAsync("Enter");
+        try
+        {
+            await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+            await BrowserFixture.WaitForNavigationFocusAsync(page);
+            // Orca can move focus during activation, before Blazor opens the modal.
+            await opener.EvaluateAsync("""
+                button => button.addEventListener('click', () => {
+                    document.querySelector('.omni-skip-link').focus();
+                }, { once: true })
+                """);
+            await opener.FocusAsync();
+            await opener.PressAsync("Enter");
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+        if (delayOverlay)
+            await requested.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
         var dialog = page.GetByRole(AriaRole.Dialog);
         await Assertions.Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Confirmar", Exact = true }))
             .ToBeFocusedAsync();

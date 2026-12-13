@@ -778,9 +778,11 @@ ns.viewportHeight = function () {
     }
     return true;
   };
-  ns.captureOverlayFocus = function (id) {
+  ns.captureOverlayFocus = function (id, opener) {
     if (!pendingFocus.has(id)) {
-      pendingFocus.set(id, activatingControl?.isConnected ? activatingControl : document.activeElement);
+      // The initial click can precede installation of the capture listener.
+      const origin = activatingControl?.isConnected ? activatingControl : opener;
+      pendingFocus.set(id, origin?.isConnected ? origin : document.activeElement);
       forgetActivation();
     }
     return true;

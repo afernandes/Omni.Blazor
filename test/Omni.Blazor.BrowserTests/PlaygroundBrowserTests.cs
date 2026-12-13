@@ -53,7 +53,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Banner", "Label", "Stack", "Row", "Container", "Brand", "Markdown",
             "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect",
             "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
-            "Scheduler", "Tree", "TreeGrid"
+            "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline"
         ];
         foreach (var name in names)
         {
@@ -79,7 +79,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         var files = panel.GetByTestId("example-files");
         foreach (var name in new[] { "DataGrid", "DataForm", "Chart", "Select", "MultiSelect", "AutoComplete",
                      "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
-                     "Scheduler", "Tree", "TreeGrid" })
+                     "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline" })
         {
             await SelectAsync(panel, name);
             await files.Locator("summary").ClickAsync();
@@ -94,6 +94,61 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         }
         await SelectAsync(panel, "Button");
         await Expect(files).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Edit_DateTimeAndColor_ReflectsChangesAndReset()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        var fields = panel.Locator(".fields");
+        await SelectAsync(panel, "Calendar");
+        await Expect(preview.Locator(".omni-calendar-day-out").First).ToHaveCSSAsync("opacity", "1");
+        await preview.GetByRole(AriaRole.Button, new() { Name = "16", Exact = true }).ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("OnDateSelected · 16/09/2026");
+        await fields.Locator("[data-parameter=DisableWeekends] input").CheckAsync();
+        await Expect(preview.GetByRole(AriaRole.Button, new() { Name = "19", Exact = true })).ToBeDisabledAsync();
+
+        await SelectAsync(panel, "TimePicker");
+        await fields.Locator("[data-parameter=ShowSeconds] input").CheckAsync();
+        await Expect(preview.Locator("input")).ToHaveCountAsync(3);
+        await preview.Locator("input").First.FillAsync("11");
+        await preview.Locator("input").First.PressAsync("Tab");
+        await Expect(panel.Locator("output")).ToContainTextAsync("TimeChanged · 11:30:00");
+
+        await SelectAsync(panel, "ColorPicker");
+        await fields.Locator("[data-parameter=Value] input").FillAsync("#123456");
+        await Expect(preview).ToContainTextAsync("123456");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar" }).ClickAsync();
+        await Expect(fields.Locator("[data-parameter=Value] input")).ToHaveValueAsync("#2563eb");
+    }
+
+    [Theory]
+    [InlineData("Barcode")]
+    [InlineData("QRCode")]
+    [InlineData("Sparkline")]
+    public async Task Edit_Graphic_ChangesAccessibleNameAndRendering(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var preview = panel.Locator(".preview");
+        var fields = panel.Locator(".fields");
+        await fields.Locator("[data-parameter=AriaLabel] input").FillAsync("Série atual");
+        await Expect(preview.GetByRole(AriaRole.Img, new() { Name = "Série atual" })).ToBeVisibleAsync();
+        var graphic = preview.Locator("svg").First;
+        if (name == "Barcode")
+            Assert.True(await preview.EvaluateAsync<bool>("el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth"));
+        var before = await graphic.InnerHTMLAsync();
+        if (name == "Sparkline")
+            await fields.Locator("[data-parameter=ShowAllMarkers] input").CheckAsync();
+        else
+            await fields.Locator("[data-parameter=Value] input").FillAsync("ABC12345");
+        await preview.Page.WaitForFunctionAsync(
+            "previous => document.querySelector('.preview svg')?.innerHTML !== previous", before);
+        await Expect(graphic).ToBeVisibleAsync();
+        Assert.NotEqual(before, await graphic.InnerHTMLAsync());
     }
 
     [Fact]

@@ -10,6 +10,7 @@ on:
     paths:
       - 'src/**'
       - 'scripts/playground_coverage.py'
+      - 'scripts/check_text_contrast.py'
       - 'scripts/contrast_samples.py'
       - 'scripts/visual_tests/**'
       - 'scripts/visual_regression.py'
@@ -66,6 +67,7 @@ jobs:
       - run: npm install --prefix artifacts/axe --ignore-scripts --no-audit --no-fund axe-core@4.10.3
       - run: python scripts/audit_showcase.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js --output artifacts/visual/axe.json
       - run: python scripts/audit_showcase.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js --playground --width 640 --output artifacts/visual/playground.json
+      - run: python scripts/check_text_contrast.py artifacts/site/wwwroot artifacts/visual/text-contrast.json
       - run: python scripts/contrast_samples.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js artifacts/visual/contrast.json
       - run: python scripts/review_showcase_accessibility.py artifacts/site/wwwroot artifacts/visual/reflow.json
       - run: python scripts/accessibility_review.py artifacts/visual/axe.json artifacts/visual/review.json

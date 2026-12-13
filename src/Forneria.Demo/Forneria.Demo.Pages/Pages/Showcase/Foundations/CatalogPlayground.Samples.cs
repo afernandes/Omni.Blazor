@@ -27,6 +27,23 @@ public partial class CatalogPlayground
     private static readonly string[] Roots = ["Brasil"];
     private static IEnumerable<string> Branches(string item) => item == "Brasil" ? Cities : [];
 
+    private static readonly DateOnly SampleDate = new(2026, 9, 14);
+    private static readonly double[] Trend = [4, 7, 5, 11, 8, 13, 16];
+    private DateOnly? _selectedDay;
+    private TimeOnly _time;
+
+    private void SelectDay(DateOnly day)
+    {
+        _selectedDay = day;
+        _status = $"OnDateSelected · {day:dd/MM/yyyy}";
+    }
+
+    private void ChangeTime(TimeOnly time)
+    {
+        _time = time;
+        _status = $"TimeChanged · {time:HH:mm:ss}";
+    }
+
     private DateTime? _date;
     private DateOnly? _from;
     private DateOnly? _to;
@@ -58,6 +75,31 @@ public partial class CatalogPlayground
         _node = _region = null;
         switch (_name)
         {
+            case "OmniCalendar":
+                _selectedDay = SampleDate;
+                _values["ShowNavButtons"] = _values["ShowNextButton"] = _values["ShowPrevButton"] = "true";
+                break;
+            case "OmniTimePicker":
+                _time = new TimeOnly(9, 30);
+                _values["HourFormat"] = "24";
+                break;
+            case "OmniColorPicker":
+                _values["Value"] = "#2563eb";
+                _values["ShowInput"] = _values["ShowPresets"] = "true";
+                break;
+            case "OmniBarcode":
+                _values["Value"] = "PED-1024";
+                _values["AriaLabel"] = "Código do pedido";
+                _values["ShowValue"] = "true";
+                break;
+            case "OmniQRCode":
+                _values["Value"] = "https://example.org";
+                _values["AriaLabel"] = "Link de exemplo";
+                break;
+            case "OmniSparkline":
+                _values["AriaLabel"] = "Pedidos por dia";
+                _values["ShowMarker"] = "true";
+                break;
             case "OmniMaskedTextBox":
                 _values["Mask"] = "99999-999";
                 break;

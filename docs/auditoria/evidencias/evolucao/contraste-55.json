@@ -1,0 +1,74 @@
+{
+  "chart": {
+    "light": {
+      "samples": 12,
+      "before": 7.458,
+      "after": 7.458
+    },
+    "dark": {
+      "samples": 12,
+      "before": 7.128,
+      "after": 7.128
+    }
+  },
+  "diagram": {
+    "light": {
+      "samples": 6,
+      "before": 6.755,
+      "after": 6.755
+    },
+    "dark": {
+      "samples": 6,
+      "before": 7.988,
+      "after": 7.988
+    }
+  },
+  "gantt": {
+    "light": {
+      "samples": 12,
+      "before": 3.56,
+      "after": 18.786
+    },
+    "dark": {
+      "samples": 12,
+      "before": 3.56,
+      "after": 15.827
+    }
+  },
+  "mention-input": {
+    "light": {
+      "samples": 1,
+      "before": 4.608,
+      "after": 7.458
+    },
+    "dark": {
+      "samples": 1,
+      "before": 3.863,
+      "after": 7.128
+    }
+  },
+  "speech-to-text": {
+    "light": {
+      "samples": 1,
+      "before": 4.84,
+      "after": 6.496
+    },
+    "dark": {
+      "samples": 1,
+      "before": 6.603,
+      "after": 7.634
+    }
+  },
+  "workflow-designer": {
+    "light": {
+      "samples": 1,
+      "before": 6.755,
+      "after": 6.755
+    },
+    "dark": {
+      "samples": 1,
+      "before": 7.988,
+      "after": 7.988
+    }
+  }
+}
