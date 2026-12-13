@@ -5,7 +5,7 @@ namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
 
 public partial class CatalogPlayground
 {
-    private static readonly PlaygroundOrder[] Purchases =
+    private static readonly PlaygroundOrder[] InitialPurchases =
     [
         new("Recife", "Loja", 12), new("Recife", "Site", 8),
         new("Manaus", "Loja", 9), new("Manaus", "Site", 6)
@@ -34,7 +34,7 @@ public partial class CatalogPlayground
     private static IEnumerable<string> Branches(string item) => item == "Brasil" ? Cities : [];
 
     private static readonly DateOnly SampleDate = new(2026, 9, 14);
-    private static readonly double[] Trend = [4, 7, 5, 11, 8, 13, 16];
+    private static readonly double[] InitialTrend = [4, 7, 5, 11, 8, 13, 16];
     private DateOnly? _selectedDay;
     private TimeOnly _time;
 

@@ -68,6 +68,61 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview).ToContainTextAsync("cancelado");
     }
 
+    [Fact]
+    public async Task Edit_Collections_RejectsInvalidValuesAndRefreshesData()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var code = panel.GetByRole(AriaRole.Textbox, new() { Name = "Trecho Razor" });
+        await SelectAsync(panel, "Sparkline");
+        var points = panel.Locator("[data-editor=series] input");
+        var apply = panel.GetByRole(AriaRole.Button, new() { Name = "Aplicar pontos" });
+        await points.FillAsync("3,5; -2; 8");
+        await apply.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("3 pontos");
+        var valid = await code.InputValueAsync();
+        Assert.Contains("3.5, -2, 8", valid);
+        foreach (var invalid in new[] { "1", "2;NaN", "3;;5", "0;1000001" })
+        {
+            await points.FillAsync(invalid);
+            await apply.ClickAsync();
+            await Expect(panel.GetByRole(AriaRole.Alert)).ToContainTextAsync("últimos dados válidos");
+            await Expect(code).ToHaveValueAsync(valid);
+        }
+        await SelectAsync(panel, "PivotGrid");
+        var units = panel.Locator("[data-editor=orders] input").First;
+        await units.FillAsync("22");
+        await units.PressAsync("Tab");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("45");
+        Assert.Contains("22)", await code.InputValueAsync());
+        await units.FillAsync("-1");
+        await units.PressAsync("Tab");
+        await Expect(units).ToHaveValueAsync("22");
+        await Expect(panel.GetByRole(AriaRole.Alert)).ToContainTextAsync("9999");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar" }).ClickAsync();
+        await Expect(units).ToHaveValueAsync("12");
+    }
+
+    [Fact]
+    public async Task Click_EventHistory_KeepsFiveAndClearsOnRequest()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "Button");
+        var history = panel.Locator("[data-editor=events]");
+        await history.Locator("summary").ClickAsync();
+        for (var i = 0; i < 6; i++) await panel.Locator(".preview button").ClickAsync();
+        await Expect(history.Locator("li")).ToHaveCountAsync(5);
+        await Expect(history.Locator("li").First).ToContainTextAsync("OnClick · 2");
+        await history.GetByRole(AriaRole.Button).ClickAsync();
+        await Expect(history.Locator("li")).ToHaveCountAsync(0);
+        await SelectAsync(panel, "ListBox");
+        await panel.Locator(".preview").GetByText("Recife").ClickAsync();
+        await Expect(history.Locator("li")).ToContainTextAsync(new[] { "ValueChanged · Recife" });
+        await SelectAsync(panel, "MultiListBox");
+        await Expect(history.Locator("li")).ToHaveCountAsync(0);
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]

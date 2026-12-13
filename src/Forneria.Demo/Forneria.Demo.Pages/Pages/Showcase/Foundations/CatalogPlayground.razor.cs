@@ -73,7 +73,7 @@ public partial class CatalogPlayground
     private void Update(string key, string value)
     {
         _values[key] = value;
-        _status = $"{key}Changed · {value}";
+        RecordEvent($"{key}Changed · {value}");
     }
 
     private void BooleanChanged(bool value) => Update("Value", value ? "true" : "false");
@@ -113,8 +113,8 @@ public partial class CatalogPlayground
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
             if (_name == "OmniPivotGrid")
-                return start + """
-                     TItem="PlaygroundOrder" Data="@Purchases">
+                return start + $"""
+                     TItem="PlaygroundOrder" Data="{PurchaseExpression}">
                         <Rows>
                             <OmniPivotRow TItem="PlaygroundOrder" Value="@(o => o.City)" Title="Cidade" />
                         </Rows>
@@ -137,7 +137,7 @@ public partial class CatalogPlayground
             if (_name == "OmniCalendar")
                 return start + """ Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate" />""";
             if (_name == "OmniTimePicker") return start + """ Time="@_time" TimeChanged="ChangeTime" />""";
-            if (_name == "OmniSparkline") return start + """ Data="@Trend" />""";
+            if (_name == "OmniSparkline") return start + $" Data=\"{TrendExpression}\" />";
             if (_name == "OmniDataGrid")
                 return start + """
                      TItem="string" Data="@Cities">
@@ -208,6 +208,7 @@ public partial class CatalogPlayground
                 _values[key] = "true";
             if (key == "Value" && _name is "OmniStat" or "OmniProgress" or "OmniProgressCircular" or "OmniSlider") _values[key] = "65";
         }
+        ResetCollections();
         ResetSamples();
         LoadExamples();
         switch (_name)
@@ -262,6 +263,6 @@ public partial class CatalogPlayground
         _status = $"{key} · {Get(key)}";
     }
 
-    private void Clicked() => _status = $"OnClick · {++_clicks}";
+    private void Clicked() => RecordEvent($"OnClick · {++_clicks}");
     private async Task CopyAsync() => _status = await Clipboard.TryWriteTextAsync(Snippet) ? "Código copiado." : "Selecione o código para copiar.";
 }
