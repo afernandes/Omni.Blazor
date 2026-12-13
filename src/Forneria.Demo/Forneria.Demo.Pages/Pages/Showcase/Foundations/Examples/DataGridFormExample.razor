@@ -1,0 +1,8 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniDataGridForm TItem="PlaygroundContact" TKey="Guid" Schema="@ContactSchema"
+                  Items="@_contacts" Disabled="false" ReadOnly="false"
+                  AllowCreate="true" AllowDelete="true"
+                  AllowEdit="true" OperationCompleted="Completed" />
+<output>@_result</output>

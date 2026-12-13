@@ -1,0 +1,7 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<label for="play-number">Quantidade</label>
+<OmniNumeric TValue="decimal" InputId="play-number" Value="@Quantity" ValueChanged="NumberChanged"
+             Step="1" Disabled="false" ReadOnly="false"
+             ShowSpinButtons="true" Prefix="" Suffix="" />

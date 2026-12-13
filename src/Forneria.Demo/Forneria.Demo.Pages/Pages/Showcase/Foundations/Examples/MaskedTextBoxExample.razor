@@ -1,0 +1,6 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<label for="play-mask">Código</label>
+<OmniMaskedTextBox InputId="play-mask" Mask="99999-999" Disabled="false" ReadOnly="false"
+                   Placeholder="Selecione" Value="@_code" ValueChanged="TextChanged" />

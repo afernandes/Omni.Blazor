@@ -88,9 +88,10 @@ public sealed class BusinessEvolutionBrowserTests(BrowserFixture fixture)
         await Expect(panel.Locator(".preview button")).ToContainTextAsync("Pedido <1>");
         await panel.Locator(".preview button").ClickAsync();
         await Expect(panel.Locator("output")).ToContainTextAsync("OnClick");
-        Assert.Contains("&lt;1&gt;", await panel.Locator("textarea").InputValueAsync());
+        var snippet = panel.GetByRole(AriaRole.Textbox, new() { Name = "Trecho Razor", Exact = true });
+        Assert.Contains("&lt;1&gt;", await snippet.InputValueAsync());
         await panel.GetByRole(AriaRole.Combobox, new() { Name = "Componente", Exact = true }).SelectOptionAsync("OmniDataGrid");
-        await Expect(panel.Locator("textarea")).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("^<OmniDataGrid"));
+        await Expect(snippet).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("^<OmniDataGrid"));
     }
 
     [Fact]

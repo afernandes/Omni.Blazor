@@ -1,0 +1,7 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<label for="play-date">Data</label>
+<OmniDatePicker TValue="DateTime?" InputId="play-date" Disabled="false" ReadOnly="false"
+                Value="@_date" ValueChanged="DateChanged" ShowTime="false"
+                Clearable="true" Placeholder="Selecione" />

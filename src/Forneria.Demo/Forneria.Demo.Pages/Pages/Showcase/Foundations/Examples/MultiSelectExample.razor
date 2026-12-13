@@ -1,0 +1,7 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniMultiSelect TValue="string" Items="@Cities" aria-label="Cidades"
+                 Disabled="false" ReadOnly="false" Searchable="true"
+                 ShowClearAll="true" Placeholder="Selecione"
+                 Value="@SelectedCities" ValueChanged="CitiesChanged" />

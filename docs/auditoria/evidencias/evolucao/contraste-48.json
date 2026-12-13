@@ -1,0 +1,406 @@
+{
+  "/showcase/auth-layout": {
+    "axeNodes": 5,
+    "tags": [
+      "div",
+      "div",
+      "span",
+      "div",
+      "button"
+    ],
+    "light": [
+      18.79,
+      6.9,
+      18.5,
+      4.6,
+      5.56
+    ],
+    "dark": [
+      15.83,
+      7.01,
+      15.76,
+      5.62,
+      5.56
+    ],
+    "manual": "pending"
+  },
+  "/showcase/barcode": {
+    "axeNodes": 2,
+    "tags": [
+      "text",
+      "text"
+    ],
+    "light": [
+      18.79,
+      18.79
+    ],
+    "dark": [
+      15.83,
+      15.83
+    ],
+    "manual": "pending"
+  },
+  "/showcase/chart": {
+    "axeNodes": 12,
+    "tags": [
+      "text",
+      "text",
+      "text",
+      "text",
+      "text",
+      "text",
+      "text",
+      "text",
+      "text",
+      "text",
+      "text",
+      "text"
+    ],
+    "light": [
+      4.43,
+      4.85,
+      4.73,
+      5.07,
+      4.73,
+      5.07,
+      5.83,
+      5.44,
+      5.82,
+      5.85,
+      5.84,
+      5.41
+    ],
+    "dark": [
+      5.91,
+      5.99,
+      5.99,
+      6.12,
+      5.99,
+      6.12,
+      6.39,
+      6.46,
+      6.52,
+      6.42,
+      6.39,
+      6.32
+    ],
+    "manual": "pending"
+  },
+  "/showcase/command-palette": {
+    "axeNodes": 4,
+    "tags": [
+      "kbd",
+      "kbd",
+      "kbd",
+      "kbd"
+    ],
+    "light": [
+      17.92,
+      17.0,
+      17.05,
+      17.92
+    ],
+    "dark": [
+      16.99,
+      16.65,
+      16.65,
+      16.99
+    ],
+    "manual": "pending"
+  },
+  "/showcase/datafilter": {
+    "axeNodes": 7,
+    "tags": [
+      "span",
+      "span",
+      "span",
+      "button",
+      "button",
+      "span",
+      "span"
+    ],
+    "light": [
+      18.79,
+      16.77,
+      15.03,
+      17.92,
+      5.56,
+      18.79,
+      16.77
+    ],
+    "dark": [
+      15.83,
+      15.42,
+      14.93,
+      16.99,
+      5.56,
+      15.83,
+      15.42
+    ],
+    "manual": "pending"
+  },
+  "/showcase/diagram": {
+    "axeNodes": 2,
+    "tags": [
+      "text",
+      "text"
+    ],
+    "light": [
+      4.42,
+      3.73
+    ],
+    "dark": [
+      6.34,
+      5.69
+    ],
+    "manual": "pending"
+  },
+  "/showcase/diff-viewer": {
+    "axeNodes": 2,
+    "tags": [
+      "textarea",
+      "textarea"
+    ],
+    "light": [
+      18.13,
+      18.14
+    ],
+    "dark": [
+      15.69,
+      15.69
+    ],
+    "manual": "pending"
+  },
+  "/showcase/document-viewer": {
+    "axeNodes": 1,
+    "tags": [
+      "button"
+    ],
+    "light": [
+      18.79
+    ],
+    "dark": [
+      15.83
+    ],
+    "manual": "pending"
+  },
+  "/showcase/gantt": {
+    "axeNodes": 6,
+    "tags": [
+      "span",
+      "span",
+      "span",
+      "span",
+      "span",
+      "span"
+    ],
+    "light": [
+      3.34,
+      3.42,
+      3.42,
+      3.4,
+      3.36,
+      3.31
+    ],
+    "dark": [
+      3.34,
+      3.42,
+      3.42,
+      3.4,
+      3.36,
+      3.31
+    ],
+    "manual": "pending"
+  },
+  "/showcase/kbd": {
+    "axeNodes": 8,
+    "tags": [
+      "kbd",
+      "kbd",
+      "kbd",
+      "kbd",
+      "kbd",
+      "kbd",
+      "kbd",
+      "kbd"
+    ],
+    "light": [
+      6.76,
+      4.88,
+      5.17,
+      6.76,
+      5.35,
+      4.88,
+      6.76,
+      6.76
+    ],
+    "dark": [
+      7.99,
+      7.09,
+      7.05,
+      7.99,
+      7.27,
+      7.09,
+      7.99,
+      7.99
+    ],
+    "manual": "pending"
+  },
+  "/showcase/markdown": {
+    "axeNodes": 1,
+    "tags": [
+      "textarea"
+    ],
+    "light": [
+      17.73
+    ],
+    "dark": [
+      15.62
+    ],
+    "manual": "pending"
+  },
+  "/showcase/mention-input": {
+    "axeNodes": 1,
+    "tags": [
+      "textarea"
+    ],
+    "light": [
+      4.37
+    ],
+    "dark": [
+      3.74
+    ],
+    "manual": "pending"
+  },
+  "/showcase/parallax": {
+    "axeNodes": 2,
+    "tags": [
+      "p",
+      "div"
+    ],
+    "light": [
+      6.49,
+      9.54
+    ],
+    "dark": [
+      7.37,
+      9.54
+    ],
+    "manual": "pending"
+  },
+  "/showcase/progress-circular": {
+    "axeNodes": 2,
+    "tags": [
+      "div",
+      "div"
+    ],
+    "light": [
+      17.9,
+      18.79
+    ],
+    "dark": [
+      15.69,
+      15.83
+    ],
+    "manual": "pending"
+  },
+  "/showcase/qty-stepper": {
+    "axeNodes": 3,
+    "tags": [
+      "button",
+      "button",
+      "button"
+    ],
+    "light": [
+      18.79,
+      18.79,
+      18.79
+    ],
+    "dark": [
+      15.83,
+      15.83,
+      15.83
+    ],
+    "manual": "pending"
+  },
+  "/showcase/report-viewer": {
+    "axeNodes": 2,
+    "tags": [
+      "button",
+      "button"
+    ],
+    "light": [
+      18.79,
+      18.79
+    ],
+    "dark": [
+      15.83,
+      15.83
+    ],
+    "manual": "pending"
+  },
+  "/showcase/scheduler": {
+    "axeNodes": 0,
+    "tags": [
+      "div",
+      "div"
+    ],
+    "light": [
+      6.76,
+      6.76
+    ],
+    "dark": [
+      7.99,
+      7.99
+    ],
+    "manual": "pending"
+  },
+  "/showcase/speech-to-text": {
+    "axeNodes": 1,
+    "tags": [
+      "span"
+    ],
+    "light": [
+      4.31
+    ],
+    "dark": [
+      6.16
+    ],
+    "manual": "pending"
+  },
+  "/showcase/splitter": {
+    "axeNodes": 4,
+    "tags": [
+      "kbd",
+      "kbd",
+      "kbd",
+      "kbd"
+    ],
+    "light": [
+      17.92,
+      17.92,
+      16.22,
+      16.9
+    ],
+    "dark": [
+      16.99,
+      16.99,
+      16.52,
+      16.58
+    ],
+    "manual": "pending"
+  },
+  "/showcase/workflow-designer": {
+    "axeNodes": 1,
+    "tags": [
+      "text"
+    ],
+    "light": [
+      3.9
+    ],
+    "dark": [
+      5.72
+    ],
+    "manual": "pending"
+  }
+}

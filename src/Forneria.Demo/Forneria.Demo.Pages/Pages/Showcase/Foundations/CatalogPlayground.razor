@@ -22,6 +22,74 @@
             <div class="preview" data-component="@_name" @key="(_name, _revision)" data-theme="@_theme" style="@($"max-width:{_width}px")">
                 @switch (_name)
                 {
+                    case "OmniDatePicker":
+                        <label for="play-date">Data</label>
+                        <OmniDatePicker TValue="DateTime?" InputId="play-date" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"
+                                        Value="@_date" ValueChanged="DateChanged" ShowTime="@Flag("ShowTime")"
+                                        Clearable="@Flag("Clearable")" Placeholder="@Get("Placeholder")" />
+                        break;
+                    case "OmniDateRangePicker":
+                        <OmniDateRangePicker From="@_from" To="@_to" FromChanged="FromChanged" ToChanged="ToChanged"
+                                             Disabled="@Disabled" AutoApply="@Flag("AutoApply")" ShowClearButton="@Flag("ShowClearButton")"
+                                             DisableWeekends="@Flag("DisableWeekends")" Placeholder="@Get("Placeholder")" />
+                        break;
+                    case "OmniNumeric":
+                        <label for="play-number">Quantidade</label>
+                        <OmniNumeric TValue="decimal" InputId="play-number" Value="@Quantity" ValueChanged="NumberChanged"
+                                     Step="@Increment" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"
+                                     ShowSpinButtons="@Flag("ShowSpinButtons")" Prefix="@Get("Prefix")" Suffix="@Get("Suffix")" />
+                        break;
+                    case "OmniMaskedTextBox":
+                        <label for="play-mask">Código</label>
+                        <OmniMaskedTextBox InputId="play-mask" Mask="@Mask" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"
+                                           Placeholder="@Get("Placeholder")" Value="@Get("Value")" ValueChanged="TextChanged" />
+                        break;
+                    case "OmniEntityPicker":
+                        <label for="play-entity">Cidade</label>
+                        <OmniEntityPicker TItem="string" TKey="string" InputId="play-entity" Title="@Get("Title")"
+                                          Items="@Cities" KeySelector="@(city => city)" TextSelector="@(city => city)"
+                                          Value="@SelectedCity" ValueChanged="TextChanged" Disabled="@Disabled"
+                                          ReadOnly="@Flag("ReadOnly")" AllowSearch="@Flag("AllowSearch")">
+                            <Columns>
+                                <OmniDataGridColumn TItem="string" Title="Cidade" Property="@(city => city)" />
+                            </Columns>
+                        </OmniEntityPicker>
+                        break;
+                    case "OmniDataGridForm":
+                        <OmniDataGridForm TItem="PlaygroundContact" TKey="Guid" Schema="@ContactSchema"
+                                          Items="@_contacts" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"
+                                          AllowCreate="@Flag("AllowCreate")" AllowDelete="@Flag("AllowDelete")"
+                                          AllowEdit="@Flag("AllowEdit")" OperationCompleted="Completed" />
+                        break;
+                    case "OmniScheduler":
+                        <OmniScheduler TItem="PlaygroundMeeting" Schema="@Agenda" Data="@Meetings"
+                                       Date="@_day" DateChanged="DayChanged" ShowHeader="@Flag("ShowHeader")"
+                                       ShowDateTitle="@Flag("ShowDateTitle")" ShowNavigationButtons="@Flag("ShowNavigationButtons")"
+                                       ShowTodayButton="@Flag("ShowTodayButton")">
+                            <OmniMonthView />
+                        </OmniScheduler>
+                        break;
+                    case "OmniTree":
+                        <OmniTree AllowCheckboxes="@Flag("AllowCheckboxes")" AllowCheckChildren="@Flag("AllowCheckChildren")"
+                                  AllowCheckParents="@Flag("AllowCheckParents")" Value="@_node" ValueChanged="NodeChanged">
+                            <OmniTreeItem Text="Brasil" Value="@("Brasil")" Expanded>
+                                @foreach (var city in Cities)
+                                {
+                                    <OmniTreeItem @key="city" Text="@city" Value="@city" />
+                                }
+                            </OmniTreeItem>
+                        </OmniTree>
+                        break;
+                    case "OmniTreeGrid":
+                        <OmniTreeGrid TItem="string" Items="@Roots" KeySelector="@(item => item)" AriaLabel="@AccessibleLabel"
+                                      Children="Branches" HasChildren="@(item => item == "Brasil")"
+                                      ExpandOnRowDoubleClick="@Flag("ExpandOnRowDoubleClick")"
+                                      SelectedItem="@_region" SelectedItemChanged="RegionChanged">
+                            <Columns>
+                                <OmniTreeGridColumn TItem="string" Title="Local" TextSelector="@(item => item)" IsHierarchyAnchor />
+                            </Columns>
+                        </OmniTreeGrid>
+                        break;
                     case "OmniDataGrid":
                         <OmniDataGrid TItem="string" Data="@Cities" AriaLabel="@AccessibleLabel"
                                       AllowSorting="@Flag("AllowSorting")" AllowSearch="@Flag("AllowSearch")"
@@ -189,7 +257,7 @@
                     @foreach (var property in Fields)
                     {
                         var key = Name(property);
-                        <label @key="key" title="@Summary(property)">@key
+                        <label @key="key" data-parameter="@key" title="@Summary(property)">@key
                             @if (TypeName(property) == "bool")
                             {
                                 <input type="checkbox" checked="@Flag(key)" @onchange="e => Set(key, e)" />
@@ -243,16 +311,37 @@
                     }
                 </div>
             </details>
+            @if (_exampleFiles.Count > 0)
+            {
+                <details @key="_name" data-testid="example-files">
+                    <summary>Exemplo completo com dados e eventos</summary>
+                    <p>Exemplo independente com valores iniciais. Ajuste o namespace dos arquivos C# à pasta do seu projeto.</p>
+                    @foreach (var file in _exampleFiles.Keys)
+                    {
+                        <section @key="file">
+                            <label>@file<textarea readonly rows="10" value="@_exampleFiles[file]"></textarea></label>
+                            <button type="button" class="omni-btn" @onclick="() => CopyFileAsync(file)">Copiar @file</button>
+                        </section>
+                    }
+                </details>
+            }
             <label>Trecho Razor<textarea readonly rows="7" value="@Snippet"></textarea></label>
             <button type="button" class="omni-btn" @onclick="CopyAsync">Copiar Razor</button>
             <output role="status">@_status</output>
             <details>
-                <summary>Eventos, parâmetros obrigatórios e acessibilidade</summary>
-                <p>Revise os tipos genéricos e os campos obrigatórios antes de usar o trecho.</p>
+                <summary>API completa e cobertura do editor</summary>
+                <p>Os campos simples geram o trecho Razor. Eventos, modelos, templates e outros tipos complexos exigem código complementar.</p>
                 <ul>
-                    @foreach (var field in RequiredOrAccessible)
+                    @foreach (var field in Properties)
                     {
-                        <li><code>@Name(field)</code> @Summary(field)</li>
+                        <li @key="Name(field)" data-api="@Name(field)" data-kind="@field.GetProperty("kind").GetString()">
+                            <code>@Name(field)</code> · @TypeName(field) · @(Editable(field) ? "Editor" : "Código")
+                            @if (field.GetProperty("required").GetBoolean())
+                            {
+                                <strong>Obrigatório</strong>
+                            }
+                            @Summary(field)
+                        </li>
                     }
                 </ul>
             </details>

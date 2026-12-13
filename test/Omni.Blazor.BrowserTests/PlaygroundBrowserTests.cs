@@ -51,7 +51,9 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "TextBox", "TextArea", "Slider", "Rating", "QtyStepper", "ToggleButton", "Chip", "Pagination",
             "ProgressCircular", "Avatar", "EmptyState", "StatusBadge", "Kbd", "Skeleton", "Eyebrow",
             "Banner", "Label", "Stack", "Row", "Container", "Brand", "Markdown",
-            "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect"
+            "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect",
+            "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
+            "Scheduler", "Tree", "TreeGrid"
         ];
         foreach (var name in names)
         {
@@ -67,6 +69,84 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(panel.FrameLocator("iframe").Locator("h1").First).ToBeVisibleAsync(new() { Timeout = 15000 });
         await SelectAsync(panel, "Button");
         await Expect(frame).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Select_DataSamples_ExposesCompiledSourcesAndModels()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var files = panel.GetByTestId("example-files");
+        foreach (var name in new[] { "DataGrid", "DataForm", "Chart", "Select", "MultiSelect", "AutoComplete",
+                     "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
+                     "Scheduler", "Tree", "TreeGrid" })
+        {
+            await SelectAsync(panel, name);
+            await files.Locator("summary").ClickAsync();
+            var source = files.Locator("textarea");
+            var model = name is "DataGridForm" or "DataForm" or "Scheduler";
+            await Expect(source).ToHaveCountAsync(model ? 3 : 2);
+            Assert.Contains($"<Omni{name}", await source.First.InputValueAsync());
+            Assert.Contains($"partial class {name}Example", await source.Nth(1).InputValueAsync());
+            if (model)
+                Assert.Contains(name == "Scheduler" ? "PlaygroundMeeting" : "PlaygroundContact",
+                    await source.Last.InputValueAsync());
+        }
+        await SelectAsync(panel, "Button");
+        await Expect(files).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Edit_AdvancedInputs_PropagatesEventsAndProperties()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        var fields = panel.Locator(".fields");
+        await SelectAsync(panel, "Numeric");
+        await fields.Locator("[data-parameter=Step] input").FillAsync("3");
+        await preview.Locator(".omni-numeric-spinner button").First.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("ValueChanged · 3");
+
+        await SelectAsync(panel, "MaskedTextBox");
+        await fields.Locator("[data-parameter=Value] input").FillAsync("12345678");
+        await Expect(preview.Locator("input").First).ToHaveValueAsync("12345-678");
+
+        foreach (var name in new[] { "DatePicker", "DateRangePicker" })
+        {
+            await SelectAsync(panel, name);
+            var trigger = preview.Locator(name == "DatePicker" ? ".omni-datepicker-trigger" : ".omni-daterange-input");
+            await trigger.ClickAsync();
+            await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+            await trigger.PressAsync("Escape");
+            await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+        }
+        await SelectAsync(panel, "EntityPicker");
+        await fields.GetByRole(AriaRole.Combobox, new() { Name = "Value", Exact = true }).SelectOptionAsync("Recife");
+        await Expect(preview).ToContainTextAsync("Recife");
+    }
+
+    [Fact]
+    public async Task Edit_GridCalendarAndTrees_ReflectsState()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "DataGridForm");
+        await Expect(preview).ToContainTextAsync("Ana");
+        await SelectAsync(panel, "Scheduler");
+        await Expect(preview).ToContainTextAsync("Planejamento");
+        var adjacentDay = preview.Locator(".omni-out .omni-scheduler-mv-daynum").First;
+        await Expect(adjacentDay).ToHaveCSSAsync("opacity", "1");
+        await preview.Locator(".omni-scheduler-nav-arrow").Last.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("DateChanged · 10/2026");
+        await SelectAsync(panel, "Tree");
+        await preview.GetByText("Recife", new() { Exact = true }).ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Recife");
+        await SelectAsync(panel, "TreeGrid");
+        await Expect(preview).ToContainTextAsync("Brasil");
+        await preview.Locator("tbody button").First.ClickAsync();
+        await Expect(preview).ToContainTextAsync("Manaus");
     }
 
     [Fact]
