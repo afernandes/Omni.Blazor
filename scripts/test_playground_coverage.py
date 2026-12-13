@@ -1,9 +1,16 @@
 import unittest
 
-from playground_coverage import verify
+from playground_coverage import verify, verify_specialized
 
 
 class CoverageTests(unittest.TestCase):
+    def test_specialized_editor_missing_duplicate_or_misplaced_fails(self):
+        for name, editor in (("OmniListBox", "events"), ("OmniPivotGrid", "orders"), ("OmniSparkline", "series")):
+            verify_specialized(name, [editor])
+            for actual in ([], [editor, editor], ["unknown"]):
+                with self.assertRaises(ValueError):
+                    verify_specialized(name, actual)
+
     def test_verify_detects_missing_duplicate_and_mistyped_controls(self):
         component = {"name": "Example", "parameters": [
             {"kind": "parameter", "name": "Value", "type": "decimal?"},

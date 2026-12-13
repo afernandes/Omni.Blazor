@@ -22,6 +22,149 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Theory]
+    [InlineData("ListBox")]
+    [InlineData("MultiListBox")]
+    [InlineData("RadioGroup")]
+    public async Task Select_CityControl_UpdatesSnippetAndRestoresSelection(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var preview = panel.Locator(".preview");
+        var code = panel.GetByRole(AriaRole.Textbox, new() { Name = "Trecho Razor" });
+        var initial = await code.InputValueAsync();
+        await preview.GetByText("Recife", new() { Exact = true }).ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Recife");
+        if (name == "MultiListBox")
+        {
+            await preview.GetByText("Manaus", new() { Exact = true }).ClickAsync();
+            await Expect(panel.Locator("output")).ToContainTextAsync("Recife,Manaus");
+        }
+        Assert.NotEqual(initial, await code.InputValueAsync());
+        if (name == "RadioGroup")
+        {
+            await panel.Locator("[data-parameter=ReadOnly] input").CheckAsync();
+            var selected = preview.GetByRole(AriaRole.Radio, new() { Name = "Recife" });
+            await Expect(selected).ToBeCheckedAsync();
+            await Expect(preview.GetByRole(AriaRole.Radio, new() { Name = "Manaus" })).ToBeDisabledAsync();
+            await selected.PressAsync("ArrowDown");
+            await Expect(selected).ToBeCheckedAsync();
+        }
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar" }).ClickAsync();
+        await Expect(panel.Locator("output")).ToHaveTextAsync("");
+        await Expect(code).ToHaveValueAsync(initial);
+    }
+
+    [Fact]
+    public async Task Edit_DataViews_UpdatesTotalsComparisonAndTimeline()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "PivotGrid");
+        await Expect(preview).ToContainTextAsync("Recife");
+        await Expect(preview).ToContainTextAsync("35");
+        await panel.Locator("[data-parameter=ShowColumnTotals] input").UncheckAsync();
+        await Expect(preview.GetByText("35", new() { Exact = true })).ToHaveCountAsync(0);
+        await SelectAsync(panel, "Timeline");
+        await Expect(preview).ToContainTextAsync("Em transporte");
+        await panel.Locator("[data-parameter=Orientation] select").SelectOptionAsync("Horizontal");
+        await Expect(preview.Locator("[class*='horizontal']").First).ToBeAttachedAsync();
+        await SelectAsync(panel, "DiffViewer");
+        var after = panel.Locator("[data-parameter=After] input");
+        await after.FillAsync("Pedido cancelado");
+        await after.PressAsync("Tab");
+        await Expect(preview).ToContainTextAsync("cancelado");
+    }
+
+    [Fact]
+    public async Task Edit_Collections_RejectsInvalidValuesAndRefreshesData()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var code = panel.GetByRole(AriaRole.Textbox, new() { Name = "Trecho Razor" });
+        await SelectAsync(panel, "Sparkline");
+        var points = panel.Locator("[data-editor=series] input");
+        var apply = panel.GetByRole(AriaRole.Button, new() { Name = "Aplicar pontos" });
+        await points.FillAsync("3,5; -2; 8");
+        await apply.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("3 pontos");
+        var valid = await code.InputValueAsync();
+        Assert.Contains("3.5, -2, 8", valid);
+        foreach (var invalid in new[] { "1", "2;NaN", "3;;5", "0;1000001" })
+        {
+            await points.FillAsync(invalid);
+            await apply.ClickAsync();
+            await Expect(panel.GetByRole(AriaRole.Alert)).ToContainTextAsync("últimos dados válidos");
+            await Expect(code).ToHaveValueAsync(valid);
+        }
+        await SelectAsync(panel, "PivotGrid");
+        var units = panel.Locator("[data-editor=orders] input").First;
+        await units.FillAsync("22");
+        await units.PressAsync("Tab");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("45");
+        Assert.Contains("22)", await code.InputValueAsync());
+        await units.FillAsync("-1");
+        await units.PressAsync("Tab");
+        await Expect(units).ToHaveValueAsync("22");
+        await Expect(panel.GetByRole(AriaRole.Alert)).ToContainTextAsync("9999");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar" }).ClickAsync();
+        await Expect(units).ToHaveValueAsync("12");
+    }
+
+    [Fact]
+    public async Task Click_EventHistory_KeepsFiveAndClearsOnRequest()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "Button");
+        var history = panel.Locator("[data-editor=events]");
+        await history.Locator("summary").ClickAsync();
+        for (var i = 0; i < 6; i++) await panel.Locator(".preview button").ClickAsync();
+        await Expect(history.Locator("li")).ToHaveCountAsync(5);
+        await Expect(history.Locator("li").First).ToContainTextAsync("OnClick · 2");
+        await history.GetByRole(AriaRole.Button).ClickAsync();
+        await Expect(history.Locator("li")).ToHaveCountAsync(0);
+        await SelectAsync(panel, "ListBox");
+        await panel.Locator(".preview").GetByText("Recife").ClickAsync();
+        await Expect(history.Locator("li")).ToContainTextAsync(new[] { "ValueChanged · Recife" });
+        await SelectAsync(panel, "MultiListBox");
+        await Expect(history.Locator("li")).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData("ListBox", 2)]
+    [InlineData("MultiListBox", 4)]
+    public async Task Navigate_ZoomedList_ExposesFocusAndSelection(string name, int zoom)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await panel.Page.SetViewportSizeAsync(1280, 960);
+        await SelectAsync(panel, name);
+        await panel.Page.EvaluateAsync("factor => document.documentElement.style.zoom = factor", zoom);
+        var list = panel.Locator(".preview").GetByRole(AriaRole.Listbox, new() { Name = "Cidades" });
+        await list.FocusAsync();
+        await list.PressAsync("Home");
+        var first = list.GetByRole(AriaRole.Option, new() { Name = "Recife" });
+        var id = await first.GetAttributeAsync("id");
+        Assert.False(string.IsNullOrWhiteSpace(id));
+        await Expect(list).ToHaveAttributeAsync("aria-activedescendant", id);
+        await list.PressAsync("Enter");
+        await Expect(first).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(list).ToBeFocusedAsync();
+        Assert.Contains("Recife", await list.AriaSnapshotAsync());
+        await panel.Locator("[data-parameter=ReadOnly] input").CheckAsync();
+        await Expect(list).ToHaveAttributeAsync("aria-readonly", "true");
+        await list.PressAsync("End");
+        await list.PressAsync("Enter");
+        var last = list.GetByRole(AriaRole.Option, new() { Name = "Fortaleza" });
+        await Expect(list).ToHaveAttributeAsync("aria-activedescendant", (await last.GetAttributeAsync("id"))!);
+        await Expect(last).ToHaveAttributeAsync("aria-selected", "false");
+        await list.PressAsync("Tab");
+        await Expect(list).Not.ToBeFocusedAsync();
+    }
+
+    [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
     public async Task SkipLink_NarrowViewport_StaysWithinPageOnFocus(string direction)
@@ -53,7 +196,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Banner", "Label", "Stack", "Row", "Container", "Brand", "Markdown",
             "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect",
             "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
-            "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline"
+            "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup"
         ];
         foreach (var name in names)
         {
@@ -79,17 +222,17 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         var files = panel.GetByTestId("example-files");
         foreach (var name in new[] { "DataGrid", "DataForm", "Chart", "Select", "MultiSelect", "AutoComplete",
                      "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
-                     "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline" })
+                     "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup" })
         {
             await SelectAsync(panel, name);
             await files.Locator("summary").ClickAsync();
             var source = files.Locator("textarea");
-            var model = name is "DataGridForm" or "DataForm" or "Scheduler";
+            var model = name is "PivotGrid" or "DataGridForm" or "DataForm" or "Scheduler";
             await Expect(source).ToHaveCountAsync(model ? 3 : 2);
             Assert.Contains($"<Omni{name}", await source.First.InputValueAsync());
             Assert.Contains($"partial class {name}Example", await source.Nth(1).InputValueAsync());
             if (model)
-                Assert.Contains(name == "Scheduler" ? "PlaygroundMeeting" : "PlaygroundContact",
+                Assert.Contains(name == "PivotGrid" ? "PlaygroundOrder" : name == "Scheduler" ? "PlaygroundMeeting" : "PlaygroundContact",
                     await source.Last.InputValueAsync());
         }
         await SelectAsync(panel, "Button");

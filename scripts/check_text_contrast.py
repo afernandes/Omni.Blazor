@@ -19,6 +19,7 @@ TARGETS = {
     "diagram": ".omni-diagram-edgelabel",
     "gantt": ".omni-gantt-bar-label",
     "mention-input": ".omni-mention-input textarea:placeholder-shown",
+    "scheduler": ".omni-scheduler-nav-title",
     "speech-to-text": ".stt-status-detail",
     "workflow-designer": ".omni-diagram-edgelabel",
 }
@@ -39,6 +40,17 @@ def measure_colors(foreground, painted, hidden):
     low, high = sorted([luminance(foreground[:3]), luminance(background)])
     ratio = (high + .05) / (low + .05)
     return dict(foreground=foreground[:3], background=background, ratio=round(ratio, 3), passed=ratio >= 4.5)
+
+
+def prepare_probe(page):
+    page.add_style_tag(content="""
+        * { transition: none !important; }
+        [data-contrast-probe], [data-contrast-probe]::placeholder {
+            -webkit-text-fill-color: transparent !important;
+            text-shadow: none !important;
+        }
+        text[data-contrast-probe] { fill: transparent !important; }
+    """)
 
 
 def inspect(el):
@@ -81,14 +93,7 @@ def main():
                 targets = page.locator(selector + ":visible")
                 targets.first.wait_for()
                 page.evaluate("document.fonts.ready.then(() => true)")
-                page.add_style_tag(content="""
-                    * { transition: none !important; }
-                    [data-contrast-probe], [data-contrast-probe]::placeholder {
-                        -webkit-text-fill-color: transparent !important;
-                        text-shadow: none !important;
-                    }
-                    text[data-contrast-probe] { fill: transparent !important; }
-                """)
+                prepare_probe(page)
                 results[route] = {}
                 for theme in ("light", "dark"):
                     page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)

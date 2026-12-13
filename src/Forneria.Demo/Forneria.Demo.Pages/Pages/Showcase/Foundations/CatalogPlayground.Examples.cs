@@ -13,6 +13,7 @@ public partial class CatalogPlayground
         AddFile(example);
         AddFile(example + ".cs");
         if (_name is "OmniDataForm" or "OmniDataGridForm") AddFile("PlaygroundContact.cs");
+        if (_name == "OmniPivotGrid") AddFile("PlaygroundOrder.cs");
         if (_name == "OmniScheduler") AddFile("PlaygroundMeeting.cs");
 
         void AddFile(string file)

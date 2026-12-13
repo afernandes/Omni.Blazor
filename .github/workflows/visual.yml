@@ -11,6 +11,10 @@ on:
       - 'src/**'
       - 'scripts/playground_coverage.py'
       - 'scripts/check_text_contrast.py'
+      - 'scripts/check_playground_zoom.py'
+      - 'scripts/review_pending.py'
+      - 'scripts/showcase_summary.py'
+      - 'docs/auditoria/evidencias/evolucao/*-62.json'
       - 'scripts/contrast_samples.py'
       - 'scripts/visual_tests/**'
       - 'scripts/visual_regression.py'
@@ -44,7 +48,7 @@ jobs:
         with:
           global-json-file: global.json
       - run: python -m pip install playwright==1.66.0 Pillow==13.0.0
-      - run: python -m playwright install chromium --only-shell
+      - run: python -m playwright install chromium
       - run: python scripts/create_starters.py "${{ runner.temp }}/omni-starters" --verify
       - run: python scripts/smoke_starter_browser.py
       - run: dotnet publish src/Forneria.Demo/Forneria.Demo.Wasm -c Release -o artifacts/site
@@ -67,11 +71,14 @@ jobs:
       - run: npm install --prefix artifacts/axe --ignore-scripts --no-audit --no-fund axe-core@4.10.3
       - run: python scripts/audit_showcase.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js --output artifacts/visual/axe.json
       - run: python scripts/audit_showcase.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js --playground --width 640 --output artifacts/visual/playground.json
+      - run: python scripts/review_pending.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js artifacts/visual/pending.json
       - run: python scripts/check_text_contrast.py artifacts/site/wwwroot artifacts/visual/text-contrast.json
       - run: python scripts/contrast_samples.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js artifacts/visual/contrast.json
       - run: python scripts/review_showcase_accessibility.py artifacts/site/wwwroot artifacts/visual/reflow.json
       - run: python scripts/accessibility_review.py artifacts/visual/axe.json artifacts/visual/review.json
       - run: python scripts/compare_accessibility.py docs/auditoria/evidencias/evolucao/acessibilidade-45.json artifacts/visual/axe.json artifacts/visual/comparison.json --require-clean
+      - run: python scripts/check_playground_zoom.py artifacts/site/wwwroot artifacts/visual/zoom.json
+      - run: python scripts/showcase_summary.py artifacts/visual
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

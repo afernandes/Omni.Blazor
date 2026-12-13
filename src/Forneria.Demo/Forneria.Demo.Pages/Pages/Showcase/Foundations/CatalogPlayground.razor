@@ -22,6 +22,53 @@
             <div class="preview" data-component="@_name" @key="(_name, _revision)" data-theme="@_theme" style="@($"max-width:{_width}px")">
                 @switch (_name)
                 {
+                    case "OmniListBox":
+                        <OmniListBox TValue="string" Items="@Cities" AriaLabel="@AccessibleLabel" MaxHeight="@Get("MaxHeight")"
+                                      Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Value="@SelectedCity" ValueChanged="TextChanged" />
+                        break;
+                    case "OmniMultiListBox":
+                        <OmniMultiListBox TValue="string" Items="@Cities" AriaLabel="@AccessibleLabel" MaxHeight="@Get("MaxHeight")"
+                                      Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Value="@SelectedCities" ValueChanged="CitiesChanged" />
+                        break;
+                    case "OmniRadioGroup":
+                        <OmniRadioGroup TValue="string" aria-label="Cidades" Orientation="@Choice("Orientation", Orientation.Vertical)"
+                                      Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Value="@SelectedCity" ValueChanged="TextChanged">
+                            @foreach (var city in Cities)
+                            {
+                                <OmniRadio TValue="string" @key="city" Value="@city" Label="@city" />
+                            }
+                        </OmniRadioGroup>
+                        break;
+                    case "OmniPivotGrid":
+                        <OmniPivotGrid TItem="PlaygroundOrder" Data="@_purchases"
+                                       ShowRowTotals="@Flag("ShowRowTotals")" ShowColumnTotals="@Flag("ShowColumnTotals")"
+                                       GrandTotalText="@Get("GrandTotalText")" TotalsText="@Get("TotalsText")">
+                            <Rows>
+                                <OmniPivotRow TItem="PlaygroundOrder" Value="@(o => o.City)" Title="Cidade" />
+                            </Rows>
+                            <Columns>
+                                <OmniPivotColumn TItem="PlaygroundOrder" Value="@(o => o.Channel)" Title="Canal" />
+                            </Columns>
+                            <Values>
+                                <OmniPivotValue TItem="PlaygroundOrder" Value="@(o => o.Units)" Title="Unidades" Aggregate="AggregateFunction.Sum" />
+                            </Values>
+                        </OmniPivotGrid>
+                        break;
+                    case "OmniTimeline":
+                        <OmniTimeline Orientation="@Choice("Orientation", Orientation.Vertical)"
+                                      LinePosition="@Choice("LinePosition", TimelineLinePosition.Center)" Reverse="@Flag("Reverse")">
+                            <OmniTimelineItem Label="09h" Text="Recebido" />
+                            <OmniTimelineItem Label="10h" Text="Em transporte" />
+                            <OmniTimelineItem Label="12h" Text="Entregue" />
+                        </OmniTimeline>
+                        break;
+                    case "OmniDiffViewer":
+                        <OmniDiffViewer Before="@Get("Before")" After="@Get("After")" AriaLabel="@AccessibleLabel"
+                                        SideBySide="@Flag("SideBySide")" IgnoreCase="@Flag("IgnoreCase")"
+                                        IgnoreLineBreaks="@Flag("IgnoreLineBreaks")" CollapseUnchanged="@Flag("CollapseUnchanged")"
+                                        DetectSimilarLines="@Flag("DetectSimilarLines")" ContextLines="@Number("ContextLines", 3, 0, 20)"
+                                        Granularity="@Choice("Granularity", DiffGranularity.Line)" />
+                        break;
                     case "OmniCalendar":
                         <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
                                       DisableWeekends="@Flag("DisableWeekends")" ShowWeekNumbers="@Flag("ShowWeekNumbers")"
@@ -50,7 +97,7 @@
                                     ModuleShape="@Choice("ModuleShape", QRCodeModuleShape.Square)" />
                         break;
                     case "OmniSparkline":
-                        <OmniSparkline Data="@Trend" Variant="@Choice("Variant", SparklineVariant.Line)" AriaLabel="@AccessibleLabel"
+                        <OmniSparkline Data="@_trend" Variant="@Choice("Variant", SparklineVariant.Line)" AriaLabel="@AccessibleLabel"
                                        Smooth="@Flag("Smooth")" ShowMarker="@Flag("ShowMarker")"
                                        ShowAllMarkers="@Flag("ShowAllMarkers")" Style="width:100%;height:90px" />
                         break;
@@ -285,6 +332,34 @@
             <p class="omni-meta">A prévia usa valores de exemplo e limites seguros. O trecho Razor inclui também as propriedades sem prévia direta.</p>
             <details open>
                 <summary>Propriedades</summary>
+                @if (_name == "OmniSparkline")
+                {
+                    <div class="fields" data-editor="series">
+                        <label>Pontos separados por ponto e vírgula
+                            <input maxlength="384" @bind="_points" @bind:event="oninput" />
+                        </label>
+                        <button type="button" class="omni-btn" @onclick="ApplyPoints">Aplicar pontos</button>
+                    </div>
+                }
+                @if (_name == "OmniPivotGrid")
+                {
+                    <fieldset data-editor="orders">
+                        <legend>Unidades por cidade e canal</legend>
+                        <div class="fields" @key="_revision">
+                            @foreach (var order in _purchases)
+                            {
+                                <label @key="(order.City, order.Channel)">@order.City · @order.Channel
+                                    <input type="number" min="0" max="9999" value="@order.Units"
+                                           @onchange="e => ChangeUnits(order, e)" />
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+                }
+                @if (_collectionError is not null)
+                {
+                    <p role="alert">@_collectionError A prévia mantém os últimos dados válidos.</p>
+                }
                 <div class="fields">
                     @foreach (var property in Fields)
                     {
@@ -313,7 +388,7 @@
                     }
                     @if (IsCitySelector)
                     {
-                        @if (_name == "OmniMultiSelect")
+                        @if (MultipleCities)
                         {
                             <fieldset>
                                 <legend>Value</legend>
@@ -360,6 +435,19 @@
             <label>Trecho Razor<textarea readonly rows="7" value="@Snippet"></textarea></label>
             <button type="button" class="omni-btn" @onclick="CopyAsync">Copiar Razor</button>
             <output role="status">@_status</output>
+            @if (TrackEvents)
+            {
+                <details data-editor="events">
+                    <summary>Últimos eventos (@_events.Count de 5)</summary>
+                    <ol>
+                        @foreach (var entry in _events)
+                        {
+                            <li @key="entry.Id">@entry.Message</li>
+                        }
+                    </ol>
+                    <button type="button" class="omni-btn" disabled="@(_events.Count == 0)" @onclick="_events.Clear">Limpar histórico</button>
+                </details>
+            }
             <details>
                 <summary>API completa e cobertura do editor</summary>
                 <p>Os campos simples geram o trecho Razor. Eventos, modelos, templates e outros tipos complexos exigem código complementar.</p>

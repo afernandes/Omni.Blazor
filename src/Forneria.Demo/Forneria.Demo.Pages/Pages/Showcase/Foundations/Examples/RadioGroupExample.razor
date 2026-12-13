@@ -1,0 +1,9 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniRadioGroup TValue="string" Orientation="Orientation.Vertical" aria-label="Cidades" @bind-Value="Selection">
+    @foreach (var city in Cities)
+    {
+        <OmniRadio TValue="string" @key="city" Value="@city" Label="@city" />
+    }
+</OmniRadioGroup>

@@ -2,7 +2,7 @@
 
   <ItemGroup>
     <SupportedPlatform Include="browser" />
-    <EmbeddedResource Include="Pages/Showcase/Foundations/Examples/*.razor;Pages/Showcase/Foundations/Examples/*.razor.cs;Pages/Showcase/Foundations/PlaygroundContact.cs;Pages/Showcase/Foundations/PlaygroundMeeting.cs"
+    <EmbeddedResource Include="Pages/Showcase/Foundations/Examples/*.razor;Pages/Showcase/Foundations/Examples/*.razor.cs;Pages/Showcase/Foundations/PlaygroundContact.cs;Pages/Showcase/Foundations/PlaygroundMeeting.cs;Pages/Showcase/Foundations/PlaygroundOrder.cs"
                       LogicalName="Playground.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../../docs/components.json" LogicalName="Showcase.Components.json" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />

@@ -22,13 +22,28 @@ def verify(component, actual):
     return {"members": len(api), "editors": len(controls), "code": len(api) - len(controls)}
 
 
+def verify_specialized(name, editors):
+    expected = {
+        "OmniSparkline": ["series"],
+        "OmniPivotGrid": ["orders"],
+        **{control: ["events"] for control in (
+            "OmniButton", "OmniListBox", "OmniMultiListBox", "OmniRadioGroup",
+            "OmniAutoComplete", "OmniEntityPicker", "OmniSelect", "OmniMultiSelect",
+        )},
+    }
+    if sorted(editors) != expected.get(name, []):
+        raise ValueError(f"Specialized editor mismatch for {name}")
+
+
 def inspect_editor(scope, component):
     actual = scope.evaluate("""element => {
         const panel = element.closest('[data-testid="catalog-playground"]');
         return {
+            specialized: [...panel.querySelectorAll('[data-editor]')].map(el => el.dataset.editor),
             api: [...panel.querySelectorAll('[data-api]')].map(el => [el.dataset.api, el.dataset.kind]),
             controls: [...panel.querySelectorAll('[data-parameter]')].map(el =>
                 [el.dataset.parameter, el.querySelector("select,input")?.type])
         };
     }""")
-    return verify(component, actual)
+    verify_specialized(component["name"], actual["specialized"])
+    return {**verify(component, actual), "specialized": actual["specialized"]}

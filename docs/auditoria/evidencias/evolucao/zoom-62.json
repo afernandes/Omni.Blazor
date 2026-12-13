@@ -1,0 +1,86 @@
+[
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "ListBox",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "MultiListBox",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "RadioGroup",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PivotGrid",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Timeline",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "DiffViewer",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Sparkline",
+    "zoom": 2
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "ListBox",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "MultiListBox",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "RadioGroup",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PivotGrid",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Timeline",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "DiffViewer",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Sparkline",
+    "zoom": 4
+  }
+]

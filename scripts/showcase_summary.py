@@ -1,0 +1,77 @@
+"""Gate published Playground coverage and surface outstanding accessibility reviews."""
+import argparse
+import json
+from pathlib import Path
+
+
+def summarize(catalog, coverage, examples, audit, pending, reflow):
+    if not coverage or not examples or not examples <= coverage.keys() or not coverage.keys() <= catalog:
+        raise ValueError("Missing or inconsistent Playground coverage")
+    if not audit or not reflow or any(row.get("error") or row["violations"] for row in audit.values()):
+        raise ValueError("Incomplete audit or confirmed violation")
+    unresolved = {route: sorted(row["requiresReview"]) for route, row in sorted(audit.items())
+                  if row["requiresReview"]}
+    return {
+        "catalog": len(catalog),
+        "direct": len(coverage),
+        "onDemand": len(catalog - coverage.keys()),
+        "examples": sorted(examples),
+        "specialized": {name: row["specialized"] for name, row in sorted(coverage.items())
+                        if row.get("specialized")},
+        "members": sum(row["members"] for row in coverage.values()),
+        "automaticEditors": sum(row["editors"] for row in coverage.values()),
+        "routes": len(audit),
+        "reflow": len(reflow),
+        "requiresReview": unresolved,
+        "reviewedRoutes": sorted(pending),
+        "humanReview": "pending",
+    }
+
+
+def regressions(baseline, current, coverage, previous):
+    issues = []
+    for key in ("direct", "members", "automaticEditors", "routes", "reflow"):
+        if current[key] < baseline[key]:
+            issues.append(f"{key} decreased")
+    for key in ("examples", "reviewedRoutes"):
+        issues.extend(f"Missing {name}" for name in sorted(set(baseline[key]) - set(current[key])))
+    for route, rules in current["requiresReview"].items():
+        previous_rules = baseline["requiresReview"].get(route, [])
+        issues.extend(f"New review {route} {rule}" for rule in rules if rule not in previous_rules)
+    for name, editors in baseline["specialized"].items():
+        if not set(editors) <= set(current["specialized"].get(name, [])):
+            issues.append(f"Missing specialized editor for {name}")
+    for name, row in previous.items():
+        if name not in coverage or coverage[name]["editors"] < row["editors"]:
+            issues.append(f"Reduced editor coverage for {name}")
+    return issues
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("reports", type=Path)
+    folder = parser.parse_args().reports
+    root = Path(__file__).resolve().parents[1]
+    samples = root / "src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/Examples"
+    examples = {"Omni" + f.name.removesuffix("Example.razor") for f in samples.glob("*Example.razor")
+                if f.with_suffix(".razor.cs").is_file()}
+    catalog = {component["name"] for component in read(root / "docs/components.json")["components"]}
+    coverage = read(folder / "playground.coverage.json")
+    current = summarize(catalog, coverage, examples, read(folder / "axe.json"),
+                        read(folder / "pending.json"), read(folder / "reflow.json"))
+    output = json.dumps(current, indent=2) + "\n"
+    (folder / "summary.json").write_text(output, encoding="utf-8")
+    print(output)
+    baseline = root / "docs/auditoria/evidencias/evolucao"
+    issues = regressions(read(baseline / "resumo-62.json"), current, coverage,
+                         read(baseline / "playground-62.json"))
+    if issues:
+        raise SystemExit("\n".join(issues))
+
+
+if __name__ == "__main__":
+    main()

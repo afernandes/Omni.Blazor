@@ -11,6 +11,23 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniRadioGroupTests : TestContextBase
 {
     [Fact]
+    public void Select_ReadOnly_PreservesSelectionAndAllowsFocus()
+    {
+        var cut = Render<OmniRadioGroup<string>>(p => p
+            .Add(c => c.ReadOnly, true)
+            .Add(c => c.Value, "Recife")
+            .AddChildContent<OmniRadio<string>>(child => child.Add(c => c.Value, "Recife"))
+            .AddChildContent<OmniRadio<string>>(child => child.Add(c => c.Value, "Manaus")));
+        Assert.Equal("true", cut.Find("[role=radiogroup]").GetAttribute("aria-readonly"));
+        Assert.False(cut.Find("input:checked").HasAttribute("disabled"));
+        Assert.True(cut.Find("input[value=Manaus]").HasAttribute("disabled"));
+        cut.Find("input[value=Manaus]").Change(true);
+        Assert.Equal("Recife", cut.Instance.Value);
+        cut.Render(p => p.Add(c => c.ReadOnly, false));
+        Assert.False(cut.Find("input[value=Manaus]").HasAttribute("disabled"));
+    }
+
+    [Fact]
     public void Renders_radiogroup_role_with_base_class()
     {
         var cut = Render<OmniRadioGroup<string>>(p => p
