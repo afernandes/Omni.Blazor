@@ -414,6 +414,38 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(panel.Locator("[data-editor=events]")).ToContainTextAsync("ActiveIndexChanged · 1");
     }
 
+    [Fact]
+    public async Task Switch_PendingCopy_DiscardsOldResultAndPreservesViewSettings()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Tabs");
+        await preview.GetByText("Entrega", new() { Exact = true }).ClickAsync();
+        await panel.GetByRole(AriaRole.Combobox, new() { Name = "Prévia", Exact = true }).SelectOptionAsync("dark");
+        await Expect(preview).ToHaveAttributeAsync("data-theme", "dark");
+        await Expect(preview.GetByText("Saiu para entrega")).ToBeVisibleAsync();
+        await panel.Page.EvaluateAsync("""
+            () => Object.defineProperty(navigator, "clipboard", {
+                configurable: true,
+                value: { writeText: () => new Promise(resolve => { window.finishCopy = resolve; }) }
+            })
+            """);
+        await panel.GetByText("Copiar Razor", new() { Exact = true }).ClickAsync();
+        await panel.Page.WaitForFunctionAsync("() => typeof window.finishCopy === 'function'");
+        await SelectAsync(panel, "Button");
+        await panel.Page.EvaluateAsync("() => window.finishCopy()");
+        await panel.GetByRole(AriaRole.Combobox, new() { Name = "Prévia", Exact = true }).SelectOptionAsync("light");
+        await Expect(preview).ToHaveAttributeAsync("data-theme", "light");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("");
+        await preview.GetByRole(AriaRole.Button).First.ClickAsync();
+        await Expect(panel.Locator("output")).ToHaveTextAsync("OnClick · 1");
+        await SelectAsync(panel, "Tabs");
+        await Expect(preview).ToHaveAttributeAsync("data-theme", "light");
+        await Expect(preview.GetByText("Pedido recebido")).ToBeVisibleAsync();
+        await Expect(panel.Locator("[data-editor=events] li")).ToHaveCountAsync(0);
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]

@@ -7,7 +7,7 @@ using Omni.Blazor.Services;
 
 namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
 
-public partial class CatalogPlayground
+public partial class CatalogPlayground : IDisposable
 {
     [Inject] private ClipboardService Clipboard { get; set; } = default!;
     private static readonly IReadOnlyDictionary<string, JsonElement> Items = ReadCatalog();
@@ -299,6 +299,7 @@ public partial class CatalogPlayground
     protected override void OnInitialized() => Reset();
     private void Reset()
     {
+        CancelCopy();
         _form = null;
         _contact = new();
         _revision++;
@@ -427,5 +428,34 @@ public partial class CatalogPlayground
     }
 
     private void Clicked() => RecordEvent($"OnClick · {++_clicks}");
-    private async Task CopyAsync() => _status = await Clipboard.TryWriteTextAsync(Snippet) ? "Código copiado." : "Selecione o código para copiar.";
+    private CancellationTokenSource? _pendingCopy;
+
+    private Task CopyAsync() => CopyTextAsync(Snippet, "Código copiado.", "Selecione o código para copiar.");
+
+    private async Task CopyTextAsync(string text, string success, string failure)
+    {
+        CancelCopy();
+        using var current = new CancellationTokenSource();
+        _pendingCopy = current;
+        try
+        {
+            var copied = await Clipboard.TryWriteTextAsync(text, current.Token);
+            if (!current.IsCancellationRequested)
+                _status = copied ? success : failure;
+        }
+        finally
+        {
+            if (ReferenceEquals(_pendingCopy, current))
+                _pendingCopy = null;
+        }
+    }
+
+    private void CancelCopy()
+    {
+        var pending = _pendingCopy;
+        _pendingCopy = null;
+        pending?.Cancel();
+    }
+
+    public void Dispose() => CancelCopy();
 }

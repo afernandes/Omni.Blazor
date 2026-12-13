@@ -25,9 +25,6 @@ public partial class CatalogPlayground
         }
     }
 
-    private async Task CopyFileAsync(string file)
-    {
-        _status = await Clipboard.TryWriteTextAsync(_exampleFiles[file])
-            ? $"{file} copiado." : "Selecione o conteúdo do arquivo para copiar.";
-    }
+    private Task CopyFileAsync(string file) =>
+        CopyTextAsync(_exampleFiles[file], $"{file} copiado.", "Selecione o conteúdo do arquivo para copiar.");
 }
