@@ -56,7 +56,6 @@ public sealed class InclusiveInteractionBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync();
         var page = await context.NewPageAsync();
         await OpenExampleAsync(page, $"showcase/{route}");
-        await BrowserFixture.WaitForNavigationFocusAsync(page);
         var region = page.Locator(selector).First;
         await Assertions.Expect(region).ToHaveAttributeAsync("tabindex", "0");
         await region.FocusAsync();
@@ -137,7 +136,6 @@ public sealed class InclusiveInteractionBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync();
         var page = await context.NewPageAsync();
         await OpenExampleAsync(page, "showcase/dialog");
-        await BrowserFixture.WaitForNavigationFocusAsync(page);
         var trigger = page.GetByRole(AriaRole.Button, new() { Name = "Modal pequeno (320px)" });
         await trigger.PressAsync("Enter");
         var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Compacto", Exact = true });
@@ -163,7 +161,6 @@ public sealed class InclusiveInteractionBrowserTests(BrowserFixture fixture)
         var page = await context.NewPageAsync();
         await page.SetViewportSizeAsync(320, 640);
         await OpenExampleAsync(page, $"showcase/{route}");
-        await BrowserFixture.WaitForNavigationFocusAsync(page);
         await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce, ForcedColors = ForcedColors.Active });
         await page.EvaluateAsync("() => { document.documentElement.dir = 'rtl'; document.documentElement.dataset.density = 'compact'; }");
         await page.EvaluateAsync("async () => { await document.fonts.ready; await new Promise(requestAnimationFrame); }");
@@ -189,5 +186,7 @@ public sealed class InclusiveInteractionBrowserTests(BrowserFixture fixture)
         {
             Timeout = fixture.ServesPreparedSite ? 45_000 : 15_000
         });
+        // Server prerendering also produces an h1. Wait for interactive navigation before resolving controls.
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
     }
 }
