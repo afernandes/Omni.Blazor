@@ -9,6 +9,7 @@ from time import perf_counter
 
 from playwright.sync_api import sync_playwright
 from serve_github_pages import GitHubPagesRequestHandler
+from showcase_budgets import evaluate
 
 ROUTES = {"datagrid": "table[role=grid]", "tabs": ".omni-tabs [role=tablist]"}
 
@@ -60,6 +61,9 @@ def measure(page, url, cycles, scenario):
         session.send("HeapProfiler.collectGarbage")
         sample.update(session.send("Memory.getDOMCounters"))
         sample["js_bytes"] = session.send("Runtime.getHeapUsage")["usedSize"]
+        if scenario == "navigation":
+            sample["managed_bytes"] = page.evaluate("DotNet.invokeMethod('Forneria.Demo.Wasm', 'ManagedHeapBytes')")
+            sample["managed_allocated"] = page.evaluate("DotNet.invokeMethod('Forneria.Demo.Wasm', 'ManagedAllocatedBytes')")
         samples.append(sample)
     return samples
 
@@ -69,7 +73,10 @@ def main():
     parser.add_argument("site", type=Path)
     parser.add_argument("--cycles", type=int, default=250)
     parser.add_argument("--scenario", choices=["navigation", "forms", "themes", "dialog", "select"], default="navigation")
+    parser.add_argument("--budgets", type=Path, help="Navigation budget JSON. Requires at least ten cycles.")
     args = parser.parse_args()
+    if args.budgets and (args.scenario != "navigation" or args.cycles < 10):
+        parser.error("Budget checks require at least 10 navigation cycles")
     if args.cycles < 1:
         parser.error("cycles must be positive")
     handler = partial(GitHubPagesRequestHandler, directory=str(args.site.resolve(strict=True)),
@@ -84,9 +91,16 @@ def main():
             result = {"chromium": browser.version, "warmup": samples[0], "samples": samples[1:]}
             output = Path(f"artifacts/showcase-{args.scenario}.json")
             output.parent.mkdir(exist_ok=True)
+            failures = []
+            if args.budgets:
+                limits = json.loads(args.budgets.read_text(encoding="utf-8"))
+                metrics, failures = evaluate(samples[1:], limits)
+                result.update(metrics=metrics, limits=limits, exceeded=failures)
             output.write_text(json.dumps(result, indent=2), encoding="utf-8")
             print(samples[0], samples[-1])
             browser.close()
+            if failures:
+                raise SystemExit("Budget exceeded: " + ", ".join(failures))
         finally:
             server.shutdown()
             thread.join()

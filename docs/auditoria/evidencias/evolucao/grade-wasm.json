@@ -1,0 +1,200 @@
+{
+  "chromium": "160.0.8195.19",
+  "warmup": {
+    "cycle": 0,
+    "datagrid_ms": 891.42,
+    "tabs_ms": 169.45,
+    "documents": 2,
+    "nodes": 2739,
+    "jsEventListeners": 37,
+    "js_bytes": 5016852,
+    "managed_bytes": 12113624,
+    "managed_allocated": 15947808
+  },
+  "samples": [
+    {
+      "cycle": 1,
+      "datagrid_ms": 378.81,
+      "tabs_ms": 101.16,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5169628,
+      "managed_bytes": 12554136,
+      "managed_allocated": 15947808
+    },
+    {
+      "cycle": 2,
+      "datagrid_ms": 311.81,
+      "tabs_ms": 105.44,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5313252,
+      "managed_bytes": 13545384,
+      "managed_allocated": 20525240
+    },
+    {
+      "cycle": 3,
+      "datagrid_ms": 332.0,
+      "tabs_ms": 100.4,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5447500,
+      "managed_bytes": 15353848,
+      "managed_allocated": 25340432
+    },
+    {
+      "cycle": 4,
+      "datagrid_ms": 317.8,
+      "tabs_ms": 114.02,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5529812,
+      "managed_bytes": 17413224,
+      "managed_allocated": 29929024
+    },
+    {
+      "cycle": 5,
+      "datagrid_ms": 329.22,
+      "tabs_ms": 81.58,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5615192,
+      "managed_bytes": 17853512,
+      "managed_allocated": 29929024
+    },
+    {
+      "cycle": 6,
+      "datagrid_ms": 273.91,
+      "tabs_ms": 106.39,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5620552,
+      "managed_bytes": 18667408,
+      "managed_allocated": 34581944
+    },
+    {
+      "cycle": 7,
+      "datagrid_ms": 288.68,
+      "tabs_ms": 105.99,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5708900,
+      "managed_bytes": 20142056,
+      "managed_allocated": 39401048
+    },
+    {
+      "cycle": 8,
+      "datagrid_ms": 304.77,
+      "tabs_ms": 101.76,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5785588,
+      "managed_bytes": 11657896,
+      "managed_allocated": 42448048
+    },
+    {
+      "cycle": 9,
+      "datagrid_ms": 312.21,
+      "tabs_ms": 83.9,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5836284,
+      "managed_bytes": 13469288,
+      "managed_allocated": 47184480
+    },
+    {
+      "cycle": 10,
+      "datagrid_ms": 253.85,
+      "tabs_ms": 83.22,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5828324,
+      "managed_bytes": 14220824,
+      "managed_allocated": 51734720
+    },
+    {
+      "cycle": 11,
+      "datagrid_ms": 283.0,
+      "tabs_ms": 95.39,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5906888,
+      "managed_bytes": 14661000,
+      "managed_allocated": 51734720
+    },
+    {
+      "cycle": 12,
+      "datagrid_ms": 247.24,
+      "tabs_ms": 81.85,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5939040,
+      "managed_bytes": 15551376,
+      "managed_allocated": 56305480
+    },
+    {
+      "cycle": 13,
+      "datagrid_ms": 250.51,
+      "tabs_ms": 66.46,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5949496,
+      "managed_bytes": 17255720,
+      "managed_allocated": 61004336
+    },
+    {
+      "cycle": 14,
+      "datagrid_ms": 216.45,
+      "tabs_ms": 82.45,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5948608,
+      "managed_bytes": 17575848,
+      "managed_allocated": 61004336
+    },
+    {
+      "cycle": 15,
+      "datagrid_ms": 218.36,
+      "tabs_ms": 82.61,
+      "documents": 2,
+      "nodes": 2739,
+      "jsEventListeners": 37,
+      "js_bytes": 5922188,
+      "managed_bytes": 18053376,
+      "managed_allocated": 65434624
+    }
+  ],
+  "metrics": {
+    "managed_bytes": 1901872,
+    "js_bytes": 491540,
+    "nodes": 0,
+    "jsEventListeners": 0,
+    "allocated_per_cycle": 3534772.5714285714,
+    "datagrid_ms": 378.81,
+    "tabs_ms": 114.02
+  },
+  "limits": {
+    "managed_bytes": 33554432,
+    "js_bytes": 8388608,
+    "nodes": 250,
+    "jsEventListeners": 10,
+    "allocated_per_cycle": 33554432,
+    "datagrid_ms": 3000,
+    "tabs_ms": 1500
+  },
+  "exceeded": []
+}

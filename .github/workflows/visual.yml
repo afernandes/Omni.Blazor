@@ -5,6 +5,10 @@ on:
     paths:
       - 'src/**'
       - 'scripts/visual_regression.py'
+      - 'scripts/profile_showcase.py'
+      - 'scripts/showcase_budgets.py'
+      - 'scripts/test_showcase_budgets.py'
+      - 'scripts/navigation-budgets.json'
       - 'scripts/audit_showcase.py'
       - 'scripts/compare_accessibility.py'
       - 'docs/auditoria/evidencias/evolucao/acessibilidade.json'
@@ -31,6 +35,10 @@ jobs:
       - run: dotnet publish src/Forneria.Demo/Forneria.Demo.Wasm -c Release -o artifacts/site
       - run: python scripts/prepare_github_pages.py artifacts/site/wwwroot /Omni.Blazor/ --routes-from src/Forneria.Demo/Forneria.Demo.Pages --routes-from src/Forneria.Demo/Forneria.Demo.Wasm
       - run: python scripts/visual_regression.py artifacts/site/wwwroot
+      - run: python -m unittest discover -s scripts -p test_showcase_budgets.py
+      - name: Measure managed allocations and navigation budgets
+        if: github.event_name == 'workflow_dispatch'
+        run: python scripts/profile_showcase.py artifacts/site/wwwroot --cycles 15 --budgets scripts/navigation-budgets.json
       - run: npm install --prefix artifacts/axe --ignore-scripts --no-audit --no-fund axe-core@4.10.3
       - run: python scripts/audit_showcase.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js --output artifacts/visual/axe.json
       - run: python scripts/compare_accessibility.py docs/auditoria/evidencias/evolucao/acessibilidade.json artifacts/visual/axe.json artifacts/visual/comparison.json --require-clean
@@ -38,5 +46,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: visual-comparison
-          path: artifacts/visual
+          path: |
+            artifacts/visual
+            artifacts/showcase-navigation.json
           retention-days: 14

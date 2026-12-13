@@ -1,0 +1,9 @@
+{
+  "managed_bytes": 33554432,
+  "js_bytes": 8388608,
+  "nodes": 250,
+  "jsEventListeners": 10,
+  "allocated_per_cycle": 33554432,
+  "datagrid_ms": 3000,
+  "tabs_ms": 1500
+}
