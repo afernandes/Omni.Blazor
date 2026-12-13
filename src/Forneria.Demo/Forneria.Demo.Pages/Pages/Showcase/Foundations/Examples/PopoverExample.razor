@@ -1,0 +1,12 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniPopover @bind-Open="_open" CloseOnContentClick="true">
+    <Trigger><OmniButton Text="Ações" /></Trigger>
+    <ChildContent>
+        <OmniMenu>
+            <OmniMenuItem Text="Arquivar" OnClick="@Archive" />
+        </OmniMenu>
+    </ChildContent>
+</OmniPopover>
+<p>@_status</p>

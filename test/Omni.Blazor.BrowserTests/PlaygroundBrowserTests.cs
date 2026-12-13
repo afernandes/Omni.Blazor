@@ -323,6 +323,36 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview.GetByRole(AriaRole.Textbox)).ToHaveValueAsync("");
     }
 
+    [Fact]
+    public async Task Activate_OverlayActions_ConfirmsOnlyMatchingInput()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Menu");
+        await preview.GetByText("Arquivar").ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Arquivado");
+        await SelectAsync(panel, "Popover");
+        await preview.GetByText("Ações").ClickAsync();
+        var action = panel.Page.GetByText("Arquivar", new() { Exact = true });
+        await action.ClickAsync();
+        await Expect(action).ToBeHiddenAsync();
+        await panel.Locator("[data-parameter=CloseOnContentClick] input").UncheckAsync();
+        await preview.GetByText("Ações").ClickAsync();
+        await action.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Arquivado");
+        await Expect(action).ToBeVisibleAsync();
+        await action.PressAsync("Escape");
+        await SelectAsync(panel, "ConfirmPrompt");
+        var input = preview.GetByRole(AriaRole.Textbox);
+        var confirm = preview.GetByRole(AriaRole.Button, new() { Name = "Confirmar" });
+        await input.FillAsync("arquivar");
+        await Expect(confirm).ToBeDisabledAsync();
+        await input.FillAsync("ARQUIVAR");
+        await confirm.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Arquivado");
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -356,6 +386,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect",
             "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
             "Form", "FormField", "ValidationSummary",
+            "Menu", "Popover", "ConfirmPrompt",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
             "Kanban", "Gantt", "Virtualize",
@@ -386,6 +417,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         foreach (var name in new[] { "DataGrid", "DataForm", "Chart", "Select", "MultiSelect", "AutoComplete",
                      "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
                      "Form", "FormField", "ValidationSummary",
+            "Menu", "Popover", "ConfirmPrompt",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
             "Kanban", "Gantt", "Virtualize",

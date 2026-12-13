@@ -89,7 +89,7 @@ public partial class CatalogPlayground
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
+        ("OmniMenu" or "OmniPopover" or "OmniConfirmPrompt" or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
     private IEnumerable<JsonElement> Fields => Properties.Where(Editable);
@@ -129,6 +129,28 @@ public partial class CatalogPlayground
                      ValidationFor="@(() => _contact.Nome)">
                         <OmniTextBox InputId="sample-name" @bind-Value="_contact.Nome" />
                     </OmniFormField>
+                    """;
+            if (_name == "OmniMenu")
+                return start + """
+                    >
+                        <OmniMenuItem Text="Arquivar" OnClick="@Archive" />
+                        <OmniMenuItem Text="Excluir" Disabled />
+                    </OmniMenu>
+                    """;
+            if (_name == "OmniPopover")
+                return start + """
+                    >
+                        <Trigger><OmniButton Text="Ações" /></Trigger>
+                        <ChildContent>
+                            <OmniMenu>
+                                <OmniMenuItem Text="Arquivar" OnClick="@Archive" />
+                            </OmniMenu>
+                        </ChildContent>
+                    </OmniPopover>
+                    """;
+            if (_name == "OmniConfirmPrompt")
+                return start + """
+                     OnConfirm="@Archive" />
                     """;
             if (_name == "OmniVirtualize")
                 return start + $"""
@@ -280,6 +302,16 @@ public partial class CatalogPlayground
                 break;
             case "OmniValidationSummary":
                 _values["Title"] = "Confira o formulário";
+                break;
+            case "OmniPopover":
+                _values["CloseOnContentClick"] = "true";
+                break;
+            case "OmniConfirmPrompt":
+                _values["Title"] = "Arquivar pedido";
+                _values["Label"] = "Digite ARQUIVAR";
+                _values["ConfirmationText"] = "ARQUIVAR";
+                _values["ButtonText"] = "Confirmar";
+                _values["CaseSensitive"] = "true";
                 break;
             case "OmniVirtualize":
                 _values["Height"] = "240px";

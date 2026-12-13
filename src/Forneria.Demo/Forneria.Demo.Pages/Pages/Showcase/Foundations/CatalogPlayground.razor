@@ -146,6 +146,28 @@
                             <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
                         </OmniForm>
                         break;
+                    case "OmniMenu":
+                        <OmniMenu>
+                            <OmniMenuItem Text="Arquivar" OnClick="@Archive" />
+                            <OmniMenuItem Text="Excluir" Disabled />
+                        </OmniMenu>
+                        break;
+                    case "OmniPopover":
+                        <OmniPopover Open="@Flag("Open")" OpenChanged="@OpenChanged" AlignEnd="@Flag("AlignEnd")"
+                                     Offset="@Number("Offset", 6, 0, 32)" Position="@Choice("Position", PopoverPosition.Bottom)"
+                                     ShowArrow="@Flag("ShowArrow")" CloseOnContentClick="@Flag("CloseOnContentClick")">
+                            <Trigger><OmniButton Text="Ações" /></Trigger>
+                            <ChildContent>
+                                <OmniMenu>
+                                    <OmniMenuItem Text="Arquivar" OnClick="@Archive" />
+                                </OmniMenu>
+                            </ChildContent>
+                        </OmniPopover>
+                        break;
+                    case "OmniConfirmPrompt":
+                        <OmniConfirmPrompt Title="@Get("Title")" Label="@Caption" ConfirmationText="@Get("ConfirmationText")"
+                                           ButtonText="@Get("ButtonText")" CaseSensitive="@Flag("CaseSensitive")" OnConfirm="@Archive" />
+                        break;
                     case "OmniCalendar":
                         <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
                                       DisableWeekends="@Flag("DisableWeekends")" ShowWeekNumbers="@Flag("ShowWeekNumbers")"

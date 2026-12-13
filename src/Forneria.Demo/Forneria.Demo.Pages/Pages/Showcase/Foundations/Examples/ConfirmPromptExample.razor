@@ -1,0 +1,6 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniConfirmPrompt Title="Arquivar pedido" Label="Digite ARQUIVAR" ConfirmationText="ARQUIVAR"
+                   ButtonText="Confirmar" CaseSensitive="true" OnConfirm="@Archive" />
+<p>@_status</p>

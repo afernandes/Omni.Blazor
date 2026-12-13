@@ -1,0 +1,8 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniMenu>
+    <OmniMenuItem Text="Arquivar" OnClick="@Archive" />
+    <OmniMenuItem Text="Excluir" Disabled />
+</OmniMenu>
+<p>@_status</p>
