@@ -26,6 +26,27 @@ def summarize(run, cycles):
     return dict(chromium=run["chromium"], cycles=cycles, timings=timings, delta=delta)
 
 
+def summarize_playground(run, cycles):
+    result = summarize(run, cycles)
+    rows = run["samples"]
+    expected = {"Gantt_ms", "Kanban_ms", "Virtualize_ms", "TagInput_ms",
+                "LayoutDuration_ms", "RecalcStyleDuration_ms", "ScriptDuration_ms"}
+    if set(result["timings"]) != expected:
+        raise ValueError("Missing rendering timings")
+    allocations = [row["managed_allocated"] for row in rows]
+    # The WASM host uses GetTotalAllocatedBytes(precise: false), which can
+    # report the same cumulative value until the next allocation block.
+    if any(row["managed_bytes"] <= 0 for row in rows) or allocations[0] <= 0 or any(
+            right < left for left, right in zip(allocations, allocations[1:])):
+        raise ValueError("Missing managed allocation observations")
+    result["delta"]["managed_bytes"] = (median(row["managed_bytes"] for row in rows[-5:]) -
+                                        median(row["managed_bytes"] for row in rows[:5]))
+    result["allocation_increments"] = sum(b > a for a, b in zip(allocations, allocations[1:]))
+    result["allocated_per_cycle"] = (round((allocations[-1] - allocations[0]) / (cycles - 1))
+                                     if result["allocation_increments"] else None)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("site", type=Path)

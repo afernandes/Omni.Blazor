@@ -1,0 +1,50 @@
+{
+  "chromium": "160.0.8195.19",
+  "cycles": 30,
+  "timings": {
+    "Gantt_ms": {
+      "p50": 56.57,
+      "p95": 81.0,
+      "p99": 86.6
+    },
+    "Kanban_ms": {
+      "p50": 50.04,
+      "p95": 66.28,
+      "p99": 66.53
+    },
+    "LayoutDuration_ms": {
+      "p50": 8.94,
+      "p95": 10.206,
+      "p99": 10.393
+    },
+    "RecalcStyleDuration_ms": {
+      "p50": 11.895,
+      "p95": 14.039,
+      "p99": 14.145
+    },
+    "ScriptDuration_ms": {
+      "p50": 42.325,
+      "p95": 70.855,
+      "p99": 71.995
+    },
+    "TagInput_ms": {
+      "p50": 49.54,
+      "p95": 52.49,
+      "p99": 60.49
+    },
+    "Virtualize_ms": {
+      "p50": 82.97,
+      "p95": 84.72,
+      "p99": 99.2
+    }
+  },
+  "delta": {
+    "documents": 0,
+    "nodes": 0,
+    "jsEventListeners": 0,
+    "js_bytes": 295068,
+    "managed_bytes": 228976
+  },
+  "allocation_increments": 2,
+  "allocated_per_cycle": 282994
+}
