@@ -89,7 +89,7 @@ public partial class CatalogPlayground
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniMenu" or "OmniPopover" or "OmniConfirmPrompt" or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
+        ("OmniTabs" or "OmniAccordion" or "OmniSplitter" or "OmniMenu" or "OmniPopover" or "OmniConfirmPrompt" or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
     private IEnumerable<JsonElement> Fields => Properties.Where(Editable);
@@ -151,6 +151,27 @@ public partial class CatalogPlayground
             if (_name == "OmniConfirmPrompt")
                 return start + """
                      OnConfirm="@Archive" />
+                    """;
+            if (_name == "OmniTabs")
+                return start + """
+                    >
+                        <OmniTabItem Title="Resumo">Pedido recebido</OmniTabItem>
+                        <OmniTabItem Title="Entrega">Saiu para entrega</OmniTabItem>
+                    </OmniTabs>
+                    """;
+            if (_name == "OmniAccordion")
+                return start + """
+                    >
+                        <OmniAccordionItem Title="Resumo">Pedido recebido</OmniAccordionItem>
+                        <OmniAccordionItem Title="Entrega">Saiu para entrega</OmniAccordionItem>
+                    </OmniAccordion>
+                    """;
+            if (_name == "OmniSplitter")
+                return start + """
+                    >
+                        <OmniSplitterPane Size="40%" Min="20%">Resumo</OmniSplitterPane>
+                        <OmniSplitterPane Min="20%">Pedido recebido</OmniSplitterPane>
+                    </OmniSplitter>
                     """;
             if (_name == "OmniVirtualize")
                 return start + $"""
@@ -312,6 +333,12 @@ public partial class CatalogPlayground
                 _values["ConfirmationText"] = "ARQUIVAR";
                 _values["ButtonText"] = "Confirmar";
                 _values["CaseSensitive"] = "true";
+                break;
+            case "OmniTabs":
+                _values["ActiveIndex"] = "0";
+                break;
+            case "OmniSplitter":
+                _values["Height"] = "180px";
                 break;
             case "OmniVirtualize":
                 _values["Height"] = "240px";

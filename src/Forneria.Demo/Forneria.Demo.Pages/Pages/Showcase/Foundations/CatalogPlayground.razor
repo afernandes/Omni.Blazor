@@ -168,6 +168,25 @@
                         <OmniConfirmPrompt Title="@Get("Title")" Label="@Caption" ConfirmationText="@Get("ConfirmationText")"
                                            ButtonText="@Get("ButtonText")" CaseSensitive="@Flag("CaseSensitive")" OnConfirm="@Archive" />
                         break;
+                    case "OmniTabs":
+                        <OmniTabs ActiveIndex="@Number("ActiveIndex", 0, 0, 1)" ActiveIndexChanged="@(index => Update("ActiveIndex", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))">
+                            <OmniTabItem Title="Resumo">Pedido recebido</OmniTabItem>
+                            <OmniTabItem Title="Entrega">Saiu para entrega</OmniTabItem>
+                        </OmniTabs>
+                        break;
+                    case "OmniAccordion":
+                        <OmniAccordion Mode="@Choice("Mode", AccordionMode.Single)">
+                            <OmniAccordionItem Title="Resumo">Pedido recebido</OmniAccordionItem>
+                            <OmniAccordionItem Title="Entrega">Saiu para entrega</OmniAccordionItem>
+                        </OmniAccordion>
+                        break;
+                    case "OmniSplitter":
+                        <OmniSplitter Height="@(Get("Height") is { Length: > 0 } h ? h : "180px")" Orientation="@Choice("Orientation", Orientation.Horizontal)"
+                                      Variant="@Choice("Variant", SplitterVariant.Line)" ResetOnDoubleClick="@Flag("ResetOnDoubleClick")">
+                            <OmniSplitterPane Size="40%" Min="20%">Resumo</OmniSplitterPane>
+                            <OmniSplitterPane Min="20%">Pedido recebido</OmniSplitterPane>
+                        </OmniSplitter>
+                        break;
                     case "OmniCalendar":
                         <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
                                       DisableWeekends="@Flag("DisableWeekends")" ShowWeekNumbers="@Flag("ShowWeekNumbers")"

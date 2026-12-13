@@ -353,6 +353,28 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(panel.Locator("output")).ToContainTextAsync("Arquivado");
     }
 
+    [Fact]
+    public async Task Navigate_PanelsAndTabs_SynchronizesIndexAndExpansion()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Tabs");
+        await preview.GetByText("Entrega", new() { Exact = true }).ClickAsync();
+        await Expect(preview.GetByText("Saiu para entrega")).ToBeVisibleAsync();
+        await Expect(panel.Locator("[data-parameter=ActiveIndex] input")).ToHaveValueAsync("1");
+        await SelectAsync(panel, "Accordion");
+        await preview.GetByText("Resumo").ClickAsync();
+        await Expect(preview.GetByText("Pedido recebido")).ToBeVisibleAsync();
+        await preview.GetByText("Entrega", new() { Exact = true }).ClickAsync();
+        await Expect(preview.GetByText("Saiu para entrega")).ToBeVisibleAsync();
+        await Expect(preview.GetByRole(AriaRole.Button, new() { Name = "Resumo" })).ToHaveAttributeAsync("aria-expanded", "false");
+        await SelectAsync(panel, "Splitter");
+        await panel.Page.SetViewportSizeAsync(640, 850);
+        await Expect(preview.GetByText("Resumo")).ToBeVisibleAsync();
+        await Expect(preview.GetByText("Pedido recebido")).ToBeVisibleAsync();
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -387,6 +409,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
             "Form", "FormField", "ValidationSummary",
             "Menu", "Popover", "ConfirmPrompt",
+            "Tabs", "Accordion", "Splitter",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
             "Kanban", "Gantt", "Virtualize",
@@ -397,12 +420,12 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             await SelectAsync(panel, name);
             await Expect(panel.Locator(".preview [class*='omni-']").First).ToBeAttachedAsync();
         }
-        await SelectAsync(panel, "Accordion");
+        await SelectAsync(panel, "Carousel");
         await Expect(panel.Locator(".preview")).ToContainTextAsync("demonstração do componente");
         var frame = panel.Locator("iframe");
         await Expect(frame).ToHaveCountAsync(0);
         await panel.GetByRole(AriaRole.Button, new() { Name = "Abrir demonstração aqui" }).ClickAsync();
-        await Expect(frame).ToHaveAttributeAsync("title", "Demonstração de OmniAccordion");
+        await Expect(frame).ToHaveAttributeAsync("title", "Demonstração de OmniCarousel");
         await Expect(panel.FrameLocator("iframe").Locator("h1").First).ToBeVisibleAsync(new() { Timeout = 15000 });
         await SelectAsync(panel, "Button");
         await Expect(frame).ToHaveCountAsync(0);
@@ -418,6 +441,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
                      "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
                      "Form", "FormField", "ValidationSummary",
             "Menu", "Popover", "ConfirmPrompt",
+            "Tabs", "Accordion", "Splitter",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
             "Kanban", "Gantt", "Virtualize",
