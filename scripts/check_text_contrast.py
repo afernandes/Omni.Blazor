@@ -19,6 +19,7 @@ TARGETS = {
     "diagram": ".omni-diagram-edgelabel",
     "gantt": ".omni-gantt-bar-label",
     "mention-input": ".omni-mention-input textarea:placeholder-shown",
+    "scheduler": ".omni-scheduler-nav-title",
     "speech-to-text": ".stt-status-detail",
     "workflow-designer": ".omni-diagram-edgelabel",
 }

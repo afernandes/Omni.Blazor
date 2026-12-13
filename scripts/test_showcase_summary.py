@@ -1,0 +1,21 @@
+import unittest
+
+from showcase_summary import regressions, summarize
+
+
+class SummaryTests(unittest.TestCase):
+    def test_summary_replaced_preview_or_missing_editor_fails(self):
+        coverage = {"A": {"members": 2, "editors": 1, "specialized": ["events"]}}
+        report = {"/a": {"requiresReview": ["color-contrast"], "violations": []}}
+        valid = summarize({"A", "B"}, coverage, {"A"}, report, report, report)
+        self.assertEqual(1, valid["onDemand"])
+        self.assertEqual([], regressions(valid, valid, coverage, coverage))
+        for changed in ({"B": coverage["A"]}, {"A": {"editors": 0}}):
+            self.assertTrue(regressions(valid, valid, changed, coverage))
+        for change in (dict(examples=[]), dict(specialized={}), dict(reviewedRoutes=[]), dict(requiresReview={"/b": ["label"]}),
+                       dict(requiresReview={"/a": ["label"]}),
+                       dict(automaticEditors=0), dict(routes=0), dict(reflow=0)):
+            self.assertTrue(regressions(valid, dict(valid, **change), coverage, coverage))
+        for error in ({"violations": ["label"]}, {"error": "Timeout"}):
+            with self.assertRaises(ValueError):
+                summarize({"A"}, coverage, {"A"}, {"/a": error}, report, report)

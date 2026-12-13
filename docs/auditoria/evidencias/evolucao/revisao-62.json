@@ -1,0 +1,2278 @@
+{
+  "/showcase/auth-layout": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 5
+      }
+    ],
+    "samples": [
+      {
+        "element": "div",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "div",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      },
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "div",
+        "light": {
+          "foreground": [
+            110,
+            103,
+            98
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 5.556,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            157,
+            151,
+            146
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 6.166,
+          "passed": true
+        }
+      },
+      {
+        "element": "button",
+        "light": {
+          "foreground": [
+            24,
+            24,
+            27
+          ],
+          "background": [
+            217,
+            119,
+            6
+          ],
+          "ratio": 5.561,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            24,
+            24,
+            27
+          ],
+          "background": [
+            217,
+            119,
+            6
+          ],
+          "ratio": 5.561,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/barcode": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 2
+      }
+    ],
+    "samples": [
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/chart": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 12
+      }
+    ],
+    "samples": [
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/command-palette": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 4
+      }
+    ],
+    "samples": [
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            252,
+            249,
+            247
+          ],
+          "ratio": 17.92,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            18,
+            15,
+            12
+          ],
+          "ratio": 16.987,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            252,
+            249,
+            247
+          ],
+          "ratio": 17.92,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            18,
+            15,
+            12
+          ],
+          "ratio": 16.987,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            252,
+            249,
+            247
+          ],
+          "ratio": 17.92,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            18,
+            15,
+            12
+          ],
+          "ratio": 16.987,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            252,
+            249,
+            247
+          ],
+          "ratio": 17.92,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            18,
+            15,
+            12
+          ],
+          "ratio": 16.987,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/datafilter": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 7
+      }
+    ],
+    "samples": [
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "button",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            252,
+            249,
+            247
+          ],
+          "ratio": 17.92,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            18,
+            15,
+            12
+          ],
+          "ratio": 16.987,
+          "passed": true
+        }
+      },
+      {
+        "element": "button",
+        "light": {
+          "foreground": [
+            24,
+            24,
+            27
+          ],
+          "background": [
+            217,
+            119,
+            6
+          ],
+          "ratio": 5.561,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            24,
+            24,
+            27
+          ],
+          "background": [
+            217,
+            119,
+            6
+          ],
+          "ratio": 5.561,
+          "passed": true
+        }
+      },
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/datagrid": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "th-has-data-cells",
+        "count": 1
+      }
+    ],
+    "headersLinked": true,
+    "samples": []
+  },
+  "/showcase/diagram": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 2
+      }
+    ],
+    "samples": [
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            247,
+            243,
+            239
+          ],
+          "ratio": 6.755,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            12,
+            8,
+            6
+          ],
+          "ratio": 7.988,
+          "passed": true
+        }
+      },
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            247,
+            243,
+            239
+          ],
+          "ratio": 6.755,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            12,
+            8,
+            6
+          ],
+          "ratio": 7.988,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/diff-viewer": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 2
+      }
+    ],
+    "samples": [
+      {
+        "element": "textarea",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "textarea",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/document-viewer": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 1
+      }
+    ],
+    "samples": [
+      {
+        "element": "button",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/gantt": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 6
+      }
+    ],
+    "samples": [
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/kbd": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 8
+      }
+    ],
+    "samples": [
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            247,
+            243,
+            239
+          ],
+          "ratio": 6.755,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            12,
+            8,
+            6
+          ],
+          "ratio": 7.988,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            247,
+            243,
+            239
+          ],
+          "ratio": 6.755,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            12,
+            8,
+            6
+          ],
+          "ratio": 7.988,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            247,
+            243,
+            239
+          ],
+          "ratio": 6.755,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            12,
+            8,
+            6
+          ],
+          "ratio": 7.988,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            247,
+            243,
+            239
+          ],
+          "ratio": 6.755,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            12,
+            8,
+            6
+          ],
+          "ratio": 7.988,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            247,
+            243,
+            239
+          ],
+          "ratio": 6.755,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            12,
+            8,
+            6
+          ],
+          "ratio": 7.988,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            247,
+            243,
+            239
+          ],
+          "ratio": 6.755,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            12,
+            8,
+            6
+          ],
+          "ratio": 7.988,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            247,
+            243,
+            239
+          ],
+          "ratio": 6.755,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            12,
+            8,
+            6
+          ],
+          "ratio": 7.988,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            247,
+            243,
+            239
+          ],
+          "ratio": 6.755,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            12,
+            8,
+            6
+          ],
+          "ratio": 7.988,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/markdown": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 1
+      }
+    ],
+    "samples": [
+      {
+        "element": "textarea",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/mention-input": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 1
+      }
+    ],
+    "samples": [
+      {
+        "element": "textarea",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 7.458,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 7.128,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/parallax": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 2
+      }
+    ],
+    "samples": [
+      {
+        "element": "p",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            252,
+            249,
+            247
+          ],
+          "ratio": 7.114,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            18,
+            15,
+            12
+          ],
+          "ratio": 7.651,
+          "passed": true
+        }
+      },
+      {
+        "element": "div",
+        "light": {
+          "foreground": [
+            255,
+            255,
+            255
+          ],
+          "background": [
+            51,
+            27,
+            76
+          ],
+          "ratio": 14.98,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            255,
+            255,
+            255
+          ],
+          "background": [
+            51,
+            27,
+            76
+          ],
+          "ratio": 14.98,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/progress-circular": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 2
+      }
+    ],
+    "samples": [
+      {
+        "element": "div",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "div",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/qty-stepper": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 3
+      }
+    ],
+    "samples": [
+      {
+        "element": "button",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "button",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "button",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/report-viewer": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 2
+      }
+    ],
+    "samples": [
+      {
+        "element": "button",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      },
+      {
+        "element": "button",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            255,
+            255,
+            255
+          ],
+          "ratio": 18.786,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            27,
+            23,
+            21
+          ],
+          "ratio": 15.827,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/scheduler": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 0
+      }
+    ],
+    "samples": []
+  },
+  "/showcase/speech-to-text": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 1
+      }
+    ],
+    "samples": [
+      {
+        "element": "span",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            246,
+            238,
+            230
+          ],
+          "ratio": 6.496,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            23,
+            14,
+            6
+          ],
+          "ratio": 7.634,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/splitter": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 4
+      }
+    ],
+    "samples": [
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            252,
+            249,
+            247
+          ],
+          "ratio": 17.92,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            18,
+            15,
+            12
+          ],
+          "ratio": 16.987,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            252,
+            249,
+            247
+          ],
+          "ratio": 17.92,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            18,
+            15,
+            12
+          ],
+          "ratio": 16.987,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            252,
+            249,
+            247
+          ],
+          "ratio": 17.92,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            18,
+            15,
+            12
+          ],
+          "ratio": 16.987,
+          "passed": true
+        }
+      },
+      {
+        "element": "kbd",
+        "light": {
+          "foreground": [
+            21,
+            17,
+            13
+          ],
+          "background": [
+            252,
+            249,
+            247
+          ],
+          "ratio": 17.92,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            244,
+            241,
+            239
+          ],
+          "background": [
+            18,
+            15,
+            12
+          ],
+          "ratio": 16.987,
+          "passed": true
+        }
+      }
+    ]
+  },
+  "/showcase/workflow-designer": {
+    "violations": [],
+    "incomplete": [
+      {
+        "rule": "color-contrast",
+        "count": 1
+      }
+    ],
+    "samples": [
+      {
+        "element": "text",
+        "light": {
+          "foreground": [
+            90,
+            84,
+            79
+          ],
+          "background": [
+            247,
+            243,
+            239
+          ],
+          "ratio": 6.755,
+          "passed": true
+        },
+        "dark": {
+          "foreground": [
+            168,
+            163,
+            160
+          ],
+          "background": [
+            12,
+            8,
+            6
+          ],
+          "ratio": 7.988,
+          "passed": true
+        }
+      }
+    ]
+  }
+}

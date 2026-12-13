@@ -1,0 +1,159 @@
+{
+  "catalog": 219,
+  "direct": 58,
+  "onDemand": 161,
+  "examples": [
+    "OmniAutoComplete",
+    "OmniBarcode",
+    "OmniCalendar",
+    "OmniChart",
+    "OmniColorPicker",
+    "OmniDataForm",
+    "OmniDataGrid",
+    "OmniDataGridForm",
+    "OmniDatePicker",
+    "OmniDateRangePicker",
+    "OmniDiffViewer",
+    "OmniEntityPicker",
+    "OmniListBox",
+    "OmniMaskedTextBox",
+    "OmniMultiListBox",
+    "OmniMultiSelect",
+    "OmniNumeric",
+    "OmniPivotGrid",
+    "OmniQRCode",
+    "OmniRadioGroup",
+    "OmniScheduler",
+    "OmniSelect",
+    "OmniSparkline",
+    "OmniTimePicker",
+    "OmniTimeline",
+    "OmniTree",
+    "OmniTreeGrid"
+  ],
+  "specialized": {
+    "OmniAutoComplete": [
+      "events"
+    ],
+    "OmniButton": [
+      "events"
+    ],
+    "OmniEntityPicker": [
+      "events"
+    ],
+    "OmniListBox": [
+      "events"
+    ],
+    "OmniMultiListBox": [
+      "events"
+    ],
+    "OmniMultiSelect": [
+      "events"
+    ],
+    "OmniPivotGrid": [
+      "orders"
+    ],
+    "OmniRadioGroup": [
+      "events"
+    ],
+    "OmniSelect": [
+      "events"
+    ],
+    "OmniSparkline": [
+      "series"
+    ]
+  },
+  "members": 1114,
+  "automaticEditors": 732,
+  "routes": 134,
+  "reflow": 44,
+  "requiresReview": {
+    "/showcase/auth-layout": [
+      "color-contrast"
+    ],
+    "/showcase/barcode": [
+      "color-contrast"
+    ],
+    "/showcase/chart": [
+      "color-contrast"
+    ],
+    "/showcase/command-palette": [
+      "color-contrast"
+    ],
+    "/showcase/datafilter": [
+      "color-contrast"
+    ],
+    "/showcase/datagrid": [
+      "th-has-data-cells"
+    ],
+    "/showcase/diagram": [
+      "color-contrast"
+    ],
+    "/showcase/diff-viewer": [
+      "color-contrast"
+    ],
+    "/showcase/document-viewer": [
+      "color-contrast"
+    ],
+    "/showcase/gantt": [
+      "color-contrast"
+    ],
+    "/showcase/kbd": [
+      "color-contrast"
+    ],
+    "/showcase/markdown": [
+      "color-contrast"
+    ],
+    "/showcase/mention-input": [
+      "color-contrast"
+    ],
+    "/showcase/parallax": [
+      "color-contrast"
+    ],
+    "/showcase/progress-circular": [
+      "color-contrast"
+    ],
+    "/showcase/qty-stepper": [
+      "color-contrast"
+    ],
+    "/showcase/report-viewer": [
+      "color-contrast"
+    ],
+    "/showcase/scheduler": [
+      "color-contrast"
+    ],
+    "/showcase/speech-to-text": [
+      "color-contrast"
+    ],
+    "/showcase/splitter": [
+      "color-contrast"
+    ],
+    "/showcase/workflow-designer": [
+      "color-contrast"
+    ]
+  },
+  "reviewedRoutes": [
+    "/showcase/auth-layout",
+    "/showcase/barcode",
+    "/showcase/chart",
+    "/showcase/command-palette",
+    "/showcase/datafilter",
+    "/showcase/datagrid",
+    "/showcase/diagram",
+    "/showcase/diff-viewer",
+    "/showcase/document-viewer",
+    "/showcase/gantt",
+    "/showcase/kbd",
+    "/showcase/markdown",
+    "/showcase/mention-input",
+    "/showcase/parallax",
+    "/showcase/progress-circular",
+    "/showcase/qty-stepper",
+    "/showcase/report-viewer",
+    "/showcase/scheduler",
+    "/showcase/speech-to-text",
+    "/showcase/splitter",
+    "/showcase/workflow-designer"
+  ],
+  "humanReview": "pending"
+}

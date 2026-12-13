@@ -1,0 +1,118 @@
+{
+  "light": [
+    {
+      "foreground": [
+        21,
+        17,
+        13
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "ratio": 18.786,
+      "passed": true
+    },
+    {
+      "foreground": [
+        21,
+        17,
+        13
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "ratio": 18.786,
+      "passed": true
+    },
+    {
+      "foreground": [
+        21,
+        17,
+        13
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "ratio": 18.786,
+      "passed": true
+    },
+    {
+      "foreground": [
+        21,
+        17,
+        13
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "ratio": 18.786,
+      "passed": true
+    }
+  ],
+  "dark": [
+    {
+      "foreground": [
+        244,
+        241,
+        239
+      ],
+      "background": [
+        27,
+        23,
+        21
+      ],
+      "ratio": 15.827,
+      "passed": true
+    },
+    {
+      "foreground": [
+        244,
+        241,
+        239
+      ],
+      "background": [
+        27,
+        23,
+        21
+      ],
+      "ratio": 15.827,
+      "passed": true
+    },
+    {
+      "foreground": [
+        244,
+        241,
+        239
+      ],
+      "background": [
+        27,
+        23,
+        21
+      ],
+      "ratio": 15.827,
+      "passed": true
+    },
+    {
+      "foreground": [
+        244,
+        241,
+        239
+      ],
+      "background": [
+        27,
+        23,
+        21
+      ],
+      "ratio": 15.827,
+      "passed": true
+    }
+  ]
+}

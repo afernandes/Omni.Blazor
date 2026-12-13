@@ -83,7 +83,8 @@ def main():
 
 
 def failed(report):
-    return bool(report["violations"] or not report.get("headersLinked", True) or
+    expected = sum(rule["count"] for rule in report["incomplete"] if rule["rule"] == "color-contrast")
+    return bool(len(report["samples"]) != expected or report["violations"] or not report.get("headersLinked", True) or
                 any(not sample[theme].get("passed") for sample in report["samples"]
                     for theme in ("light", "dark")))
 
