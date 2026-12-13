@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 using Omni.Blazor.Services;
@@ -40,9 +41,13 @@ public partial class OmniDialogHost
         _selfRef = null;
     }
 
-    private void Refresh() => ObserveTask(InvokeAsync(RefreshAsync), "OmniDialogHost.Refresh");
+    private void Refresh()
+    {
+        var opener = ButtonActivation.Current;
+        ObserveTask(InvokeAsync(() => RefreshAsync(opener)), "OmniDialogHost.Refresh");
+    }
 
-    private async Task RefreshAsync()
+    private async Task RefreshAsync(ElementReference? opener)
     {
         try
         {
@@ -63,7 +68,7 @@ public partial class OmniDialogHost
             {
                 if (!_activeOverlays.Contains(dialog.Id) && _pendingFocus.Add(dialog.Id))
                 {
-                    try { await JS.InvokeAsync<bool>("captureOverlayFocus", dialog.Id); }
+                    try { await JS.InvokeAsync<bool>("captureOverlayFocus", dialog.Id, opener); }
                     catch (JSDisconnectedException) { return; }
                     catch (InvalidOperationException) { _pendingFocus.Remove(dialog.Id); }
                 }
