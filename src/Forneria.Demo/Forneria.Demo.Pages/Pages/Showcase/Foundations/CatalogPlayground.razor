@@ -69,6 +69,32 @@
                                         DetectSimilarLines="@Flag("DetectSimilarLines")" ContextLines="@Number("ContextLines", 3, 0, 20)"
                                         Granularity="@Choice("Granularity", DiffGranularity.Line)" />
                         break;
+                    case "OmniPassword":
+                        <label for="play-password">Senha fictícia</label>
+                        <OmniPassword InputId="play-password" Autocomplete="new-password" Value="@_password" ValueChanged="ChangePassword"
+                                      Placeholder="@Get("Placeholder")" Size="@Size" ShowToggle="@Flag("ShowToggle")"
+                                      MinLength="@Number("MinLength", 0, 0, 128)" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" />
+                        break;
+                    case "OmniPasswordStrength":
+                        <label for="play-strength">Senha fictícia</label>
+                        <OmniPassword InputId="play-strength" Autocomplete="new-password" @bind-Value="_password" />
+                        <OmniPasswordStrength Password="@_password" MinLength="@Number("MinLength", 8, 1, 128)"
+                                              RequiredUniqueChars="@Number("RequiredUniqueChars", 0, 0, 128)"
+                                              ShowLabel="@Flag("ShowLabel")" ShowRules="@Flag("ShowRules")"
+                                              RequireDigit="@Flag("RequireDigit")" RequireSymbol="@Flag("RequireSymbol")"
+                                              RequireLowercase="@Flag("RequireLowercase")" RequireUppercase="@Flag("RequireUppercase")" />
+                        break;
+                    case "OmniTagInput":
+                        <label for="play-tags">Marcadores</label>
+                        <OmniTagInput InputId="play-tags" Value="@_tags" ValueChanged="ChangeTags" Suggestions="@Cities"
+                                      Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Size="@Size" Placeholder="@Get("Placeholder")"
+                                      Max="@Number("Max", 10, 1, 32)" MaxSuggestions="@Number("MaxSuggestions", 8, 1, 12)"
+                                      AllowCustom="@Flag("AllowCustom")" AllowDuplicates="@Flag("AllowDuplicates")"
+                                      CaseSensitive="@Flag("CaseSensitive")" />
+                        break;
+                    case "OmniSegmentedControl":
+                        <OmniSegmentedControl TValue="string" Items="@Periods" Value="@_period" ValueChanged="ChangePeriod" aria-label="Período" />
+                        break;
                     case "OmniCalendar":
                         <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
                                       DisableWeekends="@Flag("DisableWeekends")" ShowWeekNumbers="@Flag("ShowWeekNumbers")"
@@ -365,7 +391,11 @@
                     {
                         var key = Name(property);
                         <label @key="key" data-parameter="@key" title="@Summary(property)">@key
-                            @if (TypeName(property) == "bool")
+                            @if (IsPasswordField(key))
+                            {
+                                <input type="password" autocomplete="new-password" maxlength="128" @bind="_password" @bind:event="oninput" />
+                            }
+                            else if (TypeName(property) == "bool")
                             {
                                 <input type="checkbox" checked="@Flag(key)" @onchange="e => Set(key, e)" />
                             }

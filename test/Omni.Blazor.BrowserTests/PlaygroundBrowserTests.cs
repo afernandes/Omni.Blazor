@@ -165,6 +165,39 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Theory]
+    [InlineData("Password", "Value")]
+    [InlineData("PasswordStrength", "Password")]
+    public async Task Edit_Password_DoesNotEchoInputInCodeOrStatus(string name, string field)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var input = panel.Locator($"[data-parameter={field}] input");
+        await Expect(input).ToHaveAttributeAsync("type", "password");
+        await input.FillAsync("Ficticia!928");
+        await Expect(panel.Locator(".preview input").First).ToHaveValueAsync("Ficticia!928");
+        Assert.DoesNotContain("Ficticia", await panel.GetByRole(AriaRole.Textbox, new() { Name = "Trecho Razor" }).InputValueAsync());
+        await Expect(panel.Locator("output")).Not.ToContainTextAsync("Ficticia");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar" }).ClickAsync();
+        await Expect(input).ToHaveValueAsync("");
+    }
+
+    [Fact]
+    public async Task Select_TagsAndPeriod_ReportsEvents()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "TagInput");
+        var tags = panel.Locator("#play-tags");
+        await tags.FillAsync("Entrega");
+        await tags.PressAsync("Enter");
+        await Expect(panel.Locator("output")).ToContainTextAsync("Marcadores selecionados = 1");
+        await SelectAsync(panel, "SegmentedControl");
+        await panel.Locator(".preview").GetByText("Semana").ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Semana");
+    }
+
+    [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
     public async Task SkipLink_NarrowViewport_StaysWithinPageOnFocus(string direction)
@@ -196,6 +229,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Banner", "Label", "Stack", "Row", "Container", "Brand", "Markdown",
             "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect",
             "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
+            "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup"
         ];
         foreach (var name in names)
@@ -222,7 +256,8 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         var files = panel.GetByTestId("example-files");
         foreach (var name in new[] { "DataGrid", "DataForm", "Chart", "Select", "MultiSelect", "AutoComplete",
                      "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
-                     "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup" })
+                     "Password", "PasswordStrength", "TagInput", "SegmentedControl",
+            "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup" })
         {
             await SelectAsync(panel, name);
             await files.Locator("summary").ClickAsync();

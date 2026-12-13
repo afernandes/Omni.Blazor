@@ -112,6 +112,10 @@ public partial class CatalogPlayground
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniPassword") return start + """ @bind-Value="_password" />""";
+            if (_name == "OmniPasswordStrength") return start + """ Password="@_password" />""";
+            if (_name == "OmniTagInput") return start + """ Suggestions="@Cities" @bind-Value="_tags" />""";
+            if (_name == "OmniSegmentedControl") return start + """ TValue="string" Items="@Periods" @bind-Value="_period" />""";
             if (_name == "OmniPivotGrid")
                 return start + $"""
                      TItem="PlaygroundOrder" Data="{PurchaseExpression}">
@@ -208,6 +212,9 @@ public partial class CatalogPlayground
                 _values[key] = "true";
             if (key == "Value" && _name is "OmniStat" or "OmniProgress" or "OmniProgressCircular" or "OmniSlider") _values[key] = "65";
         }
+        _password = null;
+        _tags = [];
+        _period = "Dia";
         ResetCollections();
         ResetSamples();
         LoadExamples();

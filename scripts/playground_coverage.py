@@ -17,6 +17,10 @@ def expected_control(prop):
 def verify(component, actual):
     api = sorted([p["name"], p["kind"]] for p in component["parameters"])
     controls = sorted([p["name"], kind] for p in component["parameters"] if (kind := expected_control(p)))
+    sensitive = {"OmniPassword": "Value", "OmniPasswordStrength": "Password"}.get(component["name"])
+    for pair in controls:
+        if pair[0] == sensitive:
+            pair[1] = "password"
     if sorted(actual["api"]) != api or sorted(actual["controls"]) != controls:
         raise ValueError(f"Catalog/editor mismatch for {component['name']}")
     return {"members": len(api), "editors": len(controls), "code": len(api) - len(controls)}
