@@ -274,6 +274,33 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(panel.Locator("[data-editor=events] li")).ToContainTextAsync("ValueChanged · Semana");
     }
 
+    [Fact]
+    public async Task Navigate_Suggestions_AnnouncesActiveOptionAndClearsReferenceOnEscape()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "TagInput");
+        var input = panel.Locator("#play-tags");
+        await input.FocusAsync();
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+        await input.PressAsync("ArrowDown");
+        var option = panel.Locator(".preview").GetByRole(AriaRole.Option, new() { Name = "Curitiba" });
+        await Expect(option).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(input).ToHaveAttributeAsync("aria-activedescendant", (await option.GetAttributeAsync("id"))!);
+        await input.PressAsync("Escape");
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(input).ToBeFocusedAsync();
+        Assert.Null(await input.GetAttributeAsync("aria-activedescendant"));
+        await Expect(panel.Locator(".preview [role=listbox]")).ToHaveCountAsync(0);
+        await SelectAsync(panel, "Password");
+        var toggle = panel.Locator(".preview button");
+        await toggle.PressAsync("Space");
+        await Expect(toggle).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(panel.Locator("#play-password")).ToHaveAttributeAsync("type", "text");
+        await toggle.PressAsync("Space");
+        await Expect(panel.Locator("#play-password")).ToHaveAttributeAsync("type", "password");
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]

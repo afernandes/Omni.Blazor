@@ -14,6 +14,22 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniTagInputTests : TestContextBase
 {
     [Fact]
+    public void Focus_Suggestions_ExposesActiveDescendantUntilBlur()
+    {
+        var cut = Render<OmniTagInput>(p => p.Add(c => c.Suggestions, new[] { "Recife", "Manaus" }));
+        var input = cut.Find("[role=combobox]");
+        input.Focus();
+        var option = cut.Find("[role=option]");
+        Assert.False(string.IsNullOrWhiteSpace(option.Id));
+        Assert.Equal(option.Id, input.GetAttribute("aria-activedescendant"));
+        Assert.Equal("-1", option.GetAttribute("tabindex"));
+        Assert.False(string.IsNullOrWhiteSpace(cut.Find("[role=listbox]").GetAttribute("aria-label")));
+        input.Blur();
+        Assert.False(input.HasAttribute("aria-activedescendant"));
+        Assert.Empty(cut.FindAll("[role=listbox]"));
+    }
+
+    [Fact]
     public void Render_InputId_ConnectsLabelToEditableControl()
     {
         var cut = Render<OmniTagInput>(p => p.Add(c => c.InputId, "ingredients"));

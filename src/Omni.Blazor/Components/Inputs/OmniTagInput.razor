@@ -66,6 +66,7 @@
                role="combobox"
                aria-expanded="@(_open && _filtered.Count > 0 ? "true" : "false")"
                aria-controls="@(_open && _filtered.Count > 0 ? $"{Id}-panel" : null)"
+               aria-activedescendant="@(_open && _highlighted >= 0 && _highlighted < _filtered.Count ? $"{Id}-option-{_highlighted}" : null)"
                aria-autocomplete="list"
                @oninput="OnInputAsync"
                @onfocus="OnFocus"
@@ -74,11 +75,12 @@
 
     @if (_open && _filtered.Count > 0)
     {
-        <div class="omni-taginput-panel" id="@($"{Id}-panel")" role="listbox" @onclick:stopPropagation>
+        <div class="omni-taginput-panel" id="@($"{Id}-panel")" role="listbox" aria-label="@Texts.Suggestions" @onclick:stopPropagation>
             @foreach (var opt in _filtered.Select((s, i) => (Text: s, Index: i)))
             {
                 var active = opt.Index == _highlighted;
                 <button type="button"
+                        id="@($"{Id}-option-{opt.Index}")" tabindex="-1"
                         class="@OptionCss(active)"
                         role="option"
                         aria-selected="@(active ? "true" : "false")"
