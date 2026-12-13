@@ -3499,6 +3499,15 @@ button.omni-select-load-more:disabled {
   background: var(--omni-bg-elev);
 }
 .omni-grid-search { flex: 1; max-width: 320px; }
+.omni-grid-scroller[data-range-version] td[data-range-column] {
+  cursor: cell;
+  user-select: none;
+}
+.omni-grid-scroller[data-range-version] td[data-range-column][aria-selected=true] {
+  box-shadow: inset 0 0 0 2px var(--omni-accent);
+  background: color-mix(in oklab, var(--omni-accent) 12%, var(--omni-bg-elev));
+}
+.omni-grid-table :is(th, td).omni-grid-gap { padding: 0; pointer-events: none; }
 .omni-grid-scroller { overflow: auto; flex: 1; min-height: 0; }
 .omni-grid-table {
   width: 100%; border-collapse: separate; border-spacing: 0;

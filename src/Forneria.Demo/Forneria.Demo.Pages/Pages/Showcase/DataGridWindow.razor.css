@@ -1,0 +1,6 @@
+.planning { display: grid; gap: 1rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.actions, label { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+label { gap: .35rem; }
+output { color: var(--omni-fg-muted); font-variant-numeric: tabular-nums; }
+pre { overflow: auto; padding: 1rem; background: var(--omni-bg-sunken); }
+summary { cursor: pointer; }

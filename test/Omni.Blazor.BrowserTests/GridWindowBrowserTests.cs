@@ -1,0 +1,91 @@
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace Omni.Blazor.BrowserTests;
+
+[Collection(BrowserCollection.Name)]
+public sealed class GridWindowBrowserTests(BrowserFixture fixture)
+{
+    [Fact]
+    public async Task Scroll_CombinedVirtualization_PreservesPinnedAndLogicalColumns()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var plan = page.GetByTestId("stock-plan");
+        var host = plan.Locator(".omni-grid-scroller");
+        await host.ScrollIntoViewIfNeededAsync();
+        await Expect(host.Locator("th[aria-colindex='2']")).ToBeVisibleAsync();
+        await host.EvaluateAsync("e => e.scrollLeft = 5200");
+        await Expect(host.Locator("th[aria-colindex='51']")).ToBeAttachedAsync();
+        await Expect(host.Locator("th[aria-colindex='2']")).ToHaveCountAsync(0);
+        foreach (int index in new[] { 1, 100 })
+            await Expect(host.Locator($"th[aria-colindex='{index}']")).ToBeInViewportAsync();
+        await plan.GetByLabel("Virtualizar colunas").UncheckAsync();
+        await Expect(host.Locator("th[aria-colindex]")).ToHaveCountAsync(100);
+        await plan.GetByLabel("Virtualizar colunas").CheckAsync();
+        await Expect(host.Locator("th[aria-colindex='2']")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Clipboard_SelectionAndPaste_ValidatesBeforeApplyingAndRecalculates()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var plan = page.GetByTestId("stock-plan");
+        var host = plan.Locator(".omni-grid-scroller");
+        await host.ScrollIntoViewIfNeededAsync();
+        var first = host.Locator("td[data-range-row='0'][data-range-column='1']");
+        await first.ClickAsync();
+        await Expect(first).ToHaveAttributeAsync("aria-selected", "true");
+        var next = host.Locator("td[data-range-row='0'][data-range-column='2']");
+        await first.HoverAsync();
+        await page.Mouse.DownAsync();
+        await next.HoverAsync();
+        await page.Mouse.UpAsync();
+        await Expect(next).ToHaveAttributeAsync("aria-selected", "true");
+        await host.PressAsync("ArrowLeft");
+        await Expect(next).ToHaveAttributeAsync("aria-selected", "false");
+        await host.PressAsync("Shift+ArrowRight");
+        await Expect(host.Locator("td[aria-selected=true]")).ToHaveCountAsync(2);
+        var formula = plan.GetByTestId("stock-formula");
+        await Expect(formula).ToContainTextAsync("= 3");
+        Assert.Equal("1\t2", await ClipboardAsync(host, null));
+        await ClipboardAsync(host, "42\tx");
+        await Expect(plan.Locator("output")).ToContainTextAsync("inteir");
+        await Expect(first).ToHaveTextAsync("1");
+        await ClipboardAsync(host, "42\t43");
+        await Expect(formula).ToContainTextAsync("= 85");
+        Assert.Equal("42\t43", await ClipboardAsync(host, null));
+        await plan.GetByText("Desfazer").ClickAsync();
+        await Expect(first).ToHaveTextAsync("1");
+        await plan.GetByText("Refazer").ClickAsync();
+        await Expect(first).ToHaveTextAsync("42");
+        await plan.GetByLabel("Fórmula da seleção").SelectOptionAsync("MAX");
+        await Expect(formula).ToContainTextAsync("= 43");
+        await plan.GetByLabel("Lojas sem estoque").CheckAsync();
+        await Expect(plan.GetByText("Pares produto/loja zerados")).ToBeVisibleAsync();
+        await host.PressAsync("Escape");
+        await Expect(host.Locator("td[aria-selected=true]")).ToHaveCountAsync(0);
+        var file = await page.RunAndWaitForDownloadAsync(() => plan.GetByText("Exportar para OmniReport").ClickAsync());
+        Assert.Equal("omni-estoque.tsv", file.SuggestedFilename);
+        var lines = await File.ReadAllLinesAsync((await file.PathAsync())!, TestContext.Current.CancellationToken);
+        Assert.Equal(121, lines.Length);
+        Assert.Equal("Produto\tTotal", lines[0]);
+        Assert.Equal($"Produto 001\t{Enumerable.Range(1, 98).Sum(n => n % 50) + 82}", lines[1]);
+    }
+
+    private static Task<string> ClipboardAsync(ILocator host, string? content) =>
+        host.EvaluateAsync<string>("""
+            (host, text) => {
+                const data = new DataTransfer();
+                if (text !== null) data.setData('text/plain', text);
+                host.dispatchEvent(new ClipboardEvent(text === null ? 'copy' : 'paste',
+                    { clipboardData: data, bubbles: true, cancelable: true }));
+                return data.getData('text/plain');
+            }
+            """, content);
+}

@@ -1,3 +1,13 @@
+        <ShowcaseApiTable Title="Colunas virtuais e intervalos">
+            <ShowcaseApiRow Name="VirtualizeColumns" Type="bool" Default="false" Description="Renderiza colunas próximas da janela e mantém as congeladas. Exige larguras inteiras em px. Durante a edição de linha ou com outras unidades, todas são renderizadas." />
+            <ShowcaseApiRow Name="ColumnOverscan" Type="int" Default="240" Description="Margem adicional em pixels de cada lado." />
+            <ShowcaseApiRow Name="AllowCellRange" Type="bool" Default="false" Description="Permite selecionar e copiar células da página plana. Não inclui grupos nem árvores. Shift estende a seleção e Escape limpa." />
+            <ShowcaseApiRow Name="CellRangeChanged" Type="EventCallback&lt;DataGridCellRange?&gt;" Description="Âncora e foco com índices de linha e coluna a partir de zero." />
+            <ShowcaseApiRow Name="ValidatePaste" Type="Func" Description="Recebe todas as mudanças e retorna null ou uma mensagem. Valide colunas, permissões, tipos e valores antes de aceitar." />
+            <ShowcaseApiRow Name="CellsPasted" Type="EventCallback" Description="Recebe um lote validado de DataGridCellChange. O consumidor aplica o lote inteiro. A colagem exige ambos os callbacks." />
+            <ShowcaseApiRow Name="PasteRejected" Type="EventCallback&lt;string&gt;" Description="Mensagem do validador ou código size, bounds, shape ou busy." />
+            <ShowcaseApiRow Name="SelectRangeAsync / CopyRange / PasteRangeAsync" Type="Métodos" Description="Área retangular de até 10.000 células. Texto TSV simples sem aspas especiais. A cópia substitui quebras internas e tabulações por espaços." />
+        </ShowcaseApiTable>
         <ShowcaseApiTable Title="OmniDataGrid — Dados">
             <ShowcaseApiRow Name="Schema" Type="DataGridSchema&lt;TItem&gt;?" Default="null"
                             Description="Configuração Fluent tipada e reutilizável de colunas, hierarquia e comportamento estrutural." />

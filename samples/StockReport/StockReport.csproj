@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <OmniReportRoot Condition="'$(OmniReportRoot)' == ''">$(MSBuildThisFileDirectory)../../../OmniReport</OmniReportRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(OmniReportRoot)/src/Reporting.CodeFirst/Reporting.CodeFirst.csproj" />
+    <ProjectReference Include="$(OmniReportRoot)/src/Output/Reporting.Output.Pdf/Reporting.Output.Pdf.csproj" />
+    <ProjectReference Include="$(OmniReportRoot)/src/Rendering/Reporting.Rendering.Skia/Reporting.Rendering.Skia.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,57 @@
+<ShowcaseSection Title="Planejamento de estoque · 100 colunas"
+                 Description="Selecione com o mouse ou use Shift e as setas. Copie ou cole uma tabela de quantidades inteiras. Produto e Total ficam fixos.">
+    <section class="planning" aria-label="Planejamento de estoque" data-testid="stock-plan">
+        <div class="actions">
+            <label><input type="checkbox" @bind="_horizontal" /> Virtualizar colunas</label>
+            <label><input type="checkbox" @bind="_vertical" /> Virtualizar linhas</label>
+            <button class="omni-btn" type="button" disabled="@(_undo.Count == 0)" @onclick="Undo">Desfazer</button>
+            <button class="omni-btn" type="button" disabled="@(_redo.Count == 0)" @onclick="Redo">Refazer</button>
+        </div>
+        <div class="actions">
+            <label>Fórmula da seleção
+                <select @bind="_formula">
+                    <option value="SUM">Soma</option>
+                    <option value="AVERAGE">Média</option>
+                    <option value="MIN">Mínimo</option>
+                    <option value="MAX">Máximo</option>
+                </select>
+            </label>
+            <label><input type="checkbox" @bind="_showStock" /> Estoque global</label>
+            <label><input type="checkbox" @bind="_showShortages" /> Lojas sem estoque por produto</label>
+            <button type="button" class="omni-btn" @onclick="ExportAsync">Exportar para OmniReport</button>
+        </div>
+        <div class="actions" aria-live="polite">
+            <strong data-testid="stock-formula">@Result</strong>
+            @if (_showStock)
+            {
+                <span>Estoque global · @_rows.Sum(item => item.Total)</span>
+            }
+            @if (_showShortages)
+            {
+                <span>Pares produto/loja zerados · @_rows.Sum(item => item.EmptyStores)</span>
+            }
+        </div>
+        <OmniDataGrid TItem="StockPlanRow" Data="@_rows" AllowSorting="false" AllowPaging="false" Height="360px"
+                      Virtualize="@_vertical" VirtualizeColumns="@_horizontal" ColumnOverscan="180"
+                      AllowColumnResize AllowCellRange AriaLabel="Quantidades por loja"
+                      ValidatePaste="Validate" CellsPasted="Apply" PasteRejected="Reject" CellRangeChanged="Select">
+            <Columns>
+                <OmniDataGridColumn TItem="StockPlanRow" Title="Produto" Width="152px"
+                                    Frozen="FrozenPosition.Left" Property="@(row => row.Name)" />
+                @for (int i = 0; i < StockPlanRow.Stores; i++)
+                {
+                    int store = i;
+                    <OmniDataGridColumn TItem="StockPlanRow" @key="store" Title="@($"Loja {store + 1}")"
+                                        Width="108px" Numeric Property="@(row => row[store])" />
+                }
+                <OmniDataGridColumn TItem="StockPlanRow" Title="Total" Width="112px" Numeric
+                                    Frozen="FrozenPosition.Right" Property="@(row => row.Total)" />
+            </Columns>
+        </OmniDataGrid>
+        <output role="status">@_status</output>
+        <details>
+            <summary>Exemplo Razor</summary>
+            <pre tabindex="0"><code>@Snippet</code></pre>
+        </details>
+    </section>
+</ShowcaseSection>

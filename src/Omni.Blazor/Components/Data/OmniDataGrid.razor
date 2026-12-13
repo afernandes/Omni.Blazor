@@ -147,7 +147,16 @@
             </div>
         }
 
-        <div tabindex="0" class="omni-grid-scroller">
+        @{ PrepareColumns(); }
+        <div @ref="_scroller" tabindex="0" class="omni-grid-scroller"
+             data-window-columns="@(VirtualizeColumns ? "yes" : null)"
+             data-range-anchor-row="@_range?.AnchorRow" data-range-anchor-column="@_range?.AnchorColumn"
+             data-range-end-row="@_range?.Row" data-range-end-column="@_range?.Column"
+             data-range-text="@(_range is null ? null : CopyRange())"
+             data-range-paste="@(CanPaste ? "yes" : null)"
+             data-range-version="@(RangeEnabled ? _rangeVersion : null)"
+             data-range-rows="@(RangeEnabled ? _view.Count : null)"
+             data-range-columns="@(RangeEnabled ? _logicalColumns.Length : null)">
             @if (IsDataLoading && LoadingTemplate is null && !LoadingSkeleton)
             {
                 <div class="omni-grid-loading" aria-live="polite" aria-busy="true">
@@ -160,19 +169,23 @@
                     @LoadingTemplate
                 </div>
             }
-            <table class="@TableCss"
+            <table class="@TableCss" style="@_windowStyle"
+                   aria-colcount="@(HasWindow || RangeEnabled ? TotalColCount : null)"
                    id="@(SearchCursorNavigationEnabled ? GridUid : null)"
-                   role="@(IsHierarchyMode ? "treegrid" : FlatKeyboardNavigationEnabled || SearchCursorNavigationEnabled ? "grid" : null)"
+                   role="@(IsHierarchyMode ? "treegrid" : FlatKeyboardNavigationEnabled || SearchCursorNavigationEnabled || HasWindow || RangeEnabled ? "grid" : null)"
                    aria-label="@(IsHierarchyMode ? EffectiveHierarchyAriaLabel : AriaLabel)"
                    aria-rowcount="@(IsHierarchyMode ? HierarchyRows.Count : FlatKeyboardNavigationEnabled ? _view.Count : null)">
                 <colgroup>
                     @if (AllowMultiSelection) { <col style="width:36px" /> }
                     @if (DetailTemplate is not null) { <col style="width:36px" /> }
-                    @{ var _ci = 0; }
-                    @foreach (var c in VisibleColumns)
+                    @foreach (var slot in _slots)
                     {
-                        <col id="@ColUid(_ci)" style="@ColWidthStyle(c)" />
-                        _ci++;
+                        if (slot.Column is not { } c)
+                        {
+                            <col style="@($"width:{slot.GapWidth}px")" />
+                            continue;
+                        }
+                        <col @key="c" id="@ColUid(slot.Index)" style="@ColWidthStyle(c)" />
                     }
                     @if (EditMode != DataGridEditMode.None) { <col style="width:110px" /> }
                     @if (HasFillerColumn) { <col class="omni-grid-col-filler" /> }
@@ -195,11 +208,15 @@
                         {
                             <th scope="col" aria-label="@Texts.Details" class="omni-grid-th-expand" style="width: 36px;"></th>
                         }
-                        @{ var _hi = 0; }
-                        @foreach (var c in VisibleColumns)
+                        @foreach (var slot in _slots)
                         {
-                            var hi = _hi;
-                            <th scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
+                            if (slot.Column is not { } c)
+                            {
+                                <th class="omni-grid-gap" aria-hidden="true"></th>
+                                continue;
+                            }
+                            var hi = slot.Index;
+                            <th @key="c" aria-colindex="@LogicalIndex(slot.Index)" scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
                                 @onclick="@(e => OnHeaderClickAsync(c, e))">
                                 @if (AllowGrouping && c.Groupable)
                                 {
@@ -233,7 +250,6 @@
                                           @onmousedown="@(e => StartColumnResizeAsync(hi, e))"></span>
                                 }
                             </th>
-                            _hi++;
                         }
                         @if (EditMode != DataGridEditMode.None)
                         {
@@ -249,9 +265,14 @@
                         <tr class="omni-grid-filter-row">
                             @if (AllowMultiSelection) { <td></td> }
                             @if (DetailTemplate is not null) { <td></td> }
-                            @foreach (var c in VisibleColumns)
+                            @foreach (var slot in _slots)
                             {
-                                <td class="@($"omni-grid-filter-cell {CellCss(c)}")" style="@CellStyle(c)">
+                                if (slot.Column is not { } c)
+                                {
+                                    <td class="omni-grid-gap" aria-hidden="true"></td>
+                                    continue;
+                                }
+                                <td @key="c" aria-colindex="@LogicalIndex(slot.Index)" class="@($"omni-grid-filter-cell {CellCss(c)}")" style="@CellStyle(c)">
                                     @if (c.Filterable)
                                     {
                                         var filter = _filters.TryGetValue(c, out var f) ? f : null;
@@ -332,7 +353,16 @@
                     }
                     else
                     {
-                        @if (Virtualize)
+                        @if (Virtualize && RangeEnabled)
+                        {
+                            <OmniVirtualize TItem="int" Items="@RangeIndices" SpacerElement="tr"
+                                            ItemSize="@RowHeight" OverscanCount="@OverscanCount">
+                                <ItemContent Context="index">
+                                    @RenderFlatRowFragment(_view[index], index)
+                                </ItemContent>
+                            </OmniVirtualize>
+                        }
+                        else if (Virtualize)
                         {
                             <OmniVirtualize TItem="TItem" Items="@_view" SpacerElement="tr"
                                              ItemSize="@RowHeight" OverscanCount="@OverscanCount">
@@ -356,9 +386,14 @@
                         <tr class="omni-grid-aggregate-row">
                             @if (AllowMultiSelection) { <td></td> }
                             @if (DetailTemplate is not null) { <td></td> }
-                            @foreach (var c in VisibleColumns)
+                            @foreach (var slot in _slots)
                             {
-                                <td class="@CellCss(c)" style="@CellStyle(c)">
+                                if (slot.Column is not { } c)
+                                {
+                                    <td class="omni-grid-gap" aria-hidden="true"></td>
+                                    continue;
+                                }
+                                <td @key="c" aria-colindex="@LogicalIndex(slot.Index)" class="@CellCss(c)" style="@CellStyle(c)">
                                     @if (c.Aggregate.HasValue)
                                     {
                                         var v = GetAggregateForColumn(c);
@@ -781,10 +816,10 @@
     /// pixel of drag, and keeps shrinking precise (the filler grows to take the
     /// slack instead of redistributing it across the other columns).
     /// </summary>
-    private bool HasFillerColumn => AllowColumnResize;
+    private bool HasFillerColumn => AllowColumnResize || HasWindow;
 
     /// <summary>Colspan that spans every column including the resize filler.</summary>
-    private int FullColSpan => TotalColCount + (HasFillerColumn ? 1 : 0);
+    private int FullColSpan => _slots.Count + PrefixCount + (EditMode != DataGridEditMode.None ? 1 : 0) + (HasFillerColumn ? 1 : 0);
 
     private bool AllSelectedOnPage => _view.Count > 0 && _view.All(it => Selection.Contains(it));
 
@@ -1413,7 +1448,7 @@
     }
 
     private string TableCss => CssBuilder.Default("omni-grid-table")
-        .AddClass("omni-grid-resizable", AllowColumnResize)
+        .AddClass("omni-grid-resizable", AllowColumnResize || HasWindow)
         .Build();
 
     private string ColUid(int visibleIndex) => $"{Id}-gcol-{visibleIndex}";
@@ -2266,10 +2301,15 @@
                     </button>
                 </td>
             }
-            @foreach (var c in VisibleColumns)
+            @foreach (var slot in _slots)
             {
+                if (slot.Column is not { } c)
+                {
+                    <td class="omni-grid-gap" aria-hidden="true"></td>
+                    continue;
+                }
                 var isAnchor = c == anchorCol;
-                <td role="gridcell" class="@CellCss(c)" style="@CellStyle(c)">
+                <td @key="c" aria-colindex="@LogicalIndex(slot.Index)" role="gridcell" class="@CellCss(c)" style="@CellStyle(c)">
                     @if (isAnchor)
                     {
                         <div class="omni-grid-tree-anchor">
@@ -2385,9 +2425,17 @@
                     </button>
                 </td>
             }
-            @foreach (var c in VisibleColumns)
+            @foreach (var slot in _slots)
             {
-                <td role="@(FlatKeyboardNavigationEnabled ? "gridcell" : null)"
+                if (slot.Column is not { } c)
+                {
+                    <td class="omni-grid-gap" aria-hidden="true"></td>
+                    continue;
+                }
+                <td @key="c" role="@(FlatKeyboardNavigationEnabled || HasWindow || RangeEnabled ? "gridcell" : null)"
+                    aria-colindex="@LogicalIndex(slot.Index)"
+                    data-range-row="@(RangeEnabled ? rowIndex : null)" data-range-column="@(RangeEnabled ? slot.Index : null)"
+                    aria-selected="@(RangeEnabled ? (_range?.Contains(rowIndex, slot.Index) == true ? "true" : "false") : null)"
                     @onkeydown:stopPropagation="@(c.Template is not null || (isEditing && c.EditTemplate is not null))"
                     class="@CellCss(c)" style="@CellStyle(c)">
                     @if (isEditing && c.EditTemplate is not null) { @c.EditTemplate(row) }
@@ -2460,9 +2508,14 @@
         <tr class="omni-grid-group-footer">
             @if (AllowMultiSelection) { <td></td> }
             @if (DetailTemplate is not null) { <td></td> }
-            @foreach (var c in VisibleColumns)
+            @foreach (var slot in _slots)
             {
-                <td class="@CellCss(c)" style="@CellStyle(c)">
+                if (slot.Column is not { } c)
+                {
+                    <td class="omni-grid-gap" aria-hidden="true"></td>
+                    continue;
+                }
+                <td @key="c" aria-colindex="@LogicalIndex(slot.Index)" class="@CellCss(c)" style="@CellStyle(c)">
                     @if (c.Aggregate.HasValue)
                     {
                         var v = ComputeAggregate(c, node.Items);
@@ -2479,18 +2532,21 @@
     private RenderFragment RenderLoadingSkeleton => __builder =>
     {
         var rows = Math.Max(4, Math.Min(10, EffectivePaging ? PageSize : 8));
-        var visibleCols = VisibleColumns.ToList();
         for (int i = 0; i < rows; i++)
         {
             var rowIdx = i;
             <tr class="omni-grid-skeleton-row" style="@($"--row-i: {rowIdx};")">
                 @if (AllowMultiSelection) { <td class="omni-grid-td-select"></td> }
                 @if (DetailTemplate is not null) { <td class="omni-grid-td-expand"></td> }
-                @for (int j = 0; j < visibleCols.Count; j++)
+                @foreach (var slot in _slots)
                 {
-                    var c = visibleCols[j];
-                    var w = SkeletonWidth(c, rowIdx, j);
-                    <td class="@CellCss(c)" style="@CellStyle(c)">
+                    if (slot.Column is not { } c)
+                    {
+                        <td class="omni-grid-gap" aria-hidden="true"></td>
+                        continue;
+                    }
+                    var w = SkeletonWidth(c, rowIdx, slot.Index);
+                    <td @key="c" aria-colindex="@LogicalIndex(slot.Index)" class="@CellCss(c)" style="@CellStyle(c)">
                         <span class="omni-skeleton omni-grid-skeleton-bar" style="@($"width: {w}%;")"></span>
                     </td>
                 }
