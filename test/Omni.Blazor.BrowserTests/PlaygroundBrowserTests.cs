@@ -22,6 +22,31 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Theory]
+    [InlineData("ListBox")]
+    [InlineData("MultiListBox")]
+    [InlineData("RadioGroup")]
+    public async Task Select_CityControl_UpdatesSnippetAndRestoresSelection(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var preview = panel.Locator(".preview");
+        var code = panel.GetByRole(AriaRole.Textbox, new() { Name = "Trecho Razor" });
+        var initial = await code.InputValueAsync();
+        await preview.GetByText("Recife", new() { Exact = true }).ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Recife");
+        if (name == "MultiListBox")
+        {
+            await preview.GetByText("Manaus", new() { Exact = true }).ClickAsync();
+            await Expect(panel.Locator("output")).ToContainTextAsync("Recife,Manaus");
+        }
+        Assert.NotEqual(initial, await code.InputValueAsync());
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar" }).ClickAsync();
+        await Expect(panel.Locator("output")).ToHaveTextAsync("");
+        await Expect(code).ToHaveValueAsync(initial);
+    }
+
+    [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
     public async Task SkipLink_NarrowViewport_StaysWithinPageOnFocus(string direction)
@@ -53,7 +78,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Banner", "Label", "Stack", "Row", "Container", "Brand", "Markdown",
             "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect",
             "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
-            "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline"
+            "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "ListBox", "MultiListBox", "RadioGroup"
         ];
         foreach (var name in names)
         {
@@ -79,7 +104,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         var files = panel.GetByTestId("example-files");
         foreach (var name in new[] { "DataGrid", "DataForm", "Chart", "Select", "MultiSelect", "AutoComplete",
                      "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
-                     "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline" })
+                     "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "ListBox", "MultiListBox", "RadioGroup" })
         {
             await SelectAsync(panel, name);
             await files.Locator("summary").ClickAsync();

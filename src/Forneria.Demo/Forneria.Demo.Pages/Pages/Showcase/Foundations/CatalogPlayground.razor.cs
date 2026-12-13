@@ -44,7 +44,8 @@ public partial class CatalogPlayground
     ];
 
     private PlaygroundContact _contact = new();
-    private bool IsCitySelector => _name is "OmniEntityPicker" or "OmniSelect" or "OmniAutoComplete" or "OmniMultiSelect";
+    private bool MultipleCities => _name is "OmniMultiSelect" or "OmniMultiListBox";
+    private bool IsCitySelector => MultipleCities || _name is "OmniRadioGroup" or "OmniListBox" or "OmniEntityPicker" or "OmniSelect" or "OmniAutoComplete";
     private string? SelectedCity => Get("Value") is { Length: > 0 } value ? value : null;
     private string[] SelectedCities => Get("Value").Split(',', StringSplitOptions.RemoveEmptyEntries);
     private void CitiesChanged(IEnumerable<string>? cities) => Update("Value", string.Join(",", cities ?? []));
@@ -86,7 +87,7 @@ public partial class CatalogPlayground
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
+        ("OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
     private IEnumerable<JsonElement> Fields => Properties.Where(Editable);
@@ -153,10 +154,15 @@ public partial class CatalogPlayground
             {
                 var type = _name == "OmniAutoComplete" ? "TItem" : "TValue";
                 var selector = _name == "OmniAutoComplete" ? " TextSelector=\"@(city => city)\"" : "";
-                var selected = _name == "OmniMultiSelect"
+                var selected = MultipleCities
                     ? $"@(new string[] {{ {string.Join(", ", SelectedCities.Select(city => JsonSerializer.Serialize(city)))} }})"
                     : Safe(SelectedCity ?? "");
                 var value = selected.Length > 0 ? $" Value=\"{selected}\"" : "";
+                if (_name == "OmniRadioGroup")
+                {
+                    var radios = Cities.Select(city => $"    <OmniRadio TValue=\"string\" Value=\"{Safe(city)}\" Label=\"{Safe(city)}\" />");
+                    return $"{start} TValue=\"string\"{value}>\n{string.Join("\n", radios)}\n</OmniRadioGroup>";
+                }
                 return $"{start} {type}=\"string\" Items=\"@Cities\"{selector}{value} />";
             }
             return HasContent ? $"{start}>{Safe(_content)}</{_name}>" : start + " />";
@@ -197,6 +203,11 @@ public partial class CatalogPlayground
             case "OmniChart":
                 _values["Title"] = _values["AriaLabel"] = "Pedidos por dia";
                 _values["ShowDataTable"] = _values["ShowGrid"] = "true";
+                break;
+            case "OmniListBox":
+            case "OmniMultiListBox":
+                _values["AriaLabel"] = "Cidades";
+                _values["MaxHeight"] = "240px";
                 break;
             case "OmniMultiSelect":
             case "OmniSelect":

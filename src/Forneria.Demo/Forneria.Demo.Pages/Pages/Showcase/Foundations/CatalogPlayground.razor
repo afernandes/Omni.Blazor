@@ -22,6 +22,23 @@
             <div class="preview" data-component="@_name" @key="(_name, _revision)" data-theme="@_theme" style="@($"max-width:{_width}px")">
                 @switch (_name)
                 {
+                    case "OmniListBox":
+                        <OmniListBox TValue="string" Items="@Cities" AriaLabel="@AccessibleLabel" MaxHeight="@Get("MaxHeight")"
+                                      Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Value="@SelectedCity" ValueChanged="TextChanged" />
+                        break;
+                    case "OmniMultiListBox":
+                        <OmniMultiListBox TValue="string" Items="@Cities" AriaLabel="@AccessibleLabel" MaxHeight="@Get("MaxHeight")"
+                                      Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Value="@SelectedCities" ValueChanged="CitiesChanged" />
+                        break;
+                    case "OmniRadioGroup":
+                        <OmniRadioGroup TValue="string" aria-label="Cidades" Orientation="@Choice("Orientation", Orientation.Vertical)"
+                                      Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Value="@SelectedCity" ValueChanged="TextChanged">
+                            @foreach (var city in Cities)
+                            {
+                                <OmniRadio TValue="string" @key="city" Value="@city" Label="@city" />
+                            }
+                        </OmniRadioGroup>
+                        break;
                     case "OmniCalendar":
                         <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
                                       DisableWeekends="@Flag("DisableWeekends")" ShowWeekNumbers="@Flag("ShowWeekNumbers")"
@@ -313,7 +330,7 @@
                     }
                     @if (IsCitySelector)
                     {
-                        @if (_name == "OmniMultiSelect")
+                        @if (MultipleCities)
                         {
                             <fieldset>
                                 <legend>Value</legend>
