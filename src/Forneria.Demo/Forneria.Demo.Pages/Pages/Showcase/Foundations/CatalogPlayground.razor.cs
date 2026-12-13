@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
+using Omni.Blazor.Components;
 using Omni.Blazor.Models;
 using Omni.Blazor.Services;
 
@@ -43,6 +44,7 @@ public partial class CatalogPlayground
         }
     ];
 
+    private OmniForm<PlaygroundContact>? _form;
     private PlaygroundContact _contact = new();
     private bool MultipleCities => _name is "OmniMultiSelect" or "OmniMultiListBox";
     private bool IsCitySelector => MultipleCities || _name is "OmniRadioGroup" or "OmniListBox" or "OmniEntityPicker" or "OmniSelect" or "OmniAutoComplete";
@@ -87,7 +89,7 @@ public partial class CatalogPlayground
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
+        ("OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
     private IEnumerable<JsonElement> Fields => Properties.Where(Editable);
@@ -112,6 +114,22 @@ public partial class CatalogPlayground
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniForm")
+                return start + """
+                     TModel="PlaygroundContact" Model="@_contact" @ref="_form">
+                        <OmniValidationSummary Title="Confira o formulário" />
+                        <OmniFormField For="sample-name" Label="Nome" Required ValidationFor="@(() => _contact.Nome)">
+                            <OmniTextBox InputId="sample-name" @bind-Value="_contact.Nome" />
+                        </OmniFormField>
+                        <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
+                    </OmniForm>
+                    """;
+            if (_name == "OmniFormField")
+                return start + """
+                     ValidationFor="@(() => _contact.Nome)">
+                        <OmniTextBox InputId="sample-name" @bind-Value="_contact.Nome" />
+                    </OmniFormField>
+                    """;
             if (_name == "OmniVirtualize")
                 return start + $"""
                      TItem="string" Items="@(Products[..{_products.Length}])" ItemSize="40">
@@ -227,6 +245,8 @@ public partial class CatalogPlayground
     protected override void OnInitialized() => Reset();
     private void Reset()
     {
+        _form = null;
+        _contact = new();
         _revision++;
         _showExample = false;
         _values.Clear();
@@ -250,6 +270,17 @@ public partial class CatalogPlayground
         LoadExamples();
         switch (_name)
         {
+            case "OmniForm":
+                _values["AddDataAnnotationsValidator"] = "true";
+                break;
+            case "OmniFormField":
+                _values["Label"] = "Nome";
+                _values["For"] = "sample-name";
+                _values["Required"] = "true";
+                break;
+            case "OmniValidationSummary":
+                _values["Title"] = "Confira o formulário";
+                break;
             case "OmniVirtualize":
                 _values["Height"] = "240px";
                 _values["OverscanCount"] = "3";
@@ -286,7 +317,6 @@ public partial class CatalogPlayground
                 _values["AllowSorting"] = _values["AllowSearch"] = _values["AllowPaging"] = "true";
                 break;
             case "OmniDataForm":
-                _contact = new();
                 _values["ShowSubmitButton"] = _values["ShowValidationSummary"] = "true";
                 _values["SubmitText"] = "Validar";
                 break;

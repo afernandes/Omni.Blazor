@@ -133,6 +133,19 @@
                             </ItemContent>
                         </OmniVirtualize>
                         break;
+                    case "OmniForm":
+                    case "OmniFormField":
+                    case "OmniValidationSummary":
+                        <OmniForm TModel="PlaygroundContact" Model="@_contact" @ref="_form" AddDataAnnotationsValidator="@(_name != "OmniForm" || Flag("AddDataAnnotationsValidator"))"
+                                  OnValidSubmit="Submitted" OnInvalidSubmit="Invalid">
+                            <OmniValidationSummary Title="@(_name == "OmniValidationSummary" ? Get("Title") : "Confira o formulário")" />
+                            <OmniFormField For="sample-name" Label="@(_name == "OmniFormField" ? Caption : "Nome")"
+                                           Required="@(_name != "OmniFormField" || Flag("Required"))" Hint="@Get("Hint")" Error="@Get("Error")" ValidationFor="@(() => _contact.Nome)">
+                                <OmniTextBox InputId="sample-name" @bind-Value="_contact.Nome" />
+                            </OmniFormField>
+                            <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
+                        </OmniForm>
+                        break;
                     case "OmniCalendar":
                         <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
                                       DisableWeekends="@Flag("DisableWeekends")" ShowWeekNumbers="@Flag("ShowWeekNumbers")"

@@ -302,6 +302,28 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Theory]
+    [InlineData("Form")]
+    [InlineData("FormField")]
+    [InlineData("ValidationSummary")]
+    public async Task Submit_EmptyThenCorrectedName_ReportsValidation(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var preview = panel.Locator(".preview");
+        var submit = preview.GetByRole(AriaRole.Button, new() { Name = "Validar" });
+        await submit.ClickAsync();
+        await Expect(preview).ToContainTextAsync("Informe o nome.");
+        await Expect(panel.Locator("output")).ToContainTextAsync("OnInvalidSubmit");
+        await preview.GetByRole(AriaRole.Textbox).FillAsync("Ana");
+        await submit.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("OnValidSubmit · Ana");
+        await Expect(preview).Not.ToContainTextAsync("Informe o nome.");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar" }).ClickAsync();
+        await Expect(preview.GetByRole(AriaRole.Textbox)).ToHaveValueAsync("");
+    }
+
+    [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
     public async Task SkipLink_NarrowViewport_StaysWithinPageOnFocus(string direction)
@@ -333,6 +355,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Banner", "Label", "Stack", "Row", "Container", "Brand", "Markdown",
             "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect",
             "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
+            "Form", "FormField", "ValidationSummary",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
             "Kanban", "Gantt", "Virtualize",
@@ -362,7 +385,8 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         var files = panel.GetByTestId("example-files");
         foreach (var name in new[] { "DataGrid", "DataForm", "Chart", "Select", "MultiSelect", "AutoComplete",
                      "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
-                     "Password", "PasswordStrength", "TagInput", "SegmentedControl",
+                     "Form", "FormField", "ValidationSummary",
+            "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
             "Kanban", "Gantt", "Virtualize",
             "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup" })
@@ -370,7 +394,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             await SelectAsync(panel, name);
             await files.Locator("summary").ClickAsync();
             var source = files.Locator("textarea");
-            var model = name is "PivotGrid" or "DataGridForm" or "DataForm" or "Scheduler";
+            var model = name is "Form" or "FormField" or "ValidationSummary" or "PivotGrid" or "DataGridForm" or "DataForm" or "Scheduler";
             await Expect(source).ToHaveCountAsync(model ? 3 : 2);
             Assert.Contains($"<Omni{name}", await source.First.InputValueAsync());
             Assert.Contains($"partial class {name}Example", await source.Nth(1).InputValueAsync());
