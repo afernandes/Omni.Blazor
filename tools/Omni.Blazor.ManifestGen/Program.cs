@@ -24,11 +24,11 @@ using Omni.Blazor.ManifestGen;
 string repoRoot = args.Length > 0 ? Path.GetFullPath(args[0]) : FindRepoRoot();
 Console.WriteLine($"[manifest-gen] repo root: {repoRoot}");
 
-// Reflect over both shipping component assemblies: the base library and the
+// Reflect over the shipping component assemblies: the base library and the
 // optional AI package (Omni.Blazor.Ai ships OmniAiConversation). XML doc files
 // from both are merged so summaries resolve regardless of which package a type
 // lives in.
-Assembly[] assemblies = [typeof(OmniComponent).Assembly, typeof(OmniChatClient).Assembly];
+Assembly[] assemblies = [typeof(OmniComponent).Assembly, typeof(OmniChatClient).Assembly, typeof(Omni.Blazor.Components.OmniSpreadsheet).Assembly, typeof(Omni.Blazor.Components.OmniReportViewer).Assembly];
 
 Dictionary<string, string> docs = new(StringComparer.Ordinal);
 foreach (Assembly a in assemblies)
@@ -42,7 +42,9 @@ foreach (Assembly a in assemblies)
 
 var (categoryByName, sourceByName, descByName) = ScanComponentSources(
     [Path.Combine(repoRoot, "src", "Omni.Blazor", "Components"),
-     Path.Combine(repoRoot, "src", "Omni.Blazor.Ai", "Components")],
+     Path.Combine(repoRoot, "src", "Omni.Blazor.Ai", "Components"),
+     Path.Combine(repoRoot, "src", "Omni.Blazor.Spreadsheet", "Components"),
+     Path.Combine(repoRoot, "src", "Omni.Blazor.Reporting", "Components")],
     repoRoot);
 
 const string repository = "https://github.com/afernandes/Omni.Blazor";

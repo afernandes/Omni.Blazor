@@ -17,7 +17,7 @@ namespace Omni.Blazor.Benchmarks;
 public class DataGridHierarchyBenchmarks
 {
     /// <summary>Row count of the flattened tree, not of the roots.</summary>
-    [Params(100, 1_000)]
+    [Params(100, 1_000, 100_000)]
     public int RowCount { get; set; }
 
     private Node[] _flat = [];

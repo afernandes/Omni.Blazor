@@ -11,6 +11,18 @@ public partial class DataGridWindow
     [Microsoft.AspNetCore.Components.Inject]
     private Omni.Blazor.Services.FileDownloadService Downloads { get; set; } = default!;
 
+    private Omni.Blazor.Components.OmniDataGrid<StockPlanRow>? _grid;
+    private bool _batch;
+    private Task CommitAsync() => _grid!.CommitBatchAsync();
+    private void Cancel() => _grid!.CancelBatch();
+    private void UndoDraft() => _grid!.UndoBatch();
+    private void RedoDraft() => _grid!.RedoBatch();
+    private static string? Region(string name) =>
+        name.StartsWith("Loja ", StringComparison.Ordinal) && int.TryParse(name.AsSpan(5), out int store)
+            ? $"Região {(store - 1) / 10 + 1}" : null;
+    private static string? StockClass(StockPlanRow row, int column) =>
+        column > 0 && column <= StockPlanRow.Stores && row[column - 1] == 0 ? "stock-empty" : null;
+
     private bool _showStock = true;
     private bool _showShortages;
     private string _formula = "SUM";

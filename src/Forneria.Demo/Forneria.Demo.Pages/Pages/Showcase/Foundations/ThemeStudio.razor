@@ -35,7 +35,31 @@
             </select>
         </label>
     </div>
-    <div class="comparison">
+    <div class="actions">
+        <label>Título @Heading px<input type="range" min="16" max="40" @bind="Heading" /></label>
+        <label>Corpo @Body px<input type="range" min="12" max="24" @bind="Body" /></label>
+        <label>Borda @Border px<input type="range" min="0" max="4" @bind="Border" /></label>
+        <label>Densidade @Density px<input type="range" min="4" max="20" @bind="Density" /></label>
+        <label>Curva<select @bind="Timing"><option>ease</option><option>linear</option><option>ease-in-out</option></select></label>
+        <label>Prévia<select @bind="_width"><option value="360">Celular</option><option value="768">Tablet</option><option value="1280">Desktop</option></select></label>
+        <label>Perfil de exemplo<select @bind="_scope"><option value="local">Navegador</option><option value="org.demo">Organização</option><option value="org.demo.user">Usuário</option></select></label>
+    </div>
+    <div class="palette" role="group" aria-label="Escala da cor principal">
+        @for (int i = 1; i <= 9; i++)
+        {
+            <span style="@($"background:color-mix(in srgb,{Accent} {i * 10}%,{Surface})")"></span>
+        }
+    </div>
+    <div class="actions">
+        <button type="button" class="omni-btn" @onclick="Snapshot">Guardar versão</button>
+        <button type="button" class="omni-btn" disabled="@(_position <= 0)" @onclick="() => Restore(-1)">Versão anterior</button>
+        <button type="button" class="omni-btn" disabled="@(_position >= _history.Count - 1)" @onclick="() => Restore(1)">Próxima versão</button>
+        @foreach (var format in new[] { "json", "css", "scss" })
+        {
+            <button type="button" class="omni-btn" @onclick="() => ExportAsync(format)">Baixar @format.ToUpperInvariant()</button>
+        }
+    </div>
+    <div class="comparison" style="@($"max-width:{_width}px")">
         <div class="preview">
             <strong>Tema atual</strong>
             <span>Pedido pronto para revisão</span>

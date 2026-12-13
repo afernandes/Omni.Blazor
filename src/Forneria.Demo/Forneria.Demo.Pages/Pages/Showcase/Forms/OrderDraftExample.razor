@@ -1,0 +1,20 @@
+<ShowcaseSection Title="Orçamento e rascunho" Description="Edite os campos, configure a ordem e guarde um rascunho local. O total é calculado com arredondamento bancário.">
+    <section data-testid="order-draft">
+        <div class="tools">
+            <label><input type="checkbox" @bind="_priceFirst" @bind:after="Rebuild" /> Preço antes da quantidade</label>
+            <label><input type="checkbox" @bind="_delivery" @bind:after="Rebuild" /> Incluir entrega</label>
+        </div>
+        <OmniDataForm TModel="Orcamento" @key="_schema" Model="@_model" Schema="@_schema" FieldChanged="@(_ => MarkDirty())" />
+        <output aria-live="polite">Total @_model.Total.ToString("C2") · @(_dirty ? "Alterações pendentes" : _status)</output>
+        <div class="tools">
+            <button class="omni-btn" type="button" @onclick="SaveAsync">Salvar rascunho</button>
+            <button class="omni-btn" type="button" @onclick="RestoreAsync">Recuperar rascunho</button>
+        </div>
+        <details>
+            <summary>Configuração do formulário</summary>
+            <label>Esquema JSON<textarea maxlength="512" @bind="_layout"></textarea></label>
+            <button type="button" class="omni-btn" @onclick="Import">Aplicar esquema</button>
+        </details>
+        <span role="status">@_message</span>
+    </section>
+</ShowcaseSection>

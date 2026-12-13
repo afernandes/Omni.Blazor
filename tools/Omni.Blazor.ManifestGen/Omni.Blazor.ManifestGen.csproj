@@ -23,6 +23,8 @@
     <!-- The optional AI package ships components too (OmniAiConversation); reflect
          over it as well so the manifest covers both packages. -->
     <ProjectReference Include="..\..\src\Omni.Blazor.Ai\Omni.Blazor.Ai.csproj" />
+    <ProjectReference Include="..\..\src\Omni.Blazor.Reporting\Omni.Blazor.Reporting.csproj" />
+    <ProjectReference Include="..\..\src\Omni.Blazor.Spreadsheet\Omni.Blazor.Spreadsheet.csproj" />
   </ItemGroup>
 
 </Project>

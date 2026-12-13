@@ -1,0 +1,9 @@
+.play { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; margin-block: 1rem; }
+label { display: grid; gap: .4rem; align-content: start; min-width: 0; overflow-wrap: anywhere; }
+select, textarea, input { min-width: 0; max-width: 100%; color: inherit; background: var(--omni-bg); padding: .5rem; border: 1px solid var(--omni-line); border-radius: .4rem; }
+input[type=checkbox] { justify-self: start; }
+textarea { font-family: monospace; }
+.preview { padding: 2rem; border-radius: 1rem; border: 1px solid var(--omni-line); background: var(--omni-bg); color: var(--omni-fg); overflow-wrap: anywhere; }
+summary { cursor: pointer; }

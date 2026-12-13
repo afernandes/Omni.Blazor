@@ -1,0 +1,5 @@
+.palette, .flow-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.palette { align-content: flex-start; max-width: 12rem; }
+.palette button { cursor: grab; }
+textarea { display: block; width: 100%; font-family: monospace; }
+output { overflow-wrap: anywhere; }

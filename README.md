@@ -11,7 +11,7 @@
 
 The sidebar counts example pages. A single page can demonstrate several components, such as Slider and Rating. The [generated catalog](docs/components.json) counts component types.
 
-> Modern Blazor component library for .NET 10 — **216 components**, warm cream/amber design system, dark mode, runtime accent swap, no Bootstrap dependency.
+> Modern Blazor component library for .NET 10 — **219 components**, warm cream/amber design system, dark mode, runtime accent swap, no Bootstrap dependency.
 
 ```xml
 <PackageReference Include="AndersonN.Omni.Blazor" Version="*" />
@@ -21,7 +21,7 @@ The sidebar counts example pages. A single page can demonstrate several componen
 
 ## Highlights
 
-- **216 components** across data, inputs, layout, navigation, overlays, marketing, and AI/chat
+- **219 components** across data, inputs, layout, navigation, overlays, marketing, and AI/chat
 - **Single CSS bundle** (~295 KB) — no Bootstrap, no Tailwind, no runtime CSS-in-JS
 - **Design tokens** in CSS custom properties (`--omni-*`) — restyleable without recompiling
 - **Light / Dark / System** appearance toggle out of the box
@@ -32,6 +32,7 @@ The sidebar counts example pages. A single page can demonstrate several componen
 - **Native AOT + trimming** — package analyzers are enabled and a published native consumer is exercised in CI
 - **Reusable typed i18n pipeline** — the UI-independent `AndersonN.Omni.Localization` core plus optional JSON/PO packages can localize any .NET application; Omni.Blazor contributes isolated pt-BR/English component resources, real plural rules, global/scoped cultures, RTL and pseudo-locales ([guide](docs/localization.md))
 - **AI-ready** — `llms.txt` + `llms-full.txt` + a machine-readable [`docs/components.json`](docs/components.json) manifest and an [`AGENTS.md`](AGENTS.md) runbook, so coding agents (Claude Code, Cursor, Copilot) generate correct code
+- Install `AndersonN.Omni.Blazor.Spreadsheet` for `OmniSpreadsheet` and `AndersonN.Omni.Blazor.Reporting` for `OmniReportViewer`. Match the core version. Supply a workbook or an application-owned report source. `OmniDashboard` ships in the core package.
 - **Typed data workflows** — reusable Fluent schemas for DataGrid, Gantt, Scheduler, Kanban, Chart and Diagram, plus metadata-driven DataForm, CRUD DataGridForm, import, wizard and a serializable DataFilter query builder
 - **MIT licensed**
 
@@ -165,7 +166,7 @@ actionable message when dynamic code isn't supported.
 
 ## Component catalog
 
-_216 components — generated from [`docs/components.json`](docs/components.json). Run `dotnet run --project tools/Omni.Blazor.ManifestGen` after changing the public surface._
+_219 components — generated from [`docs/components.json`](docs/components.json). Run `dotnet run --project tools/Omni.Blazor.ManifestGen` after changing the public surface._
 
 <details>
 <summary><strong>Layout</strong> (34)</summary>

@@ -1,0 +1,48 @@
+@namespace Omni.Blazor.Components
+@inherits OmniComponent
+@* A sparse multi-sheet workbook with a formula bar, a virtualized grid and bounded history. *@
+
+<div class="@RootCss" style="@Style" @attributes="Attributes">
+    @if (Book.Sheets.Count > 0)
+    {
+        <div class="sheet-tools">
+            <select aria-label="Planilha" value="@_index" @onchange="Switch">
+                @for (int i = 0; i < Book.Sheets.Count; i++)
+                {
+                    <option @key="Book.Sheets[i]" value="@i">@Book.Sheets[i].Name</option>
+                }
+            </select>
+            <button type="button" class="omni-btn" @onclick="Undo" disabled="@(!Sheet.CanUndo)">Desfazer</button>
+            <button type="button" class="omni-btn" @onclick="Redo" disabled="@(!Sheet.CanRedo)">Refazer</button>
+            <button type="button" class="omni-btn" @onclick="Fill">Preencher</button>
+            <button type="button" class="omni-btn" @onclick="Merge">Mesclar ou separar</button>
+            <select aria-label="Formato da célula" @onchange="SetFormat">
+                <option value="G">Geral</option>
+                <option value="C2">Moeda</option>
+                <option value="N2">Número</option>
+                <option value="P2">Percentual</option>
+            </select>
+        </div>
+        <div class="sheet-bar">
+            <label>@Address <input aria-label="Fórmula" @bind="_formula" @bind:event="oninput" @onkeydown="KeyAsync" /></label>
+            <button type="button" class="omni-btn" @onclick="AcceptAsync">Aplicar</button>
+        </div>
+        <OmniDataGrid @key="Sheet" TItem="int" Data="@_rows" Height="@Height" AllowSorting="false" AllowPaging="false"
+                      Virtualize="@(FrozenRows == 0)" FrozenRows="@FrozenRows" VirtualizeColumns="@(!Sheet.HasMerges)"
+                      AllowCellRange AllowCellEditing CellRangeChanged="Select" AriaLabel="@Sheet.Name"
+                      CellSpan="Span" EditText="Raw" ValidatePaste="Validate" CellsPasted="ApplyAsync"
+                      PasteRejected="@(error => _message = error)" CellClass="CellCss">
+            <Columns>
+                <OmniDataGridColumn TItem="int" Title="#" Width="64px" Frozen="FrozenPosition.Left" Property="@(r => r + 1)" />
+                @for (int col = 0; col < Sheet.Columns; col++)
+                {
+                    int c = col;
+                    <OmniDataGridColumn TItem="int" @key="c" Title="@CellAddress.Letter(c)" Width="120px"
+                                        Frozen="@(c < FrozenColumns ? FrozenPosition.Left : null)"
+                                        TextSelector="@(r => Sheet.Display(new(r, c)))" />
+                }
+            </Columns>
+        </OmniDataGrid>
+        <output role="status">@_message</output>
+    }
+</div>

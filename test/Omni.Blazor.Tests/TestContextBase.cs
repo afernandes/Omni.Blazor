@@ -24,6 +24,7 @@ public abstract class TestContextBase : BunitTestContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         TestJsModule jsModule = new(JSInterop.JSRuntime);
         Services.AddSingleton<IOmniCoreJsModule>(jsModule);
+        Services.AddSingleton<IWorkspacePresetStore, BrowserWorkspacePresetStore>();
         Services.AddSingleton<IOmniScrollJsModule>(jsModule);
         Services.AddSingleton<IOmniResponsiveJsModule>(jsModule);
         Services.AddSingleton<IOmniOverlayJsModule>(jsModule);

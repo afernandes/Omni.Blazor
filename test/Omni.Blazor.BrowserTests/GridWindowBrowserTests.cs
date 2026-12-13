@@ -78,6 +78,28 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture)
         Assert.Equal($"Produto 001\t{Enumerable.Range(1, 98).Sum(n => n % 50) + 82}", lines[1]);
     }
 
+    [Fact]
+    public async Task Edit_F2AndEnter_StagesBeforeCommit()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var plan = page.GetByTestId("stock-plan");
+        await plan.GetByLabel("Edição em lote").CheckAsync();
+        var cell = plan.Locator("td[data-range-row='0'][data-range-column='1']");
+        await cell.ClickAsync();
+        await Expect(cell).ToHaveAttributeAsync("aria-selected", "true");
+        await plan.Locator(".omni-grid-scroller").PressAsync("F2");
+        var input = cell.Locator("input");
+        await input.FillAsync("123");
+        await input.PressAsync("Enter");
+        await Expect(cell).ToHaveAttributeAsync("data-draft", "true");
+        await plan.GetByText("Confirmar lote").ClickAsync();
+        await Expect(plan.Locator("td[data-draft]")).ToHaveCountAsync(0);
+        await Expect(cell).ToHaveTextAsync("123");
+    }
+
     private static Task<string> ClipboardAsync(ILocator host, string? content) =>
         host.EvaluateAsync<string>("""
             (host, text) => {

@@ -84,7 +84,7 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
     private async ValueTask ConfigureViewportAsync()
     {
         if (Volatile.Read(ref _disposeState) != 0) return;
-        var enabled = VirtualizeColumns || RangeEnabled;
+        var enabled = VirtualizeColumns || RangeEnabled || FrozenRows > 0;
         if (_observingGrid == enabled && _observingColumns == VirtualizeColumns) return;
         _observingColumns = VirtualizeColumns;
         _observingGrid = enabled;

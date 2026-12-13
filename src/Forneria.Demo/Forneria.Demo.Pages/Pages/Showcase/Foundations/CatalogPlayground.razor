@@ -1,0 +1,102 @@
+@page "/showcase/playground"
+@layout ShowcaseLayout
+@attribute [ShowcaseInfo(Title = "Playground", Category = Cat.Data, Icon = "code", New = true)]
+<PageTitle>Playground — Showcase</PageTitle>
+<ShowcasePage Title="Playground" Subtitle="Explore os parâmetros do catálogo e monte um trecho Razor.">
+    <ChildContent>
+        <section class="play" data-testid="catalog-playground">
+            <label>Componente
+                <select @bind="_name" @bind:after="Reset">
+                    @foreach (var name in Items.Keys.Order())
+                    {
+                        <option value="@name">@name</option>
+                    }
+                </select>
+            </label>
+            <div class="tools">
+                <label>Prévia<select @bind="_theme"><option value="light">Clara</option><option value="dark">Escura</option></select></label>
+                <label>Largura @_width px<input type="range" min="320" max="1440" @bind="_width" @bind:event="oninput" /></label>
+                <button class="omni-btn" type="button" @onclick="Reset">Restaurar</button>
+                <a href="@Route">Exemplos e acessibilidade</a>
+            </div>
+            <div class="preview" data-theme="@_theme" style="@($"max-width:{_width}px")">
+                @switch (_name)
+                {
+                    case "OmniButton":
+                        <OmniButton Text="@Get("Text")" Disabled="@Flag("Disabled")" Loading="@Flag("Loading")"
+                                    Size="@Choice("Size", ComponentSize.Md)" Variant="@Choice("Variant", ButtonVariant.Primary)" OnClick="Clicked" />
+                        break;
+                    case "OmniAlert":
+                        <OmniAlert Severity="@Choice("Severity", NotificationSeverity.Info)" Title="@Get("Title")">@_content</OmniAlert>
+                        break;
+                    case "OmniBadge":
+                        <OmniBadge Text="@Get("Text")" Variant="@Choice("Variant", BadgeVariant.Info)" />
+                        break;
+                    case "OmniProgress":
+                        <OmniProgress Value="@Percent" Variant="@Choice("Variant", BadgeVariant.Good)" Size="@Choice("Size", ComponentSize.Md)" />
+                        break;
+                    case "OmniStat":
+                        <OmniStat Label="@Get("Label")" Value="@Get("Value")" />
+                        break;
+                    case "OmniCard":
+                        <OmniCard Title="@Get("Title")" Elevated="@Flag("Elevated")">@_content</OmniCard>
+                        break;
+                    case "OmniSpinner":
+                        <OmniSpinner Label="@Get("Label")" Size="@Choice("Size", ComponentSize.Md)" />
+                        break;
+                    default:
+                        <p>@Item.GetProperty("summary").GetString()</p>
+                        <p>Configure os valores simples abaixo. Para exemplos com dados, serviços ou templates, abra a demonstração do componente.</p>
+                        break;
+                }
+            </div>
+            <details open>
+                <summary>Propriedades</summary>
+                <div class="fields">
+                    @foreach (var property in Fields)
+                    {
+                        var key = Name(property);
+                        <label @key="key" title="@Summary(property)">@key
+                            @if (TypeName(property) == "bool")
+                            {
+                                <input type="checkbox" checked="@Flag(key)" @onchange="e => Set(key, e)" />
+                            }
+                            else if (property.TryGetProperty("enumValues", out var values))
+                            {
+                                <select value="@Get(key)" @onchange="e => Set(key, e)">
+                                    <option value="">Padrão</option>
+                                    @foreach (var choice in values.EnumerateArray())
+                                    {
+                                        <option value="@Name(choice)">@Name(choice)</option>
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                <input type="@(TypeName(property) == "string" ? "text" : "number")" maxlength="256"
+                                       value="@Get(key)" @oninput="e => Set(key, e)" />
+                            }
+                        </label>
+                    }
+                    @if (HasContent)
+                    {
+                        <label>Conteúdo<input maxlength="256" @bind="_content" @bind:event="oninput" /></label>
+                    }
+                </div>
+            </details>
+            <label>Trecho Razor<textarea readonly rows="7" value="@Snippet"></textarea></label>
+            <button type="button" class="omni-btn" @onclick="CopyAsync">Copiar Razor</button>
+            <output role="status">@_status</output>
+            <details>
+                <summary>Eventos, parâmetros obrigatórios e acessibilidade</summary>
+                <p>Revise os tipos genéricos e os campos obrigatórios antes de usar o trecho.</p>
+                <ul>
+                    @foreach (var field in RequiredOrAccessible)
+                    {
+                        <li><code>@Name(field)</code> @Summary(field)</li>
+                    }
+                </ul>
+            </details>
+        </section>
+    </ChildContent>
+</ShowcasePage>

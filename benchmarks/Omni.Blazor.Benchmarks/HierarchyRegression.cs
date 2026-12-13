@@ -4,7 +4,7 @@ internal static class HierarchyRegression
 {
     internal static void Setup_ValidAndDuplicateKeys_ChecksMeasuredWork()
     {
-        foreach (var count in new[] { 100, 1_000 })
+        foreach (var count in new[] { 100, 1_000, 100_000 })
         {
             var benchmark = new DataGridHierarchyBenchmarks { RowCount = count };
             benchmark.Setup();

@@ -1,13 +1,11 @@
 using System.Globalization;
 using Reporting.CodeFirst;
 using Reporting.Layout;
-using Reporting.Output.Pdf;
-using Reporting.Rendering.Skia;
 
 if (args.Length != 2 || !File.Exists(args[0]) || new FileInfo(args[0]).Length > 65536 ||
-    !args[1].EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || File.Exists(args[1]))
+    !OmniReportSource.Supports(Path.GetExtension(args[1])) || File.Exists(args[1]))
 {
-    Console.Error.WriteLine("Informe o TSV exportado e um novo arquivo PDF.");
+    Console.Error.WriteLine("Informe o TSV exportado e um novo arquivo PDF, HTML, XLSX ou CSV.");
     return 1;
 }
 
@@ -46,6 +44,8 @@ var report = ReportBuilder.Create("Estoque")
     .Build();
 
 var rendered = await report.PaginateAsync();
+var source = new OmniReportSource(rendered);
+await using var file = await source.ExportAsync(Path.GetExtension(args[1])[1..], CancellationToken.None);
 await using var output = new FileStream(args[1], FileMode.CreateNew, FileAccess.Write);
-await new SkiaPdfExporter().ExportAsync(rendered, output);
+await file.CopyToAsync(output);
 return 0;

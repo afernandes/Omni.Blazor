@@ -1,0 +1,177 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
+using Omni.Blazor.Models;
+
+namespace Omni.Blazor.Components;
+
+public partial class OmniDataGrid<TItem>
+{
+    /// <summary>Use F2 or double-click to edit text cells. Requires range selection and both paste callbacks.</summary>
+    [Parameter] public bool AllowCellEditing { get; set; }
+
+    /// <summary>Stage validated edits until CommitBatchAsync. Changes of page or column order discard the page draft.</summary>
+    [Parameter] public bool AllowBatchEditing { get; set; }
+
+    /// <summary>Drag the selected corner to repeat the source area. Requires both paste callbacks.</summary>
+    [Parameter] public bool AllowFillHandle { get; set; }
+
+    /// <summary>Keep previous selections when Ctrl or Command is held. Copy and paste use the primary rectangle.</summary>
+    [Parameter] public bool AllowMultipleRanges { get; set; }
+
+    /// <summary>Returns additional CSS classes for a row and logical column.</summary>
+    [Parameter] public Func<TItem, int, string?>? CellClass { get; set; }
+
+    /// <summary>Number of leading fixed-height rows pinned below the header for flat, nonvirtual pages.</summary>
+    [Parameter] public int FrozenRows { get; set; }
+
+    /// <summary>Additional heading above consecutive columns with the same label.</summary>
+    [Parameter] public Func<string, string?>? ColumnGroup { get; set; }
+
+    /// <summary>Horizontal span for a flat data cell. Zero skips covered cells. Disable column virtualization while merging.</summary>
+    [Parameter] public Func<TItem, int, int>? CellSpan { get; set; }
+
+    /// <summary>Raw value for the text editor before formatting.</summary>
+    [Parameter] public Func<TItem, int, string>? EditText { get; set; }
+
+    private readonly CellEditBuffer _draft = new();
+    private readonly List<DataGridCellRange> _secondary = [];
+    private (int Row, int Column)? _editor;
+    private string _inputText = "";
+    private (int Row, int Column)? _invalidCell;
+    private bool CanEditCells => AllowCellEditing && CanPaste;
+    public int PendingChanges => _draft.Count;
+    public bool CanUndoBatch => _draft.CanUndo;
+    public bool CanRedoBatch => _draft.CanRedo;
+    public IReadOnlyList<DataGridCellRange> SelectedRanges =>
+        _range is { } range ? [.. _secondary, range] : [];
+
+    private bool Selected(int row, int column) =>
+        _range?.Contains(row, column) == true || _secondary.Any(r => r.Contains(row, column));
+
+    private string ReadCell(int row, int column) =>
+        _draft[row, column] ?? _logicalColumns[column].GetCellText(_view[row]) ?? string.Empty;
+
+    private void ClearDraft()
+    {
+        _draft.Clear();
+        _invalidCell = _editor = null;
+    }
+
+    private IEnumerable<(string? Title, int Span)> HeadingGroups()
+    {
+        string? title = null;
+        int span = 0;
+        foreach (var slot in _slots)
+        {
+            var next = slot.Column is null ? null : ColumnGroup!(slot.Column.ResolvedPropertyName);
+            if (span > 0 && title != next)
+            {
+                yield return (title, span);
+                span = 0;
+            }
+            span++;
+            title = next;
+        }
+        if (span > 0) yield return (title, span);
+    }
+
+    [JSInvokable]
+    public async Task GridBeginEdit(int version, int row, int column)
+    {
+        if (!CanEditCells || _pasting || _disposeState != 0 || version != _rangeVersion ||
+            (uint)row >= _view.Count || (uint)column >= _logicalColumns.Length ||
+            _logicalColumns[column].Template is not null) return;
+        _inputText = _draft[row, column] ?? EditText?.Invoke(_view[row], column) ?? ReadCell(row, column);
+        _editor = (row, column);
+        await SelectRangeAsync(new(row, column, row, column));
+    }
+
+    private async Task EditKeyAsync(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") _editor = null;
+        if (args.Key == "Enter") await FinishEditAsync();
+    }
+
+    private async Task FinishEditAsync()
+    {
+        if (_editor is not { } address || _pasting) return;
+        _editor = null;
+        if ((_draft[address.Row, address.Column] ?? EditText?.Invoke(_view[address.Row], address.Column) ?? ReadCell(address.Row, address.Column)) == _inputText) return;
+        if (_inputText.IndexOfAny(['\r', '\n', '\t']) >= 0)
+        {
+            await PasteRejected.InvokeAsync("shape");
+            return;
+        }
+        await PasteAtAsync(_inputText, new(address.Row, address.Column, address.Row, address.Column));
+    }
+
+    [JSInvokable]
+    public async Task GridFill(int version, int row, int column)
+    {
+        if (!AllowFillHandle || !CanPaste || version != _rangeVersion || _range is not { } source ||
+            row < source.Bottom || column < source.Right || row >= _view.Count || column >= _logicalColumns.Length)
+            return;
+        var area = new DataGridCellRange(source.Top, source.Left, row, column);
+        if ((long)(row - area.Top + 1) * (column - area.Left + 1) > MaxCells)
+        {
+            await PasteRejected.InvokeAsync("size");
+            return;
+        }
+        var text = new System.Text.StringBuilder();
+        for (int r = area.Top; r <= row; r++)
+        {
+            if (r > area.Top) text.Append('\n');
+            for (int c = area.Left; c <= column; c++)
+            {
+                if (c > area.Left) text.Append('\t');
+                var value = ReadCell(area.Top + (r - area.Top) % (source.Bottom - area.Top + 1),
+                    area.Left + (c - area.Left) % (source.Right - area.Left + 1));
+                if (value.Length > MaxCharacters - text.Length)
+                {
+                    await PasteRejected.InvokeAsync("size");
+                    return;
+                }
+                text.Append(value.ReplaceLineEndings(" ").Replace('\t', ' '));
+            }
+        }
+        text.Append('\n');
+        await PasteAtAsync(text.ToString(), area);
+    }
+
+    public void UndoBatch() => UpdateDraft(_draft.Undo);
+    public void RedoBatch() => UpdateDraft(_draft.Redo);
+    public void CancelBatch() => UpdateDraft(ClearDraft);
+
+    private void UpdateDraft(Action update)
+    {
+        if (_pasting || _disposeState != 0) return;
+        update();
+        _invalidCell = null;
+        StateHasChanged();
+    }
+
+    public async Task CommitBatchAsync()
+    {
+        if (!CanPaste || _pasting || _draft.Count == 0 || _disposeState != 0) return;
+        _pasting = true;
+        var version = _rangeVersion;
+        try
+        {
+            var batch = _draft.Addresses.Select(p => new DataGridCellChange<TItem>(_view[p.Row],
+                p.Row, p.Column, _logicalColumns[p.Column].ResolvedPropertyName, _draft[p.Row, p.Column]!)).ToList().AsReadOnly();
+            if (ValidatePaste!(batch) is { } error)
+            {
+                await PasteRejected.InvokeAsync(error);
+                return;
+            }
+            await CellsPasted.InvokeAsync(batch);
+            if (version == _rangeVersion) ClearDraft();
+        }
+        finally
+        {
+            _pasting = false;
+            if (_disposeState == 0) StateHasChanged();
+        }
+    }
+}

@@ -509,6 +509,7 @@ public partial class OmniDataForm<
 
             if (changedPath is not null && _dependencyUpdateDepth == 0)
                 InvalidateDependentLookups(changedPath, _currentModel, args.FieldIdentifier);
+            if (_dependencyUpdateDepth == 0) Schema?.Recalculate(_currentModel);
         }
         if (changedPath is not null) QueueStateNotification(changedPath);
         ObserveTask(InvokeAsync(StateHasChanged), "OmniDataForm.EditContextFieldChanged");
@@ -842,6 +843,7 @@ public partial class OmniDataForm<
         CancelFieldValidations(FieldValidationCancellationReason.Canceled);
         DetachFieldValidationStore();
         TModel model = ResolveModel();
+        Schema?.Recalculate(model);
         if (!ReferenceEquals(_currentModel, model)) _touchedFields.Clear();
         _currentModel = model;
 

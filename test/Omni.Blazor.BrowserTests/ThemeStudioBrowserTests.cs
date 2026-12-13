@@ -14,6 +14,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var studio = page.GetByTestId("theme-studio");
+        await Assertions.Expect(studio.Locator(".palette[role=group][aria-label]")).ToHaveCountAsync(1);
         var input = studio.GetByLabel("Importar JSON");
         var json = studio.GetByLabel("JSON do tema");
         var css = studio.GetByLabel("CSS do tema");

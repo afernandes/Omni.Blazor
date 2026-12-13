@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <SupportedPlatform Include="browser" />
+    <EmbeddedResource Include="../../../docs/components.json" LogicalName="Showcase.Components.json" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
     <PackageReference Include="AspNetCore.SassCompiler" PrivateAssets="all" />
   </ItemGroup>
@@ -9,6 +10,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Omni.Blazor\Omni.Blazor.csproj" />
     <ProjectReference Include="..\..\Omni.Blazor.Ai\Omni.Blazor.Ai.csproj" />
+    <ProjectReference Include="..\..\Omni.Blazor.Reporting\Omni.Blazor.Reporting.csproj" />
+    <ProjectReference Include="..\..\Omni.Blazor.Spreadsheet\Omni.Blazor.Spreadsheet.csproj" />
   </ItemGroup>
 
   <ItemGroup>

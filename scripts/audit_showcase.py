@@ -19,13 +19,33 @@ def inspect(page, url, axe):
     page.evaluate("document.fonts.ready.then(() => true)")
     page.add_script_tag(path=str(axe))
     return page.evaluate("""async () => {
+        function describe(node) {
+            const el = node.element;
+            if (!el || !el.getBoundingClientRect) return null;
+            const rect = el.getBoundingClientRect();
+            const style = getComputedStyle(el);
+            return {
+                tag: el.localName, role: el.getAttribute('role'),
+                labels: el.labels ? el.labels.length : null,
+                width: Math.round(rect.width), height: Math.round(rect.height),
+                color: style.color, background: style.backgroundColor,
+                checks: [...node.any, ...node.all, ...node.none].map(check => check.id)
+            };
+        }
         const report = await axe.run(document, {
+            elementRef: true,
             runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'] },
             resultTypes: ['violations','incomplete']
         });
         return {
             engine: report.testEngine.version,
             requiresReview: report.incomplete.map(rule => rule.id),
+            reviewEvidence: report.incomplete.map(rule => ({
+                id: rule.id, count: rule.nodes.length,
+                observations: rule.nodes.slice(0, 5).map(describe),
+                targets: rule.nodes.slice(0, 5).map(n => n.target.map(selector =>
+                    String(selector).replace(/#[a-zA-Z0-9_-]{12,}/g, '#generated').replace(/_bl_[0-9]+/g, '_bl_generated')))
+            })),
             violations: report.violations.map(rule => ({
                 id: rule.id, impact: rule.impact, count: rule.nodes.length,
                 examples: rule.nodes.slice(0, 3).map(n => n.target)
@@ -40,6 +60,9 @@ def main():
     parser.add_argument("axe", type=Path)
     parser.add_argument("--engine", choices=["chromium", "firefox", "webkit"], default="chromium")
     parser.add_argument("--mobile", action="store_true")
+    parser.add_argument("--touch", action="store_true", help="Emulate touch input, not a physical device")
+    parser.add_argument("--forced-colors", action="store_true")
+    parser.add_argument("--width", type=int, choices=[320, 360, 640, 1280, 1366])
     parser.add_argument("--routes", nargs="+")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
@@ -47,7 +70,7 @@ def main():
     routes = defaultdict(list)
     for component in catalog["components"]:
         routes[component["showcaseRoute"]].append(component["name"])
-    width = 360 if args.mobile else 1366
+    width = args.width or (360 if args.mobile else 1366)
     output = args.output or Path(f"artifacts/accessibility-{args.engine}-{width}.json")
     output.parent.mkdir(exist_ok=True)
     selected = args.routes or sorted(routes)
@@ -60,7 +83,8 @@ def main():
         thread.start()
         try:
             browser = getattr(pw, args.engine).launch()
-            page = browser.new_page(locale="pt-BR", reduced_motion="reduce",
+            page = browser.new_page(locale="pt-BR", reduced_motion="reduce", has_touch=args.touch,
+                                    forced_colors="active" if args.forced_colors else "none",
                                     viewport={"width": width, "height": 900})
             page.set_default_timeout(15000)
             results = {}
