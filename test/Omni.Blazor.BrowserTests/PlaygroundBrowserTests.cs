@@ -375,6 +375,20 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview.GetByText("Pedido recebido")).ToBeVisibleAsync();
     }
 
+    [Fact]
+    public async Task Render_Visualizations_ShowsGraphAndMetrics()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "DiagramCanvas");
+        await Expect(preview.GetByText("Pedido recebido", new() { Exact = true }).First).ToBeVisibleAsync();
+        await Expect(preview.GetByText("Entrega", new() { Exact = true }).First).ToBeVisibleAsync();
+        await SelectAsync(panel, "StatGroup");
+        await Expect(preview).ToContainTextAsync("46");
+        await Expect(preview).ToContainTextAsync("39");
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -410,6 +424,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Form", "FormField", "ValidationSummary",
             "Menu", "Popover", "ConfirmPrompt",
             "Tabs", "Accordion", "Splitter",
+            "DiagramCanvas", "StatGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
             "Kanban", "Gantt", "Virtualize",
@@ -442,6 +457,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
                      "Form", "FormField", "ValidationSummary",
             "Menu", "Popover", "ConfirmPrompt",
             "Tabs", "Accordion", "Splitter",
+            "DiagramCanvas", "StatGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
             "Kanban", "Gantt", "Virtualize",

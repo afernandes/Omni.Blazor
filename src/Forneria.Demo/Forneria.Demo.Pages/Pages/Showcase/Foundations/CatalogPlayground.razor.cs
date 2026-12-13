@@ -89,7 +89,7 @@ public partial class CatalogPlayground
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniTabs" or "OmniAccordion" or "OmniSplitter" or "OmniMenu" or "OmniPopover" or "OmniConfirmPrompt" or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
+        ("OmniDiagramCanvas" or "OmniStatGroup" or "OmniTabs" or "OmniAccordion" or "OmniSplitter" or "OmniMenu" or "OmniPopover" or "OmniConfirmPrompt" or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
     private IEnumerable<JsonElement> Fields => Properties.Where(Editable);
@@ -172,6 +172,17 @@ public partial class CatalogPlayground
                         <OmniSplitterPane Size="40%" Min="20%">Resumo</OmniSplitterPane>
                         <OmniSplitterPane Min="20%">Pedido recebido</OmniSplitterPane>
                     </OmniSplitter>
+                    """;
+            if (_name == "OmniDiagramCanvas")
+                return start + """
+                     Nodes="@Flow.Nodes" Edges="@Flow.Edges" Style="height:320px" />
+                    """;
+            if (_name == "OmniStatGroup")
+                return start + """
+                    >
+                        <OmniStat Label="Recebidos" Value="46" />
+                        <OmniStat Label="Entregues" Value="39" />
+                    </OmniStatGroup>
                     """;
             if (_name == "OmniVirtualize")
                 return start + $"""
@@ -339,6 +350,12 @@ public partial class CatalogPlayground
                 break;
             case "OmniSplitter":
                 _values["Height"] = "180px";
+                break;
+            case "OmniDiagramCanvas":
+                _values["ReadOnly"] = _values["ShowControls"] = _values["FitOnMount"] = "true";
+                break;
+            case "OmniStatGroup":
+                _values["Columns"] = "2";
                 break;
             case "OmniVirtualize":
                 _values["Height"] = "240px";

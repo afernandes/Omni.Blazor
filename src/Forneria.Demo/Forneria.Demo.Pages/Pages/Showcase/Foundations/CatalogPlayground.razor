@@ -187,6 +187,17 @@
                             <OmniSplitterPane Min="20%">Pedido recebido</OmniSplitterPane>
                         </OmniSplitter>
                         break;
+                    case "OmniDiagramCanvas":
+                        <OmniDiagramCanvas Nodes="@Flow.Nodes" Edges="@Flow.Edges" Style="height:320px"
+                                           ShowControls="@Flag("ShowControls")" ShowMinimap="@Flag("ShowMinimap")"
+                                           ReadOnly="@Flag("ReadOnly")" FitOnMount="@Flag("FitOnMount")" />
+                        break;
+                    case "OmniStatGroup":
+                        <OmniStatGroup Columns="@Number("Columns", 2, 1, 4)">
+                            <OmniStat Label="Recebidos" Value="46" />
+                            <OmniStat Label="Entregues" Value="39" />
+                        </OmniStatGroup>
+                        break;
                     case "OmniCalendar":
                         <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
                                       DisableWeekends="@Flag("DisableWeekends")" ShowWeekNumbers="@Flag("ShowWeekNumbers")"
