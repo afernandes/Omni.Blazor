@@ -41,6 +41,17 @@ def measure_colors(foreground, painted, hidden):
     return dict(foreground=foreground[:3], background=background, ratio=round(ratio, 3), passed=ratio >= 4.5)
 
 
+def prepare_probe(page):
+    page.add_style_tag(content="""
+        * { transition: none !important; }
+        [data-contrast-probe], [data-contrast-probe]::placeholder {
+            -webkit-text-fill-color: transparent !important;
+            text-shadow: none !important;
+        }
+        text[data-contrast-probe] { fill: transparent !important; }
+    """)
+
+
 def inspect(el):
     el.evaluate("""el => el.scrollIntoView({block: "center", inline: "center", behavior: "instant"})""")
     el.evaluate("el => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))")
@@ -81,14 +92,7 @@ def main():
                 targets = page.locator(selector + ":visible")
                 targets.first.wait_for()
                 page.evaluate("document.fonts.ready.then(() => true)")
-                page.add_style_tag(content="""
-                    * { transition: none !important; }
-                    [data-contrast-probe], [data-contrast-probe]::placeholder {
-                        -webkit-text-fill-color: transparent !important;
-                        text-shadow: none !important;
-                    }
-                    text[data-contrast-probe] { fill: transparent !important; }
-                """)
+                prepare_probe(page)
                 results[route] = {}
                 for theme in ("light", "dark"):
                     page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
