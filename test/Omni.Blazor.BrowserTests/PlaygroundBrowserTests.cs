@@ -41,6 +41,15 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             await Expect(panel.Locator("output")).ToContainTextAsync("Recife,Manaus");
         }
         Assert.NotEqual(initial, await code.InputValueAsync());
+        if (name == "RadioGroup")
+        {
+            await panel.Locator("[data-parameter=ReadOnly] input").CheckAsync();
+            var selected = preview.GetByRole(AriaRole.Radio, new() { Name = "Recife" });
+            await Expect(selected).ToBeCheckedAsync();
+            await Expect(preview.GetByRole(AriaRole.Radio, new() { Name = "Manaus" })).ToBeDisabledAsync();
+            await selected.PressAsync("ArrowDown");
+            await Expect(selected).ToBeCheckedAsync();
+        }
         await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar" }).ClickAsync();
         await Expect(panel.Locator("output")).ToHaveTextAsync("");
         await Expect(code).ToHaveValueAsync(initial);
