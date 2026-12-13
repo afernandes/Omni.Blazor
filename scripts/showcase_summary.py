@@ -28,13 +28,19 @@ def summarize(catalog, coverage, examples, audit, pending, reflow):
     }
 
 
+def dynamic_states(report):
+    if not report or any(result != [] for result in report.values()):
+        raise ValueError("Missing dynamic audit or confirmed violation")
+    return sorted(report)
+
+
 def regressions(baseline, current, coverage, previous):
     issues = []
     for key in ("direct", "members", "automaticEditors", "routes", "reflow"):
         if current[key] < baseline[key]:
             issues.append(f"{key} decreased")
-    for key in ("examples", "reviewedRoutes"):
-        issues.extend(f"Missing {name}" for name in sorted(set(baseline[key]) - set(current[key])))
+    for key in ("examples", "reviewedRoutes", "states"):
+        issues.extend(f"Missing {name}" for name in sorted(set(baseline.get(key, [])) - set(current.get(key, []))))
     for route, rules in current["requiresReview"].items():
         previous_rules = baseline["requiresReview"].get(route, [])
         issues.extend(f"New review {route} {rule}" for rule in rules if rule not in previous_rules)
@@ -63,12 +69,13 @@ def main():
     coverage = read(folder / "playground.coverage.json")
     current = summarize(catalog, coverage, examples, read(folder / "axe.json"),
                         read(folder / "pending.json"), read(folder / "reflow.json"))
+    current["states"] = dynamic_states(read(folder / "playground.states.json"))
     output = json.dumps(current, indent=2) + "\n"
     (folder / "summary.json").write_text(output, encoding="utf-8")
     print(output)
     baseline = root / "docs/auditoria/evidencias/evolucao"
-    issues = regressions(read(baseline / "resumo-62.json"), current, coverage,
-                         read(baseline / "playground-62.json"))
+    issues = regressions(read(baseline / "resumo-69.json"), current, coverage,
+                         read(baseline / "playground-69.json"))
     if issues:
         raise SystemExit("\n".join(issues))
 

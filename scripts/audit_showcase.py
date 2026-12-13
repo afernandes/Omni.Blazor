@@ -139,6 +139,23 @@ def inspect_states(page):
     expect(preview).not_to_contain_text("Conferir estoque")
     expect(preview).to_contain_text("Emitir nota")
     results["kanban-filtered"] = scan_scope(preview)
+
+    preview = select("Gantt")
+    preview.locator(".omni-gantt-bar").first.click()
+    expect(panel.locator("output")).to_contain_text("TaskClick · Planejamento")
+    results["gantt-selected"] = scan_scope(preview)
+
+    preview = select("Virtualize")
+    panel.locator("[data-editor=volume] select").select_option("100")
+    expect(panel.locator("output")).to_contain_text("Items · 100")
+    expect(preview).to_contain_text("Produto 0001")
+    preview.evaluate("""root => {
+        const scroller = [...root.querySelectorAll('*')].find(el => el.scrollHeight > el.clientHeight + 500);
+        scroller.scrollTop = scroller.scrollHeight;
+    }""")
+    expect(preview).to_contain_text("Produto 0100")
+    expect(preview).not_to_contain_text("Produto 0101")
+    results["virtualized-end"] = scan_scope(preview)
     return results
 
 

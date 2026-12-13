@@ -1,0 +1,206 @@
+[
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "ListBox",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "MultiListBox",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "RadioGroup",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PivotGrid",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Timeline",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "DiffViewer",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Sparkline",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Password",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PasswordStrength",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "TagInput",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "SegmentedControl",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Breadcrumb",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PaneHeader",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Bento",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Kanban",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Gantt",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Virtualize",
+    "zoom": 2
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "ListBox",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "MultiListBox",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "RadioGroup",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PivotGrid",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Timeline",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "DiffViewer",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Sparkline",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Password",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PasswordStrength",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "TagInput",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "SegmentedControl",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Breadcrumb",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PaneHeader",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Bento",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Kanban",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Gantt",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Virtualize",
+    "zoom": 4
+  }
+]

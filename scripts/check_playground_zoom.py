@@ -29,7 +29,9 @@ def inspect(context, url):
         if not isclose(actual, zoom):
             raise ValueError(f"Zoom was {actual} instead of {zoom}")
         page.wait_for_function("zoom => Math.abs(window.innerWidth - 1280 / zoom) < 2", arg=zoom)
-        for name in ("ListBox", "MultiListBox", "RadioGroup", "PivotGrid", "Timeline", "DiffViewer", "Sparkline"):
+        for name in ("ListBox", "MultiListBox", "RadioGroup", "PivotGrid", "Timeline", "DiffViewer", "Sparkline",
+                     "Password", "PasswordStrength", "TagInput", "SegmentedControl", "Breadcrumb", "PaneHeader",
+                     "Bento", "Kanban", "Gantt", "Virtualize"):
             selector.select_option("Omni" + name)
             preview = page.locator(f'.preview[data-component="Omni{name}"]')
             preview.wait_for()

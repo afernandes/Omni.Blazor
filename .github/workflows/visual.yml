@@ -15,6 +15,7 @@ on:
       - 'scripts/review_pending.py'
       - 'scripts/showcase_summary.py'
       - 'docs/auditoria/evidencias/evolucao/*-62.json'
+      - 'docs/auditoria/evidencias/evolucao/*-69.json'
       - 'scripts/contrast_samples.py'
       - 'scripts/visual_tests/**'
       - 'scripts/visual_regression.py'
