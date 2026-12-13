@@ -372,6 +372,12 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await SelectAsync(panel, "Splitter");
         await panel.Page.SetViewportSizeAsync(640, 850);
         await Expect(preview.GetByText("Resumo")).ToBeVisibleAsync();
+        var panes = preview.Locator(".omni-splitter-pane");
+        await panes.First.FocusAsync();
+        await panel.Page.Keyboard.PressAsync("Tab");
+        await Expect(preview.GetByRole(AriaRole.Separator)).ToBeFocusedAsync();
+        await panel.Page.Keyboard.PressAsync("Tab");
+        await Expect(panes.Last).ToBeFocusedAsync();
         await Expect(preview.GetByText("Pedido recebido")).ToBeVisibleAsync();
     }
 

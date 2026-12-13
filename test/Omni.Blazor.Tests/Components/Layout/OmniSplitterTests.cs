@@ -105,6 +105,24 @@ public class OmniSplitterTests : TestContextBase
         Assert.Equal("sp", cut.Find(".omni-splitter").GetAttribute("data-testid"));
     }
 
+    [Fact]
+    public void Render_ScrollablePanes_OnlyExpandedGroupsReceiveKeyboardFocus()
+    {
+        var cut = Render<OmniSplitter>(p => p
+            .AddChildContent<OmniSplitterPane>(a => a.Add(c => c.Collapsible, true)
+                .AddUnmatched("aria-label", "Resumo"))
+            .AddChildContent<OmniSplitterPane>());
+
+        const string groups = ".omni-splitter-pane[role=group][tabindex='0']";
+        Assert.Equal(2, cut.FindAll(groups).Count);
+        Assert.Equal("Resumo", cut.Find(groups).GetAttribute("aria-label"));
+        cut.Find(".omni-splitter-collapse-prev").Click();
+        Assert.Single(cut.FindAll(groups));
+        Assert.False(cut.Find(".omni-splitter-pane-collapsed").HasAttribute("tabindex"));
+        cut.Find(".omni-splitter-expand-prev").Click();
+        Assert.Equal(2, cut.FindAll(groups).Count);
+    }
+
     [Theory]
     [InlineData(Orientation.Horizontal, "vertical")]
     [InlineData(Orientation.Vertical, "horizontal")]

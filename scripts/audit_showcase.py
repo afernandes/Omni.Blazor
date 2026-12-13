@@ -104,6 +104,32 @@ def inspect_states(page):
         preview.wait_for()
         return preview
 
+    preview = select("Form")
+    preview.get_by_role("button", name="Validar").click()
+    expect(preview).to_contain_text("Informe o nome.")
+    results["form-invalid"] = scan_scope(preview)
+
+    preview = select("ConfirmPrompt")
+    preview.get_by_role("textbox").fill("ARQUIVAR")
+    expect(preview.get_by_role("button", name="Confirmar")).to_be_enabled()
+    results["confirmation-enabled"] = scan_scope(preview)
+
+    preview = select("Tabs")
+    preview.get_by_text("Entrega", exact=True).click()
+    expect(preview.get_by_text("Saiu para entrega")).to_be_visible()
+    results["second-tab"] = scan_scope(preview)
+
+    preview = select("Accordion")
+    preview.get_by_role("button", name="Resumo").click()
+    expect(preview.get_by_role("button", name="Resumo")).to_have_attribute("aria-expanded", "true")
+    results["accordion-expanded"] = scan_scope(preview)
+
+    preview = select("Popover")
+    preview.get_by_text("Ações").click()
+    expect(preview.get_by_text("Arquivar", exact=True)).to_be_visible()
+    results["popover-open"] = scan_scope(preview)
+    page.keyboard.press("Escape")
+
     preview = select("Password")
     toggle = preview.get_by_role("button")
     toggle.press("Space")
