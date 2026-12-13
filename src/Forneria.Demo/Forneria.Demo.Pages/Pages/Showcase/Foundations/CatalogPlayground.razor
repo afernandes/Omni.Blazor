@@ -110,6 +110,29 @@
                             <OmniBentoItem>Estoque</OmniBentoItem>
                         </OmniBento>
                         break;
+                    case "OmniKanban":
+                        <OmniKanban TCard="string" Items="@Cards" Columns="@BoardColumns" ColumnSelector="Stage" ColumnSetter="MoveCard"
+                                    CardId="@(card => card)" CardTitle="@(card => card)" SearchSelector="@(card => card)"
+                                    ShowCount="@Flag("ShowCount")" ShowSearch="@Flag("ShowSearch")" SearchPlaceholder="@Get("SearchPlaceholder")"
+                                    DragDisabled="@Flag("DragDisabled")" Collapsible="@Flag("Collapsible")" Style="height:340px" />
+                        break;
+                    case "OmniGantt":
+                        <OmniGantt TItem="string" Data="@Activities" Schema="@Plan" ViewStart="@ProjectStart"
+                                   ViewEnd="@ProjectStart.AddDays(10)" Style="height:320px"
+                                   ZoomLevel="@Choice("ZoomLevel", GanttZoomLevel.Day)" ShowNavigation="@Flag("ShowNavigation")"
+                                   ShowTodayLine="@Flag("ShowTodayLine")" ShowWeekends="@Flag("ShowWeekends")"
+                                   RowHeightPx="@Number("RowHeightPx", 40, 28, 90)">
+                            <OmniGanttColumn TItem="string" Title="Etapa" Property="@(task => task)" Width="160px" />
+                        </OmniGantt>
+                        break;
+                    case "OmniVirtualize":
+                        <OmniVirtualize TItem="string" Items="@Products" ItemSize="40"
+                                        Height="@Get("Height")" OverscanCount="@Number("OverscanCount", 3, 0, 20)">
+                            <ItemContent Context="product">
+                                <div style="height:40px">@product</div>
+                            </ItemContent>
+                        </OmniVirtualize>
+                        break;
                     case "OmniCalendar":
                         <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
                                       DisableWeekends="@Flag("DisableWeekends")" ShowWeekNumbers="@Flag("ShowWeekNumbers")"

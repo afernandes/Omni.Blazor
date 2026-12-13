@@ -1,0 +1,8 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniVirtualize TItem="string" Items="@Products" ItemSize="40" Height="240px">
+    <ItemContent Context="product">
+        <div style="height:40px">@product</div>
+    </ItemContent>
+</OmniVirtualize>

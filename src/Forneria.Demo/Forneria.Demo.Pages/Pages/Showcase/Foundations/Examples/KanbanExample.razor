@@ -1,0 +1,5 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniKanban TCard="string" Items="@Cards" Columns="@BoardColumns" ColumnSelector="Stage" ColumnSetter="MoveCard"
+            CardId="@(card => card)" CardTitle="@(card => card)" SearchSelector="@(card => card)" ShowSearch ShowCount Style="height:340px" />

@@ -217,6 +217,33 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         Assert.True((await first.BoundingBoxAsync())!.Y < (await last.BoundingBoxAsync())!.Y);
     }
 
+    [Fact]
+    public async Task Render_DataComponents_FiltersSchedulesAndVirtualizes()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Kanban");
+        await Expect(preview).ToContainTextAsync("Conferir estoque");
+        await preview.Locator("input").First.FillAsync("Emitir");
+        await Expect(preview).Not.ToContainTextAsync("Conferir estoque");
+        await Expect(preview).ToContainTextAsync("Emitir nota");
+        await SelectAsync(panel, "Gantt");
+        await Expect(preview).ToContainTextAsync("Planejamento");
+        await panel.Locator("[data-parameter=ZoomLevel] select").SelectOptionAsync("Week");
+        await Expect(preview).ToContainTextAsync("Entrega");
+        await SelectAsync(panel, "Virtualize");
+        await Expect(preview).ToContainTextAsync("Produto 0001");
+        await Expect(preview).Not.ToContainTextAsync("Produto 1000");
+        await preview.EvaluateAsync("""
+            root => {
+                const scroller = [...root.querySelectorAll('*')].find(el => el.scrollHeight > el.clientHeight + 500);
+                scroller.scrollTop = scroller.scrollHeight;
+            }
+            """);
+        await Expect(preview).ToContainTextAsync("Produto 1000");
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -251,6 +278,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
+            "Kanban", "Gantt", "Virtualize",
             "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup"
         ];
         foreach (var name in names)
@@ -279,6 +307,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
                      "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
                      "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
+            "Kanban", "Gantt", "Virtualize",
             "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup" })
         {
             await SelectAsync(panel, name);
