@@ -7,13 +7,13 @@
 @* Single-choice select with bounded local or cancellable server-side options. *@
 
 <div class="@RootCss" style="@Style" data-omni-scid="@_id" @attributes="Attributes">
-    <button type="button"
+    <button @ref="_trigger" type="button"
             id="@InputId"
             class="omni-input omni-select-trigger"
             disabled="@Disabled"
             role="combobox"
             aria-haspopup="listbox"
-            aria-controls="@($"{_id}-listbox")"
+            aria-controls="@(_open ? $"{_id}-listbox" : null)"
             aria-expanded="@(_open ? "true" : "false")"
             aria-busy="@_loading"
             aria-label="@EffectiveAriaLabel"

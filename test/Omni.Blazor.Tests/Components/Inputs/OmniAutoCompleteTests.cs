@@ -12,6 +12,13 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniAutoCompleteTests : TestContextBase
 {
     [Fact]
+    public void Render_CollapsedTrigger_OmitsMissingPopupReference()
+    {
+        var cut = Render<OmniAutoComplete<string>>();
+        Assert.Null(cut.Find("input").GetAttribute("aria-controls"));
+    }
+
+    [Fact]
     public void Renders_input_with_autocomplete_classes()
     {
         var cut = Render<OmniAutoComplete<string>>(p => p

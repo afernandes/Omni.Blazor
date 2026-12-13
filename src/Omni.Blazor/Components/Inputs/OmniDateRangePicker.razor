@@ -26,13 +26,13 @@
         <OmniDateRangePicker @bind-From="from" @bind-To="to" />
 *@
 
-<div @ref="_anchorRef" class="@RootCss" style="@Style" data-omni-rpid="@_id" @attributes="Attributes">
+<div @ref="_anchorRef" @onkeydown="HandlePopupKeyAsync" class="@RootCss" style="@Style" data-omni-rpid="@_id" @attributes="Attributes">
     <button type="button"
             class="omni-daterange-input"
             disabled="@Disabled"
             aria-haspopup="dialog"
             aria-expanded="@(_open ? "true" : "false")"
-            aria-controls="@PopoverId"
+            aria-controls="@(_open ? PopoverId : null)"
             @onclick="ToggleAsync">
         @if (From is null && To is null)
         {

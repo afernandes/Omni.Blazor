@@ -734,7 +734,9 @@ public sealed class OmniDataGridFormTests : TestContextBase
         Assert.DoesNotContain("No menu", cut.Find("tbody").TextContent);
         Assert.DoesNotContain("Remover", cut.Find("tbody").TextContent);
 
+        Assert.Null(cut.Find(".omni-data-grid-form-more-actions").GetAttribute("aria-controls"));
         cut.Find(".omni-data-grid-form-more-actions").Click();
+        Assert.Equal(menu.Id, cut.Find(".omni-data-grid-form-more-actions").GetAttribute("aria-controls"));
 
         Assert.True(menu.IsOpen);
         Assert.Collection(
@@ -747,6 +749,10 @@ public sealed class OmniDataGridFormTests : TestContextBase
             });
         await cut.InvokeAsync(() => menu.Items[0].OnClick!());
         Assert.True(menuActionExecuted);
+        await cut.InvokeAsync(() => menu.Close());
+        Assert.Null(cut.Find(".omni-data-grid-form-more-actions").GetAttribute("aria-controls"));
+        cut.Find(".omni-data-grid-form-more-actions").Click();
+        Assert.True(menu.IsOpen);
 
         cut.Instance.Dispose();
         Assert.False(menu.IsOpen);

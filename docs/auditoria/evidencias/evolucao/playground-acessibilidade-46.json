@@ -1,0 +1,205 @@
+{
+  "engine": "4.10.3",
+  "routes": 134,
+  "violations": 0,
+  "previews": [
+    "OmniAlert",
+    "OmniAvatar",
+    "OmniBadge",
+    "OmniBanner",
+    "OmniBrand",
+    "OmniButton",
+    "OmniCard",
+    "OmniCheckBox",
+    "OmniChip",
+    "OmniContainer",
+    "OmniEmptyState",
+    "OmniEyebrow",
+    "OmniKbd",
+    "OmniLabel",
+    "OmniMarkdown",
+    "OmniPagination",
+    "OmniProgress",
+    "OmniProgressCircular",
+    "OmniQtyStepper",
+    "OmniRating",
+    "OmniRow",
+    "OmniSkeleton",
+    "OmniSlider",
+    "OmniSpinner",
+    "OmniStack",
+    "OmniStat",
+    "OmniStatusBadge",
+    "OmniSwitch",
+    "OmniTextArea",
+    "OmniTextBox",
+    "OmniToggleButton"
+  ],
+  "profiles": [
+    "ltr-320",
+    "ltr-640",
+    "rtl-320"
+  ],
+  "forcedColors": true,
+  "emulatedTouch": true,
+  "reviewedRoutes": [
+    "/showcase/a11y",
+    "/showcase/appearance-toggle",
+    "/showcase/auth-layout",
+    "/showcase/barcode",
+    "/showcase/bottom-sheet",
+    "/showcase/chart",
+    "/showcase/citation",
+    "/showcase/command-palette",
+    "/showcase/data-form",
+    "/showcase/data-grid-form",
+    "/showcase/datafilter",
+    "/showcase/datagrid",
+    "/showcase/datepicker",
+    "/showcase/diagram",
+    "/showcase/diff-viewer",
+    "/showcase/document-viewer",
+    "/showcase/fab",
+    "/showcase/form-validation",
+    "/showcase/gantt",
+    "/showcase/hidden",
+    "/showcase/hotkeys",
+    "/showcase/kbd",
+    "/showcase/label-link",
+    "/showcase/localization",
+    "/showcase/markdown",
+    "/showcase/mention-input",
+    "/showcase/numeric",
+    "/showcase/parallax",
+    "/showcase/password-strength",
+    "/showcase/playground",
+    "/showcase/progress-circular",
+    "/showcase/property-grid",
+    "/showcase/qty-stepper",
+    "/showcase/recurrence-editor",
+    "/showcase/report-viewer",
+    "/showcase/scheduler",
+    "/showcase/select",
+    "/showcase/selection-extras",
+    "/showcase/slider-rating",
+    "/showcase/speech-to-text",
+    "/showcase/splitter",
+    "/showcase/spreadsheet",
+    "/showcase/theme-picker",
+    "/showcase/workflow-designer"
+  ],
+  "remaining": {
+    "/showcase/a11y": [
+      "th-has-data-cells"
+    ],
+    "/showcase/appearance-toggle": [
+      "th-has-data-cells"
+    ],
+    "/showcase/auth-layout": [
+      "color-contrast"
+    ],
+    "/showcase/barcode": [
+      "color-contrast"
+    ],
+    "/showcase/bottom-sheet": [
+      "th-has-data-cells"
+    ],
+    "/showcase/chart": [
+      "color-contrast"
+    ],
+    "/showcase/command-palette": [
+      "color-contrast"
+    ],
+    "/showcase/datafilter": [
+      "color-contrast",
+      "target-size"
+    ],
+    "/showcase/datagrid": [
+      "th-has-data-cells"
+    ],
+    "/showcase/datepicker": [
+      "target-size"
+    ],
+    "/showcase/diagram": [
+      "color-contrast"
+    ],
+    "/showcase/diff-viewer": [
+      "color-contrast"
+    ],
+    "/showcase/document-viewer": [
+      "color-contrast"
+    ],
+    "/showcase/fab": [
+      "th-has-data-cells"
+    ],
+    "/showcase/form-validation": [
+      "target-size",
+      "th-has-data-cells"
+    ],
+    "/showcase/gantt": [
+      "color-contrast"
+    ],
+    "/showcase/hidden": [
+      "th-has-data-cells"
+    ],
+    "/showcase/kbd": [
+      "color-contrast"
+    ],
+    "/showcase/localization": [
+      "target-size"
+    ],
+    "/showcase/markdown": [
+      "color-contrast"
+    ],
+    "/showcase/mention-input": [
+      "color-contrast"
+    ],
+    "/showcase/numeric": [
+      "target-size"
+    ],
+    "/showcase/parallax": [
+      "color-contrast"
+    ],
+    "/showcase/password-strength": [
+      "target-size"
+    ],
+    "/showcase/progress-circular": [
+      "color-contrast"
+    ],
+    "/showcase/property-grid": [
+      "target-size"
+    ],
+    "/showcase/qty-stepper": [
+      "color-contrast"
+    ],
+    "/showcase/recurrence-editor": [
+      "target-size"
+    ],
+    "/showcase/report-viewer": [
+      "color-contrast"
+    ],
+    "/showcase/scheduler": [
+      "color-contrast"
+    ],
+    "/showcase/slider-rating": [
+      "aria-valid-attr-value"
+    ],
+    "/showcase/speech-to-text": [
+      "color-contrast",
+      "th-has-data-cells"
+    ],
+    "/showcase/splitter": [
+      "color-contrast"
+    ],
+    "/showcase/spreadsheet": [
+      "th-has-data-cells"
+    ],
+    "/showcase/theme-picker": [
+      "th-has-data-cells"
+    ],
+    "/showcase/workflow-designer": [
+      "color-contrast"
+    ]
+  },
+  "manual": "pending"
+}

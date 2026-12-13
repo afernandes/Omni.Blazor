@@ -10,6 +10,17 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniCheckBoxTests : TestContextBase
 {
     [Fact]
+    public void Render_ExternalLabel_DoesNotAddEmptyWrappingLabel()
+    {
+        var cut = Render<OmniCheckBox>(p => p.Add(c => c.InputId, "field")
+            .Add(c => c.Class, "field-root").AddUnmatched("data-test", "flag"));
+        Assert.Empty(cut.FindAll("label"));
+        Assert.NotNull(cut.Find("span.field-root[data-test=flag] > input#field"));
+        cut.Render(p => p.Add(c => c.Label, "Flag"));
+        Assert.Contains("Flag", cut.Find("label").TextContent);
+    }
+
+    [Fact]
     public void Renders_label_with_omni_check_class()
     {
         var cut = Render<OmniCheckBox>();

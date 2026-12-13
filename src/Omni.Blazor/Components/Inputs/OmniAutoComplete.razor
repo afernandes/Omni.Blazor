@@ -18,7 +18,7 @@
            autocomplete="off"
            role="combobox"
            aria-autocomplete="list"
-           aria-controls="@($"{_id}-listbox")"
+           aria-controls="@(_open ? $"{_id}-listbox" : null)"
            aria-expanded="@(_open ? "true" : "false")"
            aria-busy="@_loading"
            @oninput="OnInputAsync"

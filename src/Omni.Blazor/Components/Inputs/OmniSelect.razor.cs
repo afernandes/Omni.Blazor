@@ -19,6 +19,7 @@ public partial class OmniSelect<TValue>
     private bool _open;
     private bool _loading;
     private bool _suppressNextTriggerClick;
+    private ElementReference _trigger;
     private int _highlightedIndex;
     private int _providerTotalCount;
     private string _typeBuffer = string.Empty;
@@ -166,7 +167,22 @@ public partial class OmniSelect<TValue>
             _suppressNextTriggerClick = false;
             return Task.CompletedTask;
         }
-        return _open ? CloseAsync() : OpenAsync();
+        return _open ? CloseAsync() : OpenFromTriggerAsync();
+    }
+
+    private async Task OpenFromTriggerAsync()
+    {
+        if (Disabled || ReadOnly || IsDisposed) return;
+        // WebKit does not focus a button on pointer activation. Keyboard events belong to this trigger.
+        try
+        {
+            await _trigger.FocusAsync(preventScroll: true);
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+        await OpenAsync();
     }
 
     private async Task OpenAsync()

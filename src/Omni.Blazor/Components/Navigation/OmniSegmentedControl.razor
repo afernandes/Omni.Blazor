@@ -4,7 +4,7 @@
 @using Omni.Blazor.Utilities
 
 @* Single-select segmented button group: renders Items as toggle buttons, highlighting the one matching Value. *@
-<div class="@RootCss" style="@Style" @attributes="Attributes">
+<div role="group" class="@RootCss" style="@Style" @attributes="Attributes">
     @if (Items is not null)
     {
         foreach (var item in Items)
@@ -13,6 +13,7 @@
             var active = EqualityComparer<TValue>.Default.Equals(Value, current.Value);
             <button @key="current.Value"
                     type="button"
+                    aria-pressed="@(active ? "true" : "false")"
                     class="@ItemCss(active)"
                     @onclick="@(() => Select(current.Value))">
                 @current.Label

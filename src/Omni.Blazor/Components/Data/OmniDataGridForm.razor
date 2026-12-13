@@ -112,7 +112,7 @@
                                     aria-label="@BulkActionsMenuLabel"
                                     aria-haspopup="menu"
                                     aria-expanded="@(IsBulkActionsMenuOpen ? "true" : "false")"
-                                    aria-controls="@ContextMenu.Id"
+                                    aria-controls="@(IsBulkActionsMenuOpen ? ContextMenu.Id : null)"
                                     OnClick="@OpenBulkActionsMenuAsync" />
                     }
                 </div>
@@ -214,7 +214,7 @@
                                             aria-label="@ActionsMenuLabel"
                                             aria-haspopup="menu"
                                             aria-expanded="@(IsActionsMenuOpen(item) ? "true" : "false")"
-                                            aria-controls="@ContextMenu.Id"
+                                            aria-controls="@(IsActionsMenuOpen(item) ? ContextMenu.Id : null)"
                                             OnClick="@(args => OpenActionsMenuAsync(args, item))" />
                             }
                         </div>

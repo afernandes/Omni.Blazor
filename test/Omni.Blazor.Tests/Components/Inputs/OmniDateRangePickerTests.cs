@@ -11,6 +11,13 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniDateRangePickerTests : TestContextBase
 {
     [Fact]
+    public void Render_CollapsedTrigger_OmitsMissingPopupReference()
+    {
+        var cut = Render<OmniDateRangePicker>();
+        Assert.Null(cut.Find(".omni-daterange-input").GetAttribute("aria-controls"));
+    }
+
+    [Fact]
     public void Renders_root_with_base_class_and_trigger()
     {
         var cut = Render<OmniDateRangePicker>();

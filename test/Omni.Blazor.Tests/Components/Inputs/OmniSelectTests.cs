@@ -14,6 +14,13 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniSelectTests : TestContextBase
 {
     [Fact]
+    public void Render_CollapsedTrigger_OmitsMissingPopupReference()
+    {
+        var cut = Render<OmniSelect<string>>();
+        Assert.Null(cut.Find(".omni-select-trigger").GetAttribute("aria-controls"));
+    }
+
+    [Fact]
     public void Renders_trigger_with_base_class()
     {
         var cut = Render<OmniSelect<string>>();

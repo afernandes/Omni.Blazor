@@ -517,7 +517,7 @@ progress {
 }
 .omni-skip-link {
   position: absolute;
-  left: -9999px;
+  inset-inline-start: -9999px;
   top: 0;
   z-index: 9999;
   padding: 10px 16px;
@@ -531,7 +531,7 @@ progress {
 
 .omni-skip-link:focus-visible,
 .omni-skip-link:focus {
-  left: 0;
+  inset-inline-start: 0;
   outline: 2px solid var(--omni-fg);
   outline-offset: 2px;
 }

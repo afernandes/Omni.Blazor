@@ -9,6 +9,13 @@ namespace Omni.Blazor.Tests.Components.Buttons;
 public class OmniFabMenuTests : TestContextBase
 {
     [Fact]
+    public void Render_CollapsedTrigger_OmitsMissingPopupReference()
+    {
+        var cut = Render<OmniFabMenu>();
+        Assert.Null(cut.Find("button[aria-expanded]").GetAttribute("aria-controls"));
+    }
+
+    [Fact]
     public void Renders_root_with_menubar_class_and_aria_group()
     {
         var cut = Render<OmniFabMenu>();

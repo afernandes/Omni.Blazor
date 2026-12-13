@@ -53,3 +53,4 @@ Comece pelo [diagnóstico](01-resumo-executivo.md). Para reproduzir os dois prob
 - [32 · Acessibilidade por rota](32-acessibilidade.md)
 - [33 · DataGrid, desempenho e exemplos interativos](33-grade-e-showcase.md)
 - [34–45 · Componentes, escala e preparação de versão](34-45-evolucao.md)
+- [46 · Playground e acessibilidade](46-playground-acessibilidade.md)

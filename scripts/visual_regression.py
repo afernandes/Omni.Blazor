@@ -29,6 +29,8 @@ PROFILES = [
 def compare(name, data, update):
     reference = BASE / f"{name}.png"
     actual = Image.open(BytesIO(data)).convert("RGB")
+    if actual.getcolors(maxcolors=1) is not None:
+        raise ValueError(f"{name} captured only a single color")
     if update:
         reference.parent.mkdir(parents=True, exist_ok=True)
         reference.write_bytes(data)
