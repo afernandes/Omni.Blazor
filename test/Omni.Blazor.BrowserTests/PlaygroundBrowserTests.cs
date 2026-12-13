@@ -197,6 +197,26 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(panel.Locator("output")).ToContainTextAsync("Semana");
     }
 
+    [Fact]
+    public async Task Edit_LayoutSamples_ShowsNavigationTitleAndColumns()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Breadcrumb");
+        await Expect(preview.GetByRole(AriaRole.Link, new() { Name = "Catálogo" })).ToHaveAttributeAsync("href", "showcase");
+        await Expect(preview).ToContainTextAsync("Detalhes");
+        await SelectAsync(panel, "PaneHeader");
+        await panel.Locator("[data-parameter=Title] input").FillAsync("Entradas");
+        await Expect(preview).ToContainTextAsync("Entradas");
+        await SelectAsync(panel, "Bento");
+        await panel.Locator("[data-parameter=Columns] input").FillAsync("1");
+        var first = preview.GetByText("Pedidos", new() { Exact = true });
+        var last = preview.GetByText("Estoque", new() { Exact = true });
+        await Expect(panel.Locator("output")).ToContainTextAsync("Columns · 1");
+        Assert.True((await first.BoundingBoxAsync())!.Y < (await last.BoundingBoxAsync())!.Y);
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -230,6 +250,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect",
             "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
+            "Breadcrumb", "PaneHeader", "Bento",
             "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup"
         ];
         foreach (var name in names)
@@ -257,6 +278,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         foreach (var name in new[] { "DataGrid", "DataForm", "Chart", "Select", "MultiSelect", "AutoComplete",
                      "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
                      "Password", "PasswordStrength", "TagInput", "SegmentedControl",
+            "Breadcrumb", "PaneHeader", "Bento",
             "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup" })
         {
             await SelectAsync(panel, name);

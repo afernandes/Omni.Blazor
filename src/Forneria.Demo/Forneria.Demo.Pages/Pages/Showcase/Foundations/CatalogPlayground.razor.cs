@@ -87,7 +87,7 @@ public partial class CatalogPlayground
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
+        ("OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
     private IEnumerable<JsonElement> Fields => Properties.Where(Editable);
@@ -112,6 +112,15 @@ public partial class CatalogPlayground
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniBreadcrumb") return start + """ Items="@Trail" />""";
+            if (_name == "OmniBento")
+                return start + """
+                    >
+                        <OmniBentoItem>Pedidos</OmniBentoItem>
+                        <OmniBentoItem>Entregas</OmniBentoItem>
+                        <OmniBentoItem>Estoque</OmniBentoItem>
+                    </OmniBento>
+                    """;
             if (_name == "OmniPassword") return start + """ @bind-Value="_password" />""";
             if (_name == "OmniPasswordStrength") return start + """ Password="@_password" />""";
             if (_name == "OmniTagInput") return start + """ Suggestions="@Cities" @bind-Value="_tags" />""";
@@ -220,6 +229,13 @@ public partial class CatalogPlayground
         LoadExamples();
         switch (_name)
         {
+            case "OmniBento":
+                _values["Columns"] = "3";
+                _values["Gap"] = "16";
+                break;
+            case "OmniPaneHeader":
+                _values["Subtitle"] = "Últimos sete dias";
+                break;
             case "OmniPivotGrid":
                 _values["ShowRowTotals"] = _values["ShowColumnTotals"] = "true";
                 _values["GrandTotalText"] = "Total geral";

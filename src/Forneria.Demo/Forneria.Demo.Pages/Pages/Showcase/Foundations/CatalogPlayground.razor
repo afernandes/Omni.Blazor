@@ -95,6 +95,21 @@
                     case "OmniSegmentedControl":
                         <OmniSegmentedControl TValue="string" Items="@Periods" Value="@_period" ValueChanged="ChangePeriod" aria-label="Período" />
                         break;
+                    case "OmniBreadcrumb":
+                        <OmniBreadcrumb Items="@Trail" />
+                        break;
+                    case "OmniPaneHeader":
+                        <OmniPaneHeader Title="@Get("Title")" Subtitle="@Get("Subtitle")">@_content</OmniPaneHeader>
+                        break;
+                    case "OmniBento":
+                        <OmniBento Columns="@Number("Columns", 3, 1, 6)" Gap="@Number("Gap", 16, 0, 48)"
+                                   Dense="@Flag("Dense")" Connected="@Flag("Connected")" Square="@Flag("Square")"
+                                   EqualRows="@Flag("EqualRows")" Container="@Flag("Container")">
+                            <OmniBentoItem>Pedidos</OmniBentoItem>
+                            <OmniBentoItem>Entregas</OmniBentoItem>
+                            <OmniBentoItem>Estoque</OmniBentoItem>
+                        </OmniBento>
+                        break;
                     case "OmniCalendar":
                         <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
                                       DisableWeekends="@Flag("DisableWeekends")" ShowWeekNumbers="@Flag("ShowWeekNumbers")"
