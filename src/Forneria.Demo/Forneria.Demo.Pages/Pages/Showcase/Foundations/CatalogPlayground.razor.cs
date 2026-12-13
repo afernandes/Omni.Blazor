@@ -188,7 +188,7 @@ public partial class CatalogPlayground
                 return start + $"""
                      TItem="string" Items="@(Products[..{_products.Length}])" ItemSize="40">
                         <ItemContent Context="product">
-                            <div style="height:40px">@product</div>
+                            <div style="height:40px">{(_highlight ? "<strong>@product</strong>" : "@product")}</div>
                         </ItemContent>
                     </OmniVirtualize>
                     """;

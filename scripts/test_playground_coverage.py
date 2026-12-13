@@ -4,6 +4,12 @@ from playground_coverage import verify, verify_specialized
 
 
 class CoverageTests(unittest.TestCase):
+    def test_specialized_controls_require_both_editors(self):
+        for name, controls in (("OmniChart", ["series", "chart"]), ("OmniVirtualize", ["volume", "template"])):
+            verify_specialized(name, controls)
+            with self.assertRaises(ValueError):
+                verify_specialized(name, controls[:1])
+
     def test_password_editor_rejects_unmasked_controls(self):
         for name, field in (("OmniPassword", "Value"), ("OmniPasswordStrength", "Password")):
             component = {"name": name, "parameters": [{"name": field, "kind": "parameter", "type": "string"}]}

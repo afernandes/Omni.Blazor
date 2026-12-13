@@ -129,7 +129,16 @@
                         <OmniVirtualize TItem="string" Items="@_products" @key="_products" ItemSize="40"
                                         Height="@Get("Height")" OverscanCount="@Number("OverscanCount", 3, 0, 20)">
                             <ItemContent Context="product">
-                                <div style="height:40px">@product</div>
+                                <div style="height:40px">
+                                    @if (_highlight)
+                                    {
+                                        <strong>@product</strong>
+                                    }
+                                    else
+                                    {
+                                        @product
+                                    }
+                                </div>
                             </ItemContent>
                         </OmniVirtualize>
                         break;
@@ -314,7 +323,7 @@
                                       OnValidSubmit="Submitted" OnInvalidSubmit="Invalid" />
                         break;
                     case "OmniChart":
-                        <OmniChart Series="@Orders" Title="@Get("Title")" AriaLabel="@AccessibleLabel"
+                        <OmniChart Series="@_orders" Title="@Get("Title")" AriaLabel="@AccessibleLabel"
                                    ShowDataTable="@Flag("ShowDataTable")" ShowGrid="@Flag("ShowGrid")"
                                    LegendPosition="@Choice("LegendPosition", ChartLegendPosition.Bottom)"
                                    ValueTicks="@Number("ValueTicks", 5, 2, 10)" />
@@ -472,6 +481,9 @@
                 }
                 @if (_name == "OmniVirtualize")
                 {
+                    <label data-editor="template">
+                        <input type="checkbox" @bind="_highlight" /> Destacar nome do produto
+                    </label>
                     <label data-editor="volume">Quantidade de produtos
                         <select value="@_products.Length" @onchange="ChangeVolume">
                             <option value="100">100</option>
@@ -480,7 +492,17 @@
                         </select>
                     </label>
                 }
-                @if (_name == "OmniSparkline")
+                @if (_name == "OmniChart")
+                {
+                    <label data-editor="chart">Tipo de série
+                        <select @bind="_seriesType">
+                            <option value="Column">Colunas</option>
+                            <option value="Line">Linha</option>
+                            <option value="Area">Área</option>
+                        </select>
+                    </label>
+                }
+                @if (_name is "OmniSparkline" or "OmniChart")
                 {
                     <div class="fields" data-editor="series">
                         <label>Pontos separados por ponto e vírgula

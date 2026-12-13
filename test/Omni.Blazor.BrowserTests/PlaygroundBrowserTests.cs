@@ -389,6 +389,31 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview).ToContainTextAsync("39");
     }
 
+    [Fact]
+    public async Task Edit_TypedSeriesAndTemplate_PreservesValidDataAndTracksCallbacks()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Chart");
+        await panel.Locator("[data-editor=chart] select").SelectOptionAsync("Line");
+        var points = panel.Locator("[data-editor=series] input");
+        var apply = panel.GetByRole(AriaRole.Button, new() { Name = "Aplicar pontos" });
+        await points.FillAsync("27; 42; 93");
+        await apply.ClickAsync();
+        await Expect(preview.Locator("table")).ToContainTextAsync("93");
+        await points.FillAsync("0; NaN");
+        await apply.ClickAsync();
+        await Expect(panel.GetByRole(AriaRole.Alert)).ToContainTextAsync("ponto 2");
+        await Expect(preview.Locator("table")).ToContainTextAsync("93");
+        await SelectAsync(panel, "Virtualize");
+        await panel.Locator("[data-editor=template] input").CheckAsync();
+        await Expect(preview.Locator("strong").First).ToHaveTextAsync("Produto 0001");
+        await SelectAsync(panel, "Tabs");
+        await preview.GetByText("Entrega", new() { Exact = true }).ClickAsync();
+        await Expect(panel.Locator("[data-editor=events]")).ToContainTextAsync("ActiveIndexChanged · 1");
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
