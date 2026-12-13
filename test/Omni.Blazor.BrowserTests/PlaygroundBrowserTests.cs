@@ -124,6 +124,38 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Theory]
+    [InlineData("ListBox", 2)]
+    [InlineData("MultiListBox", 4)]
+    public async Task Navigate_ZoomedList_ExposesFocusAndSelection(string name, int zoom)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await panel.Page.SetViewportSizeAsync(1280, 960);
+        await SelectAsync(panel, name);
+        await panel.Page.EvaluateAsync("factor => document.documentElement.style.zoom = factor", zoom);
+        var list = panel.Locator(".preview").GetByRole(AriaRole.Listbox, new() { Name = "Cidades" });
+        await list.FocusAsync();
+        await list.PressAsync("Home");
+        var first = list.GetByRole(AriaRole.Option, new() { Name = "Recife" });
+        var id = await first.GetAttributeAsync("id");
+        Assert.False(string.IsNullOrWhiteSpace(id));
+        await Expect(list).ToHaveAttributeAsync("aria-activedescendant", id);
+        await list.PressAsync("Enter");
+        await Expect(first).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(list).ToBeFocusedAsync();
+        Assert.Contains("Recife", await list.AriaSnapshotAsync());
+        await panel.Locator("[data-parameter=ReadOnly] input").CheckAsync();
+        await Expect(list).ToHaveAttributeAsync("aria-readonly", "true");
+        await list.PressAsync("End");
+        await list.PressAsync("Enter");
+        var last = list.GetByRole(AriaRole.Option, new() { Name = "Fortaleza" });
+        await Expect(list).ToHaveAttributeAsync("aria-activedescendant", (await last.GetAttributeAsync("id"))!);
+        await Expect(last).ToHaveAttributeAsync("aria-selected", "false");
+        await list.PressAsync("Tab");
+        await Expect(list).Not.ToBeFocusedAsync();
+    }
+
+    [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
     public async Task SkipLink_NarrowViewport_StaysWithinPageOnFocus(string direction)

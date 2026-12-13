@@ -12,6 +12,25 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniListBoxTests : TestContextBase
 {
     [Fact]
+    public void Navigate_ReadOnly_ExposesActiveOptionWithoutChangingSelection()
+    {
+        var cut = Render<OmniListBox<string>>(p => p
+            .Add(c => c.Items, new[] { "Recife", "Manaus" })
+            .Add(c => c.ReadOnly, true));
+        var list = cut.Find("[role=listbox]");
+        Assert.Equal("true", list.GetAttribute("aria-readonly"));
+        list.KeyDown("End");
+        var options = cut.FindAll("[role=option]");
+        Assert.NotEmpty(options[1].Id!);
+        Assert.Equal(options[1].Id, list.GetAttribute("aria-activedescendant"));
+        list.KeyDown("Enter");
+        cut.Find("[role=option]").Click();
+        Assert.Empty(cut.FindAll("[aria-selected=true]"));
+        cut.Render(p => p.Add(c => c.Items, new[] { "Recife" }));
+        Assert.False(list.HasAttribute("aria-activedescendant"));
+    }
+
+    [Fact]
     public void Renders_listbox_role_with_base_class()
     {
         var cut = Render<OmniListBox<string>>(p => p

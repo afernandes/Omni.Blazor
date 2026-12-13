@@ -6,13 +6,12 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
-from playwright.sync_api import sync_playwright
-
-from check_text_contrast import inspect, prepare_probe
 from serve_github_pages import GitHubPagesRequestHandler
 
 
 def review(page, url, axe, rules):
+    from check_text_contrast import inspect, prepare_probe
+
     page.goto(url)
     page.locator("h1").first.wait_for()
     page.evaluate("document.fonts.ready.then(() => true)")
@@ -53,6 +52,8 @@ def review(page, url, axe, rules):
 
 
 def main():
+    from playwright.sync_api import sync_playwright
+
     parser = argparse.ArgumentParser()
     parser.add_argument("site", type=Path)
     parser.add_argument("axe", type=Path)
