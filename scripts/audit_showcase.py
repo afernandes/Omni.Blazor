@@ -4,6 +4,7 @@ from collections import defaultdict
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+import re
 from pathlib import Path
 from threading import Thread
 
@@ -25,6 +26,15 @@ def inspect(page, url, axe):
             const rect = el.getBoundingClientRect();
             const style = getComputedStyle(el);
             return {
+                reason: node.failureSummary,
+                columns: el.matches('table') ? {
+                    headers: el.tHead?.rows[0]?.cells.length ?? 0,
+                    bodyWidths: [...new Set(Array.from(el.tBodies).flatMap(body =>
+                        Array.from(body.rows, row => Array.from(row.cells).reduce((n, c) => n + c.colSpan, 0))))],
+                    emptyColumns: Array.from(el.tHead?.rows[0]?.cells ?? [])
+                        .filter(h => !Array.from(el.tBodies).some(body => Array.from(body.rows)
+                            .some(row => row.cells[h.cellIndex]?.textContent.trim()))).length
+                } : undefined,
                 tag: el.localName, role: el.getAttribute('role'),
                 labels: el.labels ? el.labels.length : null,
                 width: Math.round(rect.width), height: Math.round(rect.height),
@@ -42,7 +52,7 @@ def inspect(page, url, axe):
             requiresReview: report.incomplete.map(rule => rule.id),
             reviewEvidence: report.incomplete.map(rule => ({
                 id: rule.id, count: rule.nodes.length,
-                observations: rule.nodes.slice(0, 5).map(describe),
+                observations: rule.nodes.map(describe),
                 targets: rule.nodes.slice(0, 5).map(n => n.target.map(selector =>
                     String(selector).replace(/#[a-zA-Z0-9_-]{12,}/g, '#generated').replace(/_bl_[0-9]+/g, '_bl_generated')))
             })),
@@ -52,6 +62,27 @@ def inspect(page, url, axe):
             }))
         };
     }""")
+
+
+def inspect_playground(page, url, axe):
+    initial = inspect(page, url, axe)
+    source = Path("src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor")
+    names = re.findall(r'case "(Omni\w+)"', source.read_text(encoding="utf-8"))
+    if not names or len(names) != len(set(names)):
+        raise ValueError("Missing or duplicate direct previews")
+    results = {"initial": initial["violations"]}
+    selector = page.get_by_role("combobox", name="Componente", exact=True)
+    for name in names:
+        selector.select_option(name)
+        scope = page.locator(f".preview[data-component='{name}']")
+        scope.wait_for()
+        results[name] = scope.evaluate("""async element => {
+            const report = await axe.run(element, {
+                runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'] }
+            });
+            return report.violations.map(rule => ({id: rule.id, targets: rule.nodes.map(n => n.target)}));
+        }""")
+    return results
 
 
 def main():
@@ -64,6 +95,7 @@ def main():
     parser.add_argument("--forced-colors", action="store_true")
     parser.add_argument("--width", type=int, choices=[320, 360, 640, 1280, 1366])
     parser.add_argument("--routes", nargs="+")
+    parser.add_argument("--playground", action="store_true")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     catalog = json.loads(Path("docs/components.json").read_text(encoding="utf-8-sig"))
@@ -87,6 +119,12 @@ def main():
                                     forced_colors="active" if args.forced_colors else "none",
                                     viewport={"width": width, "height": 900})
             page.set_default_timeout(15000)
+            if args.playground:
+                url = f"http://127.0.0.1:{server.server_port}/Omni.Blazor/showcase/playground"
+                results = inspect_playground(page, url, args.axe.resolve(strict=True))
+                output.write_text(json.dumps(results, indent=2), encoding="utf-8")
+                print(len(results) - 1, "direct previews checked")
+                return int(any(results.values()))
             results = {}
             for route in selected:
                 url = f"http://127.0.0.1:{server.server_port}/Omni.Blazor{route}"

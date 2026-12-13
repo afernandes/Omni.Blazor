@@ -4,7 +4,8 @@
 
 @* Multiple selection with chips and bounded local or cancellable server-side options. *@
 
-<div class="@RootCss" style="@Style" @attributes="Attributes">
+<div class="@RootCss" style="@Style" @attributes="Attributes"
+     aria-label="@((string?)null)" aria-labelledby="@((string?)null)">
     <OmniPopover Position="PopoverPosition.Bottom"
                  Width="@PopoverWidth"
                  Open="@_open"

@@ -911,8 +911,23 @@ public partial class OmniDataGridForm<
         {
             _actionsMenuKey = ResolveKey(item);
             ContextMenu.OpenAnchored(args, items, _actionsMenuOwner);
+            WatchMenuClose();
         }
         return Task.CompletedTask;
+    }
+
+    private void WatchMenuClose()
+    {
+        ContextMenu.OnChange -= OnMenuChanged;
+        ContextMenu.OnChange += OnMenuChanged;
+    }
+
+    private void OnMenuChanged()
+    {
+        if (IsBulkActionsMenuOpen || ContextMenu.IsOwnedBy(_actionsMenuOwner)) return;
+        ContextMenu.OnChange -= OnMenuChanged;
+        if (Volatile.Read(ref _disposeState) == 0)
+            ObserveTask(InvokeAsync(StateHasChanged), "OmniDataGridForm.OnMenuChanged");
     }
 
     private Task DispatchMenuActionAsync(Func<Task> action)
@@ -1072,7 +1087,10 @@ public partial class OmniDataGridForm<
             });
         }
         if (items.Count != 0)
+        {
             ContextMenu.OpenAnchored(args, items, _bulkActionsMenuOwner);
+            WatchMenuClose();
+        }
         return Task.CompletedTask;
     }
 
@@ -1548,6 +1566,7 @@ public partial class OmniDataGridForm<
             operation.Cancellation.Dispose();
         }
         _rowOperations.Clear();
+        ContextMenu.OnChange -= OnMenuChanged;
         ContextMenu.Close(_actionsMenuOwner);
         ContextMenu.Close(_bulkActionsMenuOwner);
         _lifetime.Dispose();

@@ -127,8 +127,7 @@ public partial class OmniAutoComplete<TItem>
 
     private void SyncSearchTextFromValue()
     {
-        if (Value is not null && string.IsNullOrEmpty(_searchText))
-            _searchText = TextSelector(Value);
+        _searchText = Value is null ? string.Empty : TextSelector(Value);
         RecomputeCount++;
     }
 

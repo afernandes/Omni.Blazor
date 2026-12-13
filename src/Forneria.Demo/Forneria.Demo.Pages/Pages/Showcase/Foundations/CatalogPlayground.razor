@@ -19,9 +19,47 @@
                 <button class="omni-btn" type="button" @onclick="Reset">Restaurar</button>
                 <a href="@Route">Exemplos e acessibilidade</a>
             </div>
-            <div class="preview" data-theme="@_theme" style="@($"max-width:{_width}px")">
+            <div class="preview" data-component="@_name" @key="(_name, _revision)" data-theme="@_theme" style="@($"max-width:{_width}px")">
                 @switch (_name)
                 {
+                    case "OmniDataGrid":
+                        <OmniDataGrid TItem="string" Data="@Cities" AriaLabel="@AccessibleLabel"
+                                      AllowSorting="@Flag("AllowSorting")" AllowSearch="@Flag("AllowSearch")"
+                                      AllowPaging="@Flag("AllowPaging")" PageSize="@Number("PageSize", 3, 1, Cities.Length)">
+                            <Columns>
+                                <OmniDataGridColumn TItem="string" Title="Cidade" Property="@(city => city)" />
+                            </Columns>
+                        </OmniDataGrid>
+                        break;
+                    case "OmniDataForm":
+                        <OmniDataForm TModel="PlaygroundContact" Model="@_contact" Columns="@Number("Columns", 1, 1, 2)"
+                                      Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" SubmitText="@Get("SubmitText")"
+                                      ShowSubmitButton="@Flag("ShowSubmitButton")" ShowValidationSummary="@Flag("ShowValidationSummary")"
+                                      OnValidSubmit="Submitted" OnInvalidSubmit="Invalid" />
+                        break;
+                    case "OmniChart":
+                        <OmniChart Series="@Orders" Title="@Get("Title")" AriaLabel="@AccessibleLabel"
+                                   ShowDataTable="@Flag("ShowDataTable")" ShowGrid="@Flag("ShowGrid")"
+                                   LegendPosition="@Choice("LegendPosition", ChartLegendPosition.Bottom)"
+                                   ValueTicks="@Number("ValueTicks", 5, 2, 10)" />
+                        break;
+                    case "OmniSelect":
+                        <OmniSelect TValue="string" Items="@Cities" AriaLabel="@AccessibleLabel" Size="@Size"
+                                    Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Clearable="@Flag("Clearable")"
+                                    Placeholder="@Get("Placeholder")" Value="@SelectedCity" ValueChanged="TextChanged" />
+                        break;
+                    case "OmniMultiSelect":
+                        <OmniMultiSelect TValue="string" Items="@Cities" aria-label="Cidades"
+                                         Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Searchable="@Flag("Searchable")"
+                                         ShowClearAll="@Flag("ShowClearAll")" Placeholder="@Get("Placeholder")"
+                                         Value="@SelectedCities" ValueChanged="CitiesChanged" />
+                        break;
+                    case "OmniAutoComplete":
+                        <label for="play-city">Cidade</label>
+                        <OmniAutoComplete TItem="string" Items="@Cities" TextSelector="@(city => city)" InputId="play-city" Disabled="@Disabled"
+                                          ReadOnly="@Flag("ReadOnly")" Placeholder="@Get("Placeholder")"
+                                          Value="@SelectedCity" ValueChanged="TextChanged" />
+                        break;
                     case "OmniButton":
                         <OmniButton Text="@Get("Text")" Disabled="@Flag("Disabled")" Loading="@Flag("Loading")"
                                     Size="@Choice("Size", ComponentSize.Md)" Variant="@Choice("Variant", ButtonVariant.Primary)" OnClick="Clicked" />
@@ -44,12 +82,107 @@
                     case "OmniSpinner":
                         <OmniSpinner Label="@Get("Label")" Size="@Choice("Size", ComponentSize.Md)" />
                         break;
+                    case "OmniSwitch":
+                        <OmniSwitch Label="@Caption" Value="@Flag("Value")" Disabled="@Disabled" ValueChanged="BooleanChanged" />
+                        break;
+                    case "OmniCheckBox":
+                        <OmniCheckBox Label="@Caption" Value="@Flag("Value")" Disabled="@Disabled" ValueChanged="BooleanChanged" />
+                        break;
+                    case "OmniTextBox":
+                        <label for="play-text">Texto de exemplo</label>
+                        <OmniTextBox InputId="play-text" Value="@Get("Value")" ValueChanged="TextChanged" Disabled="@Disabled"
+                                     ReadOnly="@Flag("ReadOnly")" Placeholder="@Get("Placeholder")" Clearable="@Flag("Clearable")" Size="@Size" />
+                        break;
+                    case "OmniTextArea":
+                        <label for="play-area">Texto de exemplo</label>
+                        <OmniTextArea InputId="play-area" Value="@Get("Value")" ValueChanged="TextChanged" Disabled="@Disabled"
+                                      ReadOnly="@Flag("ReadOnly")" Placeholder="@Get("Placeholder")" Rows="@Number("Rows", 4, 1, 12)" />
+                        break;
+                    case "OmniSlider":
+                        <OmniSlider Value="@Real(0, 100)" ValueChanged="RealChanged" Disabled="@Disabled"
+                                    AriaLabel="@AccessibleLabel" ShowTicks="@Flag("ShowTicks")" ShowValueLabel="@Flag("ShowValueLabel")" />
+                        break;
+                    case "OmniRating":
+                        <OmniRating Value="@Real(0, Stars)" ValueChanged="RealChanged" Max="@Stars" Size="@Size" Disabled="@Disabled"
+                                    AriaLabel="@AccessibleLabel" HalfStep="@Flag("HalfStep")" ShowValue="@Flag("ShowValue")" />
+                        break;
+                    case "OmniQtyStepper":
+                        <OmniQtyStepper Value="@Number("Value", 1, 1, 999)" ValueChanged="QuantityChanged" Size="@Size" Disabled="@Disabled" Max="999" />
+                        break;
+                    case "OmniToggleButton":
+                        <OmniToggleButton Text="@Get("Text")" Active="@Flag("Active")" ActiveChanged="ActiveChanged"
+                                          Disabled="@Disabled" Size="@Size" Variant="@Choice("Variant", ToggleVariant.Default)" />
+                        break;
+                    case "OmniChip":
+                        <OmniChip Text="@Get("Text")" Active="@Flag("Active")" ShowDot="@Flag("ShowDot")"
+                                  Accent="@Flag("Accent")" OnClick="@(() => ActiveChanged(!Flag("Active")))" />
+                        break;
+                    case "OmniPagination":
+                        <OmniPagination TotalCount="@Total" PageSize="@PageSize" CurrentPage="@PageIndex" CurrentPageChanged="PageChanged"
+                                        Compact="@Flag("Compact")" ShowSummary="@Flag("ShowSummary")" />
+                        break;
+                    case "OmniProgressCircular":
+                        <OmniProgressCircular Value="@Real(0, 100)" Size="@Size" AriaLabel="@AccessibleLabel"
+                                              Indeterminate="@Flag("Indeterminate")" ShowValue="@Flag("ShowValue")"
+                                              Variant="@Choice("Variant", BadgeVariant.Info)" />
+                        break;
+                    case "OmniAvatar":
+                        <OmniAvatar Initials="@Get("Initials")" Size="@Choice("Size", AvatarSize.Md)" Square="@Flag("Square")" />
+                        break;
+                    case "OmniEmptyState":
+                        <OmniEmptyState Title="@Get("Title")" Description="@Get("Description")" Compact="@Flag("Compact")">@_content</OmniEmptyState>
+                        break;
+                    case "OmniStatusBadge":
+                        <OmniStatusBadge Label="@Caption" Meta="@Get("Meta")" Pulse="@Flag("Pulse")" Kind="@Choice("Kind", StatusBadgeKind.Neutral)" />
+                        break;
+                    case "OmniKbd":
+                        <OmniKbd Text="@Get("Text")" />
+                        break;
+                    case "OmniSkeleton":
+                        <OmniSkeleton Lines="@Number("Lines", 1, 1, 10)" Variant="@Choice("Variant", SkeletonVariant.Text)" />
+                        break;
+                    case "OmniEyebrow":
+                        <OmniEyebrow Text="@Get("Text")" ShowDot="@Flag("ShowDot")" />
+                        break;
+                    case "OmniBanner":
+                        <OmniBanner Dismissible="@Flag("Dismissible")" Severity="@Choice("Severity", NotificationSeverity.Info)"
+                                    OnClosed="Closed">@_content</OmniBanner>
+                        break;
+                    case "OmniLabel":
+                        <OmniLabel Text="@Get("Text")" Required="@Flag("Required")" Disabled="@Disabled" Size="@Size" Helper="@Get("Helper")" />
+                        break;
+                    case "OmniStack":
+                        <OmniStack Direction="@Choice("Direction", StackDirection.Column)" Gap="@Number("Gap", 8, 0, 48)" Wrap="@Flag("Wrap")">
+                            <OmniBadge Text="01" /><span>@_content</span><OmniBadge Text="02" />
+                        </OmniStack>
+                        break;
+                    case "OmniRow":
+                        <OmniRow Gap="@Number("Gap", 16, 0, 48)"><OmniBadge Text="01" /><span>@_content</span><OmniBadge Text="02" /></OmniRow>
+                        break;
+                    case "OmniContainer":
+                        <OmniContainer Fluid="@Flag("Fluid")" Gutters="@Flag("Gutters")">@_content</OmniContainer>
+                        break;
+                    case "OmniBrand":
+                        <OmniBrand Name="@Get("Name")" Initial="@Get("Initial")" Tenant="@Get("Tenant")" Large="@Flag("Large")" />
+                        break;
+                    case "OmniMarkdown":
+                        <OmniMarkdown Text="@Get("Text")" AllowHtml="false" />
+                        break;
                     default:
-                        <p>@Item.GetProperty("summary").GetString()</p>
-                        <p>Configure os valores simples abaixo. Para exemplos com dados, serviços ou templates, abra a demonstração do componente.</p>
+                        <p>@Summary(Item)</p>
+                        <p>O exemplo usa os dados e serviços da demonstração do componente. Os campos abaixo editam apenas o trecho Razor.</p>
+                        <button type="button" class="omni-btn" aria-expanded="@(_showExample ? "true" : "false")"
+                                @onclick="ToggleExample">
+                            @(_showExample ? "Fechar demonstração" : "Abrir demonstração aqui")
+                        </button>
+                        @if (_showExample)
+                        {
+                            <iframe class="example" title="@($"Demonstração de {_name}")" src="@Route"></iframe>
+                        }
                         break;
                 }
             </div>
+            <p class="omni-meta">A prévia usa valores de exemplo e limites seguros. O trecho Razor inclui também as propriedades sem prévia direta.</p>
             <details open>
                 <summary>Propriedades</summary>
                 <div class="fields">
@@ -73,10 +206,36 @@
                             }
                             else
                             {
-                                <input type="@(TypeName(property) == "string" ? "text" : "number")" maxlength="256"
+                                <input step="@(TypeName(property) is "double" or "decimal" ? "any" : null)" type="@(TypeName(property) == "string" ? "text" : "number")" maxlength="256"
                                        value="@Get(key)" @oninput="e => Set(key, e)" />
                             }
                         </label>
+                    }
+                    @if (IsCitySelector)
+                    {
+                        @if (_name == "OmniMultiSelect")
+                        {
+                            <fieldset>
+                                <legend>Value</legend>
+                                @foreach (var city in Cities)
+                                {
+                                    <label @key="city"><input type="checkbox" checked="@SelectedCities.Contains(city)"
+                                                               @onchange="e => ToggleCity(city, e.Value is true)" />@city</label>
+                                }
+                            </fieldset>
+                        }
+                        else
+                        {
+                            <label>Value
+                                <select value="@SelectedCity" @onchange="e => TextChanged(e.Value?.ToString())">
+                                    <option value="">Sem seleção</option>
+                                    @foreach (var city in Cities)
+                                    {
+                                        <option value="@city">@city</option>
+                                    }
+                                </select>
+                            </label>
+                        }
                     }
                     @if (HasContent)
                     {

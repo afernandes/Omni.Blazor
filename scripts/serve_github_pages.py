@@ -22,6 +22,10 @@ class GitHubPagesRequestHandler(SimpleHTTPRequestHandler):
     work), then a directory index, and only then the ``404.html`` fallback with a 404.
     """
 
+    # Reuse connections across the burst of WebAssembly assets.
+    protocol_version = "HTTP/1.1"
+    timeout = 30
+
     def __init__(self, *args: object, path_base: str, **kwargs: object) -> None:
         self.path_base = normalize_base_path(path_base).rstrip("/")
         super().__init__(*args, **kwargs)

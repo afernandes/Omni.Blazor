@@ -70,7 +70,7 @@
                  aria-label="@(AriaLabel ?? CurrentTitle)"
                  aria-haspopup="menu"
                  aria-expanded="@(_isOpen ? "true" : "false")"
-                 aria-controls="@($"{_id}-items")"
+                 aria-controls="@(_isOpen ? $"{_id}-items" : null)"
                  id="@($"{_id}-btn")" />
 </div>
 

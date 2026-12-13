@@ -12,6 +12,13 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniAutoCompleteTests : TestContextBase
 {
     [Fact]
+    public void Render_CollapsedTrigger_OmitsMissingPopupReference()
+    {
+        var cut = Render<OmniAutoComplete<string>>();
+        Assert.Null(cut.Find("input").GetAttribute("aria-controls"));
+    }
+
+    [Fact]
     public void Renders_input_with_autocomplete_classes()
     {
         var cut = Render<OmniAutoComplete<string>>(p => p
@@ -110,6 +117,21 @@ public class OmniAutoCompleteTests : TestContextBase
             .AddUnmatched("data-foo", "bar"));
 
         Assert.Equal(baseline, cut.Instance.RecomputeCount);
+    }
+
+    [Fact]
+    public void Render_ExternalSelection_UpdatesAndClearsSearchWithoutOverwritingTyping()
+    {
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.TextSelector, text => text.ToUpperInvariant())
+            .Add(c => c.Value, "Recife"));
+        cut.Find("input").Input("draft");
+        cut.Render(p => p.Add(c => c.Value, "Recife"));
+        Assert.Equal("draft", cut.Find("input").GetAttribute("value"));
+        cut.Render(p => p.Add(c => c.Value, "Manaus"));
+        Assert.Equal("MANAUS", cut.Find("input").GetAttribute("value"));
+        cut.Render(p => p.Add(c => c.Value, (string?)null));
+        Assert.Equal("", cut.Find("input").GetAttribute("value"));
     }
 
     [Fact]

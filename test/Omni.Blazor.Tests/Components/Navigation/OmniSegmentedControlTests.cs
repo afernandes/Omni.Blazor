@@ -13,6 +13,15 @@ public class OmniSegmentedControlTests : TestContextBase
     };
 
     [Fact]
+    public void Render_SelectedOption_ExposesNamedGroupAndPressedState()
+    {
+        var cut = Render<OmniSegmentedControl<string>>(p => p.Add(c => c.Items, Items)
+            .Add(c => c.Value, "b").AddUnmatched("aria-label", "View"));
+        Assert.Equal("Second", cut.Find("[role=group][aria-label=View] button[aria-pressed=true]").TextContent.Trim());
+        Assert.Equal(2, cut.FindAll("button[aria-pressed=false]").Count);
+    }
+
+    [Fact]
     public void Renders_root_with_omni_segmented_class()
     {
         var cut = Render<OmniSegmentedControl<string>>(p => p

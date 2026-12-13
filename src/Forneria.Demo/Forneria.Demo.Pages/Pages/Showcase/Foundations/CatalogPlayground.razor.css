@@ -5,5 +5,13 @@ label { display: grid; gap: .4rem; align-content: start; min-width: 0; overflow-
 select, textarea, input { min-width: 0; max-width: 100%; color: inherit; background: var(--omni-bg); padding: .5rem; border: 1px solid var(--omni-line); border-radius: .4rem; }
 input[type=checkbox] { justify-self: start; }
 textarea { font-family: monospace; }
-.preview { padding: 2rem; border-radius: 1rem; border: 1px solid var(--omni-line); background: var(--omni-bg); color: var(--omni-fg); overflow-wrap: anywhere; }
+.example {
+    display: block;
+    width: 100%;
+    height: clamp(24rem, 65vh, 52rem);
+    margin-block-start: 1rem;
+    border: 1px solid var(--omni-line);
+    border-radius: .5rem;
+}
+.preview { min-width: 0; overflow: auto; padding: clamp(.75rem, 3vw, 2rem); border-radius: 1rem; border: 1px solid var(--omni-line); background: var(--omni-bg); color: var(--omni-fg); overflow-wrap: anywhere; }
 summary { cursor: pointer; }

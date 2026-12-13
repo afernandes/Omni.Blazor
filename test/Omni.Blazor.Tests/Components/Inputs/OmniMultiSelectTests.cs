@@ -19,6 +19,7 @@ public class OmniMultiSelectTests : TestContextBase
     {
         var cut = Render<OmniMultiSelect<string>>(p => p.AddUnmatched(attribute, value));
         Assert.Equal(value, cut.Find("[role=combobox]").GetAttribute(attribute));
+        Assert.False(cut.Find(".omni-multiselect").HasAttribute(attribute));
     }
 
     [Fact]

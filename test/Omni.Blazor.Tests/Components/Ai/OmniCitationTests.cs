@@ -12,6 +12,7 @@ public class OmniCitationTests : TestContextBase
 
         var el = cut.Find(".omni-citation");
         Assert.Equal("SPAN", el.TagName);
+        Assert.Equal("note", el.GetAttribute("role"));
         Assert.Equal("[3]", el.TextContent);
         Assert.Equal("Source 3: Docs", el.GetAttribute("aria-label"));
         Assert.Equal("Docs", el.GetAttribute("title"));
@@ -39,6 +40,7 @@ public class OmniCitationTests : TestContextBase
 
         var el = cut.Find(".omni-citation");
         Assert.Equal("SPAN", el.TagName);
+        Assert.Equal("note", el.GetAttribute("role"));
         Assert.False(el.HasAttribute("href"));
     }
 

@@ -52,7 +52,7 @@ public class OmniLabelTests : TestContextBase
             .Add(c => c.Text, "Name")
             .Add(c => c.Required, true));
 
-        Assert.NotNull(cut.Find(".omni-label-required"));
+        Assert.NotNull(cut.Find(".omni-label-required[role=img][aria-label]"));
     }
 
     [Fact]

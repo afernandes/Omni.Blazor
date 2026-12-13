@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
+using Omni.Blazor.Models;
 using Omni.Blazor.Services;
 
 namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
@@ -26,12 +28,70 @@ public partial class CatalogPlayground
     private string _status = "";
     private int _width = 768;
     private int _clicks;
+    private int _revision;
+    private bool _showExample;
+    private void ToggleExample() => _showExample = !_showExample;
+    private static readonly string[] Cities = ["Recife", "Curitiba", "Manaus", "Belém", "Fortaleza"];
+    private static readonly ChartSeries[] Orders =
+    [
+        new()
+        {
+            Title = "Pedidos",
+            Type = ChartSeriesType.Column,
+            Points = [new() { Category = "Seg", Value = 12 }, new() { Category = "Ter", Value = 19 },
+                      new() { Category = "Qua", Value = 15 }]
+        }
+    ];
+
+    private PlaygroundContact _contact = new();
+    private bool IsCitySelector => _name is "OmniSelect" or "OmniAutoComplete" or "OmniMultiSelect";
+    private string? SelectedCity => Get("Value") is { Length: > 0 } value ? value : null;
+    private string[] SelectedCities => Get("Value").Split(',', StringSplitOptions.RemoveEmptyEntries);
+    private void CitiesChanged(IEnumerable<string>? cities) => Update("Value", string.Join(",", cities ?? []));
+    private void ToggleCity(string city, bool selected) =>
+        CitiesChanged(selected ? SelectedCities.Union([city]) : SelectedCities.Except([city]));
+    private void Submitted() => _status = $"OnValidSubmit · {_contact.Nome}";
+    private void Invalid() => _status = "OnInvalidSubmit";
+
+    private bool Disabled => Flag("Disabled");
+    private string Caption => Get("Label") is { Length: > 0 } text ? text : "Exemplo";
+    private string AccessibleLabel => Get("AriaLabel") is { Length: > 0 } text ? text : "Valor de exemplo";
+    private ComponentSize Size => Choice("Size", ComponentSize.Md);
+    private int Stars => Number("Max", 5, 1, 10);
+    private int Total => Number("TotalCount", 120, 0, 100000);
+    private int PageSize => Number("PageSize", 10, 1, 1000);
+    private int PageIndex => Number("CurrentPage", 0, 0, Math.Max(0, (Total - 1) / PageSize));
+
+    private int Number(string key, int fallback, int min, int max) =>
+        int.TryParse(Get(key), CultureInfo.InvariantCulture, out int n) ? Math.Clamp(n, min, max) : fallback;
+
+    private double Real(double min, double max) =>
+        double.TryParse(Get("Value"), NumberStyles.Float, CultureInfo.InvariantCulture, out double n) && double.IsFinite(n)
+            ? Math.Clamp(n, min, max) : min;
+
+    private void Update(string key, string value)
+    {
+        _values[key] = value;
+        _status = $"{key}Changed · {value}";
+    }
+
+    private void BooleanChanged(bool value) => Update("Value", value ? "true" : "false");
+    private void ActiveChanged(bool value) => Update("Active", value ? "true" : "false");
+    private void TextChanged(string? value) => Update("Value", value ?? "");
+    private void RealChanged(double value) => Update("Value", value.ToString(CultureInfo.InvariantCulture));
+    private void QuantityChanged(int value) => Update("Value", value.ToString(CultureInfo.InvariantCulture));
+    private void PageChanged(int value) => Update("CurrentPage", value.ToString(CultureInfo.InvariantCulture));
+    private void Closed() => _status = "OnClosed";
+
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
-    private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name != "OmniButton";
+    private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
+        ("OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
+         "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
     private IEnumerable<JsonElement> Fields => Properties.Where(p =>
-        p.GetProperty("kind").GetString() == "parameter" && TypeName(p) is "string" or "bool" or "int" or "double" or "decimal" || p.TryGetProperty("enumValues", out _));
+        p.GetProperty("kind").GetString() == "parameter" &&
+        (TypeName(p) is "string" or "bool" or "int" or "double" or "decimal" || p.TryGetProperty("enumValues", out _)));
     private IEnumerable<JsonElement> RequiredOrAccessible => Properties.Where(p =>
         p.GetProperty("required").GetBoolean() || Name(p).Contains("Aria", StringComparison.OrdinalIgnoreCase))
         .Concat(Properties.Where(p => p.GetProperty("kind").GetString() == "event"));
@@ -52,6 +112,26 @@ public partial class CatalogPlayground
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniDataGrid")
+                return start + """
+                     TItem="string" Data="@Cities">
+                        <Columns>
+                            <OmniDataGridColumn TItem="string" Title="Cidade" Property="@(city => city)" />
+                        </Columns>
+                    </OmniDataGrid>
+                    """;
+            if (_name == "OmniDataForm") return start + " TModel=\"PlaygroundContact\" Model=\"@_contact\" />";
+            if (_name == "OmniChart") return start + " Series=\"@Orders\" />";
+            if (IsCitySelector)
+            {
+                var type = _name == "OmniAutoComplete" ? "TItem" : "TValue";
+                var selector = _name == "OmniAutoComplete" ? " TextSelector=\"@(city => city)\"" : "";
+                var selected = _name == "OmniMultiSelect"
+                    ? $"@(new string[] {{ {string.Join(", ", SelectedCities.Select(city => JsonSerializer.Serialize(city)))} }})"
+                    : Safe(SelectedCity ?? "");
+                var value = selected.Length > 0 ? $" Value=\"{selected}\"" : "";
+                return $"{start} {type}=\"string\" Items=\"@Cities\"{selector}{value} />";
+            }
             return HasContent ? $"{start}>{Safe(_content)}</{_name}>" : start + " />";
         }
     }
@@ -59,6 +139,8 @@ public partial class CatalogPlayground
     protected override void OnInitialized() => Reset();
     private void Reset()
     {
+        _revision++;
+        _showExample = false;
         _values.Clear();
         _clicks = 0;
         _status = "";
@@ -67,7 +149,38 @@ public partial class CatalogPlayground
         {
             var key = Name(field);
             if (key is "Title" or "Text" or "Label") _values[key] = "Exemplo";
-            if (key == "Value" && _name is "OmniStat" or "OmniProgress") _values[key] = "65";
+            if (TypeName(field) == "bool" && field.TryGetProperty("default", out var initial) && initial.ToString() == "true")
+                _values[key] = "true";
+            if (key == "Value" && _name is "OmniStat" or "OmniProgress" or "OmniProgressCircular" or "OmniSlider") _values[key] = "65";
+        }
+        switch (_name)
+        {
+            case "OmniDataGrid":
+                _values["PageSize"] = "3";
+                _values["AriaLabel"] = "Cidades";
+                _values["AllowSorting"] = _values["AllowSearch"] = _values["AllowPaging"] = "true";
+                break;
+            case "OmniDataForm":
+                _contact = new();
+                _values["ShowSubmitButton"] = _values["ShowValidationSummary"] = "true";
+                _values["SubmitText"] = "Validar";
+                break;
+            case "OmniChart":
+                _values["Title"] = _values["AriaLabel"] = "Pedidos por dia";
+                _values["ShowDataTable"] = _values["ShowGrid"] = "true";
+                break;
+            case "OmniMultiSelect":
+            case "OmniSelect":
+            case "OmniAutoComplete":
+                _values["Placeholder"] = "Escolha uma cidade";
+                if (_name == "OmniSelect") _values["AriaLabel"] = "Cidade";
+                break;
+            case "OmniAvatar": _values["Initials"] = "AB"; break;
+            case "OmniKbd": _values["Text"] = "Ctrl + K"; break;
+            case "OmniMarkdown": _values["Text"] = "**Pedido** em andamento"; break;
+            case "OmniRating": _values["Value"] = "3"; break;
+            case "OmniQtyStepper": _values["Value"] = "2"; break;
+            case "OmniPagination": _values["TotalCount"] = "120"; break;
         }
     }
 

@@ -1,32 +1,30 @@
 @namespace Omni.Blazor.Components
 @inherits FormComponent<bool>
-@using Omni.Blazor.Utilities
 
 @* Checkbox bound to a bool value, with an optional inline label. *@
 
-<label class="@RootCss" style="@Style" @attributes="Attributes">
-    <input type="checkbox"
+@{
+    RenderFragment input = @<input type="checkbox"
            id="@InputId"
            class="omni-check-input"
            @bind:get="Value"
            @bind:set="SetValueAsync"
            disabled="@Disabled"
            name="@Name"
-           aria-label="@AriaLabel" />
-    @if (ChildContent is not null) { <span class="omni-check-label">@ChildContent</span> }
-    else if (!string.IsNullOrEmpty(Label)) { <span class="omni-check-label">@Label</span> }
-</label>
+           aria-label="@AriaLabel" />;
+}
 
-@code {
-    /// <summary>Text label shown next to the checkbox when no <c>ChildContent</c> is provided.</summary>
-    [Parameter] public string? Label { get; set; }
-    /// <summary>Custom label content; rendered instead of <see cref="Label"/> when provided.</summary>
-    [Parameter] public RenderFragment? ChildContent { get; set; }
-    /// <summary>Accessible input name used when the checkbox has no visible label.</summary>
-    [Parameter] public string? AriaLabel { get; set; }
-
-    private string RootCss => CssBuilder.Default("omni-check")
-        .AddClass(Class)
-        .Build();
-
+@if (!string.IsNullOrEmpty(InputId) && ChildContent is null && string.IsNullOrEmpty(Label))
+{
+    <span class="@RootCss" style="@Style" @attributes="Attributes">
+        @input
+    </span>
+}
+else
+{
+    <label class="@RootCss" style="@Style" @attributes="Attributes">
+        @input
+        @if (ChildContent is not null) { <span class="omni-check-label">@ChildContent</span> }
+        else if (!string.IsNullOrEmpty(Label)) { <span class="omni-check-label">@Label</span> }
+    </label>
 }
