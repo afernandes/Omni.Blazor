@@ -21,9 +21,17 @@ def summarize(run, cycles):
     readings = [row for row in samples if "js_bytes" in row]
     if not timings or len(readings) < 10:
         raise ValueError("Insufficient metrics")
+    counters = ["documents", "nodes", "jsEventListeners", "js_bytes"]
+    if any("managed_bytes" in row for row in readings):
+        counters.append("managed_bytes")
+    for row in readings:
+        if any(not isinstance(row.get(k), int) or row[k] < 0 for k in counters):
+            raise ValueError("Missing or invalid memory counter")
     delta = {k: median(row[k] for row in readings[-5:]) - median(row[k] for row in readings[:5])
-             for k in ("documents", "nodes", "jsEventListeners", "js_bytes")}
-    return dict(chromium=run["chromium"], cycles=cycles, timings=timings, delta=delta)
+             for k in counters}
+    peak = {k: max(row[k] for row in readings) for k in counters}
+    return dict(chromium=run["chromium"], cycles=cycles, timings=timings, delta=delta,
+                peak=peak, observations=len(readings))
 
 
 def summarize_playground(run, cycles):
@@ -39,8 +47,6 @@ def summarize_playground(run, cycles):
     if any(row["managed_bytes"] <= 0 for row in rows) or allocations[0] <= 0 or any(
             right < left for left, right in zip(allocations, allocations[1:])):
         raise ValueError("Missing managed allocation observations")
-    result["delta"]["managed_bytes"] = (median(row["managed_bytes"] for row in rows[-5:]) -
-                                        median(row["managed_bytes"] for row in rows[:5]))
     result["allocation_increments"] = sum(b > a for a, b in zip(allocations, allocations[1:]))
     result["allocated_per_cycle"] = (round((allocations[-1] - allocations[0]) / (cycles - 1))
                                      if result["allocation_increments"] else None)
