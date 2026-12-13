@@ -50,22 +50,93 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Button", "Alert", "Badge", "Progress", "Stat", "Card", "Spinner", "Switch", "CheckBox",
             "TextBox", "TextArea", "Slider", "Rating", "QtyStepper", "ToggleButton", "Chip", "Pagination",
             "ProgressCircular", "Avatar", "EmptyState", "StatusBadge", "Kbd", "Skeleton", "Eyebrow",
-            "Banner", "Label", "Stack", "Row", "Container", "Brand", "Markdown"
+            "Banner", "Label", "Stack", "Row", "Container", "Brand", "Markdown",
+            "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect"
         ];
         foreach (var name in names)
         {
             await SelectAsync(panel, name);
             await Expect(panel.Locator(".preview [class*='omni-']").First).ToBeAttachedAsync();
         }
-        await SelectAsync(panel, "DataGrid");
+        await SelectAsync(panel, "Accordion");
         await Expect(panel.Locator(".preview")).ToContainTextAsync("demonstração do componente");
         var frame = panel.Locator("iframe");
         await Expect(frame).ToHaveCountAsync(0);
         await panel.GetByRole(AriaRole.Button, new() { Name = "Abrir demonstração aqui" }).ClickAsync();
-        await Expect(frame).ToHaveAttributeAsync("title", "Demonstração de OmniDataGrid");
+        await Expect(frame).ToHaveAttributeAsync("title", "Demonstração de OmniAccordion");
         await Expect(panel.FrameLocator("iframe").Locator("h1").First).ToBeVisibleAsync(new() { Timeout = 15000 });
         await SelectAsync(panel, "Button");
         await Expect(frame).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Edit_DataComponents_UpdatesGridFormAndChart()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        var fields = panel.Locator(".fields");
+        await SelectAsync(panel, "DataGrid");
+        await Expect(preview).ToContainTextAsync("Recife");
+        await Expect(preview).Not.ToContainTextAsync("Fortaleza");
+        await fields.GetByLabel("AllowPaging", new() { Exact = true }).UncheckAsync();
+        await Expect(preview).ToContainTextAsync("Fortaleza");
+
+        await SelectAsync(panel, "DataForm");
+        var submit = preview.GetByRole(AriaRole.Button, new() { Name = "Validar" });
+        await submit.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("OnInvalidSubmit");
+        await preview.GetByRole(AriaRole.Textbox).First.FillAsync("Ana");
+        await submit.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("OnValidSubmit · Ana");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar" }).ClickAsync();
+        await Expect(preview.GetByRole(AriaRole.Textbox).First).ToHaveValueAsync("");
+
+        await SelectAsync(panel, "Chart");
+        await Expect(preview.Locator("table")).ToContainTextAsync("Seg");
+        await fields.GetByLabel("ShowDataTable", new() { Exact = true }).UncheckAsync();
+        await Expect(preview.Locator("table")).ToHaveCountAsync(0);
+        await fields.GetByLabel("AriaLabel", new() { Exact = true }).FillAsync("Volume semanal");
+        await Expect(preview.Locator("svg[aria-label]")).ToHaveAttributeAsync("aria-label", "Volume semanal");
+    }
+
+    [Theory]
+    [InlineData("Select")]
+    [InlineData("MultiSelect")]
+    [InlineData("AutoComplete")]
+    public async Task Edit_CitySelector_SynchronizesSelectionAndSnippet(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var preview = panel.Locator(".preview");
+        var fields = panel.Locator(".fields");
+        var multiple = name == "MultiSelect";
+        var auto = name == "AutoComplete";
+        if (auto)
+            await preview.GetByLabel("Cidade").FillAsync("Rec");
+        else
+            await preview.Locator(multiple ? "[role=combobox]" : ".omni-select-trigger").ClickAsync();
+        await panel.Page.Locator(".omni-multiselect-popover, .preview").GetByText("Recife", new() { Exact = true }).First.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("ValueChanged · Recife");
+        Assert.Contains("Recife", await panel.Locator("textarea[readonly]").Last.InputValueAsync());
+        await panel.Page.Keyboard.PressAsync("Escape");
+        if (multiple)
+        {
+            await Expect(fields.GetByLabel("Recife")).ToBeCheckedAsync();
+            await fields.GetByLabel("Manaus").CheckAsync();
+            await Expect(preview.Locator(".omni-multiselect-chip")).ToHaveCountAsync(2);
+        }
+        else
+        {
+            var value = fields.GetByRole(AriaRole.Combobox, new() { Name = "Value", Exact = true });
+            await Expect(value).ToHaveValueAsync("Recife");
+            await value.SelectOptionAsync("Manaus");
+            if (auto)
+                await Expect(preview.GetByLabel("Cidade")).ToHaveValueAsync("Manaus");
+            else
+                await Expect(preview).ToContainTextAsync("Manaus");
+        }
     }
 
     [Fact]

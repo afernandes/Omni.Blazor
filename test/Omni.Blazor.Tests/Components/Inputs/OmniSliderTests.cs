@@ -34,6 +34,17 @@ public class OmniSliderTests : TestContextBase
         Assert.Contains("omni-slider-range", cut.Find("div.omni-slider").ClassName);
     }
 
+    [Theory]
+    [InlineData(true, "true")]
+    [InlineData(false, "false")]
+    public void Render_RangeSlider_ExposesBothDisabledStates(bool disabled, string expected)
+    {
+        var cut = Render<OmniSlider>(p => p.Add(c => c.Range, true).Add(c => c.Disabled, disabled));
+        var thumbs = cut.FindAll("[role=slider]");
+        Assert.Equal(2, thumbs.Count);
+        Assert.All(thumbs, thumb => Assert.Equal(expected, thumb.GetAttribute("aria-disabled")));
+    }
+
     [Fact]
     public void Disabled_applies_modifier_class_and_sets_thumb_tabindex_minus_one()
     {

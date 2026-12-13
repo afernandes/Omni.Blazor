@@ -25,6 +25,10 @@ def matrix(scan, reference):
         evidence = {item["id"]: item for item in result["reviewEvidence"]}
         if set(evidence) != rules:
             raise ValueError(f"Missing review evidence for {route}")
+        for rule, item in evidence.items():
+            if "observations" in item and (len(item["observations"]) != item["count"]
+                                           or not all(item["observations"])):
+                raise ValueError(f"Incomplete observations for {route} {rule}")
         for component in result["catalog"]:
             rows.append(dict(component=component, route=route,
                              automatic="failed" if result["violations"] else "passed",

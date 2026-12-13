@@ -1784,6 +1784,10 @@
 .omni-input-group.omni-input-lg .omni-input { padding-top: 14px; padding-bottom: 14px; font-size: 15px; }
 
 // Clear button — overrides the ico styles (it's a real button so it must accept clicks)
+button.omni-input-group-ico {
+  min-width: 24px;
+  min-height: 24px;
+}
 button.omni-input-clear {
   pointer-events: auto;
   background: none; border: 0; cursor: pointer; padding: 4px;
@@ -1941,6 +1945,7 @@ button.omni-input-clear:hover { background: var(--omni-bg-sunken); color: var(--
 }
 .omni-numeric-spinner button {
   flex: 1;
+  min-height: 24px;
   width: 28px;
   background: var(--omni-bg-elev);
   border: 0; cursor: pointer;

@@ -22,6 +22,44 @@
             <div class="preview" data-component="@_name" @key="(_name, _revision)" data-theme="@_theme" style="@($"max-width:{_width}px")">
                 @switch (_name)
                 {
+                    case "OmniDataGrid":
+                        <OmniDataGrid TItem="string" Data="@Cities" AriaLabel="@AccessibleLabel"
+                                      AllowSorting="@Flag("AllowSorting")" AllowSearch="@Flag("AllowSearch")"
+                                      AllowPaging="@Flag("AllowPaging")" PageSize="@Number("PageSize", 3, 1, Cities.Length)">
+                            <Columns>
+                                <OmniDataGridColumn TItem="string" Title="Cidade" Property="@(city => city)" />
+                            </Columns>
+                        </OmniDataGrid>
+                        break;
+                    case "OmniDataForm":
+                        <OmniDataForm TModel="PlaygroundContact" Model="@_contact" Columns="@Number("Columns", 1, 1, 2)"
+                                      Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" SubmitText="@Get("SubmitText")"
+                                      ShowSubmitButton="@Flag("ShowSubmitButton")" ShowValidationSummary="@Flag("ShowValidationSummary")"
+                                      OnValidSubmit="Submitted" OnInvalidSubmit="Invalid" />
+                        break;
+                    case "OmniChart":
+                        <OmniChart Series="@Orders" Title="@Get("Title")" AriaLabel="@AccessibleLabel"
+                                   ShowDataTable="@Flag("ShowDataTable")" ShowGrid="@Flag("ShowGrid")"
+                                   LegendPosition="@Choice("LegendPosition", ChartLegendPosition.Bottom)"
+                                   ValueTicks="@Number("ValueTicks", 5, 2, 10)" />
+                        break;
+                    case "OmniSelect":
+                        <OmniSelect TValue="string" Items="@Cities" AriaLabel="@AccessibleLabel" Size="@Size"
+                                    Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Clearable="@Flag("Clearable")"
+                                    Placeholder="@Get("Placeholder")" Value="@SelectedCity" ValueChanged="TextChanged" />
+                        break;
+                    case "OmniMultiSelect":
+                        <OmniMultiSelect TValue="string" Items="@Cities" aria-label="Cidades"
+                                         Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Searchable="@Flag("Searchable")"
+                                         ShowClearAll="@Flag("ShowClearAll")" Placeholder="@Get("Placeholder")"
+                                         Value="@SelectedCities" ValueChanged="CitiesChanged" />
+                        break;
+                    case "OmniAutoComplete":
+                        <label for="play-city">Cidade</label>
+                        <OmniAutoComplete TItem="string" Items="@Cities" TextSelector="@(city => city)" InputId="play-city" Disabled="@Disabled"
+                                          ReadOnly="@Flag("ReadOnly")" Placeholder="@Get("Placeholder")"
+                                          Value="@SelectedCity" ValueChanged="TextChanged" />
+                        break;
                     case "OmniButton":
                         <OmniButton Text="@Get("Text")" Disabled="@Flag("Disabled")" Loading="@Flag("Loading")"
                                     Size="@Choice("Size", ComponentSize.Md)" Variant="@Choice("Variant", ButtonVariant.Primary)" OnClick="Clicked" />
@@ -172,6 +210,32 @@
                                        value="@Get(key)" @oninput="e => Set(key, e)" />
                             }
                         </label>
+                    }
+                    @if (IsCitySelector)
+                    {
+                        @if (_name == "OmniMultiSelect")
+                        {
+                            <fieldset>
+                                <legend>Value</legend>
+                                @foreach (var city in Cities)
+                                {
+                                    <label @key="city"><input type="checkbox" checked="@SelectedCities.Contains(city)"
+                                                               @onchange="e => ToggleCity(city, e.Value is true)" />@city</label>
+                                }
+                            </fieldset>
+                        }
+                        else
+                        {
+                            <label>Value
+                                <select value="@SelectedCity" @onchange="e => TextChanged(e.Value?.ToString())">
+                                    <option value="">Sem seleção</option>
+                                    @foreach (var city in Cities)
+                                    {
+                                        <option value="@city">@city</option>
+                                    }
+                                </select>
+                            </label>
+                        }
                     }
                     @if (HasContent)
                     {

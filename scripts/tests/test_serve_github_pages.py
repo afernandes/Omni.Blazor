@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import http.client
 import sys
 import tempfile
 import threading
@@ -48,6 +49,19 @@ class ServeGitHubPagesTests(unittest.TestCase):
         self._server.server_close()
         self._thread.join(timeout=5)
         self._directory.cleanup()
+
+    def test_reuses_connection_across_assets_and_fallback(self):
+        connection = http.client.HTTPConnection(*self._server.server_address, timeout=5)
+        self.addCleanup(connection.close)
+        connection.connect()
+        socket = connection.sock
+        for route, status, body in [("/showcase", 200, b"showcase"), ("/missing", 404, b"fallback"),
+                                    ("/showcase/datagrid", 200, b"datagrid")]:
+            connection.request("GET", "/Omni.Blazor" + route)
+            response = connection.getresponse()
+            self.assertEqual(status, response.status)
+            self.assertEqual(body, response.read())
+            self.assertIs(connection.sock, socket)
 
     def _get(self, path: str) -> tuple[int, str]:
         try:

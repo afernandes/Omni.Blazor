@@ -69,7 +69,7 @@
          aria-valuemin="@F(Min)"
          aria-valuemax="@F(Max)"
          aria-valuenow="@F(_currentStart)"
-         aria-disabled="@Disabled"
+         aria-disabled="@(Disabled ? "true" : "false")"
          aria-label="@(Range ? Texts.DataFilterMinimum : (AriaLabel ?? Texts.Value))"
          data-omni-thumb-idx="0"
          @onkeydown="@(e => OnThumbKey(e, 0))">
@@ -90,7 +90,7 @@
              aria-valuemin="@F(Min)"
              aria-valuemax="@F(Max)"
              aria-valuenow="@F(_currentEnd)"
-             aria-disabled="@Disabled"
+             aria-disabled="@(Disabled ? "true" : "false")"
              aria-label="@Texts.DataFilterMaximum"
              data-omni-thumb-idx="1"
              @onkeydown="@(e => OnThumbKey(e, 1))">

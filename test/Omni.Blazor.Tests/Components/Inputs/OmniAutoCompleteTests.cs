@@ -120,6 +120,21 @@ public class OmniAutoCompleteTests : TestContextBase
     }
 
     [Fact]
+    public void Render_ExternalSelection_UpdatesAndClearsSearchWithoutOverwritingTyping()
+    {
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.TextSelector, text => text.ToUpperInvariant())
+            .Add(c => c.Value, "Recife"));
+        cut.Find("input").Input("draft");
+        cut.Render(p => p.Add(c => c.Value, "Recife"));
+        Assert.Equal("draft", cut.Find("input").GetAttribute("value"));
+        cut.Render(p => p.Add(c => c.Value, "Manaus"));
+        Assert.Equal("MANAUS", cut.Find("input").GetAttribute("value"));
+        cut.Render(p => p.Add(c => c.Value, (string?)null));
+        Assert.Equal("", cut.Find("input").GetAttribute("value"));
+    }
+
+    [Fact]
     public void Recompute_fires_when_Value_changes()
     {
         var cut = Render<OmniAutoComplete<string>>(p => p

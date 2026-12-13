@@ -17,17 +17,19 @@
         <table class="omni-api-table">
             <thead>
                 <tr>
-                    <th>@NameHeader</th>
-                    <th>Tipo</th>
+                    <th scope="col">@NameHeader</th>
+                    <th scope="col">Tipo</th>
                     @if (ShowDefault)
                     {
-                        <th>Padrão</th>
+                        <th scope="col">Padrão</th>
                     }
-                    <th>Descrição</th>
+                    <th scope="col">Descrição</th>
                 </tr>
             </thead>
             <tbody>
-                @ChildContent
+                <CascadingValue Name="ApiDefaultColumn" Value="@ShowDefault">
+                    @ChildContent
+                </CascadingValue>
             </tbody>
         </table>
     </omni-api-scroll>

@@ -26,6 +26,15 @@ def inspect(page, url, axe):
             const rect = el.getBoundingClientRect();
             const style = getComputedStyle(el);
             return {
+                reason: node.failureSummary,
+                columns: el.matches('table') ? {
+                    headers: el.tHead?.rows[0]?.cells.length ?? 0,
+                    bodyWidths: [...new Set(Array.from(el.tBodies).flatMap(body =>
+                        Array.from(body.rows, row => Array.from(row.cells).reduce((n, c) => n + c.colSpan, 0))))],
+                    emptyColumns: Array.from(el.tHead?.rows[0]?.cells ?? [])
+                        .filter(h => !Array.from(el.tBodies).some(body => Array.from(body.rows)
+                            .some(row => row.cells[h.cellIndex]?.textContent.trim()))).length
+                } : undefined,
                 tag: el.localName, role: el.getAttribute('role'),
                 labels: el.labels ? el.labels.length : null,
                 width: Math.round(rect.width), height: Math.round(rect.height),
@@ -43,7 +52,7 @@ def inspect(page, url, axe):
             requiresReview: report.incomplete.map(rule => rule.id),
             reviewEvidence: report.incomplete.map(rule => ({
                 id: rule.id, count: rule.nodes.length,
-                observations: rule.nodes.slice(0, 5).map(describe),
+                observations: rule.nodes.map(describe),
                 targets: rule.nodes.slice(0, 5).map(n => n.target.map(selector =>
                     String(selector).replace(/#[a-zA-Z0-9_-]{12,}/g, '#generated').replace(/_bl_[0-9]+/g, '_bl_generated')))
             })),

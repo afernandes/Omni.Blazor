@@ -1,0 +1,416 @@
+{
+  "/showcase/a11y": {
+    "before": [
+      "th-has-data-cells"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/appearance-toggle": {
+    "before": [
+      "th-has-data-cells"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/auth-layout": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 5,
+    "reasons": {
+      "Element's background color could not be determined due to a pseudo element": 5
+    }
+  },
+  "/showcase/barcode": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 2,
+    "reasons": {
+      "Element's background color could not be determined because element contains an image node": 2
+    }
+  },
+  "/showcase/bottom-sheet": {
+    "before": [
+      "th-has-data-cells"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/chart": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 12,
+    "reasons": {
+      "Element content is too short to determine if it is actual text content": 1,
+      "Element's background color could not be determined because element contains an image node": 11
+    }
+  },
+  "/showcase/command-palette": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 4,
+    "reasons": {
+      "Element content contains only non-text characters": 4
+    }
+  },
+  "/showcase/datafilter": {
+    "before": [
+      "color-contrast",
+      "target-size"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 7,
+    "reasons": {
+      "Element's background color could not be determined due to a pseudo element": 7
+    }
+  },
+  "/showcase/datagrid": {
+    "before": [
+      "th-has-data-cells"
+    ],
+    "after": [
+      "th-has-data-cells"
+    ],
+    "manual": "pending",
+    "nodes": 2,
+    "reasons": {
+      "Table data cells are missing or empty": 2
+    },
+    "renderedTables": [
+      {
+        "headers": 4,
+        "bodyWidths": [
+          0,
+          4
+        ],
+        "emptyColumns": 0
+      },
+      {
+        "headers": 4,
+        "bodyWidths": [
+          0,
+          14
+        ],
+        "emptyColumns": 0
+      }
+    ]
+  },
+  "/showcase/datepicker": {
+    "before": [
+      "target-size"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/diagram": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 2,
+    "reasons": {
+      "Element's background color could not be determined because it is overlapped by another element": 2
+    }
+  },
+  "/showcase/diff-viewer": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 2,
+    "reasons": {
+      "Element's background color could not be determined because it's partially obscured by another element": 2
+    }
+  },
+  "/showcase/document-viewer": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 1,
+    "reasons": {
+      "Element content contains only non-text characters": 1
+    }
+  },
+  "/showcase/fab": {
+    "before": [
+      "th-has-data-cells"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/form-validation": {
+    "before": [
+      "target-size",
+      "th-has-data-cells"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/gantt": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 6,
+    "reasons": {
+      "Element's background color could not be determined because it is overlapped by another element": 6
+    }
+  },
+  "/showcase/hidden": {
+    "before": [
+      "th-has-data-cells"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/kbd": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 8,
+    "reasons": {
+      "Element content contains only non-text characters": 8
+    }
+  },
+  "/showcase/localization": {
+    "before": [
+      "target-size"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/markdown": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 1,
+    "reasons": {
+      "Element's background color could not be determined because it's partially obscured by another element": 1
+    }
+  },
+  "/showcase/mention-input": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 1,
+    "reasons": {
+      "Element's background color could not be determined because it's partially obscured by another element": 1
+    }
+  },
+  "/showcase/numeric": {
+    "before": [
+      "target-size"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/parallax": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 2,
+    "reasons": {
+      "Element's background color could not be determined because it is overlapped by another element": 2
+    }
+  },
+  "/showcase/password-strength": {
+    "before": [
+      "target-size"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/progress-circular": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 2,
+    "reasons": {
+      "Element's background color could not be determined because it is overlapped by another element": 2
+    }
+  },
+  "/showcase/property-grid": {
+    "before": [
+      "target-size"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/qty-stepper": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 3,
+    "reasons": {
+      "Element content contains only non-text characters": 3
+    }
+  },
+  "/showcase/recurrence-editor": {
+    "before": [
+      "target-size"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/report-viewer": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 2,
+    "reasons": {
+      "Element content contains only non-text characters": 2
+    }
+  },
+  "/showcase/scheduler": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 0,
+    "reasons": {}
+  },
+  "/showcase/slider-rating": {
+    "before": [
+      "aria-valid-attr-value"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/speech-to-text": {
+    "before": [
+      "color-contrast",
+      "th-has-data-cells"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 1,
+    "reasons": {
+      "Element's background color could not be determined due to a background gradient": 1
+    }
+  },
+  "/showcase/splitter": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 4,
+    "reasons": {
+      "Element content contains only non-text characters": 4
+    }
+  },
+  "/showcase/spreadsheet": {
+    "before": [
+      "th-has-data-cells"
+    ],
+    "after": [
+      "th-has-data-cells"
+    ],
+    "manual": "pending",
+    "nodes": 1,
+    "reasons": {
+      "Table data cells are missing or empty": 1
+    },
+    "renderedTables": [
+      {
+        "headers": 13,
+        "bodyWidths": [
+          0,
+          13
+        ],
+        "emptyColumns": 8
+      }
+    ]
+  },
+  "/showcase/theme-picker": {
+    "before": [
+      "th-has-data-cells"
+    ],
+    "after": [],
+    "manual": "pending"
+  },
+  "/showcase/workflow-designer": {
+    "before": [
+      "color-contrast"
+    ],
+    "after": [
+      "color-contrast"
+    ],
+    "manual": "pending",
+    "nodes": 1,
+    "reasons": {
+      "Element's background color could not be determined because it is overlapped by another element": 1
+    }
+  }
+}

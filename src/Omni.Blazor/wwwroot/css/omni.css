@@ -3468,6 +3468,11 @@ progress {
   font-size: 15px;
 }
 
+button.omni-input-group-ico {
+  min-width: 24px;
+  min-height: 24px;
+}
+
 button.omni-input-clear {
   pointer-events: auto;
   background: none;
@@ -3720,6 +3725,7 @@ button.omni-input-clear:hover {
 
 .omni-numeric-spinner button {
   flex: 1;
+  min-height: 24px;
   width: 28px;
   background: var(--omni-bg-elev);
   border: 0;

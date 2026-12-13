@@ -18,6 +18,17 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             regressions(report)
 
+    def test_review_keeps_rule_without_a_node_and_rejects_truncation(self):
+        rule = dict(id="color-contrast", count=0, observations=[])
+        scan = {"/demo": dict(catalog=["A"], violations=[], requiresReview=[rule["id"]],
+                              reviewEvidence=[rule])}
+        self.assertEqual("pending", matrix(scan, {})[0]["manual"])
+        rule.update(count=2, observations=[{"tag": "text"}])
+        with self.assertRaises(ValueError):
+            matrix(scan, {})
+        rule["observations"].append({"tag": "kbd"})
+        self.assertEqual(2, len(matrix(scan, {})[0]["review"][0]["observations"]))
+
     def test_manual_verification_is_not_inferred_from_axe(self):
         scan = {"/demo": dict(catalog=["A", "B"], violations=[], requiresReview=["target-size"],
                               reviewEvidence=[dict(id="target-size", count=1, targets=[["button"]])])}
