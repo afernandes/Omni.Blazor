@@ -1,0 +1,12 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<label for="play-entity">Cidade</label>
+<OmniEntityPicker TItem="string" TKey="string" InputId="play-entity" Title="Exemplo"
+                  Items="@Cities" KeySelector="@(city => city)" TextSelector="@(city => city)"
+                  Value="@SelectedCity" ValueChanged="TextChanged" Disabled="false"
+                  ReadOnly="false" AllowSearch="true">
+    <Columns>
+        <OmniDataGridColumn TItem="string" Title="Cidade" Property="@(city => city)" />
+    </Columns>
+</OmniEntityPicker>

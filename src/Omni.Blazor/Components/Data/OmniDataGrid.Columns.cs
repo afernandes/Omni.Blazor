@@ -24,6 +24,20 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
     private string? _windowStyle;
     private bool HasWindow => _windowStyle is not null;
     private int PrefixCount => (AllowMultiSelection ? 1 : 0) + (DetailTemplate is not null ? 1 : 0);
+    private bool IndexedRows => (HasWindow || RangeEnabled) && !IsHierarchyMode && !IsGroupMode &&
+        DetailTemplate is null;
+    private int HeaderRows => 1 + (ColumnGroup is not null && _slots.Count > 0 ? 1 : 0)
+        + (AllowColumnFilter && _columns.Any(c => c.Filterable) ? 1 : 0);
+    private string? HeaderId(int index) =>
+        HasWindow || RangeEnabled || IsHierarchyMode ? $"{Id}-header-{index}" : null;
+
+    private string? CellHeaders(int index, int span)
+    {
+        if (span <= 1 || HeaderId(index) is null) return HeaderId(index);
+        return string.Join(" ", _slots.Where(slot => slot.Column is not null &&
+            slot.Index >= index && slot.Index - index < span).Select(slot => HeaderId(slot.Index)));
+    }
+
     private int? LogicalIndex(int index) => HasWindow || RangeEnabled ? PrefixCount + index + 1 : null;
 
     private void PrepareColumns()

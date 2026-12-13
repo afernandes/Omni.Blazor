@@ -10,6 +10,17 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 /// </summary>
 public class OmniDateRangePickerTests : TestContextBase
 {
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void Render_BlankPlaceholder_PreservesLocalizedButtonName(string placeholder)
+    {
+        var expected = Render<OmniDateRangePicker>().Find(".omni-daterange-input").TextContent.Trim();
+        var cut = Render<OmniDateRangePicker>(p => p.Add(c => c.Placeholder, placeholder));
+        Assert.NotEmpty(expected);
+        Assert.Equal(expected, cut.Find(".omni-daterange-input").TextContent.Trim());
+    }
+
     [Fact]
     public void Render_CollapsedTrigger_OmitsMissingPopupReference()
     {

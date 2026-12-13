@@ -9,6 +9,7 @@ from pathlib import Path
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
+from playground_coverage import inspect_editor
 from serve_github_pages import GitHubPagesRequestHandler
 
 
@@ -64,7 +65,7 @@ def inspect(page, url, axe):
     }""")
 
 
-def inspect_playground(page, url, axe):
+def inspect_playground(page, url, axe, components, coverage):
     initial = inspect(page, url, axe)
     source = Path("src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor")
     names = re.findall(r'case "(Omni\w+)"', source.read_text(encoding="utf-8"))
@@ -76,6 +77,7 @@ def inspect_playground(page, url, axe):
         selector.select_option(name)
         scope = page.locator(f".preview[data-component='{name}']")
         scope.wait_for()
+        coverage[name] = inspect_editor(scope, components[name])
         results[name] = scope.evaluate("""async element => {
             const report = await axe.run(element, {
                 runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'] }
@@ -121,7 +123,10 @@ def main():
             page.set_default_timeout(15000)
             if args.playground:
                 url = f"http://127.0.0.1:{server.server_port}/Omni.Blazor/showcase/playground"
-                results = inspect_playground(page, url, args.axe.resolve(strict=True))
+                coverage = {}
+                components = {entry["name"]: entry for entry in catalog["components"]}
+                results = inspect_playground(page, url, args.axe.resolve(strict=True), components, coverage)
+                output.with_suffix(".coverage.json").write_text(json.dumps(coverage, indent=2) + "\n", encoding="utf-8")
                 output.write_text(json.dumps(results, indent=2), encoding="utf-8")
                 print(len(results) - 1, "direct previews checked")
                 return int(any(results.values()))

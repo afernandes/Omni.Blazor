@@ -1,0 +1,11 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniTreeGrid TItem="string" Items="@Roots" KeySelector="@(item => item)" AriaLabel="Cidade"
+              Children="Branches" HasChildren="@(item => item == "Brasil")"
+              ExpandOnRowDoubleClick="true"
+              SelectedItem="@_region" SelectedItemChanged="RegionChanged">
+    <Columns>
+        <OmniTreeGridColumn TItem="string" Title="Local" TextSelector="@(item => item)" IsHierarchyAnchor />
+    </Columns>
+</OmniTreeGrid>

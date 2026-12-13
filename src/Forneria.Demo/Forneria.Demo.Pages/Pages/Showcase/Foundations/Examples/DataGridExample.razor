@@ -1,0 +1,10 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniDataGrid TItem="string" Data="@Cities" AriaLabel="Cidade"
+              AllowSorting="true" AllowSearch="true"
+              AllowPaging="true" PageSize="3">
+    <Columns>
+        <OmniDataGridColumn TItem="string" Title="Cidade" Property="@(city => city)" />
+    </Columns>
+</OmniDataGrid>

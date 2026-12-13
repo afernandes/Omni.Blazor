@@ -44,7 +44,7 @@ public partial class CatalogPlayground
     ];
 
     private PlaygroundContact _contact = new();
-    private bool IsCitySelector => _name is "OmniSelect" or "OmniAutoComplete" or "OmniMultiSelect";
+    private bool IsCitySelector => _name is "OmniEntityPicker" or "OmniSelect" or "OmniAutoComplete" or "OmniMultiSelect";
     private string? SelectedCity => Get("Value") is { Length: > 0 } value ? value : null;
     private string[] SelectedCities => Get("Value").Split(',', StringSplitOptions.RemoveEmptyEntries);
     private void CitiesChanged(IEnumerable<string>? cities) => Update("Value", string.Join(",", cities ?? []));
@@ -86,15 +86,14 @@ public partial class CatalogPlayground
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
+        ("OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
-    private IEnumerable<JsonElement> Fields => Properties.Where(p =>
-        p.GetProperty("kind").GetString() == "parameter" &&
-        (TypeName(p) is "string" or "bool" or "int" or "double" or "decimal" || p.TryGetProperty("enumValues", out _)));
-    private IEnumerable<JsonElement> RequiredOrAccessible => Properties.Where(p =>
-        p.GetProperty("required").GetBoolean() || Name(p).Contains("Aria", StringComparison.OrdinalIgnoreCase))
-        .Concat(Properties.Where(p => p.GetProperty("kind").GetString() == "event"));
+    private IEnumerable<JsonElement> Fields => Properties.Where(Editable);
+    private static bool Editable(JsonElement property) =>
+        property.GetProperty("kind").GetString() == "parameter" &&
+        (TypeName(property) is "string" or "bool" or "int" or "double" or "decimal" ||
+            property.TryGetProperty("enumValues", out _));
 
     private string Get(string key) => _values.GetValueOrDefault(key, "");
     private bool Flag(string key) => Get(key) == "true";
@@ -122,6 +121,30 @@ public partial class CatalogPlayground
                     """;
             if (_name == "OmniDataForm") return start + " TModel=\"PlaygroundContact\" Model=\"@_contact\" />";
             if (_name == "OmniChart") return start + " Series=\"@Orders\" />";
+            if (_name == "OmniEntityPicker")
+                return start + """
+                     TItem="string" TKey="string" Items="@Cities" KeySelector="@(city => city)" TextSelector="@(city => city)" @bind-Value="SelectedCity">
+                        <Columns>
+                            <OmniDataGridColumn TItem="string" Title="Cidade" Property="@(city => city)" />
+                        </Columns>
+                    </OmniEntityPicker>
+                    """;
+            if (_name == "OmniDataGridForm")
+                return start + """ TItem="PlaygroundContact" TKey="Guid" Schema="@ContactSchema" Items="@_contacts" />""";
+            if (_name == "OmniScheduler")
+                return start + """ TItem="PlaygroundMeeting" Schema="@Agenda" Data="@Meetings" @bind-Date="_day"><OmniMonthView /></OmniScheduler>""";
+            if (_name == "OmniDatePicker") return start + """ TValue="DateTime?" @bind-Value="_date" />""";
+            if (_name == "OmniDateRangePicker") return start + """ @bind-From="_from" @bind-To="_to" />""";
+            if (_name == "OmniNumeric") return start + """ TValue="decimal" @bind-Value="Quantity" />""";
+            if (_name == "OmniTree") return start + """ @bind-Value="_node"><OmniTreeItem Text="Brasil" Value="@("Brasil")" /></OmniTree>""";
+            if (_name == "OmniTreeGrid")
+                return start + """
+                     TItem="string" Items="@Roots" KeySelector="@(item => item)" Children="Branches">
+                        <Columns>
+                            <OmniTreeGridColumn TItem="string" Title="Local" TextSelector="@(item => item)" IsHierarchyAnchor />
+                        </Columns>
+                    </OmniTreeGrid>
+                    """;
             if (IsCitySelector)
             {
                 var type = _name == "OmniAutoComplete" ? "TItem" : "TValue";
@@ -153,6 +176,8 @@ public partial class CatalogPlayground
                 _values[key] = "true";
             if (key == "Value" && _name is "OmniStat" or "OmniProgress" or "OmniProgressCircular" or "OmniSlider") _values[key] = "65";
         }
+        ResetSamples();
+        LoadExamples();
         switch (_name)
         {
             case "OmniDataGrid":

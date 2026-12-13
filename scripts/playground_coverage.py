@@ -1,0 +1,34 @@
+"""Compare the rendered property editor with the versioned component manifest."""
+
+
+def expected_control(prop):
+    if prop["kind"] != "parameter":
+        return None
+    name = prop["type"].rstrip("?")
+    if name == "bool":
+        return "checkbox"
+    if "enumValues" in prop:
+        return "select-one"
+    if name == "string":
+        return "text"
+    return "number" if name in ("int", "double", "decimal") else None
+
+
+def verify(component, actual):
+    api = sorted([p["name"], p["kind"]] for p in component["parameters"])
+    controls = sorted([p["name"], kind] for p in component["parameters"] if (kind := expected_control(p)))
+    if sorted(actual["api"]) != api or sorted(actual["controls"]) != controls:
+        raise ValueError(f"Catalog/editor mismatch for {component['name']}")
+    return {"members": len(api), "editors": len(controls), "code": len(api) - len(controls)}
+
+
+def inspect_editor(scope, component):
+    actual = scope.evaluate("""element => {
+        const panel = element.closest('[data-testid="catalog-playground"]');
+        return {
+            api: [...panel.querySelectorAll('[data-api]')].map(el => [el.dataset.api, el.dataset.kind]),
+            controls: [...panel.querySelectorAll('[data-parameter]')].map(el =>
+                [el.dataset.parameter, el.querySelector("select,input")?.type])
+        };
+    }""")
+    return verify(component, actual)

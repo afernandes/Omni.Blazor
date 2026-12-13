@@ -1,0 +1,9 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniScheduler TItem="PlaygroundMeeting" Schema="@Agenda" Data="@Meetings"
+               Date="@_day" DateChanged="DayChanged" ShowHeader="true"
+               ShowDateTitle="true" ShowNavigationButtons="true"
+               ShowTodayButton="true">
+    <OmniMonthView />
+</OmniScheduler>

@@ -1,0 +1,8 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniDataForm TModel="PlaygroundContact" Model="@_contact" Columns="1"
+              Disabled="false" ReadOnly="false" SubmitText="Validar"
+              ShowSubmitButton="true" ShowValidationSummary="true"
+              OnValidSubmit="Submitted" OnInvalidSubmit="Invalid" />
+<output>@_result</output>

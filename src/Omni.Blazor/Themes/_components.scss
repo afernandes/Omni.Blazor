@@ -8484,7 +8484,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 .omni-scheduler-mv-cell:nth-child(7n) { border-right: 0; }
 .omni-scheduler-mv-cell:hover { background: var(--omni-bg-sunken); }
 .omni-scheduler-mv-cell.omni-out { background: var(--omni-bg-sunken); }
-.omni-scheduler-mv-cell.omni-out .omni-scheduler-mv-daynum { color: var(--omni-fg-soft); opacity: .6; }
+.omni-scheduler-mv-cell.omni-out .omni-scheduler-mv-daynum { color: var(--omni-fg-muted); }
 .omni-scheduler-mv-daynum {
   align-self: flex-end;
   display: inline-flex;

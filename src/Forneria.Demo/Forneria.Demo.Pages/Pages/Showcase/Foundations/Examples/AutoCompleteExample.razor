@@ -1,0 +1,7 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<label for="play-city">Cidade</label>
+<OmniAutoComplete TItem="string" Items="@Cities" TextSelector="@(city => city)" InputId="play-city" Disabled="false"
+                  ReadOnly="false" Placeholder="Selecione"
+                  Value="@SelectedCity" ValueChanged="TextChanged" />

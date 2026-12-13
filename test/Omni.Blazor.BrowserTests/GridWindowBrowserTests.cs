@@ -6,6 +6,42 @@ namespace Omni.Blazor.BrowserTests;
 [Collection(BrowserCollection.Name)]
 public sealed class GridWindowBrowserTests(BrowserFixture fixture)
 {
+    [Theory]
+    [InlineData("datagrid", "[data-testid=stock-plan]")]
+    [InlineData("spreadsheet", ".omni-spreadsheet")]
+    public async Task Scroll_BothAxes_PreservesHeaderReferencesAndRowPositions(string route, string selector)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/{route}");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var host = page.Locator(selector).Locator(".omni-grid-scroller");
+        await host.ScrollIntoViewIfNeededAsync();
+        await Expect(host.Locator("td[aria-colindex='2']").First).ToBeAttachedAsync();
+        foreach (var offset in new[] { 0, 5200, 0 })
+        {
+            await host.EvaluateAsync("(e, x) => e.scrollTo(x, x / 2)", offset);
+            await Expect(host.Locator(offset == 0 ? "td[aria-colindex='2']" : "td[aria-colindex='51']").First)
+                .ToBeAttachedAsync();
+            var firstRow = await host.Locator("thead tr").CountAsync() + 1;
+            await Expect(host.Locator($"tbody tr[aria-rowindex='{firstRow}']")).ToHaveCountAsync(offset == 0 ? 1 : 0);
+            Assert.True(await host.EvaluateAsync<bool>("""
+                host => {
+                    const table = host.querySelector("table");
+                    const count = Number(table.getAttribute("aria-rowcount"));
+                    const cells = [...table.querySelectorAll("tbody td[aria-colindex]")];
+                    return cells.length > 0 && cells.every(cell => {
+                        const header = document.getElementById(cell.headers);
+                        const row = Number(cell.parentElement.getAttribute("aria-rowindex"));
+                        return header?.closest("table") === table && header.scope === "col" &&
+                            header.getAttribute("aria-colindex") === cell.getAttribute("aria-colindex") &&
+                            row > 1 && row <= count;
+                    });
+                }
+                """));
+        }
+    }
+
     [Fact]
     public async Task Scroll_CombinedVirtualization_PreservesPinnedAndLogicalColumns()
     {

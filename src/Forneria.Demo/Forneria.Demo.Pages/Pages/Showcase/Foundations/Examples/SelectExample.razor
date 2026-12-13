@@ -1,0 +1,6 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniSelect TValue="string" Items="@Cities" AriaLabel="Cidade" Size="ComponentSize.Md"
+            Disabled="false" ReadOnly="false" Clearable="true"
+            Placeholder="Selecione" Value="@SelectedCity" ValueChanged="TextChanged" />

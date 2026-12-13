@@ -176,7 +176,7 @@
                    id="@(SearchCursorNavigationEnabled ? GridUid : null)"
                    role="@(IsHierarchyMode ? "treegrid" : FlatKeyboardNavigationEnabled || SearchCursorNavigationEnabled || HasWindow || RangeEnabled ? "grid" : null)"
                    aria-label="@(IsHierarchyMode ? EffectiveHierarchyAriaLabel : AriaLabel)"
-                   aria-rowcount="@(IsHierarchyMode ? HierarchyRows.Count : FlatKeyboardNavigationEnabled ? _view.Count : null)">
+                   aria-rowcount="@(IndexedRows ? _view.Count + HeaderRows + (ShowAggregateRow && _columns.Any(c => c.Aggregate.HasValue) ? 1 : 0) : IsHierarchyMode ? HierarchyRows.Count : FlatKeyboardNavigationEnabled ? _view.Count : null)">
                 <colgroup>
                     @if (AllowMultiSelection) { <col style="width:36px" /> }
                     @if (DetailTemplate is not null) { <col style="width:36px" /> }
@@ -230,7 +230,7 @@
                                 continue;
                             }
                             var hi = slot.Index;
-                            <th @key="c" aria-colindex="@LogicalIndex(slot.Index)" scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
+                            <th @key="c" id="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
                                 @onclick="@(e => OnHeaderClickAsync(c, e))">
                                 @if (AllowGrouping && c.Groupable)
                                 {
@@ -286,7 +286,7 @@
                                     <td class="omni-grid-gap" aria-hidden="true"></td>
                                     continue;
                                 }
-                                <td @key="c" aria-colindex="@LogicalIndex(slot.Index)" class="@($"omni-grid-filter-cell {CellCss(c)}")" style="@CellStyle(c)">
+                                <td @key="c" headers="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" class="@($"omni-grid-filter-cell {CellCss(c)}")" style="@CellStyle(c)">
                                     @if (c.Filterable)
                                     {
                                         var filter = _filters.TryGetValue(c, out var f) ? f : null;
@@ -367,7 +367,7 @@
                     }
                     else
                     {
-                        @if (Virtualize && RangeEnabled)
+                        @if (Virtualize && (RangeEnabled || IndexedRows))
                         {
                             <OmniVirtualize TItem="int" Items="@RangeIndices" SpacerElement="tr"
                                             ItemSize="@RowHeight" OverscanCount="@OverscanCount">
@@ -407,7 +407,7 @@
                                     <td class="omni-grid-gap" aria-hidden="true"></td>
                                     continue;
                                 }
-                                <td @key="c" aria-colindex="@LogicalIndex(slot.Index)" class="@CellCss(c)" style="@CellStyle(c)">
+                                <td @key="c" headers="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" class="@CellCss(c)" style="@CellStyle(c)">
                                     @if (c.Aggregate.HasValue)
                                     {
                                         var v = GetAggregateForColumn(c);
@@ -2323,7 +2323,7 @@
                     continue;
                 }
                 var isAnchor = c == anchorCol;
-                <td @key="c" aria-colindex="@LogicalIndex(slot.Index)" role="gridcell" class="@CellCss(c)" style="@CellStyle(c)">
+                <td @key="c" headers="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" role="gridcell" class="@CellCss(c)" style="@CellStyle(c)">
                     @if (isAnchor)
                     {
                         <div class="omni-grid-tree-anchor">
@@ -2415,6 +2415,7 @@
             aria-selected="@(FlatKeyboardNavigationEnabled ? isSelected ? "true" : "false" : null)"
             aria-disabled="@(FlatKeyboardNavigationEnabled && !IsRowSelectable(row) ? "true" : null)"
             tabindex="@(FlatKeyboardNavigationEnabled ? FlatRowTabIndex(rowIndex) : null)"
+            aria-rowindex="@(IndexedRows && rowIndex >= 0 ? HeaderRows + rowIndex + 1 : null)"
             data-omni-grid-row-index="@(FlatKeyboardNavigationEnabled ? rowIndex : null)"
             id="@(SearchCursorNavigationEnabled ? RowUid(rowIndex) : null)"
             data-omni-grid-cursor="@(SearchCursorNavigationEnabled && rowIndex == CursorInRange ? "true" : null)"
@@ -2450,7 +2451,7 @@
                 var span = HasWindow || CellSpan is null ? 1 : CellSpan(row, slot.Index);
                 if (span <= 0) continue;
                 <td @key="c" colspan="@(span > 1 ? span : null)" role="@(FlatKeyboardNavigationEnabled || HasWindow || RangeEnabled ? "gridcell" : null)"
-                    aria-colindex="@LogicalIndex(slot.Index)"
+                    headers="@CellHeaders(slot.Index, span)" aria-colindex="@LogicalIndex(slot.Index)"
                     data-range-row="@(RangeEnabled ? rowIndex : null)" data-range-column="@(RangeEnabled ? slot.Index : null)"
                     aria-selected="@(RangeEnabled ? (Selected(rowIndex, slot.Index) ? "true" : "false") : null)"
                     @onkeydown:stopPropagation="@(c.Template is not null || (isEditing && c.EditTemplate is not null))"
@@ -2544,7 +2545,7 @@
                     <td class="omni-grid-gap" aria-hidden="true"></td>
                     continue;
                 }
-                <td @key="c" aria-colindex="@LogicalIndex(slot.Index)" class="@CellCss(c)" style="@CellStyle(c)">
+                <td @key="c" headers="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" class="@CellCss(c)" style="@CellStyle(c)">
                     @if (c.Aggregate.HasValue)
                     {
                         var v = ComputeAggregate(c, node.Items);
@@ -2575,7 +2576,7 @@
                         continue;
                     }
                     var w = SkeletonWidth(c, rowIdx, slot.Index);
-                    <td @key="c" aria-colindex="@LogicalIndex(slot.Index)" class="@CellCss(c)" style="@CellStyle(c)">
+                    <td @key="c" headers="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" class="@CellCss(c)" style="@CellStyle(c)">
                         <span class="omni-skeleton omni-grid-skeleton-bar" style="@($"width: {w}%;")"></span>
                     </td>
                 }

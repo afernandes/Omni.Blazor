@@ -1,0 +1,12 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniTree AllowCheckboxes="true" AllowCheckChildren="true"
+          AllowCheckParents="true" Value="@_node" ValueChanged="NodeChanged">
+    <OmniTreeItem Text="Brasil" Value="@("Brasil")" Expanded>
+        @foreach (var city in Cities)
+        {
+            <OmniTreeItem @key="city" Text="@city" Value="@city" />
+        }
+    </OmniTreeItem>
+</OmniTree>

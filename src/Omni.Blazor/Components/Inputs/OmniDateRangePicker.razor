@@ -162,7 +162,7 @@
     [Parameter] public string? DateFormat { get; set; }
     /// <summary>Text shown in the input when no range is selected. Default "Selecionar período".</summary>
     [Parameter] public string? Placeholder { get; set; }
-    private string EffectivePlaceholder => Placeholder ?? Texts.SelectDateRange;
+    private string EffectivePlaceholder => string.IsNullOrWhiteSpace(Placeholder) ? Texts.SelectDateRange : Placeholder;
     /// <summary>Earliest selectable date on both calendars; earlier days are disabled.</summary>
     [Parameter] public DateOnly? MinDate { get; set; }
     /// <summary>Latest selectable date on both calendars; later days are disabled.</summary>
