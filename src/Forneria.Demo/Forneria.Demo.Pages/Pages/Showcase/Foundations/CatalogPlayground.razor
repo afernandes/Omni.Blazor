@@ -22,6 +22,38 @@
             <div class="preview" data-component="@_name" @key="(_name, _revision)" data-theme="@_theme" style="@($"max-width:{_width}px")">
                 @switch (_name)
                 {
+                    case "OmniCalendar":
+                        <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
+                                      DisableWeekends="@Flag("DisableWeekends")" ShowWeekNumbers="@Flag("ShowWeekNumbers")"
+                                      ShowNavButtons="@Flag("ShowNavButtons")" ShowNextButton="@Flag("ShowNextButton")"
+                                      ShowPrevButton="@Flag("ShowPrevButton")" />
+                        break;
+                    case "OmniTimePicker":
+                        <OmniTimePicker Time="@_time" TimeChanged="ChangeTime" ShowSeconds="@Flag("ShowSeconds")"
+                                        HourFormat="@(Get("HourFormat") == "12" ? "12" : "24")"
+                                        MinutesStep="@Number("MinutesStep", 1, 1, 59)" SecondsStep="@Number("SecondsStep", 1, 1, 59)" />
+                        break;
+                    case "OmniColorPicker":
+                        <label for="play-color">Cor</label>
+                        <OmniColorPicker InputId="play-color" Value="@Get("Value")" ValueChanged="TextChanged"
+                                         Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" ShowInput="@Flag("ShowInput")"
+                                         ShowPresets="@Flag("ShowPresets")" ShowAlpha="@Flag("ShowAlpha")" Size="@Size" />
+                        break;
+                    case "OmniBarcode":
+                        <OmniBarcode Value="@Get("Value")" Type="@Choice("Type", BarcodeType.Code128)"
+                                     AriaLabel="@AccessibleLabel" ShowValue="@Flag("ShowValue")" Stretch="@Flag("Stretch")"
+                                     QuietZoneModules="@Number("QuietZoneModules", 10, 0, 32)" Width="min(100%, 280px)" />
+                        break;
+                    case "OmniQRCode":
+                        <OmniQRCode Value="@Get("Value")" AriaLabel="@AccessibleLabel" Ecc="@Choice("Ecc", QRCodeEcc.Medium)"
+                                    EyeShape="@Choice("EyeShape", QRCodeEyeShape.Square)" QuietZone="@Number("QuietZone", 4, 0, 16)"
+                                    ModuleShape="@Choice("ModuleShape", QRCodeModuleShape.Square)" />
+                        break;
+                    case "OmniSparkline":
+                        <OmniSparkline Data="@Trend" Variant="@Choice("Variant", SparklineVariant.Line)" AriaLabel="@AccessibleLabel"
+                                       Smooth="@Flag("Smooth")" ShowMarker="@Flag("ShowMarker")"
+                                       ShowAllMarkers="@Flag("ShowAllMarkers")" Style="width:100%;height:90px" />
+                        break;
                     case "OmniDatePicker":
                         <label for="play-date">Data</label>
                         <OmniDatePicker TValue="DateTime?" InputId="play-date" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"

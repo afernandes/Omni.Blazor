@@ -111,6 +111,10 @@ public partial class CatalogPlayground
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniCalendar")
+                return start + """ Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate" />""";
+            if (_name == "OmniTimePicker") return start + """ Time="@_time" TimeChanged="ChangeTime" />""";
+            if (_name == "OmniSparkline") return start + """ Data="@Trend" />""";
             if (_name == "OmniDataGrid")
                 return start + """
                      TItem="string" Data="@Cities">

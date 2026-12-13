@@ -3909,9 +3909,14 @@ button.omni-calendar-day:disabled {
   opacity: 0.4;
 }
 
-button.omni-calendar-day.omni-calendar-day-out {
-  color: var(--omni-fg-soft);
-  opacity: 0.45;
+button.omni-calendar-day.omni-calendar-day-out:where(:not(:disabled)) {
+  color: var(--omni-fg-muted);
+  background: var(--omni-bg-sunken);
+  font-style: italic;
+}
+
+button.omni-calendar-day.omni-calendar-day-out:hover:not(:disabled) {
+  background: var(--omni-line);
 }
 
 .omni-calendar-day-today {
@@ -3943,7 +3948,8 @@ button.omni-calendar-day.omni-calendar-day-range-mid:hover:not(:disabled) {
 
 button.omni-calendar-day.omni-calendar-day-out.omni-calendar-day-range-mid,
 button.omni-calendar-day.omni-calendar-day-out.omni-calendar-day-range-preview {
-  opacity: 0.45;
+  color: var(--omni-fg);
+  background: var(--omni-accent-soft);
 }
 
 .omni-time-picker {
@@ -13465,10 +13471,13 @@ button.omni-upload-file-remove:hover {
 
 .omni-gantt-bar-label {
   position: relative;
-  padding: 0 8px;
+  margin-inline: 5px;
+  padding: 1px 4px;
+  border-radius: var(--omni-radius-sm);
   font-size: 12px;
-  line-height: 1;
-  color: var(--omni-accent-fg);
+  line-height: 1.15;
+  background: var(--omni-bg-elev);
+  color: var(--omni-fg);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

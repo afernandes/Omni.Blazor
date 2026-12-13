@@ -9,6 +9,22 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 /// </summary>
 public class OmniTimePickerTests : TestContextBase
 {
+    [Theory]
+    [InlineData(true, 3)]
+    [InlineData(false, 2)]
+    public void Render_VisibleTimeUnits_HaveDistinctAssociatedLabels(bool seconds, int count)
+    {
+        var cut = Render<OmniTimePicker>(p => p.Add(c => c.ShowSeconds, seconds));
+        var inputs = cut.FindAll("input");
+        Assert.Equal(count, inputs.Count);
+        Assert.Equal(count, inputs.Select(input => input.Id).Distinct().Count());
+        Assert.All(inputs, input =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(input.Id));
+            Assert.NotEmpty(cut.Find($"label[for='{input.Id}']").TextContent.Trim());
+        });
+    }
+
     [Fact]
     public void Renders_root_with_base_class_and_two_cells_by_default()
     {

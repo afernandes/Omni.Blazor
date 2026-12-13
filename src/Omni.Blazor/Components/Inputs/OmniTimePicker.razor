@@ -25,9 +25,10 @@
 <div class="@RootCss" style="@Style" @attributes="Attributes">
     <div class="omni-time-cells">
         <div class="omni-time-cell">
-            <span class="omni-time-label">@Texts.Hour.ToUpper(TextCulture)</span>
+            <label for="@($"{Id}-hour")" class="omni-time-label">@Texts.Hour.ToUpper(TextCulture)</label>
             <div class="omni-time-cell-row">
                 <OmniNumeric TValue="int"
+                               InputId="@($"{Id}-hour")"
                                Value="@DisplayHour"
                                ValueChanged="OnHourChangedAsync"
                                Min="@HourMin" Max="@HourMax" Step="1"
@@ -51,8 +52,9 @@
         <span class="omni-time-sep">:</span>
 
         <div class="omni-time-cell">
-            <span class="omni-time-label">@Texts.Minute.ToUpper(TextCulture)</span>
+            <label for="@($"{Id}-minute")" class="omni-time-label">@Texts.Minute.ToUpper(TextCulture)</label>
             <OmniNumeric TValue="int"
+                           InputId="@($"{Id}-minute")"
                            Value="Time.Minute"
                            ValueChanged="OnMinuteChangedAsync"
                            Min="0" Max="59" Step="@MinutesStep"
@@ -66,8 +68,9 @@
             <span class="omni-time-sep">:</span>
 
             <div class="omni-time-cell">
-            <span class="omni-time-label">@Texts.Second.ToUpper(TextCulture)</span>
+            <label for="@($"{Id}-second")" class="omni-time-label">@Texts.Second.ToUpper(TextCulture)</label>
                 <OmniNumeric TValue="int"
+                               InputId="@($"{Id}-second")"
                                Value="Time.Second"
                                ValueChanged="OnSecondChangedAsync"
                                Min="0" Max="59" Step="@SecondsStep"
