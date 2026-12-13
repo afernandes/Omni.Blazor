@@ -109,6 +109,7 @@ public sealed class GitHubPagesBrowserTests(BrowserFixture fixture)
         page.PageError += (_, error) => errors.Add(error);
 
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Confirmar simples", Exact = true })
             .ClickAsync();
 
