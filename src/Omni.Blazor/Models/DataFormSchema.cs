@@ -21,8 +21,10 @@ public sealed class DataFormSchema<TModel> where TModel : class
         IReadOnlyList<DataFormGroup<TModel>> groups,
         DataFormLayout layout,
         bool autoGenerateFields,
-        IReadOnlyList<DataFormFieldConvention<TModel>> conventions)
+        IReadOnlyList<DataFormFieldConvention<TModel>> conventions,
+        IReadOnlyList<Action<TModel>> calculations)
     {
+        Calculations = calculations;
         _fields = fields;
         Groups = groups;
         Layout = layout;
@@ -39,6 +41,14 @@ public sealed class DataFormSchema<TModel> where TModel : class
 
     /// <summary>Number of explicitly configured fields.</summary>
     public int Count => _fields.Count;
+    internal IReadOnlyList<Action<TModel>> Calculations { get; }
+
+    /// <summary>Updates derived fields in declaration order. Each rule must be deterministic and idempotent.</summary>
+    public void Recalculate(TModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        foreach (var calculate in Calculations) calculate(model);
+    }
 
     /// <summary>Responsive root grid used by fields outside a group.</summary>
     public DataFormLayout Layout { get; }
@@ -94,6 +104,17 @@ public sealed class DataFormSchemaBuilder<TModel> where TModel : class
     private bool _built;
 
     /// <summary>Creates an empty fluent schema builder.</summary>
+    private readonly List<Action<TModel>> _calculations = [];
+
+    /// <summary>Register a derived value rule, evaluated on initial binding and after field edits.</summary>
+    public DataFormSchemaBuilder<TModel> Calculate(Action<TModel> calculate)
+    {
+        EnsureMutable();
+        ArgumentNullException.ThrowIfNull(calculate);
+        _calculations.Add(calculate);
+        return this;
+    }
+
     public DataFormSchemaBuilder() => _layout = new DataFormLayoutBuilder(EnsureMutable);
 
     /// <summary>
@@ -138,6 +159,7 @@ public sealed class DataFormSchemaBuilder<TModel> where TModel : class
         }
 
         _conventions.AddRange(schema.Conventions);
+        _calculations.AddRange(schema.Calculations);
         return this;
     }
 
@@ -244,7 +266,8 @@ public sealed class DataFormSchemaBuilder<TModel> where TModel : class
             Array.AsReadOnly(groups),
             _layout.Build(),
             _autoGenerateFields,
-            Array.AsReadOnly(_conventions.ToArray()));
+            Array.AsReadOnly(_conventions.ToArray()),
+            Array.AsReadOnly(_calculations.ToArray()));
     }
 
     internal DataFormSchemaBuilder<TModel> AddField<

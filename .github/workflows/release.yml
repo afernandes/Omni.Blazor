@@ -169,6 +169,32 @@ jobs:
           EXPECTED="${{ env.ARTIFACTS }}/AndersonN.Omni.Blazor.Ai.${{ steps.minver.outputs.version }}.nupkg"
           test -f "$EXPECTED" || { echo "::error::AI package version != tag — esperado $EXPECTED"; exit 1; }
 
+      - name: Pack Reporting package (AndersonN.Omni.Blazor.Reporting)
+        run: |
+          set -e
+          dotnet pack src/Omni.Blazor.Reporting/Omni.Blazor.Reporting.csproj \
+            --configuration Release \
+            --no-build \
+            --output ${{ env.ARTIFACTS }} \
+            -p:ContinuousIntegrationBuild=true
+          # Same version guard: the packed Reporting package MUST match the tag, else
+          # `dotnet nuget push --skip-duplicate` could silently no-op a mismatch.
+          EXPECTED="${{ env.ARTIFACTS }}/AndersonN.Omni.Blazor.Reporting.${{ steps.minver.outputs.version }}.nupkg"
+          test -f "$EXPECTED" || { echo "::error::Reporting package version != tag — esperado $EXPECTED"; exit 1; }
+
+      - name: Pack Spreadsheet package (AndersonN.Omni.Blazor.Spreadsheet)
+        run: |
+          set -e
+          dotnet pack src/Omni.Blazor.Spreadsheet/Omni.Blazor.Spreadsheet.csproj \
+            --configuration Release \
+            --no-build \
+            --output ${{ env.ARTIFACTS }} \
+            -p:ContinuousIntegrationBuild=true
+          # Same version guard: the packed Spreadsheet package MUST match the tag, else
+          # `dotnet nuget push --skip-duplicate` could silently no-op a mismatch.
+          EXPECTED="${{ env.ARTIFACTS }}/AndersonN.Omni.Blazor.Spreadsheet.${{ steps.minver.outputs.version }}.nupkg"
+          test -f "$EXPECTED" || { echo "::error::Spreadsheet package version != tag — esperado $EXPECTED"; exit 1; }
+
       - name: Pack PO/Gettext adapter (AndersonN.Omni.Localization.Po)
         run: |
           set -e

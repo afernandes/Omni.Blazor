@@ -1,0 +1,79 @@
+{
+  "wasm_bytes": 18004908,
+  "wasm.br_bytes": 4857493,
+  "themes": {
+    "chromium": "160.0.8195.19",
+    "cycles": 1000,
+    "timings": {
+      "theme_ms": {
+        "p50": 123.98,
+        "p95": 172.52,
+        "p99": 214.64
+      }
+    },
+    "delta": {
+      "documents": 0,
+      "nodes": 0,
+      "jsEventListeners": 0,
+      "js_bytes": 55272
+    }
+  },
+  "dialog": {
+    "chromium": "160.0.8195.19",
+    "cycles": 5000,
+    "timings": {
+      "toggle_ms": {
+        "p50": 62.69,
+        "p95": 77.22,
+        "p99": 140.49
+      }
+    },
+    "delta": {
+      "documents": 0,
+      "nodes": 0,
+      "jsEventListeners": 0,
+      "js_bytes": 1702476
+    }
+  },
+  "navigation": {
+    "chromium": "160.0.8195.19",
+    "cycles": 1000,
+    "timings": {
+      "datagrid_ms": {
+        "p50": 308.39,
+        "p95": 356.82,
+        "p99": 383.5
+      },
+      "tabs_ms": {
+        "p50": 98.0,
+        "p95": 128.67,
+        "p99": 144.85
+      }
+    },
+    "delta": {
+      "documents": 0,
+      "nodes": 0,
+      "jsEventListeners": 0,
+      "js_bytes": 2751472
+    },
+    "metrics": {
+      "managed_bytes": -184824,
+      "js_bytes": 2751472,
+      "nodes": 0,
+      "jsEventListeners": 0,
+      "allocated_per_cycle": 3695847.031031031,
+      "datagrid_ms": 356.82,
+      "tabs_ms": 128.67
+    },
+    "budgets": {
+      "managed_bytes": 33554432,
+      "js_bytes": 8388608,
+      "nodes": 250,
+      "jsEventListeners": 10,
+      "allocated_per_cycle": 33554432,
+      "datagrid_ms": 3000,
+      "tabs_ms": 1500
+    },
+    "exceeded": []
+  }
+}

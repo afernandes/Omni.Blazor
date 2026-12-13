@@ -45,10 +45,13 @@ public partial class OmniDataGrid<TItem>
 
     private void SynchronizeRange(OmniDataGridColumn<TItem>[] columns)
     {
+        if (!AllowBatchEditing && _draft.Count != 0) ClearDraft();
         if (!AllowCellRange && _rangeView is null) return;
         if (!RangeEnabled || !_logicalColumns.SequenceEqual(columns) ||
             (!ReferenceEquals(_view, _rangeView) && (_rangeView is null || !_view.SequenceEqual(_rangeView))))
         {
+            ClearDraft();
+            _secondary.Clear();
             _range = null;
             _rangeVersion++;
         }
@@ -66,7 +69,7 @@ public partial class OmniDataGrid<TItem>
             for (var c = range.Left; c <= range.Right; c++)
             {
                 if (c > range.Left) text.Append('\t');
-                var value = _logicalColumns[c].GetCellText(_view[r]) ?? string.Empty;
+                var value = ReadCell(r, c);
                 if (value.Length > MaxCharacters - text.Length) return string.Empty;
                 text.Append(value.ReplaceLineEndings(" ").Replace('\t', ' '));
             }
@@ -75,22 +78,40 @@ public partial class OmniDataGrid<TItem>
     }
 
     /// <summary>Select a rectangle on the current flat page, or clear the selection with null.</summary>
-    public async Task SelectRangeAsync(DataGridCellRange? range)
+    public Task SelectRangeAsync(DataGridCellRange? range) => SelectRangeCoreAsync(range, false);
+
+    private async Task SelectRangeCoreAsync(DataGridCellRange? range, bool append)
     {
         if (_disposeState != 0 || !RangeEnabled) return;
         if (range is { } rect && (rect.Top < 0 || rect.Left < 0 || rect.Bottom >= _view.Count ||
             rect.Right >= _logicalColumns.Length || (rect.Bottom - rect.Top + 1L) * (rect.Right - rect.Left + 1) > MaxCells))
             throw new ArgumentOutOfRangeException(nameof(range));
+        if (AllowMultipleRanges && append && _range is { } previous && range is not null)
+        {
+            if (_secondary.Count == 31) _secondary.RemoveAt(0);
+            _secondary.Add(previous);
+        }
+        else _secondary.Clear();
         _range = range;
         await InvokeAsync(StateHasChanged);
         await CellRangeChanged.InvokeAsync(range);
     }
 
     [JSInvokable]
-    public Task GridSelectCells(int version, int anchorRow, int anchorColumn, int row, int column)
+    public Task GridSelectCells(int version, int anchorRow, int anchorColumn, int row, int column, bool append = false)
     {
         if (_disposeState != 0 || version != _rangeVersion || !RangeEnabled) return Task.CompletedTask;
-        return SelectRangeAsync(row < 0 ? null : new(anchorRow, anchorColumn, row, column));
+        return SelectRangeCoreAsync(row < 0 ? null : new(anchorRow, anchorColumn, row, column), append);
+    }
+
+    [JSInvokable]
+    public Task GridCutCells(int version, string copied)
+    {
+        if (version != _rangeVersion || !CanEditCells || _range is not { } range ||
+            string.IsNullOrEmpty(copied) || copied != CopyRange()) return Task.CompletedTask;
+
+        var line = new string('\t', range.Right - range.Left);
+        return PasteAtAsync(string.Concat(Enumerable.Repeat(line + "\n", range.Bottom - range.Top + 1)), range);
     }
 
     [JSInvokable]
@@ -98,9 +119,12 @@ public partial class OmniDataGrid<TItem>
         version == _rangeVersion ? PasteRangeAsync(text) : Task.CompletedTask;
 
     /// <summary>Parse TSV from the top-left selected cell. Validate all changes before invoking CellsPasted. No model properties are written by the grid.</summary>
-    public async Task PasteRangeAsync(string text)
+    public Task PasteRangeAsync(string text) =>
+        _range is { } range ? PasteAtAsync(text, range) : Task.CompletedTask;
+
+    private async Task PasteAtAsync(string text, DataGridCellRange range)
     {
-        if (_disposeState != 0 || !CanPaste || _range is not { } range || !ReferenceEquals(_rangeView, _view)) return;
+        if (_disposeState != 0 || !CanPaste || !ReferenceEquals(_rangeView, _view)) return;
         if (_pasting)
         {
             await PasteRejected.InvokeAsync("busy");
@@ -147,10 +171,25 @@ public partial class OmniDataGrid<TItem>
             var error = ValidatePaste!(changes);
             if (error is not null)
             {
+                _invalidCell = (range.Top, range.Left);
                 await PasteRejected.InvokeAsync(error);
+                if (_disposeState == 0) StateHasChanged();
                 return;
             }
-            await CellsPasted.InvokeAsync(changes);
+            _invalidCell = null;
+            if (AllowBatchEditing)
+            {
+                try
+                {
+                    _draft.Apply(changes.Select(c => (c.Row, c.Column, c.Text)));
+                }
+                catch (ArgumentOutOfRangeException)
+                {
+                    await PasteRejected.InvokeAsync("size");
+                    return;
+                }
+            }
+            else await CellsPasted.InvokeAsync(changes);
             if (_disposeState == 0) await InvokeAsync(StateHasChanged);
         }
         finally

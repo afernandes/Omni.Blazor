@@ -373,6 +373,14 @@ export function init(rootId, dotnet, opts) {
   root.addEventListener('mousedown', onMouseDown);
   root.addEventListener('mousedown', onMinimapDown, true);
   root.addEventListener('wheel', onWheel, { passive: false });
+  const designer = root.closest('.omni-workflow-designer');
+  function onPaletteDrag(event) {
+    const tile = event.target.closest('[data-omni-workflow-kind]');
+    if (!tile || !event.dataTransfer || tile.closest('.omni-workflow-designer') !== designer) return;
+    event.dataTransfer.setData(state.payloadFormat, tile.dataset.omniWorkflowKind);
+    event.dataTransfer.effectAllowed = 'copy';
+  }
+  designer?.addEventListener('dragstart', onPaletteDrag);
   root.addEventListener('dragover', onDragOver);
   root.addEventListener('drop', onDrop);
   root.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -399,6 +407,7 @@ export function init(rootId, dotnet, opts) {
       root.removeEventListener('mousedown', onMouseDown);
       root.removeEventListener('mousedown', onMinimapDown, true);
       root.removeEventListener('wheel', onWheel);
+      designer?.removeEventListener('dragstart', onPaletteDrag);
       root.removeEventListener('dragover', onDragOver);
       root.removeEventListener('drop', onDrop);
       window.removeEventListener('mousemove', onMouseMove);

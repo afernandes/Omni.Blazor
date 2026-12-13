@@ -1,0 +1,49 @@
+@namespace Omni.Blazor.Components
+@inherits OmniComponent
+@* On-demand report reader with navigation, search, zoom and cancellable downloads. *@
+
+<section class="@RootCss" style="@Style" @attributes="Attributes" aria-label="@Source.Title" aria-busy="@(_loading ? "true" : "false")">
+    <header>
+        <strong>@Source.Title</strong>
+        @Parameters
+        <button type="button" class="omni-btn" aria-label="@Texts.Previous" disabled="@(_number <= 1)" @onclick="() => GoAsync(_number - 1)">←</button>
+        <span>@_number / @Source.PageCount</span>
+        <button type="button" class="omni-btn" aria-label="@Texts.Next" disabled="@(_number >= Source.PageCount)" @onclick="() => GoAsync(_number + 1)">→</button>
+        <button type="button" class="omni-btn" aria-label="@Texts.ZoomOut" disabled="@(_zoom <= 50)" @onclick="() => _zoom -= 25">−</button>
+        <span>@_zoom%</span>
+        <button type="button" class="omni-btn" aria-label="@Texts.ZoomIn" disabled="@(_zoom >= 200)" @onclick="() => _zoom += 25">+</button>
+        <input type="search" aria-label="@Texts.SearchPlaceholder" placeholder="@Texts.SearchPlaceholder" maxlength="128" @bind="_query" @bind:event="oninput" />
+        <button type="button" class="omni-btn" disabled="@string.IsNullOrWhiteSpace(_query)" @onclick="FindAsync">@Texts.SearchPlaceholder</button>
+        @foreach (string format in Source.Formats)
+        {
+            <button type="button" class="omni-btn" disabled="@_exporting" @onclick="() => DownloadAsync(format)">@Texts.Download @format</button>
+        }
+        @if (PrintRequested.HasDelegate)
+        {
+            <button type="button" class="omni-btn" @onclick="() => PrintRequested.InvokeAsync(Source)">@PrintLabel</button>
+        }
+    </header>
+    <div class="report-body">
+        <nav aria-label="@Source.Title">
+            @for (int i = Math.Max(1, _number - 3); i <= Math.Min(Source.PageCount, _number + 3); i++)
+            {
+                int number = i;
+                <button type="button" class="omni-btn" aria-current="@(number == _number ? "page" : null)" @onclick="() => GoAsync(number)">
+                    @if (Thumbnail is not null) { @Thumbnail(number) }
+                    @number
+                </button>
+            }
+        </nav>
+        <article style="@($"font-size:{_zoom}%")">
+            @if (PageTemplate is not null) { @PageTemplate(_lines) }
+            else
+            {
+                @foreach (var line in _lines)
+                {
+                    <div>@if (Matches(line)) { <mark>@line</mark> } else { @line }</div>
+                }
+            }
+        </article>
+    </div>
+    <output role="status">@(_loading ? Texts.Loading : _status)</output>
+</section>

@@ -10,6 +10,11 @@ The version is derived from the latest `vX.Y.Z` git tag by [MinVer](https://gith
 
 ### Added
 
+- DataGrid editing, batch validation, reversible drafts, multiple selections, fill handle, grouped captions and sticky rows.
+- Optional Spreadsheet and Reporting packages, plus a controlled dashboard layout in core.
+- Reusable DataForm calculations, validated workflow graphs, theme presets and a catalog playground.
+- Regression checks for sustained use, large data sets and the 219-component accessibility inventory.
+
 - Opt-in horizontal column virtualization, rectangular selection and validated TSV paste for the DataGrid.
 - An inventory planning example, a standalone OmniReport PDF sample, workflow export and interactive alert, card and progress examples.
 - Browser-local theme storage, typography, shadows, transition duration and WebAssembly navigation budgets.

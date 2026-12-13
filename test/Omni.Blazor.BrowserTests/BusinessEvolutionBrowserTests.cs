@@ -1,0 +1,126 @@
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace Omni.Blazor.BrowserTests;
+
+[Collection(BrowserCollection.Name)]
+public sealed class BusinessEvolutionBrowserTests(BrowserFixture fixture)
+{
+    private async Task<IPage> OpenAsync(IBrowserContext context, string route)
+    {
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/{route}");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        return page;
+    }
+
+    [Fact]
+    public async Task Spreadsheet_EditFormula_UpdatesDependentTotal()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "spreadsheet");
+        var sheet = page.Locator(".omni-spreadsheet");
+        var first = sheet.Locator("td[data-range-row='1'][data-range-column='2']");
+        await sheet.ScrollIntoViewIfNeededAsync();
+        await Expect(first).ToHaveTextAsync("12");
+        await first.HoverAsync();
+        await first.ClickAsync();
+        await Expect(first).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(sheet.GetByLabel("Fórmula")).ToHaveValueAsync("12");
+        await sheet.GetByLabel("Fórmula").FillAsync("=2+2");
+        await sheet.GetByLabel("Fórmula").PressAsync("Enter");
+        await Expect(first).ToHaveTextAsync("4");
+        await Expect(sheet.Locator("td[data-range-row='1'][data-range-column='4']")).ToContainTextAsync("18");
+    }
+
+    [Fact]
+    public async Task Dashboard_HideAndSave_RestoresOnNavigation()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "dashboard");
+        var panel = page.Locator(".omni-dashboard");
+        await panel.Locator("button").First.ClickAsync();
+        await panel.GetByRole(AriaRole.Checkbox, new() { Name = "Vendas" }).UncheckAsync();
+        await Expect(panel.Locator(".dashboard-tile")).ToHaveCountAsync(2);
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Salvar" }).ClickAsync();
+        await Expect(panel.Locator("output")).ToHaveTextAsync("✓");
+        await page.ReloadAsync();
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(panel.Locator(".dashboard-tile")).ToHaveCountAsync(2);
+    }
+
+    [Fact]
+    public async Task Report_SearchAndZoom_LoadsMatchingPage()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "report-viewer");
+        var viewer = page.Locator(".omni-report-viewer");
+        await viewer.Locator("input").FillAsync("Produto 23");
+        await viewer.Locator("header button").Nth(4).ClickAsync();
+        await Expect(viewer.Locator("mark")).ToContainTextAsync("Produto 23");
+        await viewer.Locator("header button").Nth(3).ClickAsync();
+        await Expect(viewer.Locator("article")).ToHaveAttributeAsync("style", "font-size:125%");
+    }
+
+    [Fact]
+    public async Task Studio_AdvancedTokens_RestoresSavedRevision()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "theme-picker");
+        var panel = page.GetByTestId("theme-studio");
+        await panel.GetByLabel("Curva").SelectOptionAsync("linear");
+        await panel.GetByText("Guardar versão").ClickAsync();
+        var css = panel.GetByLabel("CSS do tema");
+        Assert.Contains("--studio-timing: linear", await css.InputValueAsync());
+        await panel.GetByText("Versão anterior").ClickAsync();
+        await Expect(css).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("--studio-timing: ease;"));
+        var file = await page.RunAndWaitForDownloadAsync(() => panel.GetByText("Baixar SCSS").ClickAsync());
+        Assert.Equal("theme.scss", file.SuggestedFilename);
+    }
+
+    [Fact]
+    public async Task Catalog_TypedParameters_GeneratesEscapedMarkup()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "playground");
+        var panel = page.GetByTestId("catalog-playground");
+        await panel.GetByLabel("Text", new() { Exact = true }).FillAsync("Pedido <1>");
+        await Expect(panel.Locator(".preview button")).ToContainTextAsync("Pedido <1>");
+        await panel.Locator(".preview button").ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("OnClick");
+        Assert.Contains("&lt;1&gt;", await panel.Locator("textarea").InputValueAsync());
+        await panel.GetByRole(AriaRole.Combobox, new() { Name = "Componente", Exact = true }).SelectOptionAsync("OmniDataGrid");
+        await Expect(panel.Locator("textarea")).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("^<OmniDataGrid"));
+    }
+
+    [Fact]
+    public async Task Draft_LayoutAndStorage_RestoresValidDraft()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "data-form");
+        var panel = page.GetByTestId("order-draft");
+        await panel.GetByLabel("Preço antes da quantidade").CheckAsync();
+        await panel.Locator("summary").ClickAsync();
+        await Expect(panel.Locator("textarea")).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("priceFirst.*true"));
+        await panel.GetByText("Salvar rascunho").ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Rascunho salvo");
+        await panel.GetByText("Recuperar rascunho").ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Rascunho recuperado");
+    }
+
+    [Fact]
+    public async Task Designer_PaletteAndInvalidImport_PreservesGraph()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "workflow-designer");
+        await page.Locator("[data-omni-workflow-kind='Temporizador']").ClickAsync();
+        await page.GetByText("Simular ordem").ClickAsync();
+        await Expect(page.GetByText("Ordem simulada", new() { Exact = false })).ToContainTextAsync("Temporizador");
+        await page.GetByText("Importar documento").ClickAsync();
+        await page.GetByLabel("Documento JSON").FillAsync("{}");
+        await page.GetByText("Importar fluxo").ClickAsync();
+        await Expect(page.GetByText("Documento inválido.")).ToBeVisibleAsync();
+        await page.GetByText("Simular ordem").ClickAsync();
+        await Expect(page.GetByText("Ordem simulada", new() { Exact = false })).ToContainTextAsync("Temporizador");
+    }
+}

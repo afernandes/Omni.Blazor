@@ -1,0 +1,47 @@
+@namespace Omni.Blazor.Components
+@inherits OmniComponent
+@* Responsive dashboard with controlled layout, drag and drop, keyboard movement and explicit persistence. *@
+
+<section class="@RootCss" style="@Style" @attributes="Attributes">
+    <div class="dashboard-tools">
+        <button type="button" class="omni-btn" aria-pressed="@(_editing ? "true" : "false")" @onclick="ToggleEditor">@Texts.Edit</button>
+        @if (_editing)
+        {
+            @foreach (var item in Layout.Widgets)
+            {
+                <label @key="item.Id"><input type="checkbox" checked="@item.Visible" @onchange="() => PublishAsync(Layout.Toggle(item.Id))" /> @item.Title</label>
+            }
+            @if (!string.IsNullOrWhiteSpace(PersistKey))
+            {
+                <button class="omni-btn" type="button" @onclick="SaveAsync">@Texts.Save</button>
+            }
+            <label>@DocumentLabel<textarea @bind="_document" maxlength="65536" rows="3"></textarea></label>
+            <button class="omni-btn" type="button" @onclick="ImportAsync">@Texts.Apply</button>
+            <output role="status">@_status</output>
+        }
+        @Toolbar
+    </div>
+    <div class="dashboard-grid">
+        @for (int i = 0; i < Layout.Widgets.Count; i++)
+        {
+            int index = i;
+            var item = Layout.Widgets[i];
+            if (!item.Visible) continue;
+            <section @key="item.Id" class="dashboard-tile" aria-label="@item.Title" style="@TileStyle(item)"
+                     draggable="@(_editing ? "true" : "false")" @ondragstart="() => _drag = item.Id"
+                     @ondragend="() => _drag = null" @ondragover:preventDefault="_editing" @ondrop="() => DropAsync(index)">
+                <strong>@item.Title</strong>
+                @if (_editing)
+                {
+                    <div class="dashboard-tools">
+                        <button type="button" class="omni-btn" aria-label="@Texts.Previous" disabled="@(index == 0)" @onclick="() => MoveAsync(item.Id, index - 1)">←</button>
+                        <button type="button" class="omni-btn" aria-label="@Texts.Next" disabled="@(index == Layout.Widgets.Count - 1)" @onclick="() => MoveAsync(item.Id, index + 1)">→</button>
+                        <label>↔ <input type="range" min="1" max="12" value="@item.Width" aria-label="@WidthLabel" @onchange="e => ResizeAsync(item, e, true)" /></label>
+                        <label>↕ <input type="range" min="1" max="12" value="@item.Height" aria-label="@HeightLabel" @onchange="e => ResizeAsync(item, e, false)" /></label>
+                    </div>
+                }
+                @WidgetTemplate(item)
+            </section>
+        }
+    </div>
+</section>

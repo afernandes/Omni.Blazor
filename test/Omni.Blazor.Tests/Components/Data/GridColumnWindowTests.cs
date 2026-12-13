@@ -7,9 +7,9 @@ namespace Omni.Blazor.Tests.Components.Data;
 
 public sealed class GridColumnWindowTests : TestContextBase
 {
-    private static RenderFragment Columns(string width = "100px") => builder =>
+    internal static RenderFragment Columns(string width = "100px", int count = 100) => builder =>
     {
-        for (int i = 0; i < 100; i++)
+        for (int i = 0; i < count; i++)
         {
             int column = i;
             builder.OpenComponent<OmniDataGridColumn<int>>(0);
@@ -17,7 +17,7 @@ public sealed class GridColumnWindowTests : TestContextBase
             builder.AddAttribute(1, "Title", $"C{i}");
             builder.AddAttribute(2, "Width", width);
             builder.AddAttribute(3, "Property", (Func<int, object?>)(row => row * 100 + column));
-            if (i == 0 || i == 99)
+            if (i == 0 || i == count - 1)
                 builder.AddAttribute(4, "Frozen", i == 0 ? FrozenPosition.Left : FrozenPosition.Right);
             builder.CloseComponent();
         }
@@ -72,6 +72,42 @@ public sealed class GridColumnWindowTests : TestContextBase
         Assert.Equal(0, applied);
     }
 
+    [Fact]
+    public async Task Batch_FillUndoRedoAndCommit_PublishesOneValidatedRectangle()
+    {
+        var batches = new List<IReadOnlyList<DataGridCellChange<int>>>();
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 1, 2 }).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.AllowFillHandle, true)
+            .Add(g => g.AllowMultipleRanges, true).Add(g => g.FrozenRows, 1)
+            .Add(g => g.ColumnGroup, _ => "Group").Add(g => g.CellClass, (_, c) => c == 1 ? "flag" : null)
+            .Add(g => g.ValidatePaste, edits => edits.Any(e => e.Text == "!") ? "invalid" : null)
+            .Add(g => g.CellsPasted, batches.Add));
+        var version = int.Parse(cut.Find(".omni-grid-scroller").GetAttribute("data-range-version")!);
+        Assert.Equal("100", cut.Find("th[scope=colgroup]").GetAttribute("colspan"));
+        Assert.Contains("sticky", cut.Find("tbody tr").GetAttribute("style"));
+        Assert.Equal(2, cut.FindAll("td.flag").Count);
+        await cut.InvokeAsync(() => cut.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await cut.InvokeAsync(() => cut.Instance.PasteRangeAsync("5"));
+        await cut.InvokeAsync(() => cut.Instance.GridFill(version, 1, 2));
+        Assert.Equal(4, cut.Instance.PendingChanges);
+        await cut.InvokeAsync(cut.Instance.UndoBatch);
+        Assert.Equal(1, cut.Instance.PendingChanges);
+        await cut.InvokeAsync(cut.Instance.RedoBatch);
+        await cut.InvokeAsync(() => cut.Instance.PasteRangeAsync("!"));
+        Assert.Single(cut.FindAll("td[aria-invalid=true]"));
+        await cut.InvokeAsync(() => cut.Instance.GridSelectCells(version, 1, 2, 1, 2, true));
+        Assert.Equal(2, cut.Instance.SelectedRanges.Count);
+        Assert.Empty(batches);
+        await cut.InvokeAsync(cut.Instance.CommitBatchAsync);
+        Assert.Equal(4, Assert.Single(batches).Count);
+        Assert.All(batches[0], e => Assert.Equal("5", e.Text));
+        Assert.Equal(0, cut.Instance.PendingChanges);
+        await cut.InvokeAsync(() => cut.Instance.PasteRangeAsync("7"));
+        await cut.InvokeAsync(cut.Instance.CancelBatch);
+        Assert.Equal("202", cut.Instance.CopyRange());
+    }
+
     [Theory]
     [InlineData(false, "100px")]
     [InlineData(true, "12%")]
@@ -93,6 +129,22 @@ public sealed class GridColumnWindowTests : TestContextBase
         Assert.Equal(4, cut.FindAll("td[aria-selected=true]").Count);
         await cut.InvokeAsync(() => cut.Instance.SelectRangeAsync(null));
         Assert.Empty(cut.Instance.CopyRange());
+    }
+
+    [Fact]
+    public async Task Cut_StaleClipboard_OnlyClearsMatchingRange()
+    {
+        var batches = new List<IReadOnlyList<DataGridCellChange<int>>>();
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 1, 2 }).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowCellEditing, true).Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.CellsPasted, batches.Add));
+        await cut.InvokeAsync(() => cut.Instance.SelectRangeAsync(new(0, 1, 1, 1)));
+        int version = int.Parse(cut.Find("[data-range-version]").GetAttribute("data-range-version")!);
+        await cut.InvokeAsync(() => cut.Instance.GridCutCells(version, "old"));
+        Assert.Empty(batches);
+        await cut.InvokeAsync(() => cut.Instance.GridCutCells(version, cut.Instance.CopyRange()));
+        Assert.Equal(["", ""], Assert.Single(batches).Select(c => c.Text));
     }
 
     [Fact]

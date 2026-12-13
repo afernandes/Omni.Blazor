@@ -1,0 +1,7 @@
+.omni-dashboard { container-type: inline-size; }
+.dashboard-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; grid-auto-rows: minmax(9rem, auto); }
+.dashboard-tile { grid-column: span var(--dashboard-width); grid-row: span var(--dashboard-height); display: grid; align-content: start; gap: .75rem; padding: 1rem; background: var(--omni-bg-elev); border: 1px solid var(--omni-line); border-radius: 1rem; overflow-wrap: anywhere; }
+.dashboard-tile[draggable=true] { cursor: grab; }
+.dashboard-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-bottom: 1rem; }
+input, textarea { max-width: 100%; vertical-align: middle; }
+@container (max-width: 680px) { .dashboard-tile { grid-column: 1 / -1; } }

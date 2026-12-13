@@ -44,6 +44,7 @@ project's architecture, language, render mode, and product conventions.
   component source merely to discover its API.
 - Treat source inspection as implementation diagnosis, not as permission to use
   internal members.
+- Install `AndersonN.Omni.Blazor.Spreadsheet` for `OmniSpreadsheet` and `AndersonN.Omni.Blazor.Reporting` for `OmniReportViewer`. Match the core version. Supply a workbook or an application-owned report source. `OmniDashboard` ships in the core package.
 - `OmniAiConversation` belongs to the optional `AndersonN.Omni.Blazor.Ai` package;
   confirm that dependency before using it.
 

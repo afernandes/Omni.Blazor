@@ -1,0 +1,18 @@
+@page "/showcase/spreadsheet"
+@layout ShowcaseLayout
+@attribute [ShowcaseInfo(Title = "Spreadsheet", Category = Cat.Data, Icon = "table", New = true)]
+<PageTitle>Spreadsheet — Showcase</PageTitle>
+<ShowcasePage Title="OmniSpreadsheet" Subtitle="Planeje quantidades e custos com fórmulas em endereços A1.">
+    <ChildContent>
+        <ShowcaseSection Title="Orçamento" Description="Altere B2 com F2 e confirme com Enter. Selecione D2 até D5 e use Preencher para ajustar as referências.">
+            <OmniSpreadsheet Book="@_book" FrozenColumns="1" />
+        </ShowcaseSection>
+    </ChildContent>
+    <Api>
+        <ShowcaseApiTable Title="Planilha">
+            <ShowcaseApiRow Name="Book" Type="Workbook" Description="Abas e células da planilha. O pacote opcional é AndersonN.Omni.Blazor.Spreadsheet." />
+            <ShowcaseApiRow Name="FrozenColumns / FrozenRows" Type="int" Description="Colunas ou linhas iniciais fixas. Linhas fixas usam a lista completa." />
+            <ShowcaseApiRow Name="Changed" Type="EventCallback" Description="Recebe a aba atual após uma alteração." />
+        </ShowcaseApiTable>
+    </Api>
+</ShowcasePage>

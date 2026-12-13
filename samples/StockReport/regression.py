@@ -1,6 +1,7 @@
 """Run with Python, PyMuPDF, .NET 10 and a sibling OmniReport checkout."""
 import subprocess
 import tempfile
+from zipfile import ZipFile
 from pathlib import Path
 
 import pymupdf
@@ -26,6 +27,19 @@ def verify():
             for row in range(1, 121):
                 if text.count(f"Produto {row:03}") != 1:
                     raise AssertionError(f"Missing or duplicate row {row}")
+        for extension in (".csv", ".xlsx", ".html"):
+            exported = output.with_suffix(extension)
+            subprocess.run([*command[:-1], str(exported)], check=True)
+            if exported.stat().st_size == 0:
+                raise AssertionError(f"Empty {extension}")
+            if extension == ".xlsx":
+                with ZipFile(exported) as workbook:
+                    if "xl/workbook.xml" not in workbook.namelist():
+                        raise AssertionError("Missing workbook")
+            elif extension == ".csv" and b"Produto 001" not in exported.read_bytes():
+                raise AssertionError("Missing CSV product")
+            elif extension == ".html" and b"<svg" not in exported.read_bytes():
+                raise AssertionError("Missing HTML page")
         if subprocess.run(command).returncode != 1:
             raise AssertionError("Existing PDF accepted")
 

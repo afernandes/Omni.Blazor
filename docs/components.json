@@ -1,7 +1,7 @@
 {
   "package": "AndersonN.Omni.Blazor",
   "repository": "https://github.com/afernandes/Omni.Blazor",
-  "count": 216,
+  "count": 219,
   "components": [
     {
       "name": "OmniAiConversation",
@@ -2818,6 +2818,20 @@
       "source": "src/Omni.Blazor/Components/Data/OmniDataGrid.razor",
       "parameters": [
         {
+          "name": "AllowBatchEditing",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Stage validated edits until CommitBatchAsync. Changes of page or column order discard the page draft."
+        },
+        {
+          "name": "AllowCellEditing",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Use F2 or double-click to edit text cells. Requires range selection and both paste callbacks."
+        },
+        {
           "name": "AllowCellRange",
           "kind": "parameter",
           "type": "bool",
@@ -2853,6 +2867,13 @@
           "summary": "Shows an export action that streams the filtered dataset as a bounded CSV."
         },
         {
+          "name": "AllowFillHandle",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Drag the selected corner to repeat the source area. Requires both paste callbacks."
+        },
+        {
           "name": "AllowGrouping",
           "kind": "parameter",
           "type": "bool",
@@ -2872,6 +2893,13 @@
           "type": "bool",
           "required": false,
           "summary": "Habilita uma coluna de checkbox à esquerda para seleção múltipla."
+        },
+        {
+          "name": "AllowMultipleRanges",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Keep previous selections when Ctrl or Command is held. Copy and paste use the primary rectangle."
         },
         {
           "name": "AllowPaging",
@@ -2916,11 +2944,25 @@
           "summary": "Puts focus in the search box on first render. Meant for a grid that opens inside a dialog, where the user's first act is to type."
         },
         {
+          "name": "CellClass",
+          "kind": "parameter",
+          "type": "Func<TItem, int, string>",
+          "required": false,
+          "summary": "Returns additional CSS classes for a row and logical column."
+        },
+        {
           "name": "CellRangeChanged",
           "kind": "event",
           "type": "EventCallback<DataGridCellRange>",
           "required": false,
           "summary": "Raised when a user chooses a rectangle or clears it with Escape. Coordinates are zero based."
+        },
+        {
+          "name": "CellSpan",
+          "kind": "parameter",
+          "type": "Func<TItem, int, int>",
+          "required": false,
+          "summary": "Horizontal span for a flat data cell. Zero skips covered cells. Disable column virtualization while merging."
         },
         {
           "name": "CellsPasted",
@@ -2949,6 +2991,13 @@
           "type": "string",
           "required": false,
           "summary": "Accessible label for collapsing a hierarchy row."
+        },
+        {
+          "name": "ColumnGroup",
+          "kind": "parameter",
+          "type": "Func<string, string>",
+          "required": false,
+          "summary": "Additional heading above consecutive columns with the same label."
         },
         {
           "name": "ColumnOverscan",
@@ -3034,6 +3083,13 @@
           ],
           "required": false,
           "summary": "Enables inline editing. Each column needs an EditTemplate to be editable."
+        },
+        {
+          "name": "EditText",
+          "kind": "parameter",
+          "type": "Func<TItem, int, string>",
+          "required": false,
+          "summary": "Raw value for the text editor before formatting."
         },
         {
           "name": "Embed",
@@ -3145,6 +3201,13 @@
           "type": "EventCallback<int>",
           "required": false,
           "summary": "Raised when an export reaches MaxExportRows."
+        },
+        {
+          "name": "FrozenRows",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Number of leading fixed-height rows pinned below the header for flat, nonvirtual pages."
         },
         {
           "name": "GroupLimitReachedText",
@@ -6980,6 +7043,95 @@
       "role": "component"
     },
     {
+      "name": "OmniReportViewer",
+      "category": "Data",
+      "baseType": "OmniComponent",
+      "isInput": false,
+      "hasChildContent": false,
+      "summary": "On-demand report reader with navigation, search, zoom and cancellable downloads.",
+      "source": "src/Omni.Blazor.Reporting/Components/Data/OmniReportViewer.razor",
+      "parameters": [
+        {
+          "name": "Failed",
+          "kind": "event",
+          "type": "EventCallback<Exception>",
+          "required": false,
+          "summary": "Diagnostic callback for provider failures."
+        },
+        {
+          "name": "PageTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<IReadOnlyList<string>>",
+          "contextType": "IReadOnlyList<string>",
+          "required": false,
+          "summary": "Optional renderer for the active page."
+        },
+        {
+          "name": "Parameters",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Typed parameter controls owned by the application."
+        },
+        {
+          "name": "PrintLabel",
+          "kind": "parameter",
+          "type": "string",
+          "default": "Imprimir",
+          "required": false,
+          "summary": "Localized print action label."
+        },
+        {
+          "name": "PrintRequested",
+          "kind": "event",
+          "type": "EventCallback<IReportSource>",
+          "required": false,
+          "summary": "Delegates printing to an application-specific print dialog."
+        },
+        {
+          "name": "Source",
+          "kind": "parameter",
+          "type": "IReportSource",
+          "required": true,
+          "summary": "Report session supplied by the application."
+        },
+        {
+          "name": "Thumbnail",
+          "kind": "slot",
+          "type": "RenderFragment<int>",
+          "contextType": "int",
+          "required": false,
+          "summary": "Optional thumbnail for a visible page number."
+        },
+        {
+          "name": "Attributes",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, object>",
+          "required": false,
+          "summary": "Extra HTML attributes splatted on the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Class",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Extra CSS classes appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Style",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inline style appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        }
+      ],
+      "showcaseRoute": "/showcase/report-viewer",
+      "role": "component"
+    },
+    {
       "name": "OmniScheduler",
       "category": "Data",
       "baseType": "OmniComponent",
@@ -7466,6 +7618,81 @@
         }
       ],
       "showcaseRoute": "/showcase/scheduler-form",
+      "role": "component"
+    },
+    {
+      "name": "OmniSpreadsheet",
+      "category": "Data",
+      "baseType": "OmniComponent",
+      "isInput": false,
+      "hasChildContent": false,
+      "summary": "A sparse multi-sheet workbook with a formula bar, a virtualized grid and bounded history.",
+      "source": "src/Omni.Blazor.Spreadsheet/Components/Data/OmniSpreadsheet.razor",
+      "parameters": [
+        {
+          "name": "Book",
+          "kind": "parameter",
+          "type": "Workbook",
+          "required": true,
+          "summary": "Workbook owned by the caller."
+        },
+        {
+          "name": "Changed",
+          "kind": "event",
+          "type": "EventCallback<Worksheet>",
+          "required": false,
+          "summary": "Raised after a successful edit."
+        },
+        {
+          "name": "FrozenColumns",
+          "kind": "parameter",
+          "type": "int",
+          "default": "0",
+          "required": false,
+          "summary": "Leading data columns to pin."
+        },
+        {
+          "name": "FrozenRows",
+          "kind": "parameter",
+          "type": "int",
+          "default": "0",
+          "required": false,
+          "summary": "Leading rows to pin. Use with small sheets as this disables row virtualization."
+        },
+        {
+          "name": "Height",
+          "kind": "parameter",
+          "type": "string",
+          "default": "480px",
+          "required": false,
+          "summary": "Height of the scrollable viewport."
+        },
+        {
+          "name": "Attributes",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, object>",
+          "required": false,
+          "summary": "Extra HTML attributes splatted on the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Class",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Extra CSS classes appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Style",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inline style appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        }
+      ],
+      "showcaseRoute": "/showcase/spreadsheet",
       "role": "component"
     },
     {
@@ -23208,6 +23435,117 @@
       "role": "component"
     },
     {
+      "name": "OmniDashboard",
+      "category": "Layout",
+      "baseType": "OmniComponent",
+      "isInput": false,
+      "hasChildContent": false,
+      "summary": "Responsive dashboard with controlled layout, drag and drop, keyboard movement and explicit persistence.",
+      "source": "src/Omni.Blazor/Components/Layout/OmniDashboard.razor",
+      "parameters": [
+        {
+          "name": "DocumentLabel",
+          "kind": "parameter",
+          "type": "string",
+          "default": "JSON",
+          "required": false,
+          "summary": "Label for import and export."
+        },
+        {
+          "name": "HeightLabel",
+          "kind": "parameter",
+          "type": "string",
+          "default": "Altura",
+          "required": false,
+          "summary": "Accessible label for vertical span controls."
+        },
+        {
+          "name": "Layout",
+          "kind": "parameter",
+          "type": "DashboardLayout",
+          "required": true,
+          "summary": "Widget catalog and current positions. Use two-way binding to accept edits."
+        },
+        {
+          "name": "LayoutChanged",
+          "kind": "event",
+          "type": "EventCallback<DashboardLayout>",
+          "required": false,
+          "summary": "Raised after moves, resizing, visibility changes and valid imports."
+        },
+        {
+          "name": "PersistKey",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Optional preference key. Include the organization and user identifiers for shared devices."
+        },
+        {
+          "name": "Refresh",
+          "kind": "parameter",
+          "type": "Func<CancellationToken, Task>",
+          "required": false,
+          "summary": "Optional serialized refresh operation. Observe the cancellation token."
+        },
+        {
+          "name": "RefreshInterval",
+          "kind": "parameter",
+          "type": "TimeSpan",
+          "required": false,
+          "summary": "Refresh period. Values below one second disable polling."
+        },
+        {
+          "name": "Toolbar",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Shared filter and refresh controls."
+        },
+        {
+          "name": "WidgetTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<DashboardWidget>",
+          "contextType": "DashboardWidget",
+          "required": true,
+          "summary": "Renders caller-owned content for each known widget."
+        },
+        {
+          "name": "WidthLabel",
+          "kind": "parameter",
+          "type": "string",
+          "default": "Largura",
+          "required": false,
+          "summary": "Accessible label for horizontal span controls."
+        },
+        {
+          "name": "Attributes",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, object>",
+          "required": false,
+          "summary": "Extra HTML attributes splatted on the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Class",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Extra CSS classes appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Style",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inline style appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        }
+      ],
+      "showcaseRoute": "/showcase/dashboard",
+      "role": "component"
+    },
+    {
       "name": "OmniDrawer",
       "category": "Layout",
       "baseType": "OmniComponentWithChildren",
@@ -33073,6 +33411,12 @@
           "kind": "property",
           "signature": "DataFormLayout Layout",
           "summary": "Responsive root grid used by fields outside a group."
+        },
+        {
+          "name": "Recalculate",
+          "kind": "method",
+          "signature": "Void Recalculate(TModel model)",
+          "summary": "Updates derived fields in declaration order. Each rule must be deterministic and idempotent."
         }
       ]
     },
@@ -33102,6 +33446,12 @@
           "summary": "Builds the schema. A builder can be built only once."
         },
         {
+          "name": "Calculate",
+          "kind": "method",
+          "signature": "DataFormSchemaBuilder<TModel> Calculate(Action<TModel> calculate)",
+          "summary": "Register a derived value rule, evaluated on initial binding and after field edits."
+        },
+        {
           "name": "ConventionFor",
           "kind": "method",
           "signature": "DataFormSchemaBuilder<TModel> ConventionFor<TValue>(Action<DataFormConventionBuilder<TModel>> configure)",
@@ -33116,8 +33466,7 @@
         {
           "name": "DataFormSchemaBuilder",
           "kind": "constructor",
-          "signature": "DataFormSchemaBuilder()",
-          "summary": "Creates an empty fluent schema builder."
+          "signature": "DataFormSchemaBuilder()"
         },
         {
           "name": "Field",

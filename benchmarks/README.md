@@ -110,7 +110,7 @@ Two things worth keeping in mind, both visible above:
 
 ### DataGrid hierarchy
 
-Run `dotnet run -c Release --project benchmarks/Omni.Blazor.Benchmarks -- --validate-hierarchy` before timing. The setup also checks unique keys and actual row counts outside the measured operations. Each root has nine leaves. Expanded sizes are 100 and 1,000 rows.
+Run `dotnet run -c Release --project benchmarks/Omni.Blazor.Benchmarks -- --validate-hierarchy` before timing. The setup also checks unique keys and actual row counts outside the measured operations. Each root has nine leaves. Expanded sizes are 100, 1,000 and 100,000 rows.
 
 Corrected exploratory baseline (Windows 11, i7-12700H, .NET 10.0.16, BenchmarkDotNet 0.15.8, ShortRun in-process, three iterations). Means and allocated bytes per operation are machine-specific. Repeat on a dedicated agent before setting budgets.
 

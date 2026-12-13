@@ -31,7 +31,20 @@
                 <span>Pares produto/loja zerados · @_rows.Sum(item => item.EmptyStores)</span>
             }
         </div>
-        <OmniDataGrid TItem="StockPlanRow" Data="@_rows" AllowSorting="false" AllowPaging="false" Height="360px"
+        <div class="actions">
+            <label><input type="checkbox" @bind="_batch" /> Edição em lote</label>
+            @if (_batch)
+            {
+                <button type="button" class="omni-btn" @onclick="CommitAsync">Confirmar lote</button>
+                <button type="button" class="omni-btn" @onclick="Cancel">Cancelar lote</button>
+                <button type="button" class="omni-btn" @onclick="UndoDraft">Desfazer rascunho</button>
+                <button type="button" class="omni-btn" @onclick="RedoDraft">Refazer rascunho</button>
+            }
+        </div>
+        <p>F2 ou clique duplo edita uma célula. Enter aceita e Escape cancela. Ctrl adiciona intervalos. Arraste o canto da seleção para preencher. Os totais usam os valores confirmados.</p>
+        <OmniDataGrid @ref="_grid" AllowCellEditing AllowBatchEditing="@_batch" AllowFillHandle AllowMultipleRanges
+                      ColumnGroup="Region" FrozenRows="1" CellClass="StockClass"
+                      TItem="StockPlanRow" Data="@_rows" AllowSorting="false" AllowPaging="false" Height="360px"
                       Virtualize="@_vertical" VirtualizeColumns="@_horizontal" ColumnOverscan="180"
                       AllowColumnResize AllowCellRange AriaLabel="Quantidades por loja"
                       ValidatePaste="Validate" CellsPasted="Apply" PasteRejected="Reject" CellRangeChanged="Select">

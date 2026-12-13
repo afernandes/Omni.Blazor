@@ -4,3 +4,5 @@ label { gap: .35rem; }
 output { color: var(--omni-fg-muted); font-variant-numeric: tabular-nums; }
 pre { overflow: auto; padding: 1rem; background: var(--omni-bg-sunken); }
 summary { cursor: pointer; }
+
+.planning ::deep .stock-empty { font-weight: 700; text-decoration: underline; }

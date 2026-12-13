@@ -1,0 +1,18 @@
+@page "/showcase/report-viewer"
+@layout ShowcaseLayout
+@attribute [ShowcaseInfo(Title = "Report Viewer", Category = Cat.Data, Icon = "file", New = true)]
+<PageTitle>Report Viewer — Showcase</PageTitle>
+<ShowcasePage Title="OmniReportViewer" Subtitle="Navegue por páginas sob demanda, localize produtos e exporte dados.">
+    <ChildContent>
+        <ShowcaseSection Title="Vendas simuladas" Description="Pesquise Produto 23 para navegar até a terceira página. Este exemplo usa dados locais e exporta CSV.">
+            <OmniReportViewer Source="@_report" />
+        </ShowcaseSection>
+    </ChildContent>
+    <Api>
+        <ShowcaseApiTable Title="Relatórios">
+            <ShowcaseApiRow Name="Source" Type="IReportSource" Description="Sessão autorizada. O adaptador do projeto StockReport oferece PDF, XLSX, CSV e HTML." />
+            <ShowcaseApiRow Name="PageTemplate / Thumbnail / Parameters" Type="RenderFragment" Description="Página, miniaturas e controles de parâmetros definidos pelo consumidor." />
+            <ShowcaseApiRow Name="PrintRequested" Type="EventCallback" Description="Abre a experiência de impressão da aplicação." />
+        </ShowcaseApiTable>
+    </Api>
+</ShowcasePage>

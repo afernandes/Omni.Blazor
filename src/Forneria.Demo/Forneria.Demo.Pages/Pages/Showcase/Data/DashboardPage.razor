@@ -1,0 +1,26 @@
+@page "/showcase/dashboard"
+@layout ShowcaseLayout
+@attribute [ShowcaseInfo(Title = "Dashboard", Category = Cat.Data, Icon = "grid", New = true)]
+<PageTitle>Dashboard — Showcase</PageTitle>
+<ShowcasePage Title="OmniDashboard" Subtitle="Indicadores de operação com filtros compartilhados e layout por usuário.">
+    <ChildContent>
+        <ShowcaseSection Title="Operação de lojas" Description="Edite a ordem, tamanho e visibilidade dos indicadores. Salve no navegador ou transfira a configuração em JSON.">
+            <OmniDashboard @bind-Layout="_layout" PersistKey="demo.operations" RefreshInterval="@TimeSpan.FromSeconds(30)" Refresh="RefreshAsync">
+                <Toolbar>
+                    <label>Loja <select @bind="_store"><option value="1">Centro</option><option value="2">Praia</option></select></label>
+                    <small>Atualizado às @_updated.ToString("HH:mm:ss") UTC</small>
+                </Toolbar>
+                <WidgetTemplate Context="widget">
+                    <OmniStat Label="@widget.Title" Value="@Value(widget.Id)" />
+                </WidgetTemplate>
+            </OmniDashboard>
+        </ShowcaseSection>
+    </ChildContent>
+    <Api>
+        <ShowcaseApiTable Title="Configuração">
+            <ShowcaseApiRow Name="Layout" Type="DashboardLayout" Description="Use @@bind-Layout para preservar os ajustes e WidgetTemplate para renderizar cada indicador." />
+            <ShowcaseApiRow Name="PersistKey" Type="string" Description="Chave de preferência. Substitua IWorkspacePresetStore para usar uma API autorizada." />
+            <ShowcaseApiRow Name="Refresh" Type="Func" Description="Atualização cancelável e sequencial no período RefreshInterval." />
+        </ShowcaseApiTable>
+    </Api>
+</ShowcasePage>

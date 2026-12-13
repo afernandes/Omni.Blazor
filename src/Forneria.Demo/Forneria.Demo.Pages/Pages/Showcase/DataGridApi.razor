@@ -1,6 +1,13 @@
         <ShowcaseApiTable Title="Colunas virtuais e intervalos">
             <ShowcaseApiRow Name="VirtualizeColumns" Type="bool" Default="false" Description="Renderiza colunas próximas da janela e mantém as congeladas. Exige larguras inteiras em px. Durante a edição de linha ou com outras unidades, todas são renderizadas." />
             <ShowcaseApiRow Name="ColumnOverscan" Type="int" Default="240" Description="Margem adicional em pixels de cada lado." />
+            <ShowcaseApiRow Name="ColumnGroup" Type="Func" Description="Agrupa títulos de colunas adjacentes." />
+            <ShowcaseApiRow Name="EditText" Type="Func" Description="Obtém o texto original para edição da célula." />
+            <ShowcaseApiRow Name="CellClass" Type="Func" Description="Define as classes CSS de cada célula." />
+            <ShowcaseApiRow Name="CellSpan" Type="Func" Description="Indica quantas colunas a célula ocupa." />
+            <ShowcaseApiRow Name="AllowCellEditing" Type="bool" Default="false" Description="Edita com F2 ou clique duplo quando a grade permite colar valores." />
+            <ShowcaseApiRow Name="AllowBatchEditing" Type="bool" Default="false" Description="Acumula edições até CommitBatchAsync. Trocar a página ou a ordem das colunas descarta o rascunho." />
+            <ShowcaseApiRow Name="FrozenRows" Type="int" Default="0" Description="Fixa as primeiras linhas em grades sem virtualização vertical." />
             <ShowcaseApiRow Name="AllowCellRange" Type="bool" Default="false" Description="Permite selecionar e copiar células da página plana. Não inclui grupos nem árvores. Shift estende a seleção e Escape limpa." />
             <ShowcaseApiRow Name="CellRangeChanged" Type="EventCallback&lt;DataGridCellRange?&gt;" Description="Âncora e foco com índices de linha e coluna a partir de zero." />
             <ShowcaseApiRow Name="ValidatePaste" Type="Func" Description="Recebe todas as mudanças e retorna null ou uma mensagem. Valide colunas, permissões, tipos e valores antes de aceitar." />

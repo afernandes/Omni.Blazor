@@ -10,10 +10,11 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+from zipfile import ZipFile
 
 
 BASE_PATTERN = re.compile(
-    r"^AndersonN\.Omni\.Blazor\.(?!Ai\.|Mcp\.|Localization\.Po\.)(?P<version>.+)\.nupkg$"
+    r"^AndersonN\.Omni\.Blazor\.(?P<version>[0-9].*)\.nupkg$"
 )
 
 
@@ -64,6 +65,8 @@ def package_version(artifacts: pathlib.Path, expected: str | None) -> str:
         "AndersonN.Omni.Localization.Json",
         "AndersonN.Omni.Localization.Po",
         "AndersonN.Omni.Blazor.Ai",
+        "AndersonN.Omni.Blazor.Reporting",
+        "AndersonN.Omni.Blazor.Spreadsheet",
         "AndersonN.Omni.Blazor.Mcp",
     ):
         package = artifacts / f"{package_id}.{version}.nupkg"
@@ -86,6 +89,8 @@ def create_server(root: pathlib.Path, version: str) -> pathlib.Path:
           <ItemGroup>
             <PackageReference Include="AndersonN.Omni.Blazor" Version="{version}" />
             <PackageReference Include="AndersonN.Omni.Blazor.Ai" Version="{version}" />
+            <PackageReference Include="AndersonN.Omni.Blazor.Reporting" Version="{version}" />
+            <PackageReference Include="AndersonN.Omni.Blazor.Spreadsheet" Version="{version}" />
             <PackageReference Include="AndersonN.Omni.Localization.Po" Version="{version}" />
           </ItemGroup>
         </Project>
@@ -104,6 +109,9 @@ def create_server(root: pathlib.Path, version: str) -> pathlib.Path:
         builder.Services.AddOmniComponents();
         builder.Services.AddOmniPortableObjectLocalization<OmniBlazorResource, Program>("Localization");
         _ = typeof(Omni.Blazor.Ai.OmniChatClient);
+        _ = typeof(Omni.Blazor.Components.OmniReportViewer);
+        _ = typeof(Omni.Blazor.Components.OmniSpreadsheet);
+        _ = typeof(Omni.Blazor.Components.OmniDashboard);
 
         var app = builder.Build();
         app.UseStaticFiles();
@@ -199,6 +207,8 @@ def create_wasm(root: pathlib.Path, version: str) -> pathlib.Path:
           <ItemGroup>
             <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.10" />
             <PackageReference Include="AndersonN.Omni.Blazor" Version="{version}" />
+            <PackageReference Include="AndersonN.Omni.Blazor.Spreadsheet" Version="{version}" />
+            <PackageReference Include="AndersonN.Omni.Blazor.Reporting" Version="{version}" />
           </ItemGroup>
         </Project>
         """,
@@ -220,6 +230,8 @@ def create_wasm(root: pathlib.Path, version: str) -> pathlib.Path:
         project / "App.razor",
         """
         @namespace PackageSmoke.Wasm
+        <OmniSpreadsheet Book="_book" />
+        @code { private readonly Omni.Blazor.Spreadsheet.Workbook _book = new(); }
         <OmniTheme />
         <OmniAutoComplete TItem="string" Items="_items" TextSelector="item => item" />
 
@@ -245,6 +257,11 @@ def main() -> int:
     if not artifacts.is_dir():
         fail(f"Artifact directory does not exist: {artifacts}")
     version = package_version(artifacts, sys.argv[2] if len(sys.argv) == 3 else None)
+    manifest = (pathlib.Path(__file__).resolve().parents[1] / "docs/components.json").read_bytes()
+    with ZipFile(artifacts / f"AndersonN.Omni.Blazor.Mcp.{version}.nupkg") as archive:
+        binary = archive.read("tools/net10.0/any/Omni.Blazor.Mcp.dll")
+        if manifest.replace(b"\r\n", b"\n") not in binary.replace(b"\r\n", b"\n"):
+            fail("The packed MCP catalog differs from docs/components.json")
 
     with tempfile.TemporaryDirectory(prefix="omni-package-smoke-") as temporary:
         root = pathlib.Path(temporary)
@@ -296,7 +313,7 @@ def main() -> int:
         if reported != version:
             fail(f"MCP tool reported {reported!r}; expected {version!r}")
 
-    print(f"Package smoke passed for Omni.Blazor {version} (standalone localization, Server, WASM, AI, JSON, PO, MCP).")
+    print(f"Package smoke passed for Omni.Blazor {version} (standalone localization, Server, WASM, AI, Spreadsheet, Reporting, JSON, PO, MCP).")
     return 0
 
 

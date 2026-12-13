@@ -1,0 +1,2861 @@
+{
+  "/showcase/a11y": [
+    {
+      "id": "th-has-data-cells",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 285,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "table"
+        ]
+      ]
+    }
+  ],
+  "/showcase/appearance-toggle": [
+    {
+      "id": "th-has-data-cells",
+      "count": 3,
+      "observations": [
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 150,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        },
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 150,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        },
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 150,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "omni-api-scroll[data-label=\"ThemeMode enum\"] > table"
+        ],
+        [
+          "omni-api-scroll[data-label=\"AppearanceToggleVariant enum\"] > table"
+        ],
+        [
+          ".omni-api-block[b-obtln3uol8=\"\"]:nth-child(5) > omni-api-scroll > table"
+        ]
+      ]
+    }
+  ],
+  "/showcase/auth-layout": [
+    {
+      "id": "color-contrast",
+      "count": 5,
+      "observations": [
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 338,
+          "height": 33,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 338,
+          "height": 20,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 145,
+          "height": 20,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 338,
+          "height": 16,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 338,
+          "height": 31,
+          "color": "rgb(24, 24, 27)",
+          "background": "rgb(217, 119, 6)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-auth-card > .omni-auth-head"
+        ],
+        [
+          ".omni-auth-card > .omni-auth-lede"
+        ],
+        [
+          ".omni-social-btn > span"
+        ],
+        [
+          ".omni-auth-divider"
+        ],
+        [
+          ".omni-auth-card > .omni-btn.omni-btn-primary.omni-btn-block"
+        ]
+      ]
+    }
+  ],
+  "/showcase/barcode": [
+    {
+      "id": "color-contrast",
+      "count": 2,
+      "observations": [
+        {
+          "tag": "text",
+          "role": null,
+          "labels": null,
+          "width": 114,
+          "height": 17,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "text",
+          "role": null,
+          "labels": null,
+          "width": 110,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "text[x=\"110\"]"
+        ],
+        [
+          "text[x=\"99\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/bottom-sheet": [
+    {
+      "id": "th-has-data-cells",
+      "count": 2,
+      "observations": [
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 112,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        },
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 150,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "omni-api-scroll[data-label=\"BottomSheetVariant enum\"] > table"
+        ],
+        [
+          "omni-api-scroll[data-label=\"BottomSheetAdaptive enum\"] > table"
+        ]
+      ]
+    }
+  ],
+  "/showcase/chart": [
+    {
+      "id": "color-contrast",
+      "count": 12,
+      "observations": [
+        {
+          "tag": "text",
+          "role": null,
+          "labels": null,
+          "width": 6,
+          "height": 13,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "text",
+          "role": null,
+          "labels": null,
+          "width": 24,
+          "height": 13,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "text",
+          "role": null,
+          "labels": null,
+          "width": 24,
+          "height": 13,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "text",
+          "role": null,
+          "labels": null,
+          "width": 24,
+          "height": 13,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "text",
+          "role": null,
+          "labels": null,
+          "width": 24,
+          "height": 13,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "svg[aria-label=\"Receita semanal\"] > text[y=\"154.813\"][x=\"45\"][text-anchor=\"end\"]"
+        ],
+        [
+          "svg[aria-label=\"Receita semanal\"] > text[y=\"127.75\"][x=\"45\"][text-anchor=\"end\"]"
+        ],
+        [
+          "svg[aria-label=\"Receita semanal\"] > text[y=\"100.688\"][x=\"45\"][text-anchor=\"end\"]"
+        ],
+        [
+          "svg[aria-label=\"Receita semanal\"] > text[y=\"73.625\"][x=\"45\"][text-anchor=\"end\"]"
+        ],
+        [
+          "svg[aria-label=\"Receita semanal\"] > text[y=\"46.563\"][x=\"45\"][text-anchor=\"end\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/citation": [
+    {
+      "id": "aria-prohibited-attr",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 22,
+          "height": 14,
+          "color": "oklab(0.447215 0.0477384 0.0775817)",
+          "background": "oklab(0.665845 0.0827062 0.133972 / 0.1)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "span[aria-label=\"Source 2: INSEE (2023)\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/command-palette": [
+    {
+      "id": "color-contrast",
+      "count": 4,
+      "observations": [
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 15,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 8,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 8,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 8,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "p:nth-child(1) > kbd:nth-child(3)"
+        ],
+        [
+          "p:nth-child(1) > kbd:nth-child(5)"
+        ],
+        [
+          "kbd:nth-child(6)"
+        ],
+        [
+          "kbd:nth-child(7)"
+        ]
+      ]
+    }
+  ],
+  "/showcase/data-form": [
+    {
+      "id": "aria-valid-attr-value",
+      "count": 5,
+      "observations": [
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 1,
+          "width": 468,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "input",
+          "role": "combobox",
+          "labels": 1,
+          "width": 307,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 1,
+          "width": 629,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 1,
+          "width": 496,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 1,
+          "width": 496,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "#generated"
+        ],
+        [
+          "#generated"
+        ],
+        [
+          "#generated"
+        ],
+        [
+          "#generated"
+        ],
+        [
+          "#generated"
+        ]
+      ]
+    },
+    {
+      "id": "form-field-multiple-labels",
+      "count": 2,
+      "observations": [
+        {
+          "tag": "input",
+          "role": null,
+          "labels": 2,
+          "width": 36,
+          "height": 20,
+          "color": "rgb(0, 0, 0)",
+          "background": "rgb(217, 119, 6)",
+          "checks": [
+            "multiple-label"
+          ]
+        },
+        {
+          "tag": "input",
+          "role": null,
+          "labels": 2,
+          "width": 36,
+          "height": 20,
+          "color": "rgb(0, 0, 0)",
+          "background": "oklch(0.86 0.01 60)",
+          "checks": [
+            "multiple-label"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "#generated"
+        ],
+        [
+          "#generated"
+        ]
+      ]
+    }
+  ],
+  "/showcase/data-grid-form": [
+    {
+      "id": "aria-valid-attr-value",
+      "count": 5,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 30,
+          "height": 30,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 30,
+          "height": 30,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 30,
+          "height": 30,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 30,
+          "height": 30,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 30,
+          "height": 30,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "button[_bl_generated=\"\"]"
+        ],
+        [
+          "button[_bl_generated=\"\"]"
+        ],
+        [
+          "button[_bl_generated=\"\"]"
+        ],
+        [
+          "button[_bl_generated=\"\"]"
+        ],
+        [
+          "button[_bl_generated=\"\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/datafilter": [
+    {
+      "id": "aria-valid-attr-value",
+      "count": 9,
+      "observations": [
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 0,
+          "width": 140,
+          "height": 32,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 0,
+          "width": 140,
+          "height": 32,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 0,
+          "width": 240,
+          "height": 32,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 0,
+          "width": 140,
+          "height": 32,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 0,
+          "width": 140,
+          "height": 32,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "button[aria-label=\"Ativo\"]"
+        ],
+        [
+          "div[data-testid=\"typed-data-filter\"] > .omni-datafilter-root.omni-datafilter-group > .omni-datafilter-list > .omni-datafilter-li:nth-child(1) > .omni-datafilter-condition > .omni-datafilter-op.omni-select.omni-input-group > .omni-select-trigger[aria-label=\"Igual a\"][aria-haspopup=\"listbox\"]"
+        ],
+        [
+          "button[aria-label=\"Sim\"]"
+        ],
+        [
+          ".omni-datafilter-li-group > .omni-datafilter-group > .omni-datafilter-list > .omni-datafilter-li:nth-child(1) > .omni-datafilter-condition > .omni-datafilter-prop.omni-select.omni-input-group > .omni-select-trigger[aria-label=\"Cidade\"][aria-haspopup=\"listbox\"]"
+        ],
+        [
+          ".omni-datafilter-li-group > .omni-datafilter-group > .omni-datafilter-list > .omni-datafilter-li:nth-child(1) > .omni-datafilter-condition > .omni-datafilter-op.omni-select.omni-input-group > .omni-select-trigger[aria-label=\"Igual a\"][aria-haspopup=\"listbox\"]"
+        ]
+      ]
+    },
+    {
+      "id": "color-contrast",
+      "count": 7,
+      "observations": [
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 32,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 41,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 23,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 39,
+          "height": 24,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 50,
+          "height": 24,
+          "color": "rgb(24, 24, 27)",
+          "background": "rgb(217, 119, 6)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "button[aria-label=\"Ativo\"] > .omni-select-value"
+        ],
+        [
+          "div[data-testid=\"typed-data-filter\"] > .omni-datafilter-root.omni-datafilter-group > .omni-datafilter-list > .omni-datafilter-li:nth-child(1) > .omni-datafilter-condition > .omni-datafilter-op.omni-select.omni-input-group > .omni-select-trigger[aria-label=\"Igual a\"][aria-haspopup=\"listbox\"] > .omni-select-value"
+        ],
+        [
+          "button[aria-label=\"Sim\"] > .omni-select-value"
+        ],
+        [
+          ".omni-datafilter-li-group > .omni-datafilter-group > .omni-datafilter-grouphead > .omni-datafilter-logic[role=\"group\"] > .omni-datafilter-logic-btn:nth-child(1)"
+        ],
+        [
+          ".omni-datafilter-li-group > .omni-datafilter-group > .omni-datafilter-grouphead > .omni-datafilter-logic[role=\"group\"] > .omni-active.omni-datafilter-logic-btn"
+        ]
+      ]
+    },
+    {
+      "id": "target-size",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-datafilter-li-group > .omni-datafilter-group > .omni-datafilter-list > .omni-datafilter-li:nth-child(1) > .omni-datafilter-condition > .omni-autocomplete.omni-datafilter-editor.omni-input-group > .omni-input-clear.omni-input-group-ico[aria-label=\"Limpar\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/datagrid": [
+    {
+      "id": "th-has-data-cells",
+      "count": 2,
+      "observations": [
+        {
+          "tag": "table",
+          "role": "treegrid",
+          "labels": null,
+          "width": 986,
+          "height": 507,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        },
+        {
+          "tag": "table",
+          "role": "grid",
+          "labels": null,
+          "width": 10848,
+          "height": 5351,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "div[_bl_generated=\"\"] > table[role=\"treegrid\"][aria-label=\"Tabela hierárquica\"][aria-rowcount=\"10\"]"
+        ],
+        [
+          "table[aria-colcount=\"100\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/datepicker": [
+    {
+      "id": "aria-valid-attr-value",
+      "count": 27,
+      "observations": [
+        {
+          "tag": "input",
+          "role": "combobox",
+          "labels": 0,
+          "width": 319,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "input",
+          "role": "combobox",
+          "labels": 0,
+          "width": 319,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "input",
+          "role": "combobox",
+          "labels": 0,
+          "width": 319,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "div[_bl_generated=\"\"] > .omni-input.omni-datepicker-input[placeholder=\"DD/MM/YYYY\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-input.omni-datepicker-input[placeholder=\"DD/MM/YYYY HH:MM\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-input.omni-datepicker-input[placeholder=\"DD/MM/YYYY\"]"
+        ]
+      ]
+    },
+    {
+      "id": "target-size",
+      "count": 5,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ],
+        [
+          ".omni-input-clear"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/diagram": [
+    {
+      "id": "color-contrast",
+      "count": 2,
+      "observations": [
+        {
+          "tag": "text",
+          "role": null,
+          "labels": null,
+          "width": 20,
+          "height": 11,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "text",
+          "role": null,
+          "labels": null,
+          "width": 36,
+          "height": 11,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "text[x=\"294\"]"
+        ],
+        [
+          "text[y=\"120\"][x=\"594\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/diff-viewer": [
+    {
+      "id": "aria-prohibited-attr",
+      "count": 8,
+      "observations": [
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 239,
+          "height": 35,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(0.965 0.006 60)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 465,
+          "height": 35,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(0.965 0.006 60)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 239,
+          "height": 35,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(0.965 0.006 60)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 465,
+          "height": 35,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(0.965 0.006 60)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 239,
+          "height": 35,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(0.965 0.006 60)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "div[data-exemplo=\"Pedido\"] > .diff-controles[b-71w4bwmh0v=\"\"] > .omni-segmented[aria-label=\"Nível de detalhe\"]"
+        ],
+        [
+          "div[data-exemplo=\"Pedido\"] > fieldset > .diff-controles[b-71w4bwmh0v=\"\"]:nth-child(2) > .omni-segmented[aria-label=\"Tratamento de espaços\"]"
+        ],
+        [
+          "div[data-exemplo=\"Parágrafo reformatado\"] > .diff-controles[b-71w4bwmh0v=\"\"] > .omni-segmented[aria-label=\"Nível de detalhe\"]"
+        ],
+        [
+          "div[data-exemplo=\"Parágrafo reformatado\"] > fieldset > .diff-controles[b-71w4bwmh0v=\"\"]:nth-child(2) > .omni-segmented[aria-label=\"Tratamento de espaços\"]"
+        ],
+        [
+          "div[data-exemplo=\"Horário e SKU\"] > .diff-controles[b-71w4bwmh0v=\"\"] > .omni-segmented[aria-label=\"Nível de detalhe\"]"
+        ]
+      ]
+    },
+    {
+      "id": "color-contrast",
+      "count": 2,
+      "observations": [
+        {
+          "tag": "textarea",
+          "role": null,
+          "labels": 1,
+          "width": 490,
+          "height": 100,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "textarea",
+          "role": null,
+          "labels": 1,
+          "width": 490,
+          "height": 100,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "div[data-exemplo=\"Pedido\"] > .diff-entradas[b-71w4bwmh0v=\"\"] > label:nth-child(1) > textarea"
+        ],
+        [
+          "div[data-exemplo=\"Pedido\"] > .diff-entradas[b-71w4bwmh0v=\"\"] > label:nth-child(2) > textarea"
+        ]
+      ]
+    }
+  ],
+  "/showcase/document-viewer": [
+    {
+      "id": "color-contrast",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 39,
+          "height": 31,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "button[aria-label=\"Diminuir zoom\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/fab": [
+    {
+      "id": "aria-valid-attr-value",
+      "count": 9,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 44,
+          "height": 44,
+          "color": "rgb(24, 24, 27)",
+          "background": "rgb(217, 119, 6)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 44,
+          "height": 44,
+          "color": "rgb(24, 24, 27)",
+          "background": "rgb(217, 119, 6)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 44,
+          "height": 44,
+          "color": "rgb(24, 24, 27)",
+          "background": "rgb(217, 119, 6)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 44,
+          "height": 44,
+          "color": "rgb(24, 24, 27)",
+          "background": "rgb(217, 119, 6)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 44,
+          "height": 44,
+          "color": "rgb(24, 24, 27)",
+          "background": "rgb(217, 119, 6)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "#generated"
+        ],
+        [
+          "#generated"
+        ],
+        [
+          "#generated"
+        ],
+        [
+          "#generated"
+        ],
+        [
+          "#generated"
+        ]
+      ]
+    },
+    {
+      "id": "th-has-data-cells",
+      "count": 4,
+      "observations": [
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 266,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        },
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 266,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        },
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 189,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        },
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 170,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "omni-api-scroll[data-label=\"OmniFabMenuItem — parâmetros\"] > table"
+        ],
+        [
+          "omni-api-scroll[data-label=\"FabPosition enum\"] > table"
+        ],
+        [
+          "omni-api-scroll[data-label=\"FabMenuDirection enum\"] > table"
+        ],
+        [
+          "omni-api-scroll[data-label=\"FabMenuAnimation enum\"] > table"
+        ]
+      ]
+    }
+  ],
+  "/showcase/form-validation": [
+    {
+      "id": "target-size",
+      "count": 3,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 20,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 19,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 26,
+          "height": 22,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-row-gap-12.omni-row:nth-child(2) > .omni-field:nth-child(1) > .omni-numeric > .omni-numeric-spinner > button[aria-label=\"Aumentar\"]"
+        ],
+        [
+          ".omni-row-gap-12.omni-row:nth-child(2) > .omni-field:nth-child(1) > .omni-numeric > .omni-numeric-spinner > button[aria-label=\"Diminuir\"]"
+        ],
+        [
+          ".omni-row-gap-12.omni-row:nth-child(2) > .omni-field:nth-child(2) > .omni-input-group.omni-input-group-right > .omni-input-group-ico.omni-input-group-ico-right[aria-label=\"Mostrar senha\"]"
+        ]
+      ]
+    },
+    {
+      "id": "th-has-data-cells",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 73,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "omni-api-scroll[data-label=\"OmniEmailValidator\"] > table"
+        ]
+      ]
+    }
+  ],
+  "/showcase/gantt": [
+    {
+      "id": "color-contrast",
+      "count": 6,
+      "observations": [
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 56,
+          "height": 12,
+          "color": "rgb(24, 24, 27)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 82,
+          "height": 12,
+          "color": "rgb(24, 24, 27)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 78,
+          "height": 12,
+          "color": "rgb(24, 24, 27)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 74,
+          "height": 12,
+          "color": "rgb(24, 24, 27)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 103,
+          "height": 12,
+          "color": "rgb(24, 24, 27)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-section:nth-child(3) > .omni-section-demo > .omni-gantt > .omni-gantt-scroll > .omni-gantt-panes > .omni-gantt-timeline > .omni-gantt-tl-body > .omni-gantt-tl-row:nth-child(1) > .omni-gantt-bar[draggable=\"false\"] > .omni-gantt-bar-content > .omni-gantt-bar-label"
+        ],
+        [
+          ".omni-section:nth-child(3) > .omni-section-demo > .omni-gantt > .omni-gantt-scroll > .omni-gantt-panes > .omni-gantt-timeline > .omni-gantt-tl-body > .omni-gantt-tl-row:nth-child(2) > .omni-gantt-bar[draggable=\"false\"] > .omni-gantt-bar-content > .omni-gantt-bar-label"
+        ],
+        [
+          ".omni-section:nth-child(3) > .omni-section-demo > .omni-gantt > .omni-gantt-scroll > .omni-gantt-panes > .omni-gantt-timeline > .omni-gantt-tl-body > .omni-gantt-tl-row:nth-child(3) > .omni-gantt-bar[draggable=\"false\"] > .omni-gantt-bar-content > .omni-gantt-bar-label"
+        ],
+        [
+          ".omni-section:nth-child(3) > .omni-section-demo > .omni-gantt > .omni-gantt-scroll > .omni-gantt-panes > .omni-gantt-timeline > .omni-gantt-tl-body > .omni-gantt-tl-row:nth-child(4) > .omni-gantt-bar[draggable=\"false\"] > .omni-gantt-bar-content > .omni-gantt-bar-label"
+        ],
+        [
+          ".omni-section:nth-child(3) > .omni-section-demo > .omni-gantt > .omni-gantt-scroll > .omni-gantt-panes > .omni-gantt-timeline > .omni-gantt-tl-body > .omni-gantt-tl-row:nth-child(5) > .omni-gantt-bar[draggable=\"false\"] > .omni-gantt-bar-content > .omni-gantt-bar-label"
+        ]
+      ]
+    }
+  ],
+  "/showcase/hidden": [
+    {
+      "id": "th-has-data-cells",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 150,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "omni-api-scroll[data-label=\"Diferenças vs MudHidden\"] > table"
+        ]
+      ]
+    }
+  ],
+  "/showcase/hotkeys": [
+    {
+      "id": "form-field-multiple-labels",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "input",
+          "role": null,
+          "labels": 2,
+          "width": 36,
+          "height": 20,
+          "color": "rgb(0, 0, 0)",
+          "background": "oklch(0.86 0.01 60)",
+          "checks": [
+            "multiple-label"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "#generated"
+        ]
+      ]
+    }
+  ],
+  "/showcase/kbd": [
+    {
+      "id": "color-contrast",
+      "count": 8,
+      "observations": [
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 26,
+          "height": 21,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(0.965 0.006 60)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 21,
+          "height": 21,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(0.965 0.006 60)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 21,
+          "height": 21,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(0.965 0.006 60)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 26,
+          "height": 21,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(0.965 0.006 60)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 21,
+          "height": 21,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(0.965 0.006 60)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-row > kbd:nth-child(1)"
+        ],
+        [
+          "kbd:nth-child(5)"
+        ],
+        [
+          "kbd:nth-child(6)"
+        ],
+        [
+          ".omni-stack > div:nth-child(1) > kbd:nth-child(1)"
+        ],
+        [
+          "div:nth-child(2) > kbd:nth-child(1)"
+        ]
+      ]
+    }
+  ],
+  "/showcase/label-link": [
+    {
+      "id": "aria-prohibited-attr",
+      "count": 5,
+      "observations": [
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 6,
+          "height": 14,
+          "color": "oklch(0.58 0.2 25)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        },
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 7,
+          "height": 18,
+          "color": "oklch(0.58 0.2 25)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        },
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 8,
+          "height": 21,
+          "color": "oklch(0.58 0.2 25)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        },
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 7,
+          "height": 18,
+          "color": "oklch(0.58 0.2 25)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        },
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 6,
+          "height": 14,
+          "color": "oklch(0.58 0.2 25)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "label[for=\"email-demo\"] > .omni-label-text > .omni-label-required[aria-label=\"obrigatório\"]"
+        ],
+        [
+          ".omni-label-md.omni-label:nth-child(2) > .omni-label-text > .omni-label-required[aria-label=\"obrigatório\"]"
+        ],
+        [
+          ".omni-label-lg > .omni-label-text > .omni-label-required[aria-label=\"obrigatório\"]"
+        ],
+        [
+          ".omni-label-with-helper > .omni-label-text > .omni-label-required[aria-label=\"obrigatório\"]"
+        ],
+        [
+          ".omni-section:nth-child(3) > .omni-section-demo > .omni-stack-column.omni-stack-align-stretch.omni-stack > .omni-label-sm.omni-label > .omni-label-text > .omni-label-required[aria-label=\"obrigatório\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/localization": [
+    {
+      "id": "aria-valid-attr-value",
+      "count": 13,
+      "observations": [
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 1,
+          "width": 512,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "input",
+          "role": "combobox",
+          "labels": 0,
+          "width": 316,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "input",
+          "role": "combobox",
+          "labels": 0,
+          "width": 316,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "#generated"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-input[placeholder=\"DD/MM/YYYY HH:MM\"][type=\"text\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-input[placeholder=\"M/D/YYYY HH:MM\"][type=\"text\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ]
+      ]
+    },
+    {
+      "id": "target-size",
+      "count": 3,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ],
+        [
+          "button[aria-label=\"Ouvrir le calendrier\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/markdown": [
+    {
+      "id": "color-contrast",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "textarea",
+          "role": null,
+          "labels": 0,
+          "width": 486,
+          "height": 349,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "textarea"
+        ]
+      ]
+    }
+  ],
+  "/showcase/mention-input": [
+    {
+      "id": "color-contrast",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "textarea",
+          "role": "combobox",
+          "labels": 0,
+          "width": 988,
+          "height": 87,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "#generated"
+        ]
+      ]
+    }
+  ],
+  "/showcase/numeric": [
+    {
+      "id": "target-size",
+      "count": 6,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 20,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 19,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 20,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 19,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 20,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-stack.omni-stack-4:nth-child(1) > .omni-numeric > .omni-numeric-spinner > button[aria-label=\"Aumentar\"]"
+        ],
+        [
+          ".omni-stack.omni-stack-4:nth-child(1) > .omni-numeric > .omni-numeric-spinner > button[aria-label=\"Diminuir\"]"
+        ],
+        [
+          ".omni-stack.omni-stack-4:nth-child(2) > .omni-numeric > .omni-numeric-spinner > button[aria-label=\"Aumentar\"]"
+        ],
+        [
+          ".omni-stack.omni-stack-4:nth-child(2) > .omni-numeric > .omni-numeric-spinner > button[aria-label=\"Diminuir\"]"
+        ],
+        [
+          ".omni-stack.omni-stack-4:nth-child(3) > .omni-numeric > .omni-numeric-spinner > button[aria-label=\"Aumentar\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/parallax": [
+    {
+      "id": "color-contrast",
+      "count": 2,
+      "observations": [
+        {
+          "tag": "p",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 19,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 215,
+          "height": 19,
+          "color": "rgb(255, 255, 255)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-section:nth-child(3) > .omni-section-desc"
+        ],
+        [
+          ".omni-parallax-layer:nth-child(3) > div > div > div"
+        ]
+      ]
+    }
+  ],
+  "/showcase/password-strength": [
+    {
+      "id": "target-size",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 26,
+          "height": 22,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-input-group-ico"
+        ]
+      ]
+    }
+  ],
+  "/showcase/progress-circular": [
+    {
+      "id": "color-contrast",
+      "count": 2,
+      "observations": [
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 48,
+          "height": 48,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 72,
+          "height": 72,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "div[aria-label=\"Envio do arquivo\"] > .omni-progress-circular-label"
+        ],
+        [
+          "div[aria-label=\"Progresso da simulação\"] > .omni-progress-circular-label"
+        ]
+      ]
+    }
+  ],
+  "/showcase/property-grid": [
+    {
+      "id": "form-field-multiple-labels",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "input",
+          "role": null,
+          "labels": 2,
+          "width": 36,
+          "height": 20,
+          "color": "rgb(0, 0, 0)",
+          "background": "rgb(217, 119, 6)",
+          "checks": [
+            "multiple-label"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "#generated"
+        ]
+      ]
+    },
+    {
+      "id": "target-size",
+      "count": 2,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 20,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 19,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "button[aria-label=\"Aumentar\"]"
+        ],
+        [
+          "button[aria-label=\"Diminuir\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/qty-stepper": [
+    {
+      "id": "color-contrast",
+      "count": 3,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 28,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 28,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 36,
+          "height": 36,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-section:nth-child(3) > .omni-section-demo > .omni-stack.omni-stack-row.omni-stack-align-center > .omni-qty-stepper > button[aria-label=\"Diminuir quantidade\"]"
+        ],
+        [
+          ".omni-section-demo > .omni-stack.omni-stack-row.omni-stack-align-center > .omni-qty-stepper:nth-child(2) > button[aria-label=\"Diminuir quantidade\"]"
+        ],
+        [
+          ".omni-qty-stepper-lg > button[aria-label=\"Diminuir quantidade\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/recurrence-editor": [
+    {
+      "id": "aria-valid-attr-value",
+      "count": 14,
+      "observations": [
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 1,
+          "width": 471,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "input",
+          "role": "combobox",
+          "labels": 1,
+          "width": 310,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "input",
+          "role": "combobox",
+          "labels": 1,
+          "width": 310,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "#generated"
+        ],
+        [
+          "#generated"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ],
+        [
+          "#generated"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ]
+      ]
+    },
+    {
+      "id": "target-size",
+      "count": 5,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 20,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 28,
+          "height": 19,
+          "color": "oklch(0.45 0.012 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 22,
+          "height": 22,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "target-size",
+            "target-offset"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-section:nth-child(3) > .omni-section-demo > .omni-recurrence-editor[b-oek1l6ju3n=\"\"] > fieldset:nth-child(1) > .omni-recurrence-fields[b-oek1l6ju3n=\"\"] > div[b-oek1l6ju3n=\"\"]:nth-child(2) > .omni-numeric > .omni-numeric-spinner > button[aria-label=\"Aumentar\"]"
+        ],
+        [
+          ".omni-section:nth-child(3) > .omni-section-demo > .omni-recurrence-editor[b-oek1l6ju3n=\"\"] > fieldset:nth-child(1) > .omni-recurrence-fields[b-oek1l6ju3n=\"\"] > div[b-oek1l6ju3n=\"\"]:nth-child(2) > .omni-numeric > .omni-numeric-spinner > button[aria-label=\"Diminuir\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ],
+        [
+          "div[_bl_generated=\"\"] > .omni-datepicker-trigger.omni-input-group-ico[aria-label=\"Abrir calendário\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/report-viewer": [
+    {
+      "id": "color-contrast",
+      "count": 2,
+      "observations": [
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 41,
+          "height": 31,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": null,
+          "labels": 0,
+          "width": 39,
+          "height": 31,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "button[aria-label=\"Próximo\"]"
+        ],
+        [
+          "button[aria-label=\"Diminuir zoom\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/scheduler": [
+    {
+      "id": "aria-valid-attr-value",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 0,
+          "width": 160,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-input"
+        ]
+      ]
+    },
+    {
+      "id": "color-contrast",
+      "count": 0,
+      "observations": [],
+      "targets": []
+    }
+  ],
+  "/showcase/select": [
+    {
+      "id": "aria-valid-attr-value",
+      "count": 3,
+      "observations": [
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 0,
+          "width": 486,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 0,
+          "width": 486,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        },
+        {
+          "tag": "button",
+          "role": "combobox",
+          "labels": 0,
+          "width": 988,
+          "height": 42,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "button[aria-label=\"Selecione...\"]"
+        ],
+        [
+          "button[aria-label=\"Ano\"]"
+        ],
+        [
+          "button[aria-label=\"Categoria remota...\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/selection-extras": [
+    {
+      "id": "aria-prohibited-attr",
+      "count": 4,
+      "observations": [
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 6,
+          "height": 14,
+          "color": "oklch(0.58 0.2 25)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 988,
+          "height": 36,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 988,
+          "height": 36,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        },
+        {
+          "tag": "div",
+          "role": null,
+          "labels": null,
+          "width": 988,
+          "height": 36,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "aria-prohibited-attr"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-label-required"
+        ],
+        [
+          ".omni-multiselect[aria-label=\"Categorias de pizza\"]"
+        ],
+        [
+          ".omni-multiselect[aria-label=\"Bairros\"]"
+        ],
+        [
+          ".omni-multiselect[aria-label=\"Bairros da consulta remota\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/slider-rating": [
+    {
+      "id": "aria-valid-attr-value",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "div",
+          "role": "slider",
+          "labels": null,
+          "width": 18,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "aria-valid-attr-value"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "#generated > .omni-slider-thumb-start[aria-valuemax=\"100\"][aria-label=\"Valor\"]"
+        ]
+      ]
+    }
+  ],
+  "/showcase/speech-to-text": [
+    {
+      "id": "color-contrast",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "span",
+          "role": null,
+          "labels": null,
+          "width": 175,
+          "height": 17,
+          "color": "oklch(0.52 0.012 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".stt-status-detail"
+        ]
+      ]
+    },
+    {
+      "id": "th-has-data-cells",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 266,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-api-block[b-obtln3uol8=\"\"]:nth-child(4) > omni-api-scroll > table"
+        ]
+      ]
+    }
+  ],
+  "/showcase/splitter": [
+    {
+      "id": "color-contrast",
+      "count": 4,
+      "observations": [
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 8,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 8,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 8,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        },
+        {
+          "tag": "kbd",
+          "role": null,
+          "labels": null,
+          "width": 8,
+          "height": 18,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "kbd:nth-child(6)"
+        ],
+        [
+          "kbd:nth-child(7)"
+        ],
+        [
+          "kbd:nth-child(8)"
+        ],
+        [
+          "kbd:nth-child(9)"
+        ]
+      ]
+    }
+  ],
+  "/showcase/spreadsheet": [
+    {
+      "id": "th-has-data-cells",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "table",
+          "role": "grid",
+          "labels": null,
+          "width": 12064,
+          "height": 43881,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-grid-table"
+        ]
+      ]
+    }
+  ],
+  "/showcase/theme-picker": [
+    {
+      "id": "th-has-data-cells",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "table",
+          "role": null,
+          "labels": null,
+          "width": 1030,
+          "height": 227,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "oklch(1 0 0)",
+          "checks": [
+            "th-has-data-cells"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          ".omni-api-block[b-obtln3uol8=\"\"]:nth-child(3) > omni-api-scroll > table"
+        ]
+      ]
+    }
+  ],
+  "/showcase/workflow-designer": [
+    {
+      "id": "color-contrast",
+      "count": 1,
+      "observations": [
+        {
+          "tag": "text",
+          "role": null,
+          "labels": null,
+          "width": 36,
+          "height": 11,
+          "color": "oklch(0.18 0.01 60)",
+          "background": "rgba(0, 0, 0, 0)",
+          "checks": [
+            "color-contrast"
+          ]
+        }
+      ],
+      "targets": [
+        [
+          "text"
+        ]
+      ]
+    }
+  ]
+}

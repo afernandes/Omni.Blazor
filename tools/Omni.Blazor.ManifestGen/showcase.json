@@ -1,5 +1,20 @@
 [
   {
+    "name": "OmniReportViewer",
+    "role": "component",
+    "route": "/showcase/report-viewer"
+  },
+  {
+    "name": "OmniDashboard",
+    "role": "component",
+    "route": "/showcase/dashboard"
+  },
+  {
+    "name": "OmniSpreadsheet",
+    "role": "component",
+    "route": "/showcase/spreadsheet"
+  },
+  {
     "name": "OmniAiConversation",
     "role": "component",
     "route": "/showcase/ai-conversation"

@@ -3499,6 +3499,11 @@ button.omni-select-load-more:disabled {
   background: var(--omni-bg-elev);
 }
 .omni-grid-search { flex: 1; max-width: 320px; }
+.omni-grid-cell-editor { box-sizing: border-box; width: 100%; min-width: 0; color: inherit; background: var(--omni-bg); }
+.omni-grid-table td[data-draft] { border-inline-start: 3px solid var(--omni-accent); }
+.omni-grid-table td[aria-invalid=true] { outline: 2px solid var(--omni-danger); outline-offset: -2px; }
+.omni-grid-table td:has(> .omni-grid-fill):not(.omni-grid-frozen-left, .omni-grid-frozen-right) { position: relative; }
+.omni-grid-fill { position: absolute; inset-inline-end: 0; bottom: 0; width: 10px; height: 10px; cursor: crosshair; background: var(--omni-accent); }
 .omni-grid-scroller[data-range-version] td[data-range-column] {
   cursor: cell;
   user-select: none;

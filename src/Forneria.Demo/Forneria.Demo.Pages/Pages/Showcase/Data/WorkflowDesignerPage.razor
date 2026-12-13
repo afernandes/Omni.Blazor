@@ -17,12 +17,33 @@
                                   EdgesChanged="@(edges => _arestas = edges)"
                                   @bind-Viewport="_viewport"
                                   InspectorSchema="@InspectorSchema"
-                                  Validator="@Validar" />
+                                  OnExternalDrop="Drop" OnConnect="Connect" Validator="@Validar">
+                <PaletteContent>
+                    <div class="palette">
+                        @foreach (var kind in Kinds)
+                        {
+                            <button @key="kind" type="button" class="omni-btn" draggable="true" data-omni-workflow-kind="@kind"
+                                    @onclick="() => Add(kind, 40 + _nos.Count % 3 * 270, 60 + _nos.Count / 3 * 140)">@kind</button>
+                        }
+                    </div>
+                </PaletteContent>
+                <ToolbarContent>
+                    <button class="omni-btn" type="button" @onclick="Arrange">Agrupar por responsável</button>
+                    <button class="omni-btn" type="button" @onclick="Simulate">Simular ordem</button>
+                    <label><input type="checkbox" @bind="_allowCycles" /> Permitir ciclos</label>
+                </ToolbarContent>
+            </OmniWorkflowDesigner>
+            <output role="status">@_feedback</output>
         </ShowcaseSection>
         <ShowcaseSection Title="DOCUMENTO VERSIONADO" Description="Snapshot tipado em memória, com limite de tamanho e validação de schema, identidades e portas; a aplicação escolhe onde persistir.">
             <OmniButton OnClick="@(_ => SaveDocument())">Salvar snapshot</OmniButton>
             <OmniButton OnClick="@(_ => RestoreDocument())" Disabled="@(_savedDocument is null)">Restaurar snapshot</OmniButton>
             <OmniButton OnClick="@(_ => DownloadAsync())">Baixar fluxo JSON</OmniButton>
+            <details>
+                <summary>Importar documento</summary>
+                <label>Documento JSON<textarea rows="5" maxlength="65536" @bind="_input"></textarea></label>
+                <button type="button" class="omni-btn" @onclick="Import">Importar fluxo</button>
+            </details>
             @if (_savedDocument is not null)
             {
                 <OmniDiffViewer Before="@_savedText" After="@CurrentDocumentText" SideBySide />

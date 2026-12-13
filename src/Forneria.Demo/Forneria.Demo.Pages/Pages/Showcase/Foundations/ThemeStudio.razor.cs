@@ -8,6 +8,46 @@ public partial class ThemeStudio
     [Microsoft.AspNetCore.Components.Inject]
     private Omni.Blazor.Services.ThemePresetStorageService Storage { get; set; } = default!;
 
+    [Microsoft.AspNetCore.Components.Inject]
+    private Omni.Blazor.Services.IWorkspacePresetStore Preferences { get; set; } = default!;
+    [Microsoft.AspNetCore.Components.Inject]
+    private Omni.Blazor.Services.FileDownloadService Downloads { get; set; } = default!;
+
+    private string _scope = "local";
+    private int _width = 1280;
+    private int Heading { get; set; } = 18;
+    private int Body { get; set; } = 14;
+    private int Border { get; set; } = 1;
+    private int Density { get; set; } = 8;
+    private string Timing { get; set; } = "ease";
+    private readonly List<string> _history = [];
+    private int _position = -1;
+
+    private void Snapshot()
+    {
+        if (_position >= 0 && _history[_position] == Json) return;
+        if (_position + 1 < _history.Count) _history.RemoveRange(_position + 1, _history.Count - _position - 1);
+        if (_history.Count == 20) _history.RemoveAt(0);
+        _history.Add(Json);
+        _position = _history.Count - 1;
+    }
+
+    protected override void OnInitialized() => Snapshot();
+    private void Restore(int step)
+    {
+        if (_position + step < 0 || _position + step >= _history.Count) return;
+        _position += step;
+        _input = _history[_position];
+        Import();
+    }
+
+    private async Task ExportAsync(string format)
+    {
+        var content = format == "json" ? Json : Css;
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content));
+        await Downloads.DownloadAsync($"theme.{format}", stream, format == "json" ? "application/json" : "text/plain");
+    }
+
     private string Font { get; set; } = "system";
     private int Shadow { get; set; } = 8;
     private int Motion { get; set; } = 150;
@@ -18,12 +58,12 @@ public partial class ThemeStudio
         _ => "system-ui, sans-serif"
     };
 
-    private async Task SaveAsync() => _status = await Storage.SaveAsync(Json)
+    private async Task SaveAsync() => _status = (_scope == "local" ? await Storage.SaveAsync(Json) : await Preferences.WriteAsync("theme." + _scope, Json))
         ? "Tema salvo neste navegador." : "Armazenamento indisponível.";
 
     private async Task LoadAsync()
     {
-        var saved = await Storage.LoadAsync();
+        var saved = _scope == "local" ? await Storage.LoadAsync() : await Preferences.ReadAsync("theme." + _scope);
         if (saved is null)
         {
             _status = "Nenhum tema disponível neste navegador.";
@@ -34,7 +74,7 @@ public partial class ThemeStudio
         Import();
     }
 
-    private async Task RemoveAsync() => _status = await Storage.RemoveAsync()
+    private async Task RemoveAsync() => _status = (_scope == "local" ? await Storage.RemoveAsync() : await Preferences.WriteAsync("theme." + _scope, null))
         ? "Tema salvo removido." : "Armazenamento indisponível.";
 
     private string Accent { get; set; } = "#115e59";
@@ -59,14 +99,17 @@ public partial class ThemeStudio
     private string Tokens => $"--omni-accent: {Accent}; --omni-accent-fg: {Foreground}; " +
         $"--omni-bg: {Surface}; --omni-fg: {Text}; --omni-radius: {Radius}px; --studio-gap: {Gap}px; " +
         $"--omni-font-ui: {Typeface}; --omni-shadow: 0 {Shadow / 3}px {Shadow}px rgb(0 0 0 / 18%); --omni-dur: {Motion}ms; " +
+        $"--studio-heading: {Heading}px; --studio-body: {Body}px; --studio-border: {Border}px; --studio-density: {Density}px; --studio-timing: {Timing}; " +
         "--omni-accent-hover: color-mix(in srgb, var(--omni-accent) 90%, var(--omni-accent-fg));";
     private string Css => ".brand {\n  " + Tokens.Replace("; ", ";\n  ") + "\n}";
+    private string Extra => (Heading, Body, Border, Density, Timing) == (18, 14, 1, 8, "ease") ? "" :
+        $", \"heading\": {Heading}, \"body\": {Body}, \"border\": {Border}, \"density\": {Density}, \"timing\": \"{Timing}\"";
     private string Json => $$"""
         {
           "accent": "{{Accent}}", "foreground": "{{Foreground}}",
           "surface": "{{Surface}}", "text": "{{Text}}",
           "radius": {{Radius}}, "gap": {{Gap}},
-          "font": "{{Font}}", "shadow": {{Shadow}}, "motion": {{Motion}}
+          "font": "{{Font}}", "shadow": {{Shadow}}, "motion": {{Motion}}{{Extra}}
         }
         """;
 
@@ -74,6 +117,7 @@ public partial class ThemeStudio
 
     private void Reset()
     {
+        (Heading, Body, Border, Density, Timing) = (18, 14, 1, 8, "ease");
         (Font, Shadow, Motion) = ("system", 8, 150);
         (_size, _state) = (ComponentSize.Md, "ready");
         (Accent, Foreground, Surface, Text) = ("#115e59", "#ffffff", "#f0fdfa", "#134e4a");
@@ -90,11 +134,27 @@ public partial class ThemeStudio
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object) return;
             int fields = root.EnumerateObject().Count();
-            if (fields is not (6 or 9)) return;
+            if (fields is not (6 or 9 or 14)) return;
+            int heading = 18, body = 14, border = 1, density = 8;
+            string timing = "ease";
+            bool Read(string name, int min, int max, out int value)
+            {
+                value = 0;
+                return root.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.Number &&
+                    property.TryGetInt32(out value) && value >= min && value <= max;
+            }
+            if (fields == 14)
+            {
+                if (!Read("heading", 16, 40, out heading) || !Read("body", 12, 24, out body) ||
+                    !Read("border", 0, 4, out border) || !Read("density", 4, 20, out density) ||
+                    !root.TryGetProperty("timing", out var curve) || curve.ValueKind != JsonValueKind.String ||
+                    curve.GetString() is not ("ease" or "linear" or "ease-in-out")) return;
+                timing = curve.GetString()!;
+            }
             string font = "system";
             int shadow = 8;
             int motion = 150;
-            if (fields == 9)
+            if (fields >= 9)
             {
                 if (!root.TryGetProperty("font", out var face) || face.ValueKind != JsonValueKind.String ||
                     face.GetString() is not ("system" or "serif" or "mono") ||
@@ -120,7 +180,9 @@ public partial class ThemeStudio
 
             (Accent, Foreground, Surface, Text) = (colors[0], colors[1], colors[2], colors[3]);
             (Font, Shadow, Motion) = (font, shadow, motion);
+            (Heading, Body, Border, Density, Timing) = (heading, body, border, density, timing);
             (Radius, Gap) = (r, g);
+            Snapshot();
             _status = "Tema aplicado à proposta.";
         }
         catch (JsonException)

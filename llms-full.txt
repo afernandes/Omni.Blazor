@@ -1,6 +1,6 @@
 # Omni.Blazor — full API reference
 
-> 216 components. NuGet `AndersonN.Omni.Blazor`, namespace `Omni.Blazor`. Every component inherits the common Omni surface: `Class` (string), `Style` (string) and `Attributes` (HTML splat) — these are omitted per-component below and apply everywhere. Form inputs (FormComponent<T>) also expose `Value`/`ValueChanged`/`ValueExpression`, `Disabled`, `ReadOnly`, `Name`, `Required`.
+> 219 components. NuGet `AndersonN.Omni.Blazor`, namespace `Omni.Blazor`. Every component inherits the common Omni surface: `Class` (string), `Style` (string) and `Attributes` (HTML splat) — these are omitted per-component below and apply everywhere. Form inputs (FormComponent<T>) also expose `Value`/`ValueChanged`/`ValueExpression`, `Disabled`, `ReadOnly`, `Name`, `Required`.
 
 ## Ai
 
@@ -342,29 +342,37 @@ Rich data grid with sorting, filtering, grouping, editing, virtualization and op
 _base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataGrid.razor · role: component · showcase: /showcase/datagrid_
 
 Parameters:
+- `AllowBatchEditing`: bool — Stage validated edits until CommitBatchAsync. Changes of page or column order discard the page draft.
+- `AllowCellEditing`: bool — Use F2 or double-click to edit text cells. Requires range selection and both paste callbacks.
 - `AllowCellRange`: bool — Enable rectangular selection and plain TSV copying for the current flat data page. Grouped, hierarchical and active row editors are excluded.
 - `AllowColumnFilter`: bool — Habilita uma linha de filtros por coluna abaixo do header. Só colunas com Filterable exibem o input.
 - `AllowColumnResize`: bool — Lets the user resize columns by dragging the right edge of a header cell.
 - `AllowColumnVisibility`: bool — Shows the column visibility menu in the toolbar.
 - `AllowExport`: bool — Shows an export action that streams the filtered dataset as a bounded CSV.
+- `AllowFillHandle`: bool — Drag the selected corner to repeat the source area. Requires both paste callbacks.
 - `AllowGrouping`: bool — Enables row grouping. Shows a drop panel above the grid; drag a column's grip there (column must be Groupable) — or call GroupByAsync — to group rows by that column. Multiple columns nest.
 - `AllowKeyboardNavigation`: bool — Enables opt-in ArrowUp/ArrowDown/Home/End navigation on flat, non-grouped and non-virtualized rows. Selection behavior is controlled by SelectionFollowsFocus. Default false.
 - `AllowMultiSelection`: bool — Habilita uma coluna de checkbox à esquerda para seleção múltipla.
+- `AllowMultipleRanges`: bool — Keep previous selections when Ctrl or Command is held. Copy and paste use the primary rectangle.
 - `AllowPaging`: bool — Liga a paginação no rodapé. Default true. Ignorado quando Virtualize está ativo.
 - `AllowSearch`: bool — Mostra o campo de busca textual na toolbar. Default false.
 - `AllowSorting`: bool — Permite ordenar clicando no header das colunas Sortable. Default true.
 - `AriaLabel`: string — Optional accessible label for the flat data grid.
 - `AutoCollapseGroupsThreshold`: int — Acima de quantos grupos de primeiro nível o agrupamento nasce COLAPSADO. Default 100. Sem isso, o primeiro render depois de arrastar uma coluna é sempre o conjunto inteiro aberto — agrupar 200 mil linhas por dia significa achatar as 200 mil de uma vez só para o usuário fechar tudo em seguida. Valores <= 0 desligam o auto-colapso.
 - `AutoFocusSearch`: bool — Puts focus in the search box on first render. Meant for a grid that opens inside a dialog, where the user's first act is to type.
+- `CellClass`: Func<TItem, int, string> — Returns additional CSS classes for a row and logical column.
+- `CellSpan`: Func<TItem, int, int> — Horizontal span for a flat data cell. Zero skips covered cells. Disable column virtualization while merging.
 - `Children`: Func<TItem, IEnumerable<TItem>> — Synchronous child selector that enables hierarchy mode for in-memory trees.
 - `ChildrenProvider`: HierarchyChildrenProvider<TItem> — Asynchronous, cancellable child source that enables lazy hierarchy mode.
 - `CollapseText`: string — Accessible label for collapsing a hierarchy row.
+- `ColumnGroup`: Func<string, string> — Additional heading above consecutive columns with the same label.
 - `ColumnOverscan`: int — Extra pixels to render on each side of the horizontal viewport. Defaults to 240.
 - `Count`: int — Override do total quando server-side (caso o consumidor não preencha TotalCount no resultado).
 - `Data`: IEnumerable<TItem> — Fonte de dados in-memory. Ignorado se DataProvider for setado. Filtro/ordenação/agrupamento são memoizados por referência e contagem: trocar a coleção ou acrescentar itens reprocessa sozinho; para itens MUTADOS no lugar (mesma coleção, mesma contagem), chame RefreshAsync().
 - `DataProvider`: GridDataProvider<TItem> — Callback server-side. Quando setado, o DataGrid delega filter/sort/page ao consumidor. O retorno é a janela de items a renderizar + total count.
 - `DebounceMs`: int — Debounce (ms) entre keystrokes na busca antes de chamar DataProvider.
 - `EditMode`: DataGridEditMode {None | Cell | Row} — Enables inline editing. Each column needs an EditTemplate to be editable.
+- `EditText`: Func<TItem, int, string> — Raw value for the text editor before formatting.
 - `Embed`: bool — When true, renders without outer border/radius and stretches to fill its parent (flex:1 + min-height:0). Internal toolbar is hidden — render your own OmniPaneHeader/OmniPaneToolbar above.
 - `EmptyText`: string — Texto exibido quando não há registros. Default "Nenhum registro encontrado.".
 - `ExpandMode`: ExpandMode {Single | Multi} — Single = apenas uma linha expandida por vez; Multi = quantas o usuário quiser.
@@ -374,6 +382,7 @@ Parameters:
 - `ExportFilename`: string — Nome do arquivo gerado pelo export CSV. Default "export.csv".
 - `ExportProvider`: GridExportProvider<TItem> — Optional streaming source used only by CSV export. When omitted, the grid pages through DataProvider or exports its in-memory source.
 - `ExportTextPolicy`: CsvTextPolicy {SpreadsheetSafe | PreserveText} — SpreadsheetSafe neutralizes formula-like text in CSV. PreserveText exports exact text for trusted machine consumers.
+- `FrozenRows`: int — Number of leading fixed-height rows pinned below the header for flat, nonvirtual pages.
 - `GroupLimitReachedText`: string — Aviso exibido quando MaxGroups é atingido; {0} é o teto.
 - `GroupPanelText`: string — Placeholder text shown in the (empty) group panel.
 - `HasChildren`: Func<TItem, bool> — Predicate indicating whether a hierarchy item can be expanded.
@@ -931,6 +940,21 @@ Parameters:
 Slots:
 - `Template`: RenderFragment<object> (context: object) — Optional cell template (receives the aggregated value).
 
+### OmniReportViewer
+On-demand report reader with navigation, search, zoom and cancellable downloads.
+_base: OmniComponent · source: src/Omni.Blazor.Reporting/Components/Data/OmniReportViewer.razor · role: component · showcase: /showcase/report-viewer_
+
+Parameters:
+- `PrintLabel`: string = Imprimir — Localized print action label.
+- `Source`: IReportSource *required* — Report session supplied by the application.
+Events:
+- `Failed`: EventCallback<Exception> — Diagnostic callback for provider failures.
+- `PrintRequested`: EventCallback<IReportSource> — Delegates printing to an application-specific print dialog.
+Slots:
+- `PageTemplate`: RenderFragment<IReadOnlyList<string>> (context: IReadOnlyList<string>) — Optional renderer for the active page.
+- `Parameters`: RenderFragment — Typed parameter controls owned by the application.
+- `Thumbnail`: RenderFragment<int> (context: int) — Optional thumbnail for a visible page number.
+
 ### OmniScheduler
 OmniScheduler — calendar/agenda component inspired by RadzenScheduler.
 _base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Data/Scheduler/OmniScheduler.razor · role: component · showcase: /showcase/scheduler_
@@ -1005,6 +1029,18 @@ Slots:
 - `NavigationTemplate`: RenderFragment — Custom Scheduler navigation content.
 - `ToolbarContent`: RenderFragment — Additional editor toolbar content.
 - `Views`: RenderFragment — Scheduler view declarations. Day, Week and Month are generated when omitted.
+
+### OmniSpreadsheet
+A sparse multi-sheet workbook with a formula bar, a virtualized grid and bounded history.
+_base: OmniComponent · source: src/Omni.Blazor.Spreadsheet/Components/Data/OmniSpreadsheet.razor · role: component · showcase: /showcase/spreadsheet_
+
+Parameters:
+- `Book`: Workbook *required* — Workbook owned by the caller.
+- `FrozenColumns`: int = 0 — Leading data columns to pin.
+- `FrozenRows`: int = 0 — Leading rows to pin. Use with small sheets as this disables row virtualization.
+- `Height`: string = 480px — Height of the scrollable viewport.
+Events:
+- `Changed`: EventCallback<Worksheet> — Raised after a successful edit.
 
 ### OmniTree
 OmniTree — hierarchical tree view (RadzenTree port).
@@ -2741,6 +2777,24 @@ Parameters:
 - `Direction`: string — Text direction. Null infers it from UICulture.
 - `UICulture`: CultureInfo — Culture used to resolve translated UI strings.
 
+### OmniDashboard
+Responsive dashboard with controlled layout, drag and drop, keyboard movement and explicit persistence.
+_base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniDashboard.razor · role: component · showcase: /showcase/dashboard_
+
+Parameters:
+- `DocumentLabel`: string = JSON — Label for import and export.
+- `HeightLabel`: string = Altura — Accessible label for vertical span controls.
+- `Layout`: DashboardLayout *required* — Widget catalog and current positions. Use two-way binding to accept edits.
+- `PersistKey`: string — Optional preference key. Include the organization and user identifiers for shared devices.
+- `Refresh`: Func<CancellationToken, Task> — Optional serialized refresh operation. Observe the cancellation token.
+- `RefreshInterval`: TimeSpan — Refresh period. Values below one second disable polling.
+- `WidthLabel`: string = Largura — Accessible label for horizontal span controls.
+Events:
+- `LayoutChanged`: EventCallback<DashboardLayout> — Raised after moves, resizing, visibility changes and valid imports.
+Slots:
+- `Toolbar`: RenderFragment — Shared filter and refresh controls.
+- `WidgetTemplate`: RenderFragment<DashboardWidget> (context: DashboardWidget) *required* — Renders caller-owned content for each known widget.
+
 ### OmniDrawer
 Drawer / sidebar genérico — equivalente ao <c>MudDrawer</c> (MudBlazor),
 _base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Layout/OmniDrawer.razor · role: component · showcase: /showcase/wireframes/appbar-left-drawer-persistent_
@@ -4399,6 +4453,7 @@ _class · source: src/Omni.Blazor/Models/DataFormSchema.cs_
 - `DataFormSchema<TModel> Extend(Action<DataFormSchemaBuilder<TModel>> configure)` — Creates an immutable derived schema from this reusable base.
 - `IReadOnlyList<DataFormGroup<TModel>> Groups` — Top-level semantic groups declared by the schema.
 - `DataFormLayout Layout` — Responsive root grid used by fields outside a group.
+- `Void Recalculate(TModel model)` — Updates derived fields in declaration order. Each rule must be deterministic and idempotent.
 
 ### DataFormSchemaBuilder<TModel>
 Fluent builder for an immutable DataFormSchema`1.
@@ -4406,9 +4461,10 @@ _class · source: src/Omni.Blazor/Models/DataFormSchema.cs_
 - `DataFormSchemaBuilder<TModel> Apply(IDataFormSchemaProfile<TModel> profile)` — Applies a reusable strongly typed schema profile.
 - `DataFormSchemaBuilder<TModel> AutoGenerateFields(bool enabled)` — Includes supported model properties that were not explicitly configured. Conventional identifiers, key attributes and database-generated identities are excluded unless explicitly declared. Default true.
 - `DataFormSchema<TModel> Build()` — Builds the schema. A builder can be built only once.
+- `DataFormSchemaBuilder<TModel> Calculate(Action<TModel> calculate)` — Register a derived value rule, evaluated on initial binding and after field edits.
 - `DataFormSchemaBuilder<TModel> ConventionFor<TValue>(Action<DataFormConventionBuilder<TModel>> configure)` — Adds defaults for model properties with the exact value type.
 - `DataFormSchemaBuilder<TModel> ConventionForAttribute<TAttribute>(Action<DataFormConventionBuilder<TModel>> configure)` — Adds defaults for properties carrying an attribute.
-- `DataFormSchemaBuilder()` — Creates an empty fluent schema builder.
+- `DataFormSchemaBuilder()`
 - `DataFormSchemaBuilder<TModel> Field<TValue>(Expression<Func<TModel, TValue>> property, Action<DataFormFieldBuilder<TModel, TValue>> configure)` — Adds or overrides a model property using a strongly typed selector.
 - `DataFormSchemaBuilder<TModel> Group(string title, Action<DataFormGroupBuilder<TModel>> configure)` — Adds a semantic, nestable field group.
 - `DataFormSchemaBuilder<TModel> Include(DataFormSchema<TModel> schema)` — Includes fields, groups and conventions from an immutable schema. The receiving builder keeps its own layout and auto-generation policy.

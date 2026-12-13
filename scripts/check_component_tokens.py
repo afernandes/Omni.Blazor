@@ -20,8 +20,9 @@ def main():
     tokens = (ROOT / "Themes/_tokens.scss").read_text(encoding="utf-8")
     theme = set(DECLARATION.findall(COMMENT.sub("", tokens)))
     errors = [
-        f"{file.relative_to(ROOT)}:{line}: {name}"
-        for file in sorted((ROOT / "Components").rglob("*.razor.css"))
+        f"{file.relative_to(ROOT.parent)}:{line}: {name}"
+        for package in (ROOT, ROOT.parent / "Omni.Blazor.Spreadsheet", ROOT.parent / "Omni.Blazor.Reporting")
+        for file in sorted((package / "Components").rglob("*.razor.css"))
         for line, name in undefined_references(file.read_text(encoding="utf-8"), theme)
     ]
     for error in errors:

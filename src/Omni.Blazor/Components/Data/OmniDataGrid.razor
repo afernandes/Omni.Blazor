@@ -149,6 +149,8 @@
 
         @{ PrepareColumns(); }
         <div @ref="_scroller" tabindex="0" class="omni-grid-scroller"
+             data-edit-cells="@(CanEditCells ? "yes" : null)"
+             data-pinned-rows="@(FrozenRows > 0 && !Virtualize ? FrozenRows : null)"
              data-window-columns="@(VirtualizeColumns ? "yes" : null)"
              data-range-anchor-row="@_range?.AnchorRow" data-range-anchor-column="@_range?.AnchorColumn"
              data-range-end-row="@_range?.Row" data-range-end-column="@_range?.Column"
@@ -191,6 +193,18 @@
                     @if (HasFillerColumn) { <col class="omni-grid-col-filler" /> }
                 </colgroup>
                 <thead>
+                    @if (ColumnGroup is not null && _slots.Count > 0)
+                    {
+                        <tr class="omni-grid-group-head">
+                            @if (PrefixCount > 0) { <th colspan="@PrefixCount" aria-hidden="true"></th> }
+                            @foreach (var group in HeadingGroups())
+                            {
+                                <th scope="colgroup" colspan="@group.Span" aria-hidden="@(string.IsNullOrEmpty(group.Title) ? "true" : null)">@group.Title</th>
+                            }
+                            @if (EditMode != DataGridEditMode.None) { <th aria-hidden="true"></th> }
+                            @if (HasFillerColumn) { <th aria-hidden="true"></th> }
+                        </tr>
+                    }
                     <tr>
                         @if (AllowMultiSelection)
                         {
@@ -2396,6 +2410,7 @@
         var isSelected = (AllowMultiSelection && Selection.Contains(row)) || IsSingleRowSelected(row);
         var isExpanded = DetailTemplate is not null && _expanded.Contains(row);
         <tr class="@RowCss(row, isEditing, isSelected)"
+            style="@(!Virtualize && rowIndex >= 0 && rowIndex < FrozenRows ? FormattableString.Invariant($"position:sticky;top:calc(var(--omni-grid-head-size, 44px) + {rowIndex * RowHeight}px);z-index:2;background:var(--omni-bg-elev)") : null)"
             role="@(FlatKeyboardNavigationEnabled ? "row" : null)"
             aria-selected="@(FlatKeyboardNavigationEnabled ? isSelected ? "true" : "false" : null)"
             aria-disabled="@(FlatKeyboardNavigationEnabled && !IsRowSelectable(row) ? "true" : null)"
@@ -2432,15 +2447,29 @@
                     <td class="omni-grid-gap" aria-hidden="true"></td>
                     continue;
                 }
-                <td @key="c" role="@(FlatKeyboardNavigationEnabled || HasWindow || RangeEnabled ? "gridcell" : null)"
+                var span = HasWindow || CellSpan is null ? 1 : CellSpan(row, slot.Index);
+                if (span <= 0) continue;
+                <td @key="c" colspan="@(span > 1 ? span : null)" role="@(FlatKeyboardNavigationEnabled || HasWindow || RangeEnabled ? "gridcell" : null)"
                     aria-colindex="@LogicalIndex(slot.Index)"
                     data-range-row="@(RangeEnabled ? rowIndex : null)" data-range-column="@(RangeEnabled ? slot.Index : null)"
-                    aria-selected="@(RangeEnabled ? (_range?.Contains(rowIndex, slot.Index) == true ? "true" : "false") : null)"
+                    aria-selected="@(RangeEnabled ? (Selected(rowIndex, slot.Index) ? "true" : "false") : null)"
                     @onkeydown:stopPropagation="@(c.Template is not null || (isEditing && c.EditTemplate is not null))"
-                    class="@CellCss(c)" style="@CellStyle(c)">
-                    @if (isEditing && c.EditTemplate is not null) { @c.EditTemplate(row) }
+                    data-draft="@(_draft[rowIndex, slot.Index] is null ? null : "true")"
+                    aria-invalid="@(_invalidCell == (rowIndex, slot.Index) ? "true" : null)"
+                    class="@(CellClass is null ? CellCss(c) : CssBuilder.Default(CellCss(c)).AddClass(CellClass(row, slot.Index)).Build())" style="@CellStyle(c)">
+                    @if (CanEditCells && _editor == (rowIndex, slot.Index))
+                    {
+                        <input class="omni-grid-cell-editor" aria-label="@(c.Title ?? Texts.Edit)" @bind="_inputText" @bind:event="oninput"
+                               @onkeydown="EditKeyAsync" @onkeydown:stopPropagation @onblur="FinishEditAsync" @onclick:stopPropagation />
+                    }
+                    else if (_draft[rowIndex, slot.Index] is { } pending) { @pending }
+                    else if (isEditing && c.EditTemplate is not null) { @c.EditTemplate(row) }
                     else if (c.Template is not null) { @c.Template(row) }
                     else { @c.GetCellText(row) }
+                    @if (CanPaste && AllowFillHandle && _range is { } rect && rect.Bottom == rowIndex && rect.Right == slot.Index)
+                    {
+                        <span class="omni-grid-fill" aria-hidden="true"></span>
+                    }
                 </td>
             }
             @if (EditMode != DataGridEditMode.None)
