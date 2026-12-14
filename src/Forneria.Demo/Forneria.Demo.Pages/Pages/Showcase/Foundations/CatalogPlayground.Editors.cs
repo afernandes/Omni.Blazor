@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
+using Omni.Blazor.Models;
 
 namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
 
@@ -17,12 +18,24 @@ public partial class CatalogPlayground
         var values = _suggestionText.Split(';', StringSplitOptions.TrimEntries);
         if (values.Length > 12 || values.Any(value => value.Length is 0 or > 40))
         {
-            _collectionError = "Informe de 1 a 12 sugestões de até 40 caracteres, separadas por ponto e vírgula.";
+            _collectionError = _name is "OmniCommandPalette" or "OmniDataGridColumn"
+                ? "Informe de 1 a 12 itens de até 40 caracteres, separados por ponto e vírgula."
+                : "Informe de 1 a 12 sugestões de até 40 caracteres, separadas por ponto e vírgula.";
             return;
         }
         _suggestions = values.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         _collectionError = null;
-        _status = $"Suggestions · {_suggestions.Length}";
+        if (_name == "OmniCommandPalette")
+        {
+            _commands = _suggestions.Select(label =>
+                new OmniCommand(label, () => RunCommandAsync(label))).ToArray();
+            RecordEvent($"Comandos · {_commands.Length}");
+            return;
+        }
+
+        _status = _name == "OmniDataGridColumn"
+            ? $"Linhas · {_suggestions.Length}"
+            : $"Suggestions · {_suggestions.Length}";
     }
 
     private void ChangeVolume(ChangeEventArgs args)

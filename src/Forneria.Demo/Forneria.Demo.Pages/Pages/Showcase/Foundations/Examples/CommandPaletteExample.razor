@@ -1,0 +1,6 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniButton Text="Buscar ação" OnClick="@(_ => _open = true)" />
+<OmniCommandPalette Commands="@_commands" @bind-Open="_open" EnableHotkey="false" EnableHistory="false" />
+<output>@_status</output>

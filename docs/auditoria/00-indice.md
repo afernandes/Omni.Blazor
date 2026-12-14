@@ -63,3 +63,5 @@ Comece pelo [diagnóstico](01-resumo-executivo.md). Para reproduzir os dois prob
 - [70 a 78 · Playground, acessibilidade e ensaio de release](70-78-playground-acessibilidade-release.md)
 - [79 · Revisão visual e prévias interativas](79-homologacao-previas.md)
 - [80 a 88 · Playground, teclado e ensaio de versão](80-88-playground-teclado-release.md)
+- [89 a 97 · Validação, coleções e testes prolongados](89-97-validacao-colecoes-versao.md)
+- [95 · Roteiro de avaliação assistiva das 21 rotas](95-homologacao-assistiva.md)
