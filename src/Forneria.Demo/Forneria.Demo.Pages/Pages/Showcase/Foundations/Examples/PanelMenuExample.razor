@@ -1,0 +1,8 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniPanelMenu SectionLabel="Operações">
+    <OmniPanelMenuItem Text="Pedidos" Icon="package" OnClick="@ShowOrders" />
+    <OmniPanelMenuItem Text="Relatórios" Disabled />
+</OmniPanelMenu>
+<p role="status">@_status</p>

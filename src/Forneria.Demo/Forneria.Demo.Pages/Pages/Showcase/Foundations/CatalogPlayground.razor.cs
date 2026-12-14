@@ -89,7 +89,8 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniDescriptionList" or "OmniResult" or "OmniIcon" or
+        ("OmniPanelMenu" or "OmniToolBar" or
+         "OmniDescriptionList" or "OmniResult" or "OmniIcon" or
          "OmniStepper" or "OmniCarousel" or "OmniAvatarGroup" or "OmniOverlay" or
          "OmniDiagramCanvas" or "OmniStatGroup" or "OmniTabs" or "OmniAccordion" or "OmniSplitter" or "OmniMenu" or "OmniPopover" or "OmniConfirmPrompt" or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
@@ -160,6 +161,20 @@ public partial class CatalogPlayground : IDisposable
                         <OmniDescriptionItem Term="Origem">Recife</OmniDescriptionItem>
                         <OmniDescriptionItem Term="Destino">Manaus</OmniDescriptionItem>
                     </OmniDescriptionList>
+                    """;
+            if (_name == "OmniPanelMenu")
+                return start + """
+                    >
+                        <OmniPanelMenuItem Text="Pedidos" Icon="package" OnClick="@ShowOrders" />
+                        <OmniPanelMenuItem Text="Relatórios" Disabled />
+                    </OmniPanelMenu>
+                    """;
+            if (_name == "OmniToolBar")
+                return start + """
+                    >
+                        <OmniButton Text="Atualizar" OnClick="@RefreshList" />
+                        <OmniButton Text="Exportar" Disabled />
+                    </OmniToolBar>
                     """;
             if (_name == "OmniStepper")
                 return start + """
@@ -393,6 +408,9 @@ public partial class CatalogPlayground : IDisposable
                 break;
             case "OmniIcon":
                 _values["Name"] = "check";
+                break;
+            case "OmniPanelMenu":
+                _values["SectionLabel"] = "Operações";
                 break;
             case "OmniStepper":
                 _values["Linear"] = "true";

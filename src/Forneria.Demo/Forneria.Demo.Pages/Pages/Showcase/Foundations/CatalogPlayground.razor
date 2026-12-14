@@ -190,6 +190,18 @@
                     case "OmniIcon":
                         <OmniIcon Name="@Get("Name")" Size="@Size" />
                         break;
+                    case "OmniPanelMenu":
+                        <OmniPanelMenu SectionLabel="@Get("SectionLabel")">
+                            <OmniPanelMenuItem Text="Pedidos" Icon="package" OnClick="@ShowOrders" />
+                            <OmniPanelMenuItem Text="Relatórios" Disabled />
+                        </OmniPanelMenu>
+                        break;
+                    case "OmniToolBar":
+                        <OmniToolBar Bordered="@Flag("Bordered")">
+                            <OmniButton Text="Atualizar" OnClick="@RefreshList" />
+                            <OmniButton Text="Exportar" Disabled />
+                        </OmniToolBar>
+                        break;
                     case "OmniStepper":
                         <OmniStepper ActiveStep="@Number("ActiveStep", 0, 0, 1)"
                                      ActiveStepChanged="@(index => Update("ActiveStep", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))"

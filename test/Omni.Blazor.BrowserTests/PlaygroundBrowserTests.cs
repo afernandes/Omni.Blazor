@@ -509,6 +509,21 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview.Locator("svg").First).ToBeVisibleAsync();
     }
 
+    [Fact]
+    public async Task Activate_MenuAndToolbar_DispatchesCommands()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "PanelMenu");
+        await preview.GetByText("Pedidos", new() { Exact = true }).ClickAsync();
+        await Expect(panel.Locator("output")).ToHaveTextAsync("Pedidos selecionados");
+        await SelectAsync(panel, "ToolBar");
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Atualizar" }).PressAsync("Enter");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("Lista atualizada");
+        await Expect(preview.GetByRole(AriaRole.Button, new() { Name = "Exportar" })).ToBeDisabledAsync();
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -545,6 +560,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Menu", "Popover", "ConfirmPrompt",
             "Tabs", "Accordion", "Splitter",
             "DescriptionList", "Result", "Icon",
+            "PanelMenu", "ToolBar",
             "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
@@ -579,6 +595,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Menu", "Popover", "ConfirmPrompt",
             "Tabs", "Accordion", "Splitter",
             "DescriptionList", "Result", "Icon",
+            "PanelMenu", "ToolBar",
             "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",

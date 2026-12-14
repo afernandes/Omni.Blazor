@@ -1,0 +1,8 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniToolBar Bordered>
+    <OmniButton Text="Atualizar" OnClick="@RefreshList" />
+    <OmniButton Text="Exportar" Disabled />
+</OmniToolBar>
+<p role="status">@_status</p>
