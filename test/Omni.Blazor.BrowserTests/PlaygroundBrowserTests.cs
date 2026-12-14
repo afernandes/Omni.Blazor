@@ -540,6 +540,21 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview.GetByRole(AriaRole.Radio, new() { Name = "Retirada" })).ToBeCheckedAsync();
     }
 
+    [Fact]
+    public async Task Render_DataPreviews_ShowsStockBalanceAndTreeChildren()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Spreadsheet");
+        await Expect(preview).ToContainTextAsync("Farinha");
+        await Expect(preview.GetByText("12", new() { Exact = true }).First).ToBeVisibleAsync();
+        await SelectAsync(panel, "TreeItem");
+        await Expect(preview).ToContainTextAsync("Recife");
+        await panel.Locator("[data-parameter=Expanded] input").UncheckAsync();
+        await Expect(preview.GetByText("Recife", new() { Exact = true })).ToBeHiddenAsync();
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -578,6 +593,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
+            "Spreadsheet", "TreeItem",
             "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
@@ -614,6 +630,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
+            "Spreadsheet", "TreeItem",
             "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",

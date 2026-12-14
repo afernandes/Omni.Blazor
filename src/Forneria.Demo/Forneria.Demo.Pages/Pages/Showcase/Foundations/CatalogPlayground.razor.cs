@@ -89,7 +89,8 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniCheckBoxList" or "OmniRadio" or
+        ("OmniSpreadsheet" or "OmniTreeItem" or
+         "OmniCheckBoxList" or "OmniRadio" or
          "OmniPanelMenu" or "OmniToolBar" or
          "OmniDescriptionList" or "OmniResult" or "OmniIcon" or
          "OmniStepper" or "OmniCarousel" or "OmniAvatarGroup" or "OmniOverlay" or
@@ -180,6 +181,17 @@ public partial class CatalogPlayground : IDisposable
             if (_name == "OmniRadio")
                 return start + """
                      TValue="string" Value="Retirada" />
+                    """;
+            if (_name == "OmniSpreadsheet")
+                return start + """
+                     Book="@_book" />
+                    """;
+            if (_name == "OmniTreeItem")
+                return start + """
+                    >
+                        <OmniTreeItem Text="Recife" />
+                        <OmniTreeItem Text="Manaus" />
+                    </OmniTreeItem>
                     """;
             if (_name == "OmniStepper")
                 return start + """
@@ -357,6 +369,7 @@ public partial class CatalogPlayground : IDisposable
     private void Reset()
     {
         CancelCopy();
+        _book = null;
         _form = null;
         _contact = new();
         _revision++;
@@ -422,6 +435,14 @@ public partial class CatalogPlayground : IDisposable
                 break;
             case "OmniCheckBoxList":
                 _values["AriaLabel"] = "Cidades";
+                break;
+            case "OmniSpreadsheet":
+                _values["Height"] = "320px";
+                _values["FrozenColumns"] = "1";
+                break;
+            case "OmniTreeItem":
+                _values["Text"] = "Centros de distribuição";
+                _values["Expanded"] = "true";
                 break;
             case "OmniStepper":
                 _values["Linear"] = "true";

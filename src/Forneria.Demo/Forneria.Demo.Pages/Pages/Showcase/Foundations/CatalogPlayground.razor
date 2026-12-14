@@ -213,6 +213,19 @@
                             <OmniRadio TValue="string" Value="@("Entrega")" Label="Entrega" />
                         </OmniRadioGroup>
                         break;
+                    case "OmniSpreadsheet":
+                        <OmniSpreadsheet Book="@PreviewBook" FrozenRows="@Number("FrozenRows", 0, 0, 2)"
+                                         FrozenColumns="@Number("FrozenColumns", 1, 0, 2)" Height="@Get("Height")"
+                                         Changed="@(_ => RecordEvent("Planilha atualizada"))" />
+                        break;
+                    case "OmniTreeItem":
+                        <OmniTree>
+                            <OmniTreeItem @key="@(Flag("Expanded"))" Text="@Get("Text")" Expanded="@Flag("Expanded")" Icon="@Get("Icon")">
+                                <OmniTreeItem Text="Recife" />
+                                <OmniTreeItem Text="Manaus" />
+                            </OmniTreeItem>
+                        </OmniTree>
+                        break;
                     case "OmniStepper":
                         <OmniStepper ActiveStep="@Number("ActiveStep", 0, 0, 1)"
                                      ActiveStepChanged="@(index => Update("ActiveStep", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))"
