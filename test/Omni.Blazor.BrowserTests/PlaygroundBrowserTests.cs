@@ -755,6 +755,26 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(panel).ToContainTextAsync("Enviado localmente · 5 caracteres");
     }
 
+    [Theory]
+    [InlineData("Col")]
+    [InlineData("Masonry")]
+    [InlineData("SplitView")]
+    [InlineData("SplitAsideLabel")]
+    public async Task Edit_ResponsivePreview_UpdatesVisibleContentAtNarrowWidth(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await panel.Page.SetViewportSizeAsync(390, 840);
+        await SelectAsync(panel, name);
+        var input = name == "SplitAsideLabel"
+            ? panel.Locator("[data-parameter=Text] input")
+            : panel.GetByLabel("Conteúdo", new() { Exact = true });
+        await input.FillAsync("Meus pedidos");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("Meus pedidos");
+        Assert.True(await panel.Page.EvaluateAsync<bool>(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
+    }
+
     [Fact]
     public async Task Activate_SheetAndDialog_DismissesAndConfirms()
     {
@@ -901,6 +921,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
             "Message", "Citation", "PromptInput",
+            "Col", "Masonry", "SplitView", "SplitAsideLabel",
             "RequiredValidator", "EmailValidator", "LengthValidator",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
             "TabItem", "AccordionItem", "MenuBarItem",
@@ -947,6 +968,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
             "Message", "Citation", "PromptInput",
+            "Col", "Masonry", "SplitView", "SplitAsideLabel",
             "RequiredValidator", "EmailValidator", "LengthValidator",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
             "TabItem", "AccordionItem", "MenuBarItem",

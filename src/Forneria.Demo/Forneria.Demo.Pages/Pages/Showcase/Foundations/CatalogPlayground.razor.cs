@@ -101,7 +101,7 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+        ("OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
          "OmniBottomSheet" or "OmniMenuItem" or
          "OmniSpreadsheet" or "OmniTreeItem" or
          "OmniCheckBoxList" or "OmniRadio" or
@@ -138,6 +138,13 @@ public partial class CatalogPlayground : IDisposable
             if (_name == "OmniPickList") return start + """ TItem="string" @bind-Source="_available" @bind-Target="_chosen" />""";
             if (_name == "OmniDataFilter") return start + """ TItem="PlaygroundOrder" Data="@Orders" Schema="@OrderFilter" />""";
             if (_name == "OmniTreeGridColumn") return start + """ TItem="string" TextSelector="@(item => item)" />""";
+            if (_name == "OmniSplitView")
+                return start + $"""
+                    >
+                        <AsideContent><OmniSplitAsideLabel Text="Navegação" /></AsideContent>
+                        <ChildContent>{Safe(_content)}</ChildContent>
+                    </OmniSplitView>
+                    """;
             if (_name == "OmniDataGridColumn")
                 return start + " TItem=\"string\" Property=\"@(city => city)\" />";
             if (_name == "OmniCommandPalette")
@@ -480,6 +487,21 @@ public partial class CatalogPlayground : IDisposable
                 _values["AriaLabel"] = "Pergunta";
                 _values["SendLabel"] = "Enviar pergunta";
                 _values["Placeholder"] = "Digite uma pergunta de teste";
+                break;
+            case "OmniCol":
+                _values["Size"] = _values["SizeSm"] = "12";
+                _values["SizeMd"] = "6";
+                _values["SizeLg"] = "4";
+                break;
+            case "OmniMasonry":
+                _values["Columns"] = "2";
+                _values["ColumnsSm"] = "1";
+                break;
+            case "OmniSplitView":
+                _values["ShowMobileToggle"] = "true";
+                break;
+            case "OmniSplitAsideLabel":
+                _values["Text"] = "Pedidos";
                 break;
             case "OmniRequiredValidator":
             case "OmniEmailValidator":
