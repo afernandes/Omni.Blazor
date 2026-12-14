@@ -12,7 +12,7 @@ public partial class CatalogPlayground
     private IEnumerable<string> _tags = [];
 
     private bool IsPasswordField(string key) =>
-        (_name == "OmniPassword" && key == "Value") || (_name == "OmniPasswordStrength" && key == "Password");
+        ((_name is "OmniPassword" or "OmniSecurityCode") && key == "Value") || (_name == "OmniPasswordStrength" && key == "Password");
 
     private void ChangePassword(string? value) => _password = value;
 

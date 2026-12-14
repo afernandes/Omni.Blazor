@@ -133,6 +133,9 @@ public partial class CatalogPlayground : IDisposable
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniSecurityCode") return start + """ @bind-Value="_code" />""";
+            if (_name == "OmniMentionInput") return start + """ ItemsProvider="SuggestPeopleAsync" />""";
+            if (_name == "OmniPickList") return start + """ TItem="string" @bind-Source="_available" @bind-Target="_chosen" />""";
             if (_name == "OmniDataGridColumn")
                 return start + " TItem=\"string\" Property=\"@(city => city)\" />";
             if (_name == "OmniCommandPalette")
@@ -434,6 +437,23 @@ public partial class CatalogPlayground : IDisposable
         LoadExamples();
         switch (_name)
         {
+            case "OmniSecurityCode":
+                _values["Count"] = "4";
+                _values["Type"] = "Password";
+                _values["AriaLabel"] = "Código de teste";
+                break;
+            case "OmniMentionInput":
+                _values["AriaLabel"] = "Mensagem";
+                _values["Placeholder"] = "Digite @ para mencionar";
+                break;
+            case "OmniPickList":
+                _values["SourceTitle"] = "Disponíveis";
+                _values["TargetTitle"] = "Escolhidas";
+                _values["ShowHeader"] = _values["AllowMoveAll"] = _values["AllowFiltering"] = "true";
+                _values["Orientation"] = "Vertical";
+                _available = Cities;
+                _chosen = [];
+                break;
             case "OmniRequiredValidator":
             case "OmniEmailValidator":
             case "OmniLengthValidator":

@@ -20,7 +20,7 @@ class CoverageTests(unittest.TestCase):
                 verify_specialized(name, controls[:1])
 
     def test_password_editor_rejects_unmasked_controls(self):
-        for name, field in (("OmniPassword", "Value"), ("OmniPasswordStrength", "Password")):
+        for name, field in (("OmniSecurityCode", "Value"), ("OmniPassword", "Value"), ("OmniPasswordStrength", "Password")):
             component = {"name": name, "parameters": [{"name": field, "kind": "parameter", "type": "string"}]}
             actual = {"api": [[field, "parameter"]], "controls": [[field, "password"]]}
             self.assertEqual(1, verify(component, actual)["editors"])

@@ -142,6 +142,25 @@
                             </ItemContent>
                         </OmniVirtualize>
                         break;
+                    case "OmniSecurityCode":
+                        <OmniSecurityCode @key="@(Number("Count", 4, 1, 8))" Count="@Number("Count", 4, 1, 8)"
+                                          Type="@Choice("Type", SecurityCodeType.Password)" AriaLabel="@Get("AriaLabel")"
+                                          Gap="@Get("Gap")" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"
+                                          Value="@_password" ValueChanged="ChangePassword" />
+                        break;
+                    case "OmniMentionInput":
+                        <OmniMentionInput ItemsProvider="SuggestPeopleAsync" Value="@Get("Value")" ValueChanged="TextChanged"
+                                          AriaLabel="@Get("AriaLabel")" Placeholder="@Get("Placeholder")"
+                                          Rows="@Number("Rows", 3, 1, 10)" MaxSuggestions="@Number("MaxSuggestions", 5, 1, 10)"
+                                          Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" />
+                        break;
+                    case "OmniPickList":
+                        <OmniPickList TItem="string" @bind-Source="_available" @bind-Target="_chosen"
+                                      SourceTitle="@Get("SourceTitle")" TargetTitle="@Get("TargetTitle")"
+                                      AllowFiltering="@Flag("AllowFiltering")" AllowMoveAll="@Flag("AllowMoveAll")"
+                                      Orientation="@Choice("Orientation", Orientation.Vertical)" ShowHeader="@Flag("ShowHeader")"
+                                      Disabled="@Disabled" Moved="@(_ => RecordEvent("Lista atualizada"))" />
+                        break;
                     case "OmniRequiredValidator":
                     case "OmniEmailValidator":
                     case "OmniLengthValidator":

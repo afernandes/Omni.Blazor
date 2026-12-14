@@ -692,6 +692,38 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Edit_SecurityCode_ConcealsInputAndExcludesValueFromSnippet()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "SecurityCode");
+        var secret = panel.Locator("[data-parameter=Value] input[type=password]");
+        await secret.FillAsync("8743");
+        await Expect(panel.Locator(".preview input[type=password]")).ToHaveCountAsync(4);
+        await Expect(panel.Locator(".preview input[type=password]").First).ToHaveValueAsync("8");
+        Assert.DoesNotContain("8743", await panel.Locator("textarea[readonly]").Last.InputValueAsync());
+        await SelectAsync(panel, "MentionInput");
+        var input = panel.Locator(".preview textarea");
+        await input.FillAsync("Olá @An");
+        await Expect(panel.Locator(".preview [role=option]")).ToHaveCountAsync(1);
+        await input.PressAsync("Enter");
+        await Expect(input).ToHaveValueAsync("Olá @Ana ");
+        await SelectAsync(panel, "SecurityCode");
+        await Expect(secret).ToHaveValueAsync("");
+    }
+
+    [Fact]
+    public async Task Edit_PickList_ReflectsListTitleAndItems()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "PickList");
+        await panel.Locator("[data-parameter=SourceTitle] input").FillAsync("Origens");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("Origens");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("Recife");
+    }
+
+    [Fact]
     public async Task Activate_SheetAndDialog_DismissesAndConfirms()
     {
         await using var context = await fixture.CreateContextAsync();
@@ -834,6 +866,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
+            "SecurityCode", "MentionInput", "PickList",
             "RequiredValidator", "EmailValidator", "LengthValidator",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
             "TabItem", "AccordionItem", "MenuBarItem",
@@ -877,6 +910,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
+            "SecurityCode", "MentionInput", "PickList",
             "RequiredValidator", "EmailValidator", "LengthValidator",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
             "TabItem", "AccordionItem", "MenuBarItem",
