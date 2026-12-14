@@ -93,7 +93,7 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+        ("OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
          "OmniBottomSheet" or "OmniMenuItem" or
          "OmniSpreadsheet" or "OmniTreeItem" or
          "OmniCheckBoxList" or "OmniRadio" or
@@ -125,6 +125,8 @@ public partial class CatalogPlayground : IDisposable
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniDataGridColumn")
+                return start + " TItem=\"string\" Property=\"@(city => city)\" />";
             if (_name == "OmniForm")
                 return start + """
                      TModel="PlaygroundContact" Model="@_contact" @ref="_form">
@@ -438,6 +440,17 @@ public partial class CatalogPlayground : IDisposable
                     _values["Min"] = "3";
                     _values["Max"] = "12";
                 }
+                break;
+            case "OmniDataGridColumn":
+                _values["Title"] = "Cidade";
+                _values["Visible"] = "true";
+                break;
+            case "OmniDescriptionItem":
+                _values["Term"] = "Destino";
+                break;
+            case "OmniTimelineItem":
+                _values["Label"] = "10h";
+                _values["Text"] = "Em transporte";
                 break;
             case "OmniForm":
                 _values["AddDataAnnotationsValidator"] = "true";

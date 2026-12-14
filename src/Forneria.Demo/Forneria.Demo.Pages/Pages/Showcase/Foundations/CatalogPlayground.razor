@@ -165,6 +165,28 @@
                             <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
                         </OmniForm>
                         break;
+                    case "OmniDataGridColumn":
+                        <OmniDataGrid @key="Snippet" TItem="string" Data="@_suggestions" AriaLabel="Cidades">
+                            <Columns>
+                                <OmniDataGridColumn TItem="string" Title="@Get("Title")" Property="@(city => city)"
+                                                    Width="@Get("Width")" Monospace="@Flag("Monospace")" Numeric="@Flag("Numeric")"
+                                                    Sortable="@Flag("Sortable")" Filterable="@Flag("Filterable")" Visible="@Flag("Visible")" />
+                            </Columns>
+                        </OmniDataGrid>
+                        break;
+                    case "OmniDescriptionItem":
+                        <OmniDescriptionList Columns="1">
+                            <OmniDescriptionItem Term="@Get("Term")">@_content</OmniDescriptionItem>
+                        </OmniDescriptionList>
+                        break;
+                    case "OmniTimelineItem":
+                        <OmniTimeline>
+                            <OmniTimelineItem Label="@Get("Label")" Text="@Get("Text")"
+                                              PointSize="@Choice("PointSize", ComponentSize.Md)"
+                                              PointStyle="@Choice("PointStyle", default(TimelinePointStyle))"
+                                              PointVariant="@Choice("PointVariant", default(TimelinePointVariant))" />
+                        </OmniTimeline>
+                        break;
                     case "OmniForm":
                     case "OmniFormField":
                     case "OmniValidationSummary":

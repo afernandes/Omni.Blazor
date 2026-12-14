@@ -606,6 +606,21 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(status).ToContainTextAsync("OnValidSubmit");
     }
 
+    [Theory]
+    [InlineData("DataGridColumn", "Title")]
+    [InlineData("DescriptionItem", "Term")]
+    [InlineData("TimelineItem", "Label")]
+    public async Task Edit_DataGridColumnGroup_UpdatesPreviewAndSnippet(string name, string field)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        await panel.Locator($"[data-parameter={field}] input").FillAsync("Teste local");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("Teste local");
+        await Expect(panel.Locator("textarea[readonly]").Last).ToHaveValueAsync(
+            new System.Text.RegularExpressions.Regex($"{field}=\"Teste local\""));
+    }
+
     [Fact]
     public async Task Activate_SheetAndDialog_DismissesAndConfirms()
     {
@@ -750,6 +765,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
             "RequiredValidator", "EmailValidator", "LengthValidator",
+            "DataGridColumn", "DescriptionItem", "TimelineItem",
             "Spreadsheet", "TreeItem",
             "BottomSheet", "MenuItem",
             "StreamingText", "ThinkingBlock", "SuggestionChips", "DocumentViewer",
@@ -790,6 +806,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
             "RequiredValidator", "EmailValidator", "LengthValidator",
+            "DataGridColumn", "DescriptionItem", "TimelineItem",
             "Spreadsheet", "TreeItem",
             "BottomSheet", "MenuItem",
             "StreamingText", "ThinkingBlock", "SuggestionChips", "DocumentViewer",

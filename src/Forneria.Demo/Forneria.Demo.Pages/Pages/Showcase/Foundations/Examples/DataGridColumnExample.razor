@@ -1,0 +1,8 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniDataGrid TItem="string" Data="@Cities" AriaLabel="Cidades">
+    <Columns>
+        <OmniDataGridColumn TItem="string" Title="Cidade" Property="@(city => city)" />
+    </Columns>
+</OmniDataGrid>

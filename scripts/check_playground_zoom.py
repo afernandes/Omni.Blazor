@@ -36,6 +36,7 @@ def inspect(context, url):
                      "DiagramCanvas", "StatGroup", "AvatarGroup", "Stepper", "Carousel", "Overlay",
                      "DescriptionList", "Result", "Icon", "PanelMenu", "ToolBar", "CheckBoxList", "Radio",
                      "RequiredValidator", "EmailValidator", "LengthValidator",
+                     "DataGridColumn", "DescriptionItem", "TimelineItem",
                      "Spreadsheet", "TreeItem", "BottomSheet", "MenuItem", "StreamingText", "ThinkingBlock",
                      "SuggestionChips", "DocumentViewer"):
             selector.select_option("Omni" + name)
