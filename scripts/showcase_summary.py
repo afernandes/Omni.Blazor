@@ -47,6 +47,15 @@ def preview_backlog(components, coverage, reference):
     }
 
 
+def verify_touch(report, routes):
+    if not report or set(report) != set(routes):
+        raise ValueError("Missing or unexpected routes in emulated touch audit")
+    for route, row in report.items():
+        if row.get("error") or row.get("violations") != []:
+            raise ValueError(f"Incomplete emulated touch audit or violation on {route}")
+    return sorted(report)
+
+
 def dynamic_states(report):
     if not report or any(result != [] for result in report.values()):
         raise ValueError("Missing dynamic audit or confirmed violation")
@@ -94,6 +103,7 @@ def main():
     coverage = read(folder / "playground.coverage.json")
     current = summarize(catalog, coverage, examples, read(folder / "axe.json"),
                         read(folder / "pending.json"), read(folder / "reflow.json"))
+    current["emulatedTouch"] = verify_touch(read(folder / "touch.json"), current["reviewedRoutes"])
     current["states"] = dynamic_states(read(folder / "playground.states.json"))
     baseline = root / "docs/auditoria/evidencias/evolucao"
     current["backlog"] = preview_backlog(components, coverage, read(baseline / "playground-107.json"))

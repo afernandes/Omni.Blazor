@@ -115,7 +115,8 @@ IQueryable<Person> filtered = query.Apply(source, Schema);")">
             <div style="margin-top:14px;font-size:12px;color:var(--omni-fg-soft)">
                 Mostrando <strong>@_view.Count()</strong> de @_people.Count
             </div>
-            <div style="margin-top:6px;overflow:auto;border:1px solid var(--omni-line);border-radius:10px;">
+            <div tabindex="0" role="region" aria-label="Pessoas filtradas"
+                 style="margin-top:6px;overflow:auto;border:1px solid var(--omni-line);border-radius:10px;">
                 <table style="width:100%;border-collapse:collapse;font-size:13px;">
                     <thead>
                         <tr style="background:var(--omni-bg-sunken);text-align:start;">

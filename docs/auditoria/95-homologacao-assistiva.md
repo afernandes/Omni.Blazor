@@ -40,3 +40,9 @@ Registre os resultados por ambiente. Em caso de falha, vincule a correção e o 
 O [registro por rota](evidencias/evolucao/revisao-106.json) mantém as 21 avaliações abertas. Em 20 rotas foram verificadas 70 amostras de contraste nos temas claro e escuro. No DataGrid, foi verificado o vínculo dos cabeçalhos às células. Os três cenários de layout de cada rota passaram nas verificações de transbordamento, rótulos múltiplos e nomes genéricos.
 
 O estado `pending` indica que a automação não confirma o anúncio pelo leitor de tela ou a interação por toque físico. As colunas acima devem refletir apenas resultados observados por uma pessoa no ambiente indicado.
+
+## Lote 116 · Regressão com toque emulado
+
+O [registro das 21 rotas](evidencias/evolucao/toque-116.json) compara a auditoria axe 4.10.3 antes e depois das correções, no Chromium a 360 px com toque emulado. A tabela de pessoas do DataFilter e as áreas de código do Splitter receberam nomes e foco sequencial. Para verificar a correção, use Tab e Shift+Tab, confirme o anúncio da região e percorra o conteúdo horizontalmente com as setas quando houver rolagem.
+
+O CI verifica a lista completa de rotas, falhas de execução e violações. A emulação não confirma os gestos físicos nem a leitura por NVDA ou VoiceOver. Todas as avaliações humanas permanecem pendentes.

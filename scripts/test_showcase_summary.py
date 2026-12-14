@@ -1,6 +1,6 @@
 import unittest
 
-from showcase_summary import dynamic_states, preview_backlog, regressions, summarize
+from showcase_summary import dynamic_states, preview_backlog, regressions, summarize, verify_touch
 
 
 class SummaryTests(unittest.TestCase):
@@ -13,6 +13,14 @@ class SummaryTests(unittest.TestCase):
         for invalid in (components * 2, [dict(components[0], showcaseRoute="//external")]):
             with self.assertRaises(ValueError):
                 preview_backlog(invalid, {}, {})
+
+    def test_touch_requires_every_route_and_a_clean_report(self):
+        clean = {"violations": []}
+        self.assertEqual(["/a"], verify_touch({"/a": clean}, ["/a"]))
+        for report in ({}, {"/b": clean}, {"/a": {}}, {"/a": dict(clean, error="Timeout")},
+                       {"/a": {"violations": ["scrollable-region-focusable"]}}):
+            with self.assertRaises(ValueError):
+                verify_touch(report, ["/a"])
 
     def test_dynamic_reports_require_states_without_violations(self):
         self.assertEqual(["expanded"], dynamic_states({"expanded": []}))

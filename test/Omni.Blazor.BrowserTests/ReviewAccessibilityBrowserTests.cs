@@ -7,6 +7,26 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class ReviewAccessibilityBrowserTests(BrowserFixture fixture)
 {
     [Theory]
+    [InlineData("datafilter", "Pessoas filtradas")]
+    [InlineData("splitter", "Código do pedido")]
+    [InlineData("splitter", "Comandos Git")]
+    public async Task Navigate_NarrowScrollableExample_ReceivesKeyboardFocus(string route, string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.SetViewportSizeAsync(360, 800);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/{route}");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var region = page.GetByRole(AriaRole.Region, new() { Name = name, Exact = true });
+        await Expect(region).ToHaveAttributeAsync("tabindex", "0");
+        await region.FocusAsync();
+        await page.Keyboard.PressAsync("Shift+Tab");
+        await Expect(region).Not.ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(region).ToBeFocusedAsync();
+    }
+
+    [Theory]
     [InlineData("datafilter", ".omni-input-clear")]
     [InlineData("datepicker", ".omni-datepicker-trigger")]
     [InlineData("numeric", ".omni-numeric-spinner button")]
