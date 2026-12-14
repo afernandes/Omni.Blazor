@@ -57,6 +57,14 @@ public partial class CatalogPlayground : IDisposable
     private void CitiesChanged(IEnumerable<string>? cities) => Update("Value", string.Join(",", cities ?? []));
     private void ToggleCity(string city, bool selected) =>
         CitiesChanged(selected ? SelectedCities.Union([city]) : SelectedCities.Except([city]));
+    private OmniCommand[] _commands = [];
+
+    private Task ReviewOrderAsync()
+    {
+        RecordEvent("Pedido revisado");
+        return InvokeAsync(StateHasChanged);
+    }
+
     private void Submitted() => _status = $"OnValidSubmit · {_contact.Nome}";
     private void Invalid() => _status = "OnInvalidSubmit";
 
@@ -93,7 +101,7 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+        ("OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
          "OmniBottomSheet" or "OmniMenuItem" or
          "OmniSpreadsheet" or "OmniTreeItem" or
          "OmniCheckBoxList" or "OmniRadio" or
@@ -127,6 +135,8 @@ public partial class CatalogPlayground : IDisposable
             var start = string.Join(" ", attributes.Prepend("<" + _name));
             if (_name == "OmniDataGridColumn")
                 return start + " TItem=\"string\" Property=\"@(city => city)\" />";
+            if (_name == "OmniCommandPalette")
+                return start + " Commands=\"@_commands\" />";
             if (_name == "OmniForm")
                 return start + """
                      TModel="PlaygroundContact" Model="@_contact" @ref="_form">
@@ -451,6 +461,25 @@ public partial class CatalogPlayground : IDisposable
             case "OmniTimelineItem":
                 _values["Label"] = "10h";
                 _values["Text"] = "Em transporte";
+                break;
+            case "OmniTabItem":
+                _values["Title"] = "Resumo";
+                break;
+            case "OmniAccordionItem":
+                _values["Title"] = "Detalhes";
+                break;
+            case "OmniMenuBarItem":
+                _values["Text"] = "Pedidos";
+                break;
+            case "OmniAppBar":
+            case "OmniFooter":
+                _values["Fixed"] = "false";
+                _content = "Central de pedidos";
+                break;
+            case "OmniCommandPalette":
+                _values["Placeholder"] = "Buscar ação";
+                _values["EnableHotkey"] = _values["EnableHistory"] = "false";
+                _commands = [new OmniCommand("Revisar pedido", ReviewOrderAsync)];
                 break;
             case "OmniForm":
                 _values["AddDataAnnotationsValidator"] = "true";

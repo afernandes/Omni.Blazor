@@ -187,6 +187,40 @@
                                               PointVariant="@Choice("PointVariant", default(TimelinePointVariant))" />
                         </OmniTimeline>
                         break;
+                    case "OmniTabItem":
+                        <OmniTabs @key="@(Get("Title"))">
+                            <OmniTabItem Title="@Get("Title")" Icon="@Get("Icon")">@_content</OmniTabItem>
+                            <OmniTabItem Title="Entrega">Em transporte</OmniTabItem>
+                        </OmniTabs>
+                        break;
+                    case "OmniAccordionItem":
+                        <OmniAccordion>
+                            <OmniAccordionItem Title="@Get("Title")" Icon="@Get("Icon")" Disabled="@Disabled"
+                                               Expanded="@Flag("Expanded")" ExpandedChanged="@(value => Update("Expanded", value ? "true" : "false"))">
+                                @_content
+                            </OmniAccordionItem>
+                        </OmniAccordion>
+                        break;
+                    case "OmniMenuBarItem":
+                        <OmniMenuBar AriaLabel="Pedidos">
+                            <OmniMenuBarItem Text="@Get("Text")" Disabled="@Disabled" Icon="@Get("Icon")"
+                                             OnClick="@(() => RecordEvent(Get("Text")))" />
+                        </OmniMenuBar>
+                        break;
+                    case "OmniAppBar":
+                        <OmniAppBar Fixed="@Flag("Fixed")" Bordered="@Flag("Bordered")" Elevated="@Flag("Elevated")"
+                                    Position="@Choice("Position", default(BarPosition))" ElevateOnScroll="@Flag("ElevateOnScroll")"
+                                    HideOnScroll="@Flag("HideOnScroll")">@_content</OmniAppBar>
+                        break;
+                    case "OmniFooter":
+                        <OmniFooter Fixed="@Flag("Fixed")" Bordered="@Flag("Bordered")">@_content</OmniFooter>
+                        break;
+                    case "OmniCommandPalette":
+                        <OmniButton Text="Buscar ação" OnClick="@(_ => OpenChanged(true))" />
+                        <OmniCommandPalette Commands="@_commands" Open="@Flag("Open")" OpenChanged="OpenChanged"
+                                            EnableHotkey="false" EnableHistory="false" Placeholder="@Get("Placeholder")"
+                                            ShowFooter="@Flag("ShowFooter")" SearchDebounce="@Number("SearchDebounce", 0, 0, 1000)" />
+                        break;
                     case "OmniForm":
                     case "OmniFormField":
                     case "OmniValidationSummary":

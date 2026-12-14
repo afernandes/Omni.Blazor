@@ -15,3 +15,10 @@ textarea { font-family: monospace; }
 }
 .preview { min-width: 0; overflow: auto; padding: clamp(.75rem, 3vw, 2rem); border-radius: 1rem; border: 1px solid var(--omni-line); background: var(--omni-bg); color: var(--omni-fg); overflow-wrap: anywhere; }
 summary { cursor: pointer; }
+
+/* Keep fixed bars inside their preview while editing the page. */
+.preview[data-component="OmniAppBar"],
+.preview[data-component="OmniFooter"] {
+    contain: paint;
+    min-block-size: 8rem;
+}

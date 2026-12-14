@@ -621,6 +621,46 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             new System.Text.RegularExpressions.Regex($"{field}=\"Teste local\""));
     }
 
+    [Theory]
+    [InlineData("TabItem", "Title")]
+    [InlineData("AccordionItem", "Title")]
+    [InlineData("MenuBarItem", "Text")]
+    public async Task Edit_TabItemGroup_UpdatesPreviewAndSnippet(string name, string field)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        await panel.Locator($"[data-parameter={field}] input").FillAsync("Teste local");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("Teste local");
+        await Expect(panel.Locator("textarea[readonly]").Last).ToHaveValueAsync(
+            new System.Text.RegularExpressions.Regex($"{field}=\"Teste local\""));
+    }
+
+    [Theory]
+    [InlineData("AppBar")]
+    [InlineData("Footer")]
+    public async Task Edit_LayoutContent_UpdatesPreview(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        await panel.GetByLabel("Conteúdo", new() { Exact = true }).FillAsync("Minha loja");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("Minha loja");
+        await panel.Locator("[data-parameter=Fixed] input").CheckAsync();
+        await Expect(panel.Locator(".preview").GetByText("Minha loja")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task Activate_CommandPalette_RunsLocalCommand()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "CommandPalette");
+        await panel.Locator(".preview").GetByText("Buscar ação").ClickAsync();
+        await panel.Page.GetByText("Revisar pedido", new() { Exact = true }).First.ClickAsync();
+        await Expect(panel).ToContainTextAsync("Pedido revisado");
+    }
+
     [Fact]
     public async Task Activate_SheetAndDialog_DismissesAndConfirms()
     {
@@ -766,6 +806,8 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "CheckBoxList", "Radio",
             "RequiredValidator", "EmailValidator", "LengthValidator",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
+            "TabItem", "AccordionItem", "MenuBarItem",
+            "AppBar", "Footer", "CommandPalette",
             "Spreadsheet", "TreeItem",
             "BottomSheet", "MenuItem",
             "StreamingText", "ThinkingBlock", "SuggestionChips", "DocumentViewer",
@@ -807,6 +849,8 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "CheckBoxList", "Radio",
             "RequiredValidator", "EmailValidator", "LengthValidator",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
+            "TabItem", "AccordionItem", "MenuBarItem",
+            "AppBar", "Footer", "CommandPalette",
             "Spreadsheet", "TreeItem",
             "BottomSheet", "MenuItem",
             "StreamingText", "ThinkingBlock", "SuggestionChips", "DocumentViewer",
