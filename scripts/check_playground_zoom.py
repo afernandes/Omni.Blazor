@@ -37,7 +37,7 @@ def inspect(context, url):
                      "DescriptionList", "Result", "Icon", "PanelMenu", "ToolBar", "CheckBoxList", "Radio",
                      "SignaturePad", "SpeechToText", "SpeechToTextButton",
                      "FileUpload", "VirtualKeyboard", "RecurrenceEditor", "Chat", "OptionCard", "CardBody",
-                     "CardGroup", "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
+                     "CardGroup", "Hero", "Mosaic", "MosaicCard", "CarouselItem", "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
                      "SecurityCode", "MentionInput", "PickList",
                      "DataFilter", "TreeGridColumn",
                      "Message", "Citation", "PromptInput",

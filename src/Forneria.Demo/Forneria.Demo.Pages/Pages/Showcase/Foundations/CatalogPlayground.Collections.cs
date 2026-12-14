@@ -12,6 +12,21 @@ public partial class CatalogPlayground
     private double[] _trend = [];
     private string _points = "";
     private string? _collectionError;
+    private bool _detailsVisible;
+    private int _slide;
+
+    private void ToggleDetails()
+    {
+        _detailsVisible = !_detailsVisible;
+        RecordEvent(_detailsVisible ? "Detalhes exibidos" : "Detalhes ocultos");
+    }
+
+    private void SlideChanged(int index)
+    {
+        _slide = index;
+        RecordEvent($"Etapa {index + 1} de 3");
+    }
+
     private bool _highlight;
     private ChartSeries[] _orders = Orders;
     private ChartSeriesType _seriesType;
@@ -41,7 +56,7 @@ public partial class CatalogPlayground
         or "OmniPickList" or "OmniDataFilter" or "OmniPromptInput" or "OmniMenuBarItem" or "OmniCommandPalette"
         or "OmniSuggestionChips" or "OmniDocumentViewer" or "OmniBottomSheet" or "OmniMenuItem"
         or "OmniToolBar" or "OmniPanelMenu" or "OmniSpreadsheet" or "OmniThinkingBlock"
-        or "OmniStepper" or "OmniCarousel" or "OmniOverlay"
+        or "OmniStepper" or "OmniCarousel" or "OmniCarouselItem" or "OmniHero" or "OmniOverlay"
         or "OmniTabs" or "OmniPopover" or "OmniSegmentedControl" or "OmniKanban" or "OmniGantt";
 
     private void ResetCollections()

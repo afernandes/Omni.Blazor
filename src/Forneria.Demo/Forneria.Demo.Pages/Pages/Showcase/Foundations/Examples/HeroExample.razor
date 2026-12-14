@@ -1,0 +1,14 @@
+@using Omni.Blazor.Components
+
+<OmniHero Eyebrow="Novidade" Title="Pedidos em um só lugar" Subtitle="Acompanhe cada etapa da entrega.">
+    <CtaContent>
+        <OmniButton Text="@(_detailsVisible ? "Ocultar detalhes" : "Ver detalhes")"
+                    aria-expanded="@(_detailsVisible ? "true" : "false")" OnClick="@(_ => ToggleDetails())" />
+    </CtaContent>
+    <ChildContent>
+        @if (_detailsVisible)
+        {
+            <p>Consulte o andamento do pedido pelo código de acompanhamento.</p>
+        }
+    </ChildContent>
+</OmniHero>

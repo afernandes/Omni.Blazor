@@ -174,6 +174,44 @@
                             <OmniCardBody Divided="@Flag("Divided")" NoPadding="@Flag("NoPadding")">@_content</OmniCardBody>
                         </OmniCard>
                         break;
+                    case "OmniHero":
+                        <OmniHero Eyebrow="@Get("Eyebrow")" Title="@Get("Title")" Subtitle="@Get("Subtitle")">
+                            <CtaContent>
+                                <OmniButton Text="@(_detailsVisible ? "Ocultar detalhes" : "Ver detalhes")"
+                                            aria-expanded="@(_detailsVisible ? "true" : "false")" OnClick="@(_ => ToggleDetails())" />
+                            </CtaContent>
+                            <ChildContent>
+                                @if (_detailsVisible)
+                                {
+                                    <p>@_content</p>
+                                }
+                            </ChildContent>
+                        </OmniHero>
+                        break;
+                    case "OmniMosaic":
+                        <OmniMosaic>
+                            @foreach (var city in _suggestions)
+                            {
+                                <OmniMosaicCard @key="city" Name="@city" Icon="package"
+                                                Featured="@(_highlight && city == _suggestions[0])" />
+                            }
+                        </OmniMosaic>
+                        break;
+                    case "OmniMosaicCard":
+                        <OmniMosaic>
+                            <OmniMosaicCard Name="@Get("Name")" Meta="@Get("Meta")" Icon="@Get("Icon")"
+                                            Featured="@Flag("Featured")" Wide="@Flag("Wide")" />
+                            <OmniMosaicCard Name="Entregas" Meta="Hoje" Icon="package" />
+                        </OmniMosaic>
+                        break;
+                    case "OmniCarouselItem":
+                        <OmniCarousel SelectedIndex="@_slide" SelectedIndexChanged="SlideChanged" Auto="false"
+                                      AllowNavigation="true" AllowPaging="true" NextAriaLabel="Próxima etapa" PrevAriaLabel="Etapa anterior">
+                            <OmniCarouselItem>@_content</OmniCarouselItem>
+                            <OmniCarouselItem>Pedido em preparo</OmniCarouselItem>
+                            <OmniCarouselItem>Pedido enviado</OmniCarouselItem>
+                        </OmniCarousel>
+                        break;
                     case "OmniCardGroup":
                         <OmniCardGroup Responsive="@Flag("Responsive")" Orientation="@Choice("Orientation", Orientation.Horizontal)">
                             @foreach (var city in _suggestions)
@@ -975,13 +1013,13 @@
                         <button class="omni-btn" type="button" @onclick="ApplyDocument">Aplicar documento</button>
                     </fieldset>
                 }
-                @if (_name is "OmniTreeItem" or "OmniMasonry" or "OmniCardGroup")
+                @if (_name is "OmniTreeItem" or "OmniMasonry" or "OmniCardGroup" or "OmniMosaic")
                 {
                     <label data-editor="template">
-                        <input type="checkbox" @bind="_highlight" /> Destacar cidades
+                        <input type="checkbox" @bind="_highlight" /> @(_name == "OmniMosaic" ? "Destacar primeira cidade" : "Destacar cidades")
                     </label>
                 }
-                @if (_name is "OmniDataGridColumn" or "OmniCommandPalette" or "OmniMasonry" or "OmniCardGroup")
+                @if (_name is "OmniDataGridColumn" or "OmniCommandPalette" or "OmniMasonry" or "OmniCardGroup" or "OmniMosaic")
                 {
                     <div class="fields" data-editor="collection">
                         <label>@(_name == "OmniCommandPalette" ? "Comandos separados" : "Cidades separadas") por ponto e vírgula

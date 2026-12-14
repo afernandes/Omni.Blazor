@@ -106,7 +106,7 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniSpeechToText" or "OmniMenuBar" or "OmniPanelMenuItem" or "OmniPanelMenuSection" or "OmniCardGroup" or "OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+        ("OmniSpeechToText" or "OmniMenuBar" or "OmniPanelMenuItem" or "OmniPanelMenuSection" or "OmniCardGroup" or "OmniMosaic" or "OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
          "OmniBottomSheet" or "OmniMenuItem" or
          "OmniSpreadsheet" or "OmniTreeItem" or
          "OmniCheckBoxList" or "OmniRadio" or
@@ -142,6 +142,27 @@ public partial class CatalogPlayground : IDisposable
             var start = string.Join(" ", attributes.Prepend("<" + _name));
             if (_name == "OmniRecurrenceEditor") return start + """ @bind-Value="_rule" />""";
             if (_name == "OmniChat") return start + """ CurrentUserId="local" />""";
+            if (_name == "OmniHero")
+                return $$"""
+                    {{start}}>
+                        <CtaContent>
+                            <OmniButton Text="@(_detailsVisible ? "Ocultar detalhes" : "Ver detalhes")"
+                                        aria-expanded="@(_detailsVisible ? "true" : "false")" OnClick="@(_ => ToggleDetails())" />
+                        </CtaContent>
+                        <ChildContent>
+                            @if (_detailsVisible)
+                            {
+                                <p>{{Safe(_content)}}</p>
+                            }
+                        </ChildContent>
+                    </OmniHero>
+                    """;
+            if (_name == "OmniMosaic")
+            {
+                var tiles = _suggestions.Select((city, index) =>
+                    $"    <OmniMosaicCard Name=\"{Safe(city)}\" Icon=\"package\"{(_highlight && index == 0 ? " Featured" : "")} />");
+                return $"{start}>\n{string.Join("\n", tiles)}\n</OmniMosaic>";
+            }
             if (_name == "OmniCardGroup")
             {
                 var tag = _highlight ? "strong" : "span";
@@ -487,6 +508,22 @@ public partial class CatalogPlayground : IDisposable
         LoadExamples();
         switch (_name)
         {
+            case "OmniHero":
+                _detailsVisible = false;
+                _values["Eyebrow"] = "Novidade";
+                _values["Title"] = "Pedidos em um só lugar";
+                _values["Subtitle"] = "Acompanhe cada etapa da entrega.";
+                _content = "Consulte o andamento do pedido pelo código de acompanhamento.";
+                break;
+            case "OmniMosaicCard":
+                _values["Name"] = "Pedidos";
+                _values["Meta"] = "Em preparo";
+                _values["Icon"] = "grid";
+                break;
+            case "OmniCarouselItem":
+                _slide = 0;
+                _content = "Pedido recebido";
+                break;
             case "OmniFileUpload":
                 _values["LabelText"] = "Escolher arquivos locais";
                 _values["HintText"] = "Os arquivos ficam no navegador.";

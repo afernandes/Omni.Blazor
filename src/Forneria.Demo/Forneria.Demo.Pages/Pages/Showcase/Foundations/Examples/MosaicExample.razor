@@ -1,0 +1,9 @@
+@using Omni.Blazor.Components
+
+<OmniMosaic>
+    @foreach (var city in _cities)
+    {
+        <OmniMosaicCard @key="city" Name="@city" Icon="package"
+                        Featured="@(city == _cities[0])" />
+    }
+</OmniMosaic>

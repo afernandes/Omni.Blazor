@@ -15,7 +15,10 @@ class CoverageTests(unittest.TestCase):
 
     def test_card_group_and_callbacks_require_their_own_controls(self):
         verify_specialized("OmniCardGroup", ["template", "collection"])
-        for name in ("OmniSignaturePad", "OmniSpeechToText", "OmniSpeechToTextButton",
+        verify_specialized("OmniMosaic", ["template", "collection"])
+        with self.assertRaises(ValueError):
+            verify_specialized("OmniMosaic", ["collection"])
+        for name in ("OmniHero", "OmniCarouselItem", "OmniSignaturePad", "OmniSpeechToText", "OmniSpeechToTextButton",
                      "OmniChat", "OmniFileUpload", "OmniVirtualKeyboard", "OmniOptionCard",
                      "OmniMenuBar", "OmniMenuSeparator", "OmniPanelMenuItem", "OmniPanelMenuSection"):
             verify_specialized(name, ["events"])
