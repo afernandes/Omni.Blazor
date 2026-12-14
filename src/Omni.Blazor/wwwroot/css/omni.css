@@ -17879,7 +17879,8 @@ span.omni-citation {
 .omni-file-manager-tool:disabled,
 .omni-file-manager-tool.omni-disabled {
   cursor: default;
-  opacity: 0.5;
+  color: var(--omni-fg-soft);
+  border-style: dashed;
 }
 
 .omni-file-manager-tool-danger {

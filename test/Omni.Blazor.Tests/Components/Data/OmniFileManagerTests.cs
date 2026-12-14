@@ -9,6 +9,21 @@ namespace Omni.Blazor.Tests.Components.Data;
 public class OmniFileManagerTests : TestContextBase
 {
     [Fact]
+    public void Render_FirstLoad_KeepsStatusOutsideGridUntilRowsExist()
+    {
+        var provider = new CancellingProvider();
+        var cut = Render<OmniFileManager>(parameters => parameters
+            .Add(component => component.Provider, provider));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal("true", cut.Find("section").GetAttribute("aria-busy"));
+            Assert.NotNull(cut.Find(".omni-file-manager-state"));
+            Assert.Empty(cut.FindAll("[role=grid], [aria-rowcount]"));
+        });
+    }
+
+    [Fact]
     public void Loads_bounded_items_and_forwards_cross_cutting_attributes()
     {
         var provider = new FakeProvider();
@@ -25,6 +40,8 @@ public class OmniFileManagerTests : TestContextBase
             Assert.Contains("custom-manager", root.ClassName);
             Assert.Equal("min-height: 20rem", root.GetAttribute("style"));
             Assert.Equal("files", root.GetAttribute("data-testid"));
+            Assert.Equal("false", root.GetAttribute("aria-busy"));
+            Assert.NotNull(cut.Find("[role=grid][aria-rowcount]"));
             Assert.Equal(2, cut.FindAll(".omni-file-manager-item").Count);
             Assert.All(cut.FindAll(".omni-file-manager-item"), row =>
             {

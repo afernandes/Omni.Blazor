@@ -6,6 +6,22 @@ namespace Omni.Blazor.BrowserTests;
 [Collection(BrowserCollection.Name)]
 public sealed class ReviewAccessibilityBrowserTests(BrowserFixture fixture)
 {
+    [Fact]
+    public async Task Render_FileManager_KeepsToolbarOpaqueWhileAvailabilityChanges()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/file-manager");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var manager = page.Locator(".omni-file-manager").First;
+        await Expect(manager).ToHaveAttributeAsync("aria-busy", "false");
+        await Expect(manager.Locator("[role=grid] [role=row]").First).ToBeVisibleAsync();
+        var disabled = manager.Locator("button.omni-file-manager-tool:disabled");
+        await Expect(disabled.First).ToBeVisibleAsync();
+        await Expect(disabled.First).ToHaveCSSAsync("opacity", "1");
+        await Expect(manager.Locator("label.omni-file-manager-tool")).ToHaveCSSAsync("opacity", "1");
+    }
+
     [Theory]
     [InlineData("datafilter", "Pessoas filtradas")]
     [InlineData("splitter", "Código do pedido")]

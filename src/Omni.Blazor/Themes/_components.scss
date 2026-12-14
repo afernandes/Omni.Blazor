@@ -11817,7 +11817,11 @@ span.omni-citation { cursor: default; }
 .omni-file-manager-tool:hover:not(:disabled):not(.omni-disabled),
 .omni-file-manager-tool.omni-active { background: var(--omni-bg-hover); }
 .omni-file-manager-tool:disabled,
-.omni-file-manager-tool.omni-disabled { cursor: default; opacity: 0.5; }
+.omni-file-manager-tool.omni-disabled {
+  cursor: default;
+  color: var(--omni-fg-soft);
+  border-style: dashed;
+}
 .omni-file-manager-tool-danger { color: var(--omni-danger); }
 .omni-file-manager-tool-icon { width: 32px; padding: 5px; }
 .omni-file-manager-upload-input {
