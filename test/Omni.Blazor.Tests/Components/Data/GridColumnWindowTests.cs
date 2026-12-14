@@ -23,6 +23,19 @@ public sealed class GridColumnWindowTests : TestContextBase
         JSInterop.VerifyInvoke("omniBlazor.gridDetachViewport", 1);
     }
 
+    [Fact]
+    public async Task GridViewportChanged_AfterDisposal_IgnoresLateCallback()
+    {
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.VirtualizeColumns, true));
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        var renders = cut.RenderCount;
+        await cut.InvokeAsync(() => cut.Instance.GridViewportChanged(1, 5000, 400));
+        Assert.Equal(renders, cut.RenderCount);
+        JSInterop.VerifyInvoke("omniBlazor.gridObserveViewport", 1);
+        JSInterop.VerifyInvoke("omniBlazor.gridDetachViewport", 1);
+    }
+
     internal static RenderFragment Columns(string width = "100px", int count = 100) => builder =>
     {
         for (int i = 0; i < count; i++)

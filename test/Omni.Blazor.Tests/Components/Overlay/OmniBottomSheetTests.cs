@@ -33,6 +33,35 @@ public class OmniBottomSheetTests : TestContextBase
             call.Identifier is "omniBlazor.lockScroll" or "omniBlazor.unlockScroll");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DisposeAsync_ActivationPending_WaitsAndReleasesOnlyOwnedScrollLock(bool modal)
+    {
+        var setup = JSInterop.Setup<bool>("omniBlazor.setupOverlay", _ => true);
+        var cut = Render<OmniBottomSheet>(p => p
+            .Add(c => c.Open, true)
+            .Add(c => c.Variant, modal ? BottomSheetVariant.Modal : BottomSheetVariant.Standard));
+        Assert.Single(setup.Invocations);
+
+        var disposal = cut.Instance.DisposeAsync().AsTask();
+        try
+        {
+            Assert.False(disposal.IsCompleted);
+            Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.teardownOverlay");
+        }
+        finally
+        {
+            setup.SetResult(true);
+        }
+
+        await disposal.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await cut.Instance.DisposeAsync();
+        JSInterop.VerifyInvoke("omniBlazor.teardownOverlay", 1);
+        Assert.Equal(modal ? 1 : 0, JSInterop.Invocations.Count(call => call.Identifier == "omniBlazor.unlockScroll"));
+        Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.bottomSheetAttachDrag");
+    }
+
     [Fact]
     public void Hidden_when_Open_false()
     {
