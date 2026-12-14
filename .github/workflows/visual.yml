@@ -19,6 +19,8 @@ on:
       - 'scripts/contrast_samples.py'
       - 'scripts/visual_tests/**'
       - 'scripts/visual_regression.py'
+      - 'scripts/overlay_retention.py'
+      - 'scripts/test_overlay_retention.py'
       - 'scripts/profile_showcase.py'
       - 'scripts/performance_summary.py'
       - 'scripts/test_performance_summary.py'
@@ -67,6 +69,7 @@ jobs:
         shell: bash
         run: |
           set -eu
+          python scripts/overlay_retention.py artifacts/site/wwwroot artifacts/visual/overlay-retention.json --cycles 250
           python scripts/profile_showcase.py artifacts/site/wwwroot --scenario themes --cycles 1000
           python scripts/profile_showcase.py artifacts/site/wwwroot --scenario dialog --cycles 5000
           python scripts/profile_showcase.py artifacts/site/wwwroot --scenario navigation --cycles 1000

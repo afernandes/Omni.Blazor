@@ -1,0 +1,78 @@
+{
+  "chromium": "160.0.8195.19",
+  "cycles": 250,
+  "dialog": {
+    "samples": [
+      {
+        "cycle": 0,
+        "tracked": 0,
+        "alive": 0,
+        "documents": 2,
+        "nodes": 3065,
+        "jsEventListeners": 27,
+        "js_bytes": 4801704
+      },
+      {
+        "cycle": 125,
+        "tracked": 125,
+        "alive": 0,
+        "documents": 2,
+        "nodes": 3065,
+        "jsEventListeners": 40,
+        "js_bytes": 6052640
+      },
+      {
+        "cycle": 250,
+        "tracked": 250,
+        "alive": 0,
+        "documents": 2,
+        "nodes": 3065,
+        "jsEventListeners": 40,
+        "js_bytes": 6291140
+      }
+    ],
+    "delta": {
+      "nodes": 0,
+      "jsEventListeners": 13,
+      "js_bytes": 1489436
+    },
+    "growing": false
+  },
+  "sheet": {
+    "samples": [
+      {
+        "cycle": 0,
+        "tracked": 0,
+        "alive": 0,
+        "documents": 2,
+        "nodes": 4349,
+        "jsEventListeners": 28,
+        "js_bytes": 4915628
+      },
+      {
+        "cycle": 125,
+        "tracked": 125,
+        "alive": 0,
+        "documents": 2,
+        "nodes": 4355,
+        "jsEventListeners": 41,
+        "js_bytes": 6145084
+      },
+      {
+        "cycle": 250,
+        "tracked": 250,
+        "alive": 0,
+        "documents": 2,
+        "nodes": 4355,
+        "jsEventListeners": 41,
+        "js_bytes": 6421708
+      }
+    ],
+    "delta": {
+      "nodes": 6,
+      "jsEventListeners": 13,
+      "js_bytes": 1506080
+    },
+    "growing": false
+  }
+}
