@@ -4,6 +4,15 @@ from playground_coverage import verify, verify_specialized
 
 
 class CoverageTests(unittest.TestCase):
+    def test_typed_editors_reject_missing_or_duplicate_controls(self):
+        for name, controls in (("OmniTreeItem", ["template", "suggestions"]),
+                               ("OmniDocumentViewer", ["document", "events"]),
+                               ("OmniSuggestionChips", ["suggestions", "events"])):
+            verify_specialized(name, controls)
+            for invalid in (controls[:1], controls * 2):
+                with self.assertRaises(ValueError):
+                    verify_specialized(name, invalid)
+
     def test_specialized_controls_require_both_editors(self):
         for name, controls in (("OmniChart", ["series", "chart"]), ("OmniVirtualize", ["volume", "template"])):
             verify_specialized(name, controls)

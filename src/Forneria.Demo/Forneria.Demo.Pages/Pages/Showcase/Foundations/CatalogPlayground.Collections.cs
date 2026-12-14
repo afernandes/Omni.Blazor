@@ -16,13 +16,36 @@ public partial class CatalogPlayground
     private ChartSeries[] _orders = Orders;
     private ChartSeriesType _seriesType;
 
+    private DocumentSource _document = Instructions;
+    private string _documentName = Instructions.Name;
+    private string _documentText = Instructions.Text ?? "";
+
+    private void ApplyDocument()
+    {
+        if (string.IsNullOrWhiteSpace(_documentName) || string.IsNullOrWhiteSpace(_documentText) ||
+            _documentName.Length > 80 || _documentText.Length > 5000)
+        {
+            _collectionError = "Informe o nome e o texto do documento dentro dos limites de 80 e 5.000 caracteres.";
+            return;
+        }
+
+        _document = new DocumentSource(_documentName.Trim(), DocumentKind.Text, Text: _documentText);
+        _collectionError = null;
+        RecordEvent($"Documento aplicado · {_document.Name}");
+    }
+
     private bool TrackEvents => IsCitySelector || _name is "OmniButton" or "OmniTagInput"
+        or "OmniSuggestionChips" or "OmniDocumentViewer" or "OmniBottomSheet" or "OmniMenuItem"
+        or "OmniToolBar" or "OmniPanelMenu" or "OmniSpreadsheet" or "OmniThinkingBlock"
         or "OmniStepper" or "OmniCarousel" or "OmniOverlay"
         or "OmniTabs" or "OmniPopover" or "OmniSegmentedControl" or "OmniKanban" or "OmniGantt";
 
     private void ResetCollections()
     {
         _events.Clear();
+        _document = Instructions;
+        _documentName = Instructions.Name;
+        _documentText = Instructions.Text ?? "";
         _suggestions = Cities;
         _suggestionText = string.Join("; ", Cities);
         _products = Products;

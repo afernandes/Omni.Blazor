@@ -193,12 +193,14 @@ public partial class CatalogPlayground : IDisposable
                      Book="@_book" />
                     """;
             if (_name == "OmniTreeItem")
-                return start + """
-                    >
-                        <OmniTreeItem Text="Recife" />
-                        <OmniTreeItem Text="Manaus" />
-                    </OmniTreeItem>
-                    """;
+            {
+                var template = _highlight
+                    ? "<Template Context=\"item\"><strong>@item.Text</strong></Template>"
+                    : "";
+                var children = _suggestions.Select(city =>
+                    $"    <OmniTreeItem Text=\"{Safe(city)}\">{template}</OmniTreeItem>");
+                return $"{start}>\n{string.Join("\n", children)}\n</OmniTreeItem>";
+            }
             if (_name == "OmniBottomSheet")
                 return start + """
                     >
@@ -215,13 +217,9 @@ public partial class CatalogPlayground : IDisposable
                     >Conferência de disponibilidade</OmniThinkingBlock>
                     """;
             if (_name == "OmniSuggestionChips")
-                return start + """
-                     Suggestions="@Cities" />
-                    """;
+                return start + $""" Suggestions="{SuggestionsExpression}" />""";
             if (_name == "OmniDocumentViewer")
-                return start + """
-                     Source="@Instructions" />
-                    """;
+                return start + $""" Source="@(new DocumentSource({JsonSerializer.Serialize(_document.Name)}, DocumentKind.Text, Text: {JsonSerializer.Serialize(_document.Text)}))" />""";
             if (_name == "OmniStepper")
                 return start + """
                      OnComplete="@CompleteOrder">

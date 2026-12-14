@@ -610,6 +610,34 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview).ToContainTextAsync("número do pedido no balcão");
     }
 
+    [Fact]
+    public async Task Edit_DocumentAndTree_KeepsLastValidSourceAndEncodesLabels()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "DocumentViewer");
+        var editor = panel.Locator("[data-editor=document]");
+        var apply = editor.GetByRole(AriaRole.Button);
+        await editor.Locator("textarea").FillAsync("Retire na loja");
+        await apply.ClickAsync();
+        await Expect(preview).ToContainTextAsync("Retire na loja");
+        await editor.Locator("input").FillAsync("");
+        await apply.ClickAsync();
+        await Expect(panel.GetByRole(AriaRole.Alert)).ToContainTextAsync("Informe o nome");
+        await Expect(preview).ToContainTextAsync("Retire na loja");
+        await SelectAsync(panel, "TreeItem");
+        var items = panel.Locator("[data-editor=suggestions] input");
+        await items.FillAsync("Natal; natal; <b>Belém</b>");
+        await panel.GetByText("Aplicar sugestões", new() { Exact = true }).ClickAsync();
+        await panel.Locator("[data-editor=template] input").CheckAsync();
+        await Expect(preview.Locator("strong")).ToHaveCountAsync(2);
+        await Expect(preview.Locator("strong").Last).ToHaveTextAsync("<b>Belém</b>");
+        await Expect(preview.Locator("b")).ToHaveCountAsync(0);
+        await SelectAsync(panel, "SuggestionChips");
+        await Expect(preview.GetByText("Recife", new() { Exact = true })).ToBeVisibleAsync();
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]

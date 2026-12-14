@@ -28,13 +28,17 @@ def verify(component, actual):
 
 def verify_specialized(name, editors):
     expected = {
+        "OmniSuggestionChips": ["events", "suggestions"],
+        "OmniDocumentViewer": ["document", "events"],
+        "OmniTreeItem": ["suggestions", "template"],
         "OmniSparkline": ["series"],
         "OmniVirtualize": ["template", "volume"],
         "OmniChart": ["chart", "series"],
         "OmniTagInput": ["events", "suggestions"],
         "OmniPivotGrid": ["orders"],
         **{control: ["events"] for control in (
-            "OmniStepper", "OmniCarousel", "OmniOverlay",
+            "OmniBottomSheet", "OmniMenuItem", "OmniToolBar", "OmniPanelMenu",
+            "OmniSpreadsheet", "OmniThinkingBlock", "OmniStepper", "OmniCarousel", "OmniOverlay",
             "OmniTabs", "OmniPopover", "OmniSegmentedControl", "OmniGantt", "OmniKanban",
             "OmniCheckBoxList", "OmniButton", "OmniListBox", "OmniMultiListBox", "OmniRadioGroup",
             "OmniAutoComplete", "OmniEntityPicker", "OmniSelect", "OmniMultiSelect",

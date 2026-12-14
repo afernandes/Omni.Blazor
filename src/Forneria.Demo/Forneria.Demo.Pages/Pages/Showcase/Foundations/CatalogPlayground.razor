@@ -221,8 +221,21 @@
                     case "OmniTreeItem":
                         <OmniTree>
                             <OmniTreeItem @key="@(Flag("Expanded"))" Text="@Get("Text")" Expanded="@Flag("Expanded")" Icon="@Get("Icon")">
-                                <OmniTreeItem Text="Recife" />
-                                <OmniTreeItem Text="Manaus" />
+                                @foreach (var city in _suggestions)
+                                {
+                                    <OmniTreeItem @key="city" Text="@city" Value="@city">
+                                        <Template Context="item">
+                                            @if (_highlight)
+                                            {
+                                                <strong>@item.Text</strong>
+                                            }
+                                            else
+                                            {
+                                                @item.Text
+                                            }
+                                        </Template>
+                                    </OmniTreeItem>
+                                }
                             </OmniTreeItem>
                         </OmniTree>
                         break;
@@ -256,7 +269,7 @@
                                              OnSelect="@(item => RecordEvent(item))" />
                         break;
                     case "OmniDocumentViewer":
-                        <OmniDocumentViewer Source="@Instructions" MaxTextCharacters="@Number("MaxTextCharacters", 1000, 1, 5000)" />
+                        <OmniDocumentViewer Source="@_document" MaxTextCharacters="@Number("MaxTextCharacters", 1000, 1, 5000)" />
                         break;
                     case "OmniStepper":
                         <OmniStepper ActiveStep="@Number("ActiveStep", 0, 0, 1)"
@@ -588,7 +601,24 @@
             <p class="omni-meta">A prévia usa valores de exemplo e limites seguros. O trecho Razor inclui também as propriedades sem prévia direta.</p>
             <details open>
                 <summary>Propriedades</summary>
-                @if (_name == "OmniTagInput")
+                @if (_name == "OmniDocumentViewer")
+                {
+                    <fieldset data-editor="document">
+                        <legend>Documento de texto</legend>
+                        <div class="fields">
+                            <label>Nome do documento<input maxlength="80" @bind="_documentName" /></label>
+                            <label>Texto do documento<textarea rows="3" maxlength="5000" @bind="_documentText"></textarea></label>
+                        </div>
+                        <button class="omni-btn" type="button" @onclick="ApplyDocument">Aplicar documento</button>
+                    </fieldset>
+                }
+                @if (_name == "OmniTreeItem")
+                {
+                    <label data-editor="template">
+                        <input type="checkbox" @bind="_highlight" /> Destacar cidades
+                    </label>
+                }
+                @if (_name is "OmniTagInput" or "OmniSuggestionChips" or "OmniTreeItem")
                 {
                     <div class="fields" data-editor="suggestions">
                         <label>Sugestões separadas por ponto e vírgula
