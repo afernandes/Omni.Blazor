@@ -104,6 +104,18 @@ def inspect_states(page):
         preview.wait_for()
         return preview
 
+    preview = select("RequiredValidator")
+    preview.get_by_role("button", name="Validar", exact=True).click()
+    expect(panel.locator("output").last).to_contain_text("OnInvalidSubmit")
+    results["required-empty"] = scan_scope(preview)
+
+    preview = select("DataGridColumn")
+    editor = panel.locator("[data-editor=collection]")
+    editor.locator("input").fill("Natal; Olinda")
+    editor.get_by_text("Aplicar lista").click()
+    expect(preview.locator("tbody")).to_contain_text("Olinda")
+    results["column-edited"] = scan_scope(preview)
+
     preview = select("CheckBoxList")
     preview.get_by_text("Manaus", exact=True).click()
     expect(panel.locator("output")).to_contain_text("Manaus")

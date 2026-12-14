@@ -698,6 +698,15 @@
                         <input type="checkbox" @bind="_highlight" /> Destacar cidades
                     </label>
                 }
+                @if (_name is "OmniDataGridColumn" or "OmniCommandPalette")
+                {
+                    <div class="fields" data-editor="collection">
+                        <label>@(_name == "OmniCommandPalette" ? "Comandos separados" : "Cidades separadas") por ponto e vírgula
+                            <input maxlength="512" @bind="_suggestionText" @bind:event="oninput" />
+                        </label>
+                        <button type="button" class="omni-btn" @onclick="ApplySuggestions">Aplicar lista</button>
+                    </div>
+                }
                 @if (_name is "OmniTagInput" or "OmniSuggestionChips" or "OmniTreeItem")
                 {
                     <div class="fields" data-editor="suggestions">

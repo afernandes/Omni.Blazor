@@ -27,6 +27,14 @@ class CoverageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify(component, dict(actual, controls=[[field, "text"]]))
 
+    def test_collection_editor_requires_distinct_grid_and_command_contracts(self):
+        verify_specialized("OmniDataGridColumn", ["collection"])
+        verify_specialized("OmniCommandPalette", ["events", "collection"])
+        with self.assertRaises(ValueError):
+            verify_specialized("OmniCommandPalette", ["events"])
+        with self.assertRaises(ValueError):
+            verify_specialized("OmniDataGridColumn", ["collection", "events"])
+
     def test_tags_require_both_events_and_suggestions(self):
         verify_specialized("OmniTagInput", ["suggestions", "events"])
         with self.assertRaises(ValueError):

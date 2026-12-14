@@ -59,9 +59,9 @@ public partial class CatalogPlayground : IDisposable
         CitiesChanged(selected ? SelectedCities.Union([city]) : SelectedCities.Except([city]));
     private OmniCommand[] _commands = [];
 
-    private Task ReviewOrderAsync()
+    private Task RunCommandAsync(string label)
     {
-        RecordEvent("Pedido revisado");
+        RecordEvent($"Ação executada · {label}");
         return InvokeAsync(StateHasChanged);
     }
 
@@ -479,7 +479,9 @@ public partial class CatalogPlayground : IDisposable
             case "OmniCommandPalette":
                 _values["Placeholder"] = "Buscar ação";
                 _values["EnableHotkey"] = _values["EnableHistory"] = "false";
-                _commands = [new OmniCommand("Revisar pedido", ReviewOrderAsync)];
+                _suggestionText = "Revisar pedido; Consultar entrega";
+                ApplySuggestions();
+                _status = "";
                 break;
             case "OmniForm":
                 _values["AddDataAnnotationsValidator"] = "true";

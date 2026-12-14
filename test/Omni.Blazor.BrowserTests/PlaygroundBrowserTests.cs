@@ -658,7 +658,37 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await SelectAsync(panel, "CommandPalette");
         await panel.Locator(".preview").GetByText("Buscar ação").ClickAsync();
         await panel.Page.GetByText("Revisar pedido", new() { Exact = true }).First.ClickAsync();
-        await Expect(panel).ToContainTextAsync("Pedido revisado");
+        await Expect(panel.Locator("output").Last).ToContainTextAsync("Ação executada · Revisar pedido");
+    }
+
+    [Theory]
+    [InlineData("CommandPalette")]
+    [InlineData("DataGridColumn")]
+    public async Task ApplyList_EmptyEntry_PreservesLastValidDistinctItems(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var editor = panel.Locator("[data-editor=collection]");
+        var input = editor.Locator("input");
+        var apply = editor.GetByText("Aplicar lista");
+        await input.FillAsync("Natal; natal; Olinda");
+        await apply.ClickAsync();
+        await Expect(panel.Locator("output").Last).ToContainTextAsync("· 2");
+        await input.FillAsync("Natal;;Curitiba");
+        await apply.ClickAsync();
+        await Expect(panel.GetByRole(AriaRole.Alert)).ToContainTextAsync("últimos dados válidos");
+        if (name == "CommandPalette")
+        {
+            await panel.Locator(".preview").GetByText("Buscar ação").ClickAsync();
+            await panel.Page.GetByText("Olinda", new() { Exact = true }).First.ClickAsync();
+            await Expect(panel.Locator("output").Last).ToContainTextAsync("Ação executada · Olinda");
+        }
+        else
+        {
+            await Expect(panel.Locator("tbody")).ToContainTextAsync("Olinda");
+            await Expect(panel.Locator("tbody tr")).ToHaveCountAsync(2);
+        }
     }
 
     [Fact]
