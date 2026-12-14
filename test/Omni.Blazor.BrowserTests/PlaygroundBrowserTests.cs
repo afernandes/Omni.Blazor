@@ -453,6 +453,94 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Click_HeroPreview_TogglesEditedDetailsAndResetsState()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "Hero");
+        var preview = panel.Locator(".preview");
+        await panel.Locator("[data-parameter=Title] input").FillAsync("Entrega expressa");
+        await Expect(preview.Locator(".omni-hero-title")).ToHaveTextAsync("Entrega expressa");
+        await panel.GetByLabel("Conteúdo", new() { Exact = true }).FillAsync("<b>Hoje</b>");
+        await Expect(preview).Not.ToContainTextAsync("Hoje");
+        var button = preview.GetByRole(AriaRole.Button);
+        await button.ClickAsync();
+        await Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(preview).ToContainTextAsync("<b>Hoje</b>");
+        await Expect(preview.Locator("b")).ToHaveCountAsync(0);
+        Assert.Contains("&lt;b&gt;Hoje", await panel.Locator("textarea[readonly]").Last.InputValueAsync());
+        await button.ClickAsync();
+        await Expect(preview).Not.ToContainTextAsync("Hoje");
+        await button.ClickAsync();
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar", Exact = true }).ClickAsync();
+        await Expect(button).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(preview).ToContainTextAsync("Pedidos em um só lugar");
+    }
+
+    [Fact]
+    public async Task Apply_MosaicPreview_PreservesValidTilesAndHighlightsOnlyTheFirst()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "Mosaic");
+        var preview = panel.Locator(".preview");
+        var tiles = preview.Locator(".omni-mosaic-card");
+        var input = panel.Locator("[data-editor=collection] input");
+        var apply = panel.GetByRole(AriaRole.Button, new() { Name = "Aplicar lista" });
+        await input.FillAsync("Recife; <b>Sul</b>; recife");
+        await apply.ClickAsync();
+        await Expect(tiles).ToHaveCountAsync(2);
+        await panel.Locator("[data-editor=template] input").CheckAsync();
+        await Expect(preview.Locator(".omni-mosaic-card-featured")).ToHaveTextAsync("Recife");
+        await Expect(preview.Locator("b")).ToHaveCountAsync(0);
+        var snippet = panel.Locator("textarea[readonly]").Last;
+        var valid = await snippet.InputValueAsync();
+        Assert.Contains("&lt;b&gt;Sul", valid);
+        Assert.Contains("Featured", valid);
+        await input.FillAsync("Natal;;Recife");
+        await apply.ClickAsync();
+        await Expect(panel).ToContainTextAsync("Informe de 1 a 12 itens");
+        await Expect(tiles).ToHaveCountAsync(2);
+        await Expect(snippet).ToHaveValueAsync(valid);
+    }
+
+    [Fact]
+    public async Task Edit_MosaicCardPreview_AppliesVariantsOnlyToEditedCard()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "MosaicCard");
+        var tiles = panel.Locator(".preview .omni-mosaic-card");
+        await panel.Locator("[data-parameter=Name] input").FillAsync("Retiradas");
+        await panel.Locator("[data-parameter=Meta] input").FillAsync("Amanhã");
+        await panel.Locator("[data-parameter=Featured] input").CheckAsync();
+        await panel.Locator("[data-parameter=Wide] input").CheckAsync();
+        await Expect(tiles.First).ToContainTextAsync("Retiradas");
+        await Expect(tiles.First).ToContainTextAsync("Amanhã");
+        await Expect(panel.Locator(".preview .omni-mosaic-card-featured.omni-mosaic-card-wide")).ToHaveCountAsync(1);
+        await Expect(tiles.Last).ToContainTextAsync("Entregas");
+        Assert.Contains("Wide=\"true\"", await panel.Locator("textarea[readonly]").Last.InputValueAsync());
+    }
+
+    [Fact]
+    public async Task Navigate_CarouselItemPreview_KeepsEditedContentUntilReset()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "CarouselItem");
+        var preview = panel.Locator(".preview");
+        await panel.GetByLabel("Conteúdo", new() { Exact = true }).FillAsync("Pedido aceito");
+        await Expect(preview.GetByText("Pedido aceito")).ToBeVisibleAsync();
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Próxima etapa" }).PressAsync("Enter");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("Etapa 2 de 3");
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Etapa anterior" }).PressAsync("Enter");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("Etapa 1 de 3");
+        await Expect(preview.GetByText("Pedido aceito")).ToBeVisibleAsync();
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar", Exact = true }).ClickAsync();
+        await Expect(preview.GetByText("Pedido recebido")).ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task Navigate_OrderStepsAndCarousel_ReflectsKeyboardActionsInEditors()
     {
         await using var context = await fixture.CreateContextAsync();
@@ -1199,7 +1287,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
             "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
-            "Chat", "OptionCard", "CardBody", "CardGroup",
+            "Chat", "OptionCard", "CardBody", "CardGroup", "Hero", "Mosaic", "MosaicCard", "CarouselItem",
             "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
             "SignaturePad", "SpeechToText", "SpeechToTextButton",
             "SecurityCode", "MentionInput", "PickList",
@@ -1251,7 +1339,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
             "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
-            "Chat", "OptionCard", "CardBody", "CardGroup",
+            "Chat", "OptionCard", "CardBody", "CardGroup", "Hero", "Mosaic", "MosaicCard", "CarouselItem",
             "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
             "SignaturePad", "SpeechToText", "SpeechToTextButton",
             "SecurityCode", "MentionInput", "PickList",

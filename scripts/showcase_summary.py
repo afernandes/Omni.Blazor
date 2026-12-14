@@ -110,8 +110,8 @@ def main():
     output = json.dumps(current, indent=2) + "\n"
     (folder / "summary.json").write_text(output, encoding="utf-8")
     print(output)
-    issues = regressions(read(baseline / "resumo-120.json"), current, coverage,
-                         read(baseline / "playground-120.json"))
+    issues = regressions(read(baseline / "resumo-121.json"), current, coverage,
+                         read(baseline / "playground-121.json"))
     checklist = (root / "docs/auditoria/95-homologacao-assistiva.md").read_text(encoding="utf-8")
     issues.extend(f"Missing manual review steps for {route}"
                   for route in missing_review_steps(checklist, current["requiresReview"]))

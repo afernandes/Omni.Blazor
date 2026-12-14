@@ -18,7 +18,7 @@ public partial class CatalogPlayground
         var values = _suggestionText.Split(';', StringSplitOptions.TrimEntries);
         if (values.Length > 12 || values.Any(value => value.Length is 0 or > 40))
         {
-            _collectionError = _name is "OmniCommandPalette" or "OmniDataGridColumn" or "OmniMasonry" or "OmniCardGroup"
+            _collectionError = _name is "OmniCommandPalette" or "OmniDataGridColumn" or "OmniMasonry" or "OmniCardGroup" or "OmniMosaic"
                 ? "Informe de 1 a 12 itens de até 40 caracteres, separados por ponto e vírgula."
                 : "Informe de 1 a 12 sugestões de até 40 caracteres, separadas por ponto e vírgula.";
             return;
@@ -33,7 +33,7 @@ public partial class CatalogPlayground
             return;
         }
 
-        _status = _name is "OmniDataGridColumn" or "OmniMasonry" or "OmniCardGroup"
+        _status = _name is "OmniDataGridColumn" or "OmniMasonry" or "OmniCardGroup" or "OmniMosaic"
             ? $"Linhas · {_suggestions.Length}"
             : $"Suggestions · {_suggestions.Length}";
     }
