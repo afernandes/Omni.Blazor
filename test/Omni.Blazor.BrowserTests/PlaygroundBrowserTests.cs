@@ -692,7 +692,38 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
-    public async Task Edit_InputPreviews_ReflectsLocalSelectionKeysAndReadOnlyState()
+    public async Task Select_ChatImportPending_KeepsPlaygroundInteractiveAfterDisposal()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var page = panel.Page;
+        var import = new TaskCompletionSource<IRoute>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/omni-data*.js*", route => import.TrySetResult(route), new() { Times = 1 });
+        await SelectAsync(panel, "Chat");
+        var request = await import.Task.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+        try
+        {
+            await SelectAsync(panel, "OptionCard");
+        }
+        finally
+        {
+            await request.ContinueAsync();
+        }
+
+        await SelectAsync(panel, "CardBody");
+        await SelectAsync(panel, "Chat");
+        var preview = panel.Locator(".preview");
+        var input = preview.GetByPlaceholder("Escreva uma mensagem");
+        await Expect(input).ToBeVisibleAsync();
+        await input.FillAsync("Mensagem após reabrir");
+        await input.PressAsync("Enter");
+        await Expect(panel.Locator("output[role=status]")).ToContainTextAsync("MessageSent");
+        await SelectAsync(panel, "CardBody");
+        await Expect(preview).ToContainTextAsync("Conteúdo");
+    }
+
+    [Fact]
+    public async Task Edit_InputPreviews_ReflectsLocalSelectionKeysAndDisabledState()
     {
         await using var context = await fixture.CreateContextAsync();
         var panel = await OpenAsync(context);

@@ -18,6 +18,7 @@ on:
       - 'docs/auditoria/95-homologacao-assistiva.md'
       - 'docs/auditoria/evidencias/evolucao/*-62.json'
       - 'docs/auditoria/evidencias/evolucao/*-107.json'
+      - 'docs/auditoria/evidencias/evolucao/*-117.json'
       - 'scripts/contrast_samples.py'
       - 'scripts/visual_tests/**'
       - 'scripts/visual_regression.py'
