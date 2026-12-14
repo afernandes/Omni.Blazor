@@ -37,6 +37,7 @@ def inspect(context, url):
                      "DescriptionList", "Result", "Icon", "PanelMenu", "ToolBar", "CheckBoxList", "Radio",
                      "SecurityCode", "MentionInput", "PickList",
                      "DataFilter", "TreeGridColumn",
+                     "Message", "Citation", "PromptInput",
                      "RequiredValidator", "EmailValidator", "LengthValidator",
                      "DataGridColumn", "DescriptionItem", "TimelineItem",
                      "TabItem", "AccordionItem", "MenuBarItem",

@@ -738,6 +738,24 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Send_ConversationPreviews_ShowsLocalResponseAndCitation()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Message");
+        await panel.Locator("[data-parameter=Text] input").FillAsync("Pedido confirmado");
+        await Expect(preview).ToContainTextAsync("Pedido confirmado");
+        await SelectAsync(panel, "Citation");
+        await panel.Locator("[data-parameter=Index] input").FillAsync("7");
+        await Expect(preview).ToContainTextAsync("7");
+        await SelectAsync(panel, "PromptInput");
+        await preview.Locator("textarea").FillAsync("Teste");
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Enviar pergunta" }).ClickAsync();
+        await Expect(panel).ToContainTextAsync("Enviado localmente · 5 caracteres");
+    }
+
+    [Fact]
     public async Task Activate_SheetAndDialog_DismissesAndConfirms()
     {
         await using var context = await fixture.CreateContextAsync();
@@ -882,6 +900,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "CheckBoxList", "Radio",
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
+            "Message", "Citation", "PromptInput",
             "RequiredValidator", "EmailValidator", "LengthValidator",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
             "TabItem", "AccordionItem", "MenuBarItem",
@@ -927,6 +946,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "CheckBoxList", "Radio",
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
+            "Message", "Citation", "PromptInput",
             "RequiredValidator", "EmailValidator", "LengthValidator",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
             "TabItem", "AccordionItem", "MenuBarItem",

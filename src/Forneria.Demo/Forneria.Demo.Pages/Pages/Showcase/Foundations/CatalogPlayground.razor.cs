@@ -101,7 +101,7 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+        ("OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
          "OmniBottomSheet" or "OmniMenuItem" or
          "OmniSpreadsheet" or "OmniTreeItem" or
          "OmniCheckBoxList" or "OmniRadio" or
@@ -463,6 +463,23 @@ public partial class CatalogPlayground : IDisposable
             case "OmniTreeGridColumn":
                 _values["Title"] = "Local";
                 _values["IsHierarchyAnchor"] = "true";
+                break;
+            case "OmniMessage":
+                _values["Author"] = "Assistente";
+                _values["AvatarInitials"] = "IA";
+                _values["Role"] = "Assistant";
+                _values["Text"] = "O pedido está pronto.";
+                break;
+            case "OmniCitation":
+                _values["Index"] = "1";
+                _values["Title"] = "Guia de entrega";
+                _values["Snippet"] = "Retirada no balcão";
+                _values.Remove("Text");
+                break;
+            case "OmniPromptInput":
+                _values["AriaLabel"] = "Pergunta";
+                _values["SendLabel"] = "Enviar pergunta";
+                _values["Placeholder"] = "Digite uma pergunta de teste";
                 break;
             case "OmniRequiredValidator":
             case "OmniEmailValidator":

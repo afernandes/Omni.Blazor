@@ -178,6 +178,21 @@
                             </Columns>
                         </OmniTreeGrid>
                         break;
+                    case "OmniMessage":
+                        <OmniMessage Author="@Get("Author")" AvatarInitials="@Get("AvatarInitials")" Text="@Get("Text")"
+                                     Role="@Choice("Role", MessageRole.Assistant)" Streaming="@Flag("Streaming")" />
+                        break;
+                    case "OmniCitation":
+                        <p>Disponível para retirada <OmniCitation Index="@Number("Index", 1, 1, 99)" Title="@Get("Title")"
+                                        Snippet="@Get("Snippet")" Text="@(string.IsNullOrEmpty(Get("Text")) ? null : Get("Text"))" Url="@Get("Url")" /></p>
+                        break;
+                    case "OmniPromptInput":
+                        <OmniPromptInput Value="@Get("Value")" ValueChanged="TextChanged" AriaLabel="@Get("AriaLabel")"
+                                         Placeholder="@Get("Placeholder")" SendLabel="@Get("SendLabel")" Disabled="@Disabled"
+                                         Rows="@Number("Rows", 2, 1, 8)" MaxLength="@Number("MaxLength", 500, 1, 5000)"
+                                         ReadOnly="@Flag("ReadOnly")" MentionItemsProvider="SuggestPeopleAsync"
+                                         OnSend="@(text => RecordEvent($"Enviado localmente · {text.Length} caracteres"))" />
+                        break;
                     case "OmniRequiredValidator":
                     case "OmniEmailValidator":
                     case "OmniLengthValidator":
