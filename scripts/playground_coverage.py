@@ -42,6 +42,7 @@ def verify_specialized(name, editors):
         "OmniCardGroup": ["collection", "template"],
         "OmniMasonry": ["collection", "template"],
         **{control: ["events"] for control in (
+            "OmniSignaturePad", "OmniSpeechToText", "OmniSpeechToTextButton",
             "OmniFileUpload", "OmniVirtualKeyboard", "OmniChat", "OmniOptionCard",
             "OmniMenuBar", "OmniPanelMenuSection", "OmniPanelMenuItem", "OmniMenuSeparator",
             "OmniPickList", "OmniPromptInput", "OmniMenuBarItem", "OmniBottomSheet", "OmniMenuItem", "OmniToolBar", "OmniPanelMenu",

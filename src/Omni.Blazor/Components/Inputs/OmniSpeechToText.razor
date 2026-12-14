@@ -136,6 +136,8 @@
     /// IMPORTANTE: não há guarda C# de IsBusy — o JS tem debounce de 250ms
     /// + state machine que filtra cliques inválidos. Bloquear aqui escondia
     /// cliques legítimos durante <c>Stopping</c> (pode durar segundos).</summary>
+    [System.Diagnostics.CodeAnalysis.DynamicDependency(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties, typeof(SpeechToTextPayload))]
     public async Task ToggleAsync()
     {
         _selfRef ??= DotNetObjectReference.Create(this);

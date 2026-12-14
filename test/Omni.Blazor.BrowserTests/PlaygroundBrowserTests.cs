@@ -788,6 +788,77 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Edit_SignaturePad_ReportsSyntheticStrokeWithoutExportingData()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "SignaturePad");
+        var canvas = panel.Locator(".preview canvas");
+        await Expect(canvas).ToHaveAttributeAsync("aria-label", "Área de assinatura");
+        await panel.Locator("[data-parameter=Height] input").FillAsync("180");
+        await Expect(canvas).ToHaveCSSAsync("height", "180px");
+        await canvas.ScrollIntoViewIfNeededAsync();
+        var bounds = await canvas.BoundingBoxAsync();
+        Assert.NotNull(bounds);
+        var mouse = panel.Page.Mouse;
+        await mouse.MoveAsync(bounds.X + 20, bounds.Y + 20);
+        await mouse.DownAsync();
+        await mouse.MoveAsync(bounds.X + 90, bounds.Y + 70, new() { Steps = 6 });
+        await mouse.UpAsync();
+        await Expect(panel.Locator("[data-parameter=Value] input")).ToHaveValueAsync("Assinatura preenchida");
+        Assert.DoesNotContain("data:image", await panel.Locator("textarea[readonly]").Last.InputValueAsync());
+        await Expect(panel.Locator("[data-editor=events]")).Not.ToContainTextAsync("data:image");
+        await panel.Locator(".preview").GetByRole(AriaRole.Button, new() { Name = "Limpar" }).ClickAsync();
+        await Expect(panel.Locator("[data-parameter=Value] input")).ToHaveValueAsync("Desenhe na prévia");
+    }
+
+    [Theory]
+    [InlineData("SpeechToText")]
+    [InlineData("SpeechToTextButton")]
+    public async Task Click_SimulatedSpeech_TranscribesOnlyInPreviewAndClearsOnReset(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        await context.AddInitScriptAsync("""
+            window.SpeechRecognition = window.webkitSpeechRecognition = class {
+                start() {
+                    this.onstart();
+                    this.onaudiostart();
+                    const result = [{ transcript: 'Teste de voz ' + this.lang, confidence: 0.9 }];
+                    result.isFinal = true;
+                    this.onresult({ results: [result] });
+                }
+                stop() { this.onend(); }
+                abort() { this.onend(); }
+            };
+            """);
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var preview = panel.Locator(".preview");
+        await panel.Locator("[data-parameter=Language] input").FillAsync("es-ES");
+        await Expect(preview.Locator("[data-transcript]")).ToHaveTextAsync("Aguardando ditado");
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Iniciar ditado" }).ClickAsync();
+        await Expect(preview.Locator("[data-transcript]")).ToHaveTextAsync("Teste de voz es-ES");
+        await Expect(panel.Locator("[data-editor=events]")).ToContainTextAsync("OnResult · final");
+        await Expect(panel.Locator("[data-editor=events]")).Not.ToContainTextAsync("Teste de voz");
+        Assert.DoesNotContain("Teste de voz", await panel.Locator("textarea[readonly]").Last.InputValueAsync());
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Parar ditado" }).ClickAsync();
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar", Exact = true }).ClickAsync();
+        await Expect(preview.Locator("[data-transcript]")).ToHaveTextAsync("Aguardando ditado");
+    }
+
+    [Fact]
+    public async Task Render_SpeechUnavailable_DisablesButtonAndExplainsReason()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        await context.AddInitScriptAsync("window.SpeechRecognition = window.webkitSpeechRecognition = undefined;");
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "SpeechToTextButton");
+        var button = panel.Locator(".preview button");
+        await Expect(button).ToBeDisabledAsync();
+        await Expect(button).ToHaveAttributeAsync("title", "Ditado indisponível neste navegador");
+    }
+
+    [Fact]
     public async Task Edit_SecurityCode_ConcealsInputAndExcludesValueFromSnippet()
     {
         await using var context = await fixture.CreateContextAsync();
@@ -1058,6 +1129,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
             "Chat", "OptionCard", "CardBody", "CardGroup",
             "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
+            "SignaturePad", "SpeechToText", "SpeechToTextButton",
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
             "Message", "Citation", "PromptInput",
@@ -1108,6 +1180,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
             "Chat", "OptionCard", "CardBody", "CardGroup",
             "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
+            "SignaturePad", "SpeechToText", "SpeechToTextButton",
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
             "Message", "Citation", "PromptInput",
