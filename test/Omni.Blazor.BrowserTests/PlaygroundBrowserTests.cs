@@ -638,6 +638,28 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview.GetByText("Recife", new() { Exact = true })).ToBeVisibleAsync();
     }
 
+    [Fact]
+    public async Task Switch_TransientDataPreviews_PreservesKeyboardAccessToSheet()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        for (var cycle = 0; cycle < 4; cycle++)
+        {
+            await SelectAsync(panel, "Spreadsheet");
+            await SelectAsync(panel, "TreeItem");
+            await SelectAsync(panel, "BottomSheet");
+        }
+        var open = panel.Locator(".preview").GetByRole(AriaRole.Button, new() { Name = "Ver detalhes" });
+        await open.PressAsync("Enter");
+        var sheet = panel.Page.Locator("[data-omni-sheet]");
+        await Expect(sheet.Locator(":focus")).ToHaveCountAsync(1);
+        await panel.Page.Keyboard.PressAsync("Shift+Tab");
+        await Expect(sheet.Locator(":focus")).ToHaveCountAsync(1);
+        await panel.Page.Keyboard.PressAsync("Escape");
+        await Expect(sheet).ToHaveCountAsync(0);
+        await Expect(open).ToBeFocusedAsync();
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]

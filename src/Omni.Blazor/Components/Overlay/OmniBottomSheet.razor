@@ -241,58 +241,6 @@
         _snapIndex = Math.Clamp(InitialSnapIndex, 0, _effectiveSnaps.Length - 1);
     }
 
-    [System.Diagnostics.CodeAnalysis.DynamicDependency(
-        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties,
-        typeof(BottomSheetDragPayload))]
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        // Detecta desktop pra adaptive
-        var newDesktop = _isOpen
-            && Adaptive != BottomSheetAdaptive.Always
-            && Breakpoints.Current.AtLeast(DesktopBreakpoint);
-        if (newDesktop != _useDesktopFallback)
-        {
-            _useDesktopFallback = newDesktop;
-            if (_lifecycle is not null)
-            {
-                await _lifecycle.DeactivateAsync();
-                _lifecycle = null;
-            }
-            StateHasChanged();
-            return;
-        }
-
-        // Ativa/desativa overlay lifecycle quando muda estado open
-        if (_isOpen && _lifecycle is null)
-        {
-            _selfRef ??= DotNetObjectReference.Create(this);
-            _lifecycle = new OverlayLifecycle(JS, Scroll, _id, $"[data-omni-sheet='{_id}']");
-            try
-            {
-                await _lifecycle.ActivateAsync(_selfRef, nameof(OnEscInternal),
-                    lockScroll: Variant == BottomSheetVariant.Modal);
-            }
-            catch { }
-
-            // Attach drag listener se tem handle (e não está em fallback desktop)
-            if (ShowDragHandle && !_useDesktopFallback)
-            {
-                try
-                {
-                    await JS.InvokeVoidAsync("bottomSheetAttachDrag",
-                        _handleEl, _selfRef,
-                        new BottomSheetDragPayload { OnSnap = nameof(OnDragEndInternal) });
-                }
-                catch { }
-            }
-        }
-        else if (!_isOpen && _lifecycle is not null)
-        {
-            try { await _lifecycle.DeactivateAsync(); } catch { }
-            _lifecycle = null;
-        }
-    }
-
     /// <summary>Esc handler — chamado pelo OverlayLifecycle via JS.</summary>
     [JSInvokable] public Task OnEscInternal() => CloseOnEsc ? CloseAsync() : Task.CompletedTask;
 
@@ -366,18 +314,5 @@
         _snapIndex = Math.Clamp(index, 0, _effectiveSnaps.Length - 1);
         StateHasChanged();
         return Task.CompletedTask;
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        try { await JS.InvokeVoidAsync("bottomSheetDetachDrag", _handleEl); } catch { }
-        if (_lifecycle is not null)
-        {
-            try { await _lifecycle.DeactivateAsync(); } catch { }
-            _lifecycle = null;
-        }
-        _selfRef?.Dispose();
-        _selfRef = null;
-        GC.SuppressFinalize(this);
     }
 }

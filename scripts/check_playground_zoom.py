@@ -33,7 +33,10 @@ def inspect(context, url):
                      "Password", "PasswordStrength", "TagInput", "SegmentedControl", "Breadcrumb", "PaneHeader",
                      "Bento", "Kanban", "Gantt", "Virtualize", "Form", "FormField", "ValidationSummary",
                      "Menu", "Popover", "ConfirmPrompt", "Tabs", "Accordion", "Splitter", "Chart",
-                     "DiagramCanvas", "StatGroup", "AvatarGroup", "Stepper", "Carousel", "Overlay"):
+                     "DiagramCanvas", "StatGroup", "AvatarGroup", "Stepper", "Carousel", "Overlay",
+                     "DescriptionList", "Result", "Icon", "PanelMenu", "ToolBar", "CheckBoxList", "Radio",
+                     "Spreadsheet", "TreeItem", "BottomSheet", "MenuItem", "StreamingText", "ThinkingBlock",
+                     "SuggestionChips", "DocumentViewer"):
             selector.select_option("Omni" + name)
             preview = page.locator(f'.preview[data-component="Omni{name}"]')
             preview.wait_for()
