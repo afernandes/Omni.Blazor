@@ -74,8 +74,8 @@ def main():
     (folder / "summary.json").write_text(output, encoding="utf-8")
     print(output)
     baseline = root / "docs/auditoria/evidencias/evolucao"
-    issues = regressions(read(baseline / "resumo-78.json"), current, coverage,
-                         read(baseline / "playground-78.json"))
+    issues = regressions(read(baseline / "resumo-88.json"), current, coverage,
+                         read(baseline / "playground-88.json"))
     if issues:
         raise SystemExit("\n".join(issues))
 

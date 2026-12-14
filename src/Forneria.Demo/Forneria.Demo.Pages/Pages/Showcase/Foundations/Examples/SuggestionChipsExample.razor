@@ -1,0 +1,5 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniSuggestionChips Suggestions="@Cities" OnSelect="@(item => _selected = item)" AriaLabel="Cidades" />
+<p role="status">@_selected</p>

@@ -10,8 +10,8 @@ public sealed class DataGridInteropService
     internal DataGridInteropService(IOmniDataJsModule js) => _js = js;
 
     internal ValueTask ObserveAsync<T>(Microsoft.AspNetCore.Components.ElementReference host,
-        DotNetObjectReference<T> receiver, int generation, bool enabled) where T : class
-        => _js.InvokeVoidAsync("gridObserveViewport", CancellationToken.None, host, receiver, generation, enabled);
+        DotNetObjectReference<T> receiver, int generation, bool enabled, CancellationToken cancellationToken) where T : class
+        => _js.InvokeVoidAsync("gridObserveViewport", cancellationToken, host, receiver, generation, enabled);
 
     internal ValueTask DetachAsync(Microsoft.AspNetCore.Components.ElementReference host)
         => _js.InvokeVoidAsync("gridDetachViewport", CancellationToken.None, host);

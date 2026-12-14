@@ -16,6 +16,7 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
     private OmniDataGridColumn<TItem>[] _logicalColumns = [];
     private int _scrollLeft;
     private int _viewportWidth = 1024;
+    private CancellationTokenSource? _viewportLifetime;
     private int _viewportGeneration;
     private bool _observingGrid;
     private bool _observingColumns;
@@ -103,7 +104,14 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
         _observingColumns = VirtualizeColumns;
         _observingGrid = enabled;
         _selfRef ??= DotNetObjectReference.Create(this);
-        await GridInterop.ObserveAsync(_scroller, _selfRef, ++_viewportGeneration, enabled);
+        _viewportLifetime ??= new CancellationTokenSource();
+        var token = _viewportLifetime.Token;
+        try
+        {
+            await GridInterop.ObserveAsync(_scroller, _selfRef, ++_viewportGeneration, enabled, token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (ObjectDisposedException) when (token.IsCancellationRequested) { }
     }
 
     /// <summary>Updates the measured viewport for the current observer.</summary>

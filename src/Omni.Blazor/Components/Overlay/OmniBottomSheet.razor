@@ -53,7 +53,7 @@
     @if (_useDesktopFallback && Adaptive == BottomSheetAdaptive.DialogOnDesktop)
     {
         <div class="omni-bs-dialog-backdrop" @onclick="HandleBackdropClick" aria-hidden="true"></div>
-        <div class="@DesktopDialogCss" style="@Style" role="dialog" aria-modal="@AriaModal" aria-labelledby="@TitleId" @attributes="Attributes">
+        <div class="@DesktopDialogCss" style="@Style" role="dialog" aria-modal="@AriaModal" aria-labelledby="@TitleId" @attributes="Attributes" data-omni-sheet="@_id">
             @RenderHeader
             <div class="omni-bs-body">@ChildContent</div>
             @if (Footer is not null) { <div class="omni-bs-footer">@Footer</div> }
@@ -62,7 +62,7 @@
     else if (_useDesktopFallback && Adaptive == BottomSheetAdaptive.DrawerOnDesktop)
     {
         <div class="omni-bs-dialog-backdrop" @onclick="HandleBackdropClick" aria-hidden="true"></div>
-        <div class="@DesktopDrawerCss" style="@Style" role="dialog" aria-modal="@AriaModal" aria-labelledby="@TitleId" @attributes="Attributes">
+        <div class="@DesktopDrawerCss" style="@Style" role="dialog" aria-modal="@AriaModal" aria-labelledby="@TitleId" @attributes="Attributes" data-omni-sheet="@_id">
             @RenderHeader
             <div class="omni-bs-body">@ChildContent</div>
             @if (Footer is not null) { <div class="omni-bs-footer">@Footer</div> }
@@ -78,7 +78,7 @@
              aria-modal="@AriaModal"
              aria-labelledby="@TitleId"
              data-omni-focus-trap="@(Variant == BottomSheetVariant.Modal ? "1" : null)"
-             @attributes="Attributes">
+             @attributes="Attributes" data-omni-sheet="@_id">
 
             @if (ShowDragHandle)
             {
@@ -241,52 +241,6 @@
         _snapIndex = Math.Clamp(InitialSnapIndex, 0, _effectiveSnaps.Length - 1);
     }
 
-    [System.Diagnostics.CodeAnalysis.DynamicDependency(
-        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties,
-        typeof(BottomSheetDragPayload))]
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        // Detecta desktop pra adaptive
-        var newDesktop = _isOpen
-            && Adaptive != BottomSheetAdaptive.Always
-            && Breakpoints.Current.AtLeast(DesktopBreakpoint);
-        if (newDesktop != _useDesktopFallback)
-        {
-            _useDesktopFallback = newDesktop;
-            StateHasChanged();
-        }
-
-        // Ativa/desativa overlay lifecycle quando muda estado open
-        if (_isOpen && _lifecycle is null)
-        {
-            _selfRef ??= DotNetObjectReference.Create(this);
-            _lifecycle = new OverlayLifecycle(JS, Scroll, _id);
-            try
-            {
-                await _lifecycle.ActivateAsync(_selfRef, nameof(OnEscInternal),
-                    lockScroll: Variant == BottomSheetVariant.Modal);
-            }
-            catch { }
-
-            // Attach drag listener se tem handle (e não está em fallback desktop)
-            if (ShowDragHandle && !_useDesktopFallback)
-            {
-                try
-                {
-                    await JS.InvokeVoidAsync("bottomSheetAttachDrag",
-                        _handleEl, _selfRef,
-                        new BottomSheetDragPayload { OnSnap = nameof(OnDragEndInternal) });
-                }
-                catch { }
-            }
-        }
-        else if (!_isOpen && _lifecycle is not null)
-        {
-            try { await _lifecycle.DeactivateAsync(); } catch { }
-            _lifecycle = null;
-        }
-    }
-
     /// <summary>Esc handler — chamado pelo OverlayLifecycle via JS.</summary>
     [JSInvokable] public Task OnEscInternal() => CloseOnEsc ? CloseAsync() : Task.CompletedTask;
 
@@ -360,18 +314,5 @@
         _snapIndex = Math.Clamp(index, 0, _effectiveSnaps.Length - 1);
         StateHasChanged();
         return Task.CompletedTask;
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        try { await JS.InvokeVoidAsync("bottomSheetDetachDrag", _handleEl); } catch { }
-        if (_lifecycle is not null)
-        {
-            try { await _lifecycle.DeactivateAsync(); } catch { }
-            _lifecycle = null;
-        }
-        _selfRef?.Dispose();
-        _selfRef = null;
-        GC.SuppressFinalize(this);
     }
 }

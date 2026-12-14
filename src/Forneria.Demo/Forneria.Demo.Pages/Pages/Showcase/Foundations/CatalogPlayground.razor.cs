@@ -9,6 +9,7 @@ namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
 
 public partial class CatalogPlayground : IDisposable
 {
+    [Inject] private DialogService Dialogs { get; set; } = default!;
     [Inject] private ClipboardService Clipboard { get; set; } = default!;
     private static readonly IReadOnlyDictionary<string, JsonElement> Items = ReadCatalog();
     private static IReadOnlyDictionary<string, JsonElement> ReadCatalog()
@@ -32,6 +33,9 @@ public partial class CatalogPlayground : IDisposable
     private int _revision;
     private bool _showExample;
     private void ToggleExample() => _showExample = !_showExample;
+    private static readonly DocumentSource Instructions =
+        new("Retirada", DocumentKind.Text, Text: "Apresente o número do pedido no balcão.");
+
     private static readonly string[] Cities = ["Recife", "Curitiba", "Manaus", "Belém", "Fortaleza"];
     private static readonly ChartSeries[] Orders =
     [
@@ -46,7 +50,7 @@ public partial class CatalogPlayground : IDisposable
 
     private OmniForm<PlaygroundContact>? _form;
     private PlaygroundContact _contact = new();
-    private bool MultipleCities => _name is "OmniMultiSelect" or "OmniMultiListBox";
+    private bool MultipleCities => _name is "OmniCheckBoxList" or "OmniMultiSelect" or "OmniMultiListBox";
     private bool IsCitySelector => MultipleCities || _name is "OmniRadioGroup" or "OmniListBox" or "OmniEntityPicker" or "OmniSelect" or "OmniAutoComplete";
     private string? SelectedCity => Get("Value") is { Length: > 0 } value ? value : null;
     private string[] SelectedCities => Get("Value").Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -89,7 +93,13 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniStepper" or "OmniCarousel" or "OmniAvatarGroup" or "OmniOverlay" or
+        ("OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+         "OmniBottomSheet" or "OmniMenuItem" or
+         "OmniSpreadsheet" or "OmniTreeItem" or
+         "OmniCheckBoxList" or "OmniRadio" or
+         "OmniPanelMenu" or "OmniToolBar" or
+         "OmniDescriptionList" or "OmniResult" or "OmniIcon" or
+         "OmniStepper" or "OmniCarousel" or "OmniAvatarGroup" or "OmniOverlay" or
          "OmniDiagramCanvas" or "OmniStatGroup" or "OmniTabs" or "OmniAccordion" or "OmniSplitter" or "OmniMenu" or "OmniPopover" or "OmniConfirmPrompt" or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
@@ -153,6 +163,63 @@ public partial class CatalogPlayground : IDisposable
                 return start + """
                      OnConfirm="@Archive" />
                     """;
+            if (_name == "OmniDescriptionList")
+                return start + """
+                    >
+                        <OmniDescriptionItem Term="Origem">Recife</OmniDescriptionItem>
+                        <OmniDescriptionItem Term="Destino">Manaus</OmniDescriptionItem>
+                    </OmniDescriptionList>
+                    """;
+            if (_name == "OmniPanelMenu")
+                return start + """
+                    >
+                        <OmniPanelMenuItem Text="Pedidos" Icon="package" OnClick="@ShowOrders" />
+                        <OmniPanelMenuItem Text="Relatórios" Disabled />
+                    </OmniPanelMenu>
+                    """;
+            if (_name == "OmniToolBar")
+                return start + """
+                    >
+                        <OmniButton Text="Atualizar" OnClick="@RefreshList" />
+                        <OmniButton Text="Exportar" Disabled />
+                    </OmniToolBar>
+                    """;
+            if (_name == "OmniRadio")
+                return start + """
+                     TValue="string" Value="Retirada" />
+                    """;
+            if (_name == "OmniSpreadsheet")
+                return start + """
+                     Book="@_book" />
+                    """;
+            if (_name == "OmniTreeItem")
+            {
+                var template = _highlight
+                    ? "<Template Context=\"item\"><strong>@item.Text</strong></Template>"
+                    : "";
+                var children = _suggestions.Select(city =>
+                    $"    <OmniTreeItem Text=\"{Safe(city)}\">{template}</OmniTreeItem>");
+                return $"{start}>\n{string.Join("\n", children)}\n</OmniTreeItem>";
+            }
+            if (_name == "OmniBottomSheet")
+                return start + """
+                    >
+                        <p>Entrega em andamento</p>
+                        <OmniButton Text="Fechar detalhes" OnClick="@(_ => OpenChanged(false))" />
+                    </OmniBottomSheet>
+                    """;
+            if (_name == "OmniMenuItem")
+                return start + """
+                     OnClick="@ConfirmArchive" />
+                    """;
+            if (_name == "OmniThinkingBlock")
+                return start + """
+                    >Conferência de disponibilidade</OmniThinkingBlock>
+                    """;
+            if (_name == "OmniSuggestionChips")
+                return start + $""" Suggestions="{SuggestionsExpression}" />""";
+            if (_name == "OmniDocumentViewer")
+                return start + $""" Source="@(new DocumentSource({JsonSerializer.Serialize(_document.Name)}, DocumentKind.Text, Text: {JsonSerializer.Serialize(_document.Text)}))" />""";
             if (_name == "OmniStepper")
                 return start + """
                      OnComplete="@CompleteOrder">
@@ -329,6 +396,7 @@ public partial class CatalogPlayground : IDisposable
     private void Reset()
     {
         CancelCopy();
+        _book = null;
         _form = null;
         _contact = new();
         _revision++;
@@ -374,6 +442,56 @@ public partial class CatalogPlayground : IDisposable
                 _values["ConfirmationText"] = "ARQUIVAR";
                 _values["ButtonText"] = "Confirmar";
                 _values["CaseSensitive"] = "true";
+                break;
+            case "OmniDescriptionList":
+                _values["Columns"] = "2";
+                break;
+            case "OmniResult":
+                _values["Status"] = "Success";
+                _values["Title"] = "Tudo certo";
+                _values["Description"] = "Pedido enviado";
+                break;
+            case "OmniIcon":
+                _values["Name"] = "check";
+                break;
+            case "OmniPanelMenu":
+                _values["SectionLabel"] = "Operações";
+                break;
+            case "OmniRadio":
+                _values["Label"] = _values["Value"] = "Retirada";
+                break;
+            case "OmniCheckBoxList":
+                _values["AriaLabel"] = "Cidades";
+                break;
+            case "OmniSpreadsheet":
+                _values["Height"] = "320px";
+                _values["FrozenColumns"] = "1";
+                break;
+            case "OmniTreeItem":
+                _values["Text"] = "Centros de distribuição";
+                _values["Expanded"] = "true";
+                break;
+            case "OmniBottomSheet":
+                _values["Title"] = "Detalhes";
+                _values["CloseOnEsc"] = _values["CloseOnOverlayClick"] = "true";
+                _values["ShowCloseButton"] = _values["ShowDragHandle"] = "true";
+                break;
+            case "OmniMenuItem":
+                _values["Text"] = "Arquivar";
+                break;
+            case "OmniStreamingText":
+                _values["Text"] = "Pedido **confirmado**.";
+                _values["Markdown"] = _values["Caret"] = "true";
+                _values["Placeholder"] = "Aguardando resposta";
+                break;
+            case "OmniThinkingBlock":
+                _values["Title"] = "Etapas";
+                break;
+            case "OmniSuggestionChips":
+                _values["AriaLabel"] = "Cidades";
+                break;
+            case "OmniDocumentViewer":
+                _values["MaxTextCharacters"] = "1000";
                 break;
             case "OmniStepper":
                 _values["Linear"] = "true";
@@ -477,6 +595,15 @@ public partial class CatalogPlayground : IDisposable
         _status = $"{key} · {Get(key)}";
     }
 
+    private async Task ConfirmArchive()
+    {
+        var revision = _revision;
+        var accepted = await Dialogs.Confirm("Arquivar este pedido?", "Confirmar arquivamento",
+            new ConfirmOptions { OkButtonText = "Arquivar pedido" });
+        if (revision == _revision)
+            RecordEvent(accepted == true ? "Pedido arquivado" : "Operação cancelada");
+    }
+
     private void Clicked() => RecordEvent($"OnClick · {++_clicks}");
     private CancellationTokenSource? _pendingCopy;
 
@@ -507,5 +634,9 @@ public partial class CatalogPlayground : IDisposable
         pending?.Cancel();
     }
 
-    public void Dispose() => CancelCopy();
+    public void Dispose()
+    {
+        _revision++;
+        CancelCopy();
+    }
 }

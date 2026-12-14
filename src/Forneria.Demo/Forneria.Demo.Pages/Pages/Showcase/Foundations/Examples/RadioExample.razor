@@ -1,0 +1,7 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniRadioGroup TValue="string" @bind-Value="_mode" aria-label="Entrega">
+    <OmniRadio TValue="string" Value="@("Retirada")" Label="Retirada" />
+    <OmniRadio TValue="string" Value="@("Entrega")" Label="Entrega" />
+</OmniRadioGroup>

@@ -2651,6 +2651,10 @@
         CancelSafely(load);
         CancelExport();
         _hierarchy.Dispose();
+        // Module import can still be pending when a transient grid leaves the render tree.
+        var lifetime = Interlocked.Exchange(ref _viewportLifetime, null);
+        CancelSafely(lifetime);
+        lifetime?.Dispose();
         _selfRef?.Dispose();
         _selfRef = null;
         GC.SuppressFinalize(this);

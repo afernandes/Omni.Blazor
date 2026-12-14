@@ -104,6 +104,34 @@ def inspect_states(page):
         preview.wait_for()
         return preview
 
+    preview = select("CheckBoxList")
+    preview.get_by_text("Manaus", exact=True).click()
+    expect(panel.locator("output")).to_contain_text("Manaus")
+    results["cities-checked"] = scan_scope(preview)
+
+    preview = select("BottomSheet")
+    opener = preview.get_by_role("button", name="Ver detalhes")
+    opener.press("Enter")
+    sheet = page.locator("[data-omni-sheet]")
+    expect(sheet.locator(":focus")).to_have_count(1)
+    results["sheet-open"] = scan_scope(sheet)
+    page.keyboard.press("Escape")
+    expect(sheet).to_have_count(0)
+    expect(opener).to_be_focused()
+
+    preview = select("MenuItem")
+    preview.get_by_text("Arquivar", exact=True).click()
+    dialog = page.get_by_role("dialog").or_(page.get_by_role("alertdialog")).first
+    expect(dialog).to_be_visible()
+    results["archive-dialog"] = scan_scope(dialog)
+    page.keyboard.press("Escape")
+    expect(panel.locator("output")).to_have_text("Operação cancelada")
+
+    preview = select("ThinkingBlock")
+    preview.get_by_text("Etapas", exact=True).click()
+    expect(preview.get_by_text("Conferência de disponibilidade")).to_be_visible()
+    results["steps-expanded"] = scan_scope(preview)
+
     preview = select("Stepper")
     preview.get_by_role("button", name="Avançar").press("Enter")
     expect(preview).to_contain_text("Confira o endereço")

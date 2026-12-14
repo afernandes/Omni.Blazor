@@ -5,6 +5,10 @@ namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
 
 public partial class CatalogPlayground
 {
+    private void ShowOrders() => RecordEvent("Pedidos selecionados");
+
+    private void RefreshList() => RecordEvent("Lista atualizada");
+
     private void CompleteOrder() => RecordEvent("Pedido confirmado");
 
     private void Archive()

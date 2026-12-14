@@ -10,6 +10,30 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 public class OmniBottomSheetTests : TestContextBase
 {
     [Fact]
+    public void Render_CustomId_PreservesIdentityAndUniqueOverlayTargets()
+    {
+        var first = Render<OmniBottomSheet>(p => p.Add(c => c.Open, true).AddUnmatched("id", "details"));
+        var second = Render<OmniBottomSheet>(p => p.Add(c => c.Open, true));
+        var target = first.Find("#details[data-omni-sheet]").GetAttribute("data-omni-sheet");
+        Assert.False(string.IsNullOrWhiteSpace(target));
+        Assert.NotEqual(target, second.Find("[data-omni-sheet]").GetAttribute("data-omni-sheet"));
+    }
+
+    [Fact]
+    public async Task CloseAsync_StandardSheet_DoesNotReleaseAnotherModalScrollLock()
+    {
+        var cut = Render<OmniBottomSheet>(p => p
+            .Add(c => c.Open, true)
+            .Add(c => c.Variant, BottomSheetVariant.Standard)
+            .AddChildContent("Detalhes"));
+
+        await cut.InvokeAsync(() => cut.Instance.CloseAsync());
+
+        Assert.DoesNotContain(JSInterop.Invocations, call =>
+            call.Identifier is "omniBlazor.lockScroll" or "omniBlazor.unlockScroll");
+    }
+
+    [Fact]
     public void Hidden_when_Open_false()
     {
         var cut = Render<OmniBottomSheet>(p => p

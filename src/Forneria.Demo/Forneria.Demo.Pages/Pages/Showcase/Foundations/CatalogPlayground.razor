@@ -177,6 +177,101 @@
                         <OmniConfirmPrompt Title="@Get("Title")" Label="@Caption" ConfirmationText="@Get("ConfirmationText")"
                                            ButtonText="@Get("ButtonText")" CaseSensitive="@Flag("CaseSensitive")" OnConfirm="@Archive" />
                         break;
+                    case "OmniDescriptionList":
+                        <OmniDescriptionList Bordered="@Flag("Bordered")" Columns="@Number("Columns", 2, 1, 3)">
+                            <OmniDescriptionItem Term="Origem">Recife</OmniDescriptionItem>
+                            <OmniDescriptionItem Term="Destino">Manaus</OmniDescriptionItem>
+                        </OmniDescriptionList>
+                        break;
+                    case "OmniResult":
+                        <OmniResult Status="@Choice("Status", ResultStatus.Success)" Title="@Get("Title")"
+                                    Description="@Get("Description")" Compact="@Flag("Compact")" Icon="@Get("Icon")" />
+                        break;
+                    case "OmniIcon":
+                        <OmniIcon Name="@Get("Name")" Size="@Size" />
+                        break;
+                    case "OmniPanelMenu":
+                        <OmniPanelMenu SectionLabel="@Get("SectionLabel")">
+                            <OmniPanelMenuItem Text="Pedidos" Icon="package" OnClick="@ShowOrders" />
+                            <OmniPanelMenuItem Text="Relatórios" Disabled />
+                        </OmniPanelMenu>
+                        break;
+                    case "OmniToolBar":
+                        <OmniToolBar Bordered="@Flag("Bordered")">
+                            <OmniButton Text="Atualizar" OnClick="@RefreshList" />
+                            <OmniButton Text="Exportar" Disabled />
+                        </OmniToolBar>
+                        break;
+                    case "OmniCheckBoxList":
+                        <OmniCheckBoxList TValue="string" Items="@Cities" Value="@SelectedCities" ValueChanged="CitiesChanged"
+                                          AriaLabel="@AccessibleLabel" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"
+                                          Orientation="@Choice("Orientation", Orientation.Vertical)" />
+                        break;
+                    case "OmniRadio":
+                        <OmniRadioGroup TValue="string" Value="@SelectedCity" ValueChanged="TextChanged" aria-label="Entrega">
+                            <OmniRadio TValue="string" Value="@("Retirada")" Label="@Caption" Disabled="@Disabled" />
+                            <OmniRadio TValue="string" Value="@("Entrega")" Label="Entrega" />
+                        </OmniRadioGroup>
+                        break;
+                    case "OmniSpreadsheet":
+                        <OmniSpreadsheet Book="@PreviewBook" FrozenRows="@Number("FrozenRows", 0, 0, 2)"
+                                         FrozenColumns="@Number("FrozenColumns", 1, 0, 2)" Height="@Get("Height")"
+                                         Changed="@(_ => RecordEvent("Planilha atualizada"))" />
+                        break;
+                    case "OmniTreeItem":
+                        <OmniTree>
+                            <OmniTreeItem @key="@(Flag("Expanded"))" Text="@Get("Text")" Expanded="@Flag("Expanded")" Icon="@Get("Icon")">
+                                @foreach (var city in _suggestions)
+                                {
+                                    <OmniTreeItem @key="city" Text="@city" Value="@city">
+                                        <Template Context="item">
+                                            @if (_highlight)
+                                            {
+                                                <strong>@item.Text</strong>
+                                            }
+                                            else
+                                            {
+                                                @item.Text
+                                            }
+                                        </Template>
+                                    </OmniTreeItem>
+                                }
+                            </OmniTreeItem>
+                        </OmniTree>
+                        break;
+                    case "OmniBottomSheet":
+                        <OmniButton Text="Ver detalhes" OnClick="@(_ => OpenChanged(true))" />
+                        <OmniBottomSheet Variant="@Choice("Variant", BottomSheetVariant.Modal)"
+                                         Adaptive="@Choice("Adaptive", BottomSheetAdaptive.Always)" Open="@Flag("Open")" OpenChanged="@OpenChanged" Title="@Get("Title")"
+                                         CloseOnEsc="@Flag("CloseOnEsc")" CloseOnOverlayClick="@Flag("CloseOnOverlayClick")"
+                                         ShowCloseButton="@Flag("ShowCloseButton")" ShowDragHandle="@Flag("ShowDragHandle")">
+                            <p>Entrega em andamento</p>
+                            <OmniButton Text="Fechar detalhes" OnClick="@(_ => OpenChanged(false))" />
+                        </OmniBottomSheet>
+                        break;
+                    case "OmniMenuItem":
+                        <OmniMenu>
+                            <OmniMenuItem Text="@Get("Text")" Description="@Get("Description")" Disabled="@Disabled"
+                                          IsDanger="@Flag("IsDanger")" Icon="@Get("Icon")" OnClick="@ConfirmArchive" />
+                        </OmniMenu>
+                        break;
+                    case "OmniStreamingText":
+                        <OmniStreamingText Text="@Get("Text")" Placeholder="@Get("Placeholder")" Streaming="@Flag("Streaming")"
+                                           Markdown="@Flag("Markdown")" Caret="@Flag("Caret")" />
+                        break;
+                    case "OmniThinkingBlock":
+                        <OmniThinkingBlock Title="@Get("Title")" Expanded="@Flag("Expanded")"
+                                           ExpandedChanged="@(value => Update("Expanded", value ? "true" : "false"))">
+                            Conferência de disponibilidade
+                        </OmniThinkingBlock>
+                        break;
+                    case "OmniSuggestionChips":
+                        <OmniSuggestionChips Suggestions="@_suggestions" AriaLabel="@AccessibleLabel" Icon="@Get("Icon")"
+                                             OnSelect="@(item => RecordEvent(item))" />
+                        break;
+                    case "OmniDocumentViewer":
+                        <OmniDocumentViewer Source="@_document" MaxTextCharacters="@Number("MaxTextCharacters", 1000, 1, 5000)" />
+                        break;
                     case "OmniStepper":
                         <OmniStepper ActiveStep="@Number("ActiveStep", 0, 0, 1)"
                                      ActiveStepChanged="@(index => Update("ActiveStep", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))"
@@ -507,7 +602,24 @@
             <p class="omni-meta">A prévia usa valores de exemplo e limites seguros. O trecho Razor inclui também as propriedades sem prévia direta.</p>
             <details open>
                 <summary>Propriedades</summary>
-                @if (_name == "OmniTagInput")
+                @if (_name == "OmniDocumentViewer")
+                {
+                    <fieldset data-editor="document">
+                        <legend>Documento de texto</legend>
+                        <div class="fields">
+                            <label>Nome do documento<input maxlength="80" @bind="_documentName" /></label>
+                            <label>Texto do documento<textarea rows="3" maxlength="5000" @bind="_documentText"></textarea></label>
+                        </div>
+                        <button class="omni-btn" type="button" @onclick="ApplyDocument">Aplicar documento</button>
+                    </fieldset>
+                }
+                @if (_name == "OmniTreeItem")
+                {
+                    <label data-editor="template">
+                        <input type="checkbox" @bind="_highlight" /> Destacar cidades
+                    </label>
+                }
+                @if (_name is "OmniTagInput" or "OmniSuggestionChips" or "OmniTreeItem")
                 {
                     <div class="fields" data-editor="suggestions">
                         <label>Sugestões separadas por ponto e vírgula

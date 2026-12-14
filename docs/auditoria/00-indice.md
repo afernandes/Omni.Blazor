@@ -62,3 +62,4 @@ Comece pelo [diagnóstico](01-resumo-executivo.md). Para reproduzir os dois prob
 - [63 a 69 · Prévias, desempenho e preparação da versão](63-69-previas-desempenho-versao.md)
 - [70 a 78 · Playground, acessibilidade e ensaio de release](70-78-playground-acessibilidade-release.md)
 - [79 · Revisão visual e prévias interativas](79-homologacao-previas.md)
+- [80 a 88 · Playground, teclado e ensaio de versão](80-88-playground-teclado-release.md)
