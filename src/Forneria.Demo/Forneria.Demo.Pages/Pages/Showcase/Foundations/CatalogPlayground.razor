@@ -241,6 +241,23 @@
                                           IsDanger="@Flag("IsDanger")" Icon="@Get("Icon")" OnClick="@ConfirmArchive" />
                         </OmniMenu>
                         break;
+                    case "OmniStreamingText":
+                        <OmniStreamingText Text="@Get("Text")" Placeholder="@Get("Placeholder")" Streaming="@Flag("Streaming")"
+                                           Markdown="@Flag("Markdown")" Caret="@Flag("Caret")" />
+                        break;
+                    case "OmniThinkingBlock":
+                        <OmniThinkingBlock Title="@Get("Title")" Expanded="@Flag("Expanded")"
+                                           ExpandedChanged="@(value => Update("Expanded", value ? "true" : "false"))">
+                            Conferência de disponibilidade
+                        </OmniThinkingBlock>
+                        break;
+                    case "OmniSuggestionChips":
+                        <OmniSuggestionChips Suggestions="@_suggestions" AriaLabel="@AccessibleLabel" Icon="@Get("Icon")"
+                                             OnSelect="@(item => RecordEvent(item))" />
+                        break;
+                    case "OmniDocumentViewer":
+                        <OmniDocumentViewer Source="@Instructions" MaxTextCharacters="@Number("MaxTextCharacters", 1000, 1, 5000)" />
+                        break;
                     case "OmniStepper":
                         <OmniStepper ActiveStep="@Number("ActiveStep", 0, 0, 1)"
                                      ActiveStepChanged="@(index => Update("ActiveStep", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))"

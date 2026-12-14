@@ -592,6 +592,24 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(panel.Locator("output")).ToHaveTextAsync("Pedido arquivado");
     }
 
+    [Fact]
+    public async Task Render_AssistantAndDocuments_UsesLocalContent()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "StreamingText");
+        await Expect(preview.Locator("strong")).ToHaveTextAsync("confirmado");
+        await SelectAsync(panel, "ThinkingBlock");
+        await preview.GetByText("Etapas", new() { Exact = true }).ClickAsync();
+        await Expect(preview.GetByText("Conferência de disponibilidade")).ToBeVisibleAsync();
+        await SelectAsync(panel, "SuggestionChips");
+        await preview.GetByText("Recife", new() { Exact = true }).ClickAsync();
+        await Expect(panel.Locator("output")).ToHaveTextAsync("Recife");
+        await SelectAsync(panel, "DocumentViewer");
+        await Expect(preview).ToContainTextAsync("número do pedido no balcão");
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -632,6 +650,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "CheckBoxList", "Radio",
             "Spreadsheet", "TreeItem",
             "BottomSheet", "MenuItem",
+            "StreamingText", "ThinkingBlock", "SuggestionChips", "DocumentViewer",
             "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
@@ -670,6 +689,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "CheckBoxList", "Radio",
             "Spreadsheet", "TreeItem",
             "BottomSheet", "MenuItem",
+            "StreamingText", "ThinkingBlock", "SuggestionChips", "DocumentViewer",
             "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",

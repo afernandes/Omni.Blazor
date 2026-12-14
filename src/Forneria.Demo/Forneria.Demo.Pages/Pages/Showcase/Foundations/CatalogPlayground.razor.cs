@@ -33,6 +33,9 @@ public partial class CatalogPlayground : IDisposable
     private int _revision;
     private bool _showExample;
     private void ToggleExample() => _showExample = !_showExample;
+    private static readonly DocumentSource Instructions =
+        new("Retirada", DocumentKind.Text, Text: "Apresente o número do pedido no balcão.");
+
     private static readonly string[] Cities = ["Recife", "Curitiba", "Manaus", "Belém", "Fortaleza"];
     private static readonly ChartSeries[] Orders =
     [
@@ -90,7 +93,8 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniBottomSheet" or "OmniMenuItem" or
+        ("OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+         "OmniBottomSheet" or "OmniMenuItem" or
          "OmniSpreadsheet" or "OmniTreeItem" or
          "OmniCheckBoxList" or "OmniRadio" or
          "OmniPanelMenu" or "OmniToolBar" or
@@ -205,6 +209,18 @@ public partial class CatalogPlayground : IDisposable
             if (_name == "OmniMenuItem")
                 return start + """
                      OnClick="@ConfirmArchive" />
+                    """;
+            if (_name == "OmniThinkingBlock")
+                return start + """
+                    >Conferência de disponibilidade</OmniThinkingBlock>
+                    """;
+            if (_name == "OmniSuggestionChips")
+                return start + """
+                     Suggestions="@Cities" />
+                    """;
+            if (_name == "OmniDocumentViewer")
+                return start + """
+                     Source="@Instructions" />
                     """;
             if (_name == "OmniStepper")
                 return start + """
@@ -464,6 +480,20 @@ public partial class CatalogPlayground : IDisposable
                 break;
             case "OmniMenuItem":
                 _values["Text"] = "Arquivar";
+                break;
+            case "OmniStreamingText":
+                _values["Text"] = "Pedido **confirmado**.";
+                _values["Markdown"] = _values["Caret"] = "true";
+                _values["Placeholder"] = "Aguardando resposta";
+                break;
+            case "OmniThinkingBlock":
+                _values["Title"] = "Etapas";
+                break;
+            case "OmniSuggestionChips":
+                _values["AriaLabel"] = "Cidades";
+                break;
+            case "OmniDocumentViewer":
+                _values["MaxTextCharacters"] = "1000";
                 break;
             case "OmniStepper":
                 _values["Linear"] = "true";
