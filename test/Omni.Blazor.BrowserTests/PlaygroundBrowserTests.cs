@@ -714,6 +714,25 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Edit_DataAndCards_ReflectsMessagesSelectionAndContent()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Chat");
+        await preview.GetByPlaceholder("Escreva uma mensagem").FillAsync("Teste local");
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Enviar mensagem" }).ClickAsync();
+        await Expect(panel.Locator("output[role=status]")).ToContainTextAsync("MessageSent");
+        await SelectAsync(panel, "OptionCard");
+        await preview.GetByText("Retirada", new() { Exact = true }).ClickAsync();
+        await Expect(panel.Locator("[data-parameter=Selected] input")).ToBeCheckedAsync();
+        await SelectAsync(panel, "CardBody");
+        await Expect(preview).ToContainTextAsync("Conteúdo");
+        await SelectAsync(panel, "CardGroup");
+        await Expect(preview.Locator(".omni-card")).ToHaveCountAsync(3);
+    }
+
+    [Fact]
     public async Task Edit_SecurityCode_ConcealsInputAndExcludesValueFromSnippet()
     {
         await using var context = await fixture.CreateContextAsync();
@@ -982,6 +1001,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
             "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
+            "Chat", "OptionCard", "CardBody", "CardGroup",
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
             "Message", "Citation", "PromptInput",
@@ -1030,6 +1050,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
             "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
+            "Chat", "OptionCard", "CardBody", "CardGroup",
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
             "Message", "Citation", "PromptInput",

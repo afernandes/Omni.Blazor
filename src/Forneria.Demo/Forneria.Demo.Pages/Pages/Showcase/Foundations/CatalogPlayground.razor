@@ -157,6 +157,31 @@
                         <OmniRecurrenceEditor @bind-Value="_rule" ShowCron="@Flag("ShowCron")" Disabled="@Disabled"
                                               ReadOnly="@Flag("ReadOnly")" PreviewCount="@Number("PreviewCount", 3, 1, 10)" />
                         break;
+                    case "OmniChat":
+                        <OmniChat Title="@Get("Title")" Placeholder="@Get("Placeholder")" CurrentUserId="local"
+                                  InputLabel="@Get("InputLabel")" SendLabel="@Get("SendLabel")" Height="320px"
+                                  EmptyMessage="@Get("EmptyMessage")" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"
+                                  ShowClearButton="@Flag("ShowClearButton")" ShowUsers="false"
+                                  MessageSent="@(_ => RecordEvent("MessageSent"))" ChatCleared="ClosedChat" />
+                        break;
+                    case "OmniOptionCard":
+                        <OmniOptionCard Title="@Get("Title")" Description="@Get("Description")" Badge="@Get("Badge")"
+                                        Price="@Get("Price")" PricePeriod="@Get("PricePeriod")" Disabled="@Disabled"
+                                        Selected="@Flag("Selected")" SelectedChanged="SelectOption">@_content</OmniOptionCard>
+                        break;
+                    case "OmniCardBody":
+                        <OmniCard Title="Resumo">
+                            <OmniCardBody Divided="@Flag("Divided")" NoPadding="@Flag("NoPadding")">@_content</OmniCardBody>
+                        </OmniCard>
+                        break;
+                    case "OmniCardGroup":
+                        <OmniCardGroup Responsive="@Flag("Responsive")" Orientation="@Choice("Orientation", Orientation.Horizontal)">
+                            @foreach (var city in _suggestions)
+                            {
+                                <OmniCard @key="city" Title="@city" />
+                            }
+                        </OmniCardGroup>
+                        break;
                     case "OmniSecurityCode":
                         <OmniSecurityCode @key="@(Number("Count", 4, 1, 8))" Count="@Number("Count", 4, 1, 8)"
                                           Type="@Choice("Type", SecurityCodeType.Password)" AriaLabel="@Get("AriaLabel")"

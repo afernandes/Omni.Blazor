@@ -69,6 +69,8 @@ public partial class CatalogPlayground : IDisposable
     private void Invalid() => _status = "OnInvalidSubmit";
 
     private RecurrenceRule? _rule;
+    private void ClosedChat() => RecordEvent("ChatCleared");
+    private void SelectOption(bool value) => Update("Selected", value ? "true" : "false");
     private void CompleteEntry() => RecordEvent("OnEnter");
     private bool Disabled => Flag("Disabled");
     private string Caption => Get("Label") is { Length: > 0 } text ? text : "Exemplo";
@@ -103,7 +105,7 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+        ("OmniCardGroup" or "OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
          "OmniBottomSheet" or "OmniMenuItem" or
          "OmniSpreadsheet" or "OmniTreeItem" or
          "OmniCheckBoxList" or "OmniRadio" or
@@ -136,6 +138,10 @@ public partial class CatalogPlayground : IDisposable
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
             if (_name == "OmniRecurrenceEditor") return start + """ @bind-Value="_rule" />""";
+            if (_name == "OmniChat") return start + """ CurrentUserId="local" />""";
+            if (_name == "OmniCardGroup")
+                return start + ">\n" + string.Join("\n", _suggestions.Select(city =>
+                    $"    <OmniCard Title=\"{Safe(city)}\" />")) + "\n</OmniCardGroup>";
             if (_name == "OmniSecurityCode") return start + """ @bind-Value="_code" />""";
             if (_name == "OmniMentionInput") return start + """ ItemsProvider="SuggestPeopleAsync" />""";
             if (_name == "OmniPickList") return start + """ TItem="string" @bind-Source="_available" @bind-Target="_chosen" />""";
@@ -470,6 +476,19 @@ public partial class CatalogPlayground : IDisposable
             case "OmniRecurrenceEditor":
                 _rule = new(new(2027, 1, 1), new(9, 0), RecurrenceFrequency.Daily, TimeZoneId: "America/Sao_Paulo");
                 _values["PreviewCount"] = "3";
+                break;
+            case "OmniChat":
+                _values["Title"] = "Conversa local";
+                _values["Placeholder"] = "Escreva uma mensagem";
+                _values["InputLabel"] = "Mensagem";
+                _values["SendLabel"] = "Enviar mensagem";
+                _values["EmptyMessage"] = "Comece a conversa";
+                _values["ShowClearButton"] = "true";
+                break;
+            case "OmniOptionCard":
+                _values["Title"] = "Retirada";
+                _values["Description"] = "Disponível hoje";
+                _content = "Loja central";
                 break;
             case "OmniSecurityCode":
                 _values["Count"] = "4";
