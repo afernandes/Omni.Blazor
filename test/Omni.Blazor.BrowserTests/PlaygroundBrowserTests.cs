@@ -452,6 +452,46 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(panel.Locator("[data-editor=events] li")).ToHaveCountAsync(0);
     }
 
+    [Fact]
+    public async Task Navigate_OrderStepsAndCarousel_ReflectsKeyboardActionsInEditors()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Stepper");
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Avançar" }).PressAsync("Enter");
+        await Expect(panel.Locator("[data-parameter=ActiveStep] input")).ToHaveValueAsync("1");
+        await Expect(preview).ToContainTextAsync("Confira o endereço");
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Confirmar" }).PressAsync("Space");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("Pedido confirmado");
+        await SelectAsync(panel, "Carousel");
+        await Expect(panel.Locator("[data-parameter=Auto] input")).Not.ToBeCheckedAsync();
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Próxima etapa" }).PressAsync("Enter");
+        await Expect(panel.Locator("[data-parameter=SelectedIndex] input")).ToHaveValueAsync("1");
+    }
+
+    [Fact]
+    public async Task Edit_GroupAndOverlay_UpdatesCountAndDismissesLayer()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "AvatarGroup");
+        await Expect(preview).ToContainTextAsync("+2");
+        var more = panel.Locator("[data-parameter=More] input");
+        await more.FillAsync("5");
+        await more.PressAsync("Tab");
+        await Expect(preview).ToContainTextAsync("+5");
+        await SelectAsync(panel, "Overlay");
+        var open = preview.GetByRole(AriaRole.Button, new() { Name = "Abrir camada" });
+        await open.PressAsync("Enter");
+        var close = preview.GetByRole(AriaRole.Button, new() { Name = "Fechar camada" });
+        await Expect(close).ToBeVisibleAsync();
+        await close.PressAsync("Enter");
+        await Expect(close).ToBeHiddenAsync();
+        await Expect(panel.Locator("[data-parameter=Open] input")).Not.ToBeCheckedAsync();
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -487,7 +527,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Form", "FormField", "ValidationSummary",
             "Menu", "Popover", "ConfirmPrompt",
             "Tabs", "Accordion", "Splitter",
-            "DiagramCanvas", "StatGroup",
+            "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
             "Kanban", "Gantt", "Virtualize",
@@ -498,12 +538,12 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             await SelectAsync(panel, name);
             await Expect(panel.Locator(".preview [class*='omni-']").First).ToBeAttachedAsync();
         }
-        await SelectAsync(panel, "Carousel");
+        await SelectAsync(panel, "Step");
         await Expect(panel.Locator(".preview")).ToContainTextAsync("demonstração do componente");
         var frame = panel.Locator("iframe");
         await Expect(frame).ToHaveCountAsync(0);
         await panel.GetByRole(AriaRole.Button, new() { Name = "Abrir demonstração aqui" }).ClickAsync();
-        await Expect(frame).ToHaveAttributeAsync("title", "Demonstração de OmniCarousel");
+        await Expect(frame).ToHaveAttributeAsync("title", "Demonstração de OmniStep");
         await Expect(panel.FrameLocator("iframe").Locator("h1").First).ToBeVisibleAsync(new() { Timeout = 15000 });
         await SelectAsync(panel, "Button");
         await Expect(frame).ToHaveCountAsync(0);
@@ -520,7 +560,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
                      "Form", "FormField", "ValidationSummary",
             "Menu", "Popover", "ConfirmPrompt",
             "Tabs", "Accordion", "Splitter",
-            "DiagramCanvas", "StatGroup",
+            "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
             "Kanban", "Gantt", "Virtualize",

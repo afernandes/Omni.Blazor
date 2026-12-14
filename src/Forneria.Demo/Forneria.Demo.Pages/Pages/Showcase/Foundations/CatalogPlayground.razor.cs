@@ -89,7 +89,8 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniDiagramCanvas" or "OmniStatGroup" or "OmniTabs" or "OmniAccordion" or "OmniSplitter" or "OmniMenu" or "OmniPopover" or "OmniConfirmPrompt" or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
+        ("OmniStepper" or "OmniCarousel" or "OmniAvatarGroup" or "OmniOverlay" or
+         "OmniDiagramCanvas" or "OmniStatGroup" or "OmniTabs" or "OmniAccordion" or "OmniSplitter" or "OmniMenu" or "OmniPopover" or "OmniConfirmPrompt" or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
     private IEnumerable<JsonElement> Fields => Properties.Where(Editable);
@@ -151,6 +152,34 @@ public partial class CatalogPlayground : IDisposable
             if (_name == "OmniConfirmPrompt")
                 return start + """
                      OnConfirm="@Archive" />
+                    """;
+            if (_name == "OmniStepper")
+                return start + """
+                     OnComplete="@CompleteOrder">
+                        <OmniStep Title="Pedido">Confira os produtos</OmniStep>
+                        <OmniStep Title="Entrega">Confira o endereço</OmniStep>
+                    </OmniStepper>
+                    """;
+            if (_name == "OmniCarousel")
+                return start + """
+                    >
+                        <OmniCarouselItem>Pedido recebido</OmniCarouselItem>
+                        <OmniCarouselItem>Pedido em preparo</OmniCarouselItem>
+                        <OmniCarouselItem>Pedido enviado</OmniCarouselItem>
+                    </OmniCarousel>
+                    """;
+            if (_name == "OmniAvatarGroup")
+                return start + """
+                    >
+                        <OmniAvatar Initials="AS" aria-label="Ana Silva" />
+                        <OmniAvatar Initials="BC" aria-label="Bruno Costa" />
+                    </OmniAvatarGroup>
+                    """;
+            if (_name == "OmniOverlay")
+                return start + """
+                    >
+                        <OmniButton Text="Fechar camada" OnClick="@(_ => OpenChanged(false))" />
+                    </OmniOverlay>
                     """;
             if (_name == "OmniTabs")
                 return start + """
@@ -345,6 +374,27 @@ public partial class CatalogPlayground : IDisposable
                 _values["ConfirmationText"] = "ARQUIVAR";
                 _values["ButtonText"] = "Confirmar";
                 _values["CaseSensitive"] = "true";
+                break;
+            case "OmniStepper":
+                _values["Linear"] = "true";
+                _values["ActiveStep"] = "0";
+                _values["NextText"] = "Avançar";
+                _values["PrevText"] = "Voltar";
+                _values["CompleteText"] = "Confirmar";
+                break;
+            case "OmniCarousel":
+                _values["SelectedIndex"] = "0";
+                _values["Auto"] = _values["PagerOverlay"] = "false";
+                _values["AllowNavigation"] = _values["AllowPaging"] = _values["AllowScroll"] = "true";
+                _values["NextAriaLabel"] = "Próxima etapa";
+                _values["PrevAriaLabel"] = "Etapa anterior";
+                break;
+            case "OmniAvatarGroup":
+                _values["More"] = "2";
+                break;
+            case "OmniOverlay":
+                _values["Absolute"] = _values["Modal"] = _values["CloseOnEsc"] = "true";
+                _values["LockScroll"] = "false";
                 break;
             case "OmniTabs":
                 _values["ActiveIndex"] = "0";

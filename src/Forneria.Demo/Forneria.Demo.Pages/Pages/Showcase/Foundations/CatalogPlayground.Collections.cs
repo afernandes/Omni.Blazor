@@ -17,6 +17,7 @@ public partial class CatalogPlayground
     private ChartSeriesType _seriesType;
 
     private bool TrackEvents => IsCitySelector || _name is "OmniButton" or "OmniTagInput"
+        or "OmniStepper" or "OmniCarousel" or "OmniOverlay"
         or "OmniTabs" or "OmniPopover" or "OmniSegmentedControl" or "OmniKanban" or "OmniGantt";
 
     private void ResetCollections()

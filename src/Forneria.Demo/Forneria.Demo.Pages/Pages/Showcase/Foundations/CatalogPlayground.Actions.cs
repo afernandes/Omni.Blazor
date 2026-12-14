@@ -5,6 +5,8 @@ namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
 
 public partial class CatalogPlayground
 {
+    private void CompleteOrder() => RecordEvent("Pedido confirmado");
+
     private void Archive()
     {
         if (_name == "OmniPopover" && Flag("CloseOnContentClick"))

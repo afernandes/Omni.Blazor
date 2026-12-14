@@ -104,6 +104,24 @@ def inspect_states(page):
         preview.wait_for()
         return preview
 
+    preview = select("Stepper")
+    preview.get_by_role("button", name="Avançar").press("Enter")
+    expect(preview).to_contain_text("Confira o endereço")
+    results["stepper-last"] = scan_scope(preview)
+
+    preview = select("Carousel")
+    preview.get_by_role("button", name="Próxima etapa").press("Enter")
+    expect(panel.locator("[data-parameter=SelectedIndex] input")).to_have_value("1")
+    results["carousel-next"] = scan_scope(preview)
+
+    preview = select("Overlay")
+    preview.get_by_role("button", name="Abrir camada").press("Enter")
+    close = preview.get_by_role("button", name="Fechar camada")
+    expect(close).to_be_visible()
+    results["overlay-open"] = scan_scope(preview)
+    close.press("Enter")
+    expect(close).to_be_hidden()
+
     preview = select("Form")
     preview.get_by_role("button", name="Validar").click()
     expect(preview).to_contain_text("Informe o nome.")

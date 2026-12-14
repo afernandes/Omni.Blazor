@@ -9,8 +9,8 @@ from threading import Thread
 from serve_github_pages import GitHubPagesRequestHandler
 
 
-def review(page, url, axe, rules):
-    from check_text_contrast import inspect, prepare_probe
+def review(page, url, axe, rules, captures=None):
+    from check_text_contrast import TARGETS, inspect, prepare_probe
 
     page.goto(url)
     page.locator("h1").first.wait_for()
@@ -39,12 +39,20 @@ def review(page, url, axe, rules):
                 c.getAttribute('aria-colindex') === h.getAttribute('aria-colindex')));
         }""")
     report["samples"] = []
-    for el in page.locator("[data-review-target]").all():
+    targets = page.locator("[data-review-target]").all()
+    route = url.rsplit("/", 1)[-1]
+    if route == "scheduler" and not targets and any(
+            rule["rule"] == "color-contrast" for rule in report["incomplete"]):
+        report["supplementalSelector"] = TARGETS[route]
+        targets = page.locator(TARGETS[route] + ":visible").all()
+    for index, el in enumerate(targets):
         item = {"element": el.evaluate("el => el.localName")}
         for theme in ("light", "dark"):
             page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
             try:
                 item[theme] = inspect(el)
+                if captures:
+                    el.screenshot(path=captures / f"{route}-{index}-{theme}.png", animations="disabled")
             except ValueError as error:
                 item[theme] = {"unresolved": str(error)}
         report["samples"].append(item)
@@ -58,7 +66,10 @@ def main():
     parser.add_argument("site", type=Path)
     parser.add_argument("axe", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--captures", type=Path, help="Save the reviewed elements in both themes")
     args = parser.parse_args()
+    if args.captures:
+        args.captures.mkdir(parents=True, exist_ok=True)
     baseline = Path(__file__).resolve().parents[1] / "docs/auditoria/evidencias/evolucao/revisao-55.json"
     pending = json.loads(baseline.read_text(encoding="utf-8"))["pending"]
     handler = partial(GitHubPagesRequestHandler, directory=str(args.site.resolve(strict=True)),
@@ -73,7 +84,7 @@ def main():
             page.set_default_timeout(15000)
             for route, rules in pending.items():
                 url = f"http://127.0.0.1:{server.server_port}/Omni.Blazor{route}"
-                results[route] = review(page, url, args.axe, rules)
+                results[route] = review(page, url, args.axe, rules, args.captures)
                 args.output.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
             browser.close()
         finally:
@@ -84,6 +95,10 @@ def main():
 
 def failed(report):
     expected = sum(rule["count"] for rule in report["incomplete"] if rule["rule"] == "color-contrast")
+    if "supplementalSelector" in report:
+        if expected or not report["samples"]:
+            return True
+        expected = len(report["samples"])
     return bool(len(report["samples"]) != expected or report["violations"] or not report.get("headersLinked", True) or
                 any(not sample[theme].get("passed") for sample in report["samples"]
                     for theme in ("light", "dark")))

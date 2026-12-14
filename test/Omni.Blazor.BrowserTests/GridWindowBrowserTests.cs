@@ -43,6 +43,34 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Scroll_GroupedColumns_KeepsBandAlignedAndAboveLeafHeaders()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var host = page.GetByTestId("stock-plan").Locator(".omni-grid-scroller");
+        await host.ScrollIntoViewIfNeededAsync();
+        var band = host.Locator("thead tr.omni-grid-group-head");
+        await Expect(band).ToHaveCSSAsync("display", "table-row");
+        foreach (var offset in new[] { 0, 5200, 0 })
+        {
+            await host.EvaluateAsync("(el, x) => el.scrollTo(x, x / 2)", offset);
+            var column = offset == 0 ? 2 : 51;
+            await Expect(host.Locator($"td[aria-colindex='{column}']").First).ToBeAttachedAsync();
+            await Expect(band).ToBeInViewportAsync();
+            Assert.True(await band.EvaluateAsync<bool>("""
+                row => {
+                    const groups = [...row.querySelectorAll('th[scope=colgroup]:not([aria-hidden])')];
+                    const leaf = row.nextElementSibling;
+                    return groups.length > 0 && groups.every(group => group.scrollWidth <= group.clientWidth + 1)
+                        && row.getBoundingClientRect().bottom <= leaf.getBoundingClientRect().top + 1;
+                }
+                """));
+        }
+    }
+
+    [Fact]
     public async Task Scroll_CombinedVirtualization_PreservesPinnedAndLogicalColumns()
     {
         await using var context = await fixture.CreateContextAsync();

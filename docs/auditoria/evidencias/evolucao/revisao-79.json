@@ -1,0 +1,299 @@
+{
+  "routes": {
+    "/showcase/auth-layout": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 5
+        }
+      ],
+      "samples": 5,
+      "minimumContrast": {
+        "light": 5.556,
+        "dark": 5.561
+      }
+    },
+    "/showcase/barcode": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 2
+        }
+      ],
+      "samples": 2,
+      "minimumContrast": {
+        "light": 18.786,
+        "dark": 15.827
+      }
+    },
+    "/showcase/chart": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 12
+        }
+      ],
+      "samples": 12,
+      "minimumContrast": {
+        "light": 7.458,
+        "dark": 7.128
+      }
+    },
+    "/showcase/command-palette": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 4
+        }
+      ],
+      "samples": 4,
+      "minimumContrast": {
+        "light": 17.92,
+        "dark": 16.987
+      }
+    },
+    "/showcase/datafilter": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 7
+        }
+      ],
+      "samples": 7,
+      "minimumContrast": {
+        "light": 5.561,
+        "dark": 5.561
+      }
+    },
+    "/showcase/datagrid": {
+      "incomplete": [
+        {
+          "rule": "th-has-data-cells",
+          "count": 1
+        }
+      ],
+      "samples": 0,
+      "headersLinked": true,
+      "minimumContrast": null
+    },
+    "/showcase/diagram": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 2
+        }
+      ],
+      "samples": 2,
+      "minimumContrast": {
+        "light": 6.755,
+        "dark": 7.988
+      }
+    },
+    "/showcase/diff-viewer": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 2
+        }
+      ],
+      "samples": 2,
+      "minimumContrast": {
+        "light": 18.786,
+        "dark": 15.827
+      }
+    },
+    "/showcase/document-viewer": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 1
+        }
+      ],
+      "samples": 1,
+      "minimumContrast": {
+        "light": 18.786,
+        "dark": 15.827
+      }
+    },
+    "/showcase/gantt": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 6
+        }
+      ],
+      "samples": 6,
+      "minimumContrast": {
+        "light": 18.786,
+        "dark": 15.827
+      }
+    },
+    "/showcase/kbd": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 8
+        }
+      ],
+      "samples": 8,
+      "minimumContrast": {
+        "light": 6.755,
+        "dark": 7.988
+      }
+    },
+    "/showcase/markdown": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 1
+        }
+      ],
+      "samples": 1,
+      "minimumContrast": {
+        "light": 18.786,
+        "dark": 15.827
+      }
+    },
+    "/showcase/mention-input": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 1
+        }
+      ],
+      "samples": 1,
+      "minimumContrast": {
+        "light": 7.458,
+        "dark": 7.128
+      }
+    },
+    "/showcase/parallax": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 2
+        }
+      ],
+      "samples": 2,
+      "minimumContrast": {
+        "light": 7.114,
+        "dark": 7.651
+      }
+    },
+    "/showcase/progress-circular": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 2
+        }
+      ],
+      "samples": 2,
+      "minimumContrast": {
+        "light": 18.786,
+        "dark": 15.827
+      }
+    },
+    "/showcase/qty-stepper": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 3
+        }
+      ],
+      "samples": 3,
+      "minimumContrast": {
+        "light": 18.786,
+        "dark": 15.827
+      }
+    },
+    "/showcase/report-viewer": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 2
+        }
+      ],
+      "samples": 2,
+      "minimumContrast": {
+        "light": 18.786,
+        "dark": 15.827
+      }
+    },
+    "/showcase/scheduler": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 0
+        }
+      ],
+      "samples": 4,
+      "supplementalSelector": ".omni-scheduler-nav-title",
+      "minimumContrast": {
+        "light": 18.786,
+        "dark": 15.827
+      }
+    },
+    "/showcase/speech-to-text": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 1
+        }
+      ],
+      "samples": 1,
+      "minimumContrast": {
+        "light": 6.496,
+        "dark": 7.634
+      }
+    },
+    "/showcase/splitter": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 4
+        }
+      ],
+      "samples": 4,
+      "minimumContrast": {
+        "light": 17.92,
+        "dark": 16.987
+      }
+    },
+    "/showcase/workflow-designer": {
+      "incomplete": [
+        {
+          "rule": "color-contrast",
+          "count": 1
+        }
+      ],
+      "samples": 1,
+      "minimumContrast": {
+        "light": 6.755,
+        "dark": 7.988
+      }
+    }
+  },
+  "states": {
+    "stepper-last": [],
+    "carousel-next": [],
+    "overlay-open": [],
+    "form-invalid": [],
+    "confirmation-enabled": [],
+    "second-tab": [],
+    "accordion-expanded": [],
+    "popover-open": [],
+    "password-visible": [],
+    "suggestion-active": [],
+    "tag-added": [],
+    "suggestions-closed": [],
+    "period-selected": [],
+    "kanban-filtered": [],
+    "gantt-selected": [],
+    "virtualized-end": []
+  },
+  "zoom": {
+    "checks": 66,
+    "maxOverflow": 0
+  },
+  "assistiveTechnology": "pending"
+}
