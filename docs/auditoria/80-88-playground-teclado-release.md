@@ -30,8 +30,14 @@ O [primeiro ensaio](https://github.com/afernandes/Omni.Blazor/actions/runs/49191
 - O [resumo](evidencias/evolucao/resumo-88.json) passou na comparação com a referência do lote 78 antes de se tornar a nova referência da integração contínua.
 - O axe 4.10.3 não encontrou violações nas 134 rotas, na tela inicial do Playground, nas 98 prévias e nos 20 estados dinâmicos. As 70 amostras de contraste das 21 rotas em revisão passaram nos temas claro e escuro.
 - As 44 rotas de layout passaram em 640 e 320 px da esquerda para a direita e 320 px da direita para a esquerda. As [96 verificações de zoom](evidencias/evolucao/zoom-88.json) cobriram 48 componentes a 200% e 400% sem transbordamento horizontal do documento. As 12 comparações visuais registraram 0% de diferença.
-- Os [perfis de desempenho](evidencias/evolucao/desempenho-88.json) registram 15 ciclos de navegação e 30 do Playground em Chromium após aquecimento. O percentil 95 foi de 500,08 ms no DataGrid e 118,34 ms nas abas. Os sete limites de navegação foram atendidos. A diferença entre medianas de nós e ouvintes de eventos foi zero nos dois perfis. A amostra curta não exclui vazamentos em uso prolongado.
+- Os [perfis de desempenho](evidencias/evolucao/desempenho-88.json) registram 15 ciclos de navegação e 30 do Playground em Chromium após aquecimento. O percentil 95 foi de 471,23 ms no DataGrid e 117,00 ms nas abas. Os sete limites de navegação foram atendidos. A diferença entre medianas de nós e ouvintes de eventos foi zero nos dois perfis. A amostra curta não exclui vazamentos em uso prolongado.
 
 ## Validação humana pendente
 
 As 21 rotas seguem abertas para avaliação humana. Conferir anúncios de abertura e fechamento, ordem de leitura, nomes e retorno ao acionador com NVDA e VoiceOver. Em dispositivos físicos, verificar toque, arraste e rolagem do painel e do conteúdo atrás dele. Os testes automatizados verificam a árvore de acessibilidade e a interação por teclado, sem comprovar os anúncios dos leitores de tela.
+
+## Ensaio de versão
+
+O [segundo ensaio](https://github.com/afernandes/Omni.Blazor/actions/runs/49193508150) passou na revisão `83e40a0` com `dry_run=true`. A versão de teste `0.12.1-alpha.0.31` gerou oito pacotes e oito arquivos de símbolos. A integridade dos 16 arquivos foi verificada após o download. O fluxo ignorou as etapas de publicação no NuGet e no GitHub.
+
+A comparação com `v0.12.0` registrou 166 adições ao catálogo, nenhuma remoção e uma alteração no token de cor `--omni-fg-soft`. Esse conjunto inclui alterações anteriores aos lotes 80 a 88. O manifesto permaneceu idêntico ao da integração do lote 79. As verificações de compatibilidade binária executadas passaram. Antes da publicação, revisar o impacto visual do token em aplicações que personalizam o tema.

@@ -4,39 +4,39 @@
     "cycles": 15,
     "timings": {
       "datagrid_ms": {
-        "p50": 417.25,
-        "p95": 500.08,
-        "p99": 500.08
+        "p50": 361.84,
+        "p95": 471.23,
+        "p99": 471.23
       },
       "tabs_ms": {
-        "p50": 110.46,
-        "p95": 118.34,
-        "p99": 118.34
+        "p50": 99.57,
+        "p95": 117.0,
+        "p99": 117.0
       }
     },
     "delta": {
       "documents": 0,
       "nodes": 0,
       "jsEventListeners": 0,
-      "js_bytes": 524480,
-      "managed_bytes": 4921304
+      "js_bytes": 523680,
+      "managed_bytes": 4466288
     },
     "peak": {
       "documents": 2,
       "nodes": 2795,
       "jsEventListeners": 37,
-      "js_bytes": 6028924,
-      "managed_bytes": 24413552
+      "js_bytes": 6023596,
+      "managed_bytes": 22724472
     },
     "observations": 15,
     "metrics": {
-      "managed_bytes": 4921304,
-      "js_bytes": 524480,
+      "managed_bytes": 4466288,
+      "js_bytes": 523680,
       "nodes": 0,
       "jsEventListeners": 0,
-      "allocated_per_cycle": 3946771.4285714286,
-      "datagrid_ms": 500.08,
-      "tabs_ms": 118.34
+      "allocated_per_cycle": 3848349.714285714,
+      "datagrid_ms": 471.23,
+      "tabs_ms": 117.0
     },
     "limits": {
       "managed_bytes": 33554432,
@@ -54,57 +54,57 @@
     "cycles": 30,
     "timings": {
       "Gantt_ms": {
-        "p50": 77.28,
-        "p95": 145.08,
-        "p99": 219.93
+        "p50": 64.95,
+        "p95": 80.23,
+        "p99": 85.8
       },
       "Kanban_ms": {
-        "p50": 68.07,
-        "p95": 112.97,
-        "p99": 147.54
+        "p50": 50.22,
+        "p95": 68.26,
+        "p99": 82.92
       },
       "LayoutDuration_ms": {
-        "p50": 11.61,
-        "p95": 12.977,
-        "p99": 13.239
+        "p50": 10.41,
+        "p95": 11.377,
+        "p99": 11.423
       },
       "RecalcStyleDuration_ms": {
-        "p50": 15.109,
-        "p95": 16.347,
-        "p99": 16.493
+        "p50": 13.767,
+        "p95": 14.927,
+        "p99": 15.367
       },
       "ScriptDuration_ms": {
-        "p50": 53.161,
-        "p95": 90.934,
-        "p99": 92.856
+        "p50": 48.212,
+        "p95": 84.467,
+        "p99": 89.983
       },
       "TagInput_ms": {
-        "p50": 68.42,
-        "p95": 140.79,
-        "p99": 196.66
+        "p50": 50.21,
+        "p95": 67.02,
+        "p99": 67.36
       },
       "Virtualize_ms": {
-        "p50": 100.89,
-        "p95": 132.34,
-        "p99": 154.99
+        "p50": 83.54,
+        "p95": 85.17,
+        "p99": 99.92
       }
     },
     "delta": {
       "documents": 0,
       "nodes": 0,
       "jsEventListeners": 0,
-      "js_bytes": 296088,
-      "managed_bytes": 226184
+      "js_bytes": 296036,
+      "managed_bytes": 226808
     },
     "peak": {
       "documents": 2,
       "nodes": 4336,
       "jsEventListeners": 37,
-      "js_bytes": 5532700,
-      "managed_bytes": 13169904
+      "js_bytes": 5532024,
+      "managed_bytes": 13166352
     },
     "observations": 30,
     "allocation_increments": 2,
-    "allocated_per_cycle": 285399
+    "allocated_per_cycle": 285502
   }
 }
