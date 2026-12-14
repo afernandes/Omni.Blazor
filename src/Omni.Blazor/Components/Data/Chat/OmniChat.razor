@@ -240,7 +240,6 @@
     private string _messagesId => $"{Id}-messages";
     private ElementReference _inputRef;
     private DotNetObjectReference<OmniChat>? _selfRef;
-    private bool _created;
     private int _lastCount = -1;
     private System.Threading.Timer? _typingTimer;
     private bool _typingActive;
@@ -287,23 +286,6 @@
                 2 => string.Format(FormattingCulture, Texts.TypingTwo, names[0], names[1]),
                 _ => string.Format(FormattingCulture, Texts.TypingMany, names[0], names.Count - 1)
             };
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            _selfRef = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("chatEnterToSend", _inputRef, _selfRef);
-            _created = true;
-            await ScrollToBottomAsync();
-            _lastCount = _messages.Count;
-        }
-        else if (_messages.Count != _lastCount)
-        {
-            _lastCount = _messages.Count;
-            await ScrollToBottomAsync();
         }
     }
 
@@ -354,6 +336,7 @@
     [JSInvokable]
     public Task OnEnterPressed(string text)
     {
+        if (Volatile.Read(ref _disposeState) != 0) return Task.CompletedTask;
         _input = "";
         return SendAsync(text);
     }
@@ -431,28 +414,4 @@
         }
     }
 
-    public void Dispose()
-    {
-        if (Interlocked.Exchange(ref _disposeState, 1) != 0) return;
-
-        Interlocked.Exchange(ref _typingTimer, null)?.Dispose();
-        if (_created)
-            ObserveTask(DetachSafelyAsync(), "OmniChat.Detach");
-
-        _selfRef?.Dispose();
-        _selfRef = null;
-        GC.SuppressFinalize(this);
-    }
-
-    private async Task DetachSafelyAsync()
-    {
-        try
-        {
-            await JS.InvokeVoidAsync("chatDetach", _inputRef);
-        }
-        catch
-        {
-            // Cleanup is best effort because the JS runtime may already be disconnected.
-        }
-    }
 }
