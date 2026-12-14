@@ -243,6 +243,9 @@
         StateHasChanged();
     }
 
+    // JS interop serializes these options by reflection in trimmed WebAssembly builds.
+    [System.Diagnostics.CodeAnalysis.DynamicDependency(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties, typeof(FabMenuPayload))]
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // Setup/teardown JS listeners — compara C# state ATUAL com o JS state

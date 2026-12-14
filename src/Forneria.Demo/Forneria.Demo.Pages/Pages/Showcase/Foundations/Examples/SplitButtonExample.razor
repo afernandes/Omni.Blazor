@@ -1,0 +1,8 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniSplitButton Text="Salvar" Icon="save" MenuAriaLabel="Mais ações" OnClick="Clicked">
+    <OmniMenuItem Text="Pedidos" Icon="package" OnClick="ShowOrders" />
+    <OmniMenuItem Text="Atualizar" Icon="refresh-cw" OnClick="RefreshList" />
+</OmniSplitButton>
+<output>@_status</output>

@@ -49,7 +49,8 @@ public partial class CatalogPlayground
         RecordEvent($"Documento aplicado · {_document.Name}");
     }
 
-    private bool TrackEvents => IsCitySelector || _name is "OmniButton" or "OmniTagInput"
+    private bool TrackEvents => IsCitySelector || _name is "OmniFab" or "OmniFabMenu" or "OmniFabMenuItem" or "OmniSocialButton" or "OmniSplitButton"
+        or "OmniButton" or "OmniTagInput"
         or "OmniSignaturePad" or "OmniSpeechToText" or "OmniSpeechToTextButton"
         or "OmniFileUpload" or "OmniVirtualKeyboard" or "OmniChat" or "OmniOptionCard"
         or "OmniMenuBar" or "OmniPanelMenuSection" or "OmniPanelMenuItem" or "OmniMenuSeparator"

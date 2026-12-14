@@ -1,0 +1,12 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<div id="sample-orders" role="region" aria-label="Lista de pedidos" tabindex="0"
+     style="block-size: 14rem; overflow: auto">
+    @for (var order = 1; order <= 30; order++)
+    {
+        <p>Pedido @order</p>
+    }
+</div>
+<OmniScrollToTopButton ScrollContainerSelector="#sample-orders" Title="Voltar ao topo"
+                       Position="FabPosition.Static" ShowAfterPx="200" ShowProgress="true" />

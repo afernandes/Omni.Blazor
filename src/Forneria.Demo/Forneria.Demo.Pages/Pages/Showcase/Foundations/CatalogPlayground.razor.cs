@@ -106,7 +106,7 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniSpeechToText" or "OmniMenuBar" or "OmniPanelMenuItem" or "OmniPanelMenuSection" or "OmniCardGroup" or "OmniMosaic" or "OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+        ("OmniFabMenu" or "OmniSplitButton" or "OmniSpeechToText" or "OmniMenuBar" or "OmniPanelMenuItem" or "OmniPanelMenuSection" or "OmniCardGroup" or "OmniMosaic" or "OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
          "OmniBottomSheet" or "OmniMenuItem" or
          "OmniSpreadsheet" or "OmniTreeItem" or
          "OmniCheckBoxList" or "OmniRadio" or
@@ -137,11 +137,33 @@ public partial class CatalogPlayground : IDisposable
                 if (p.TryGetProperty("enumValues", out _)) value = TypeName(p) + "." + value;
                 if (_name == "OmniCompareValidator" && Name(p) == "Operator") value = "OmniCompareValidator." + value;
                 if (_name == "OmniRegexValidator" && Name(p) == "Options") value = "System.Text.RegularExpressions." + value;
+                if (_name == "OmniScrollToTopButton")
+                {
+                    if (Name(p) == "ScrollBehavior") value = "Omni.Blazor.Services." + value;
+                    if (Name(p) == "ShowAfterPx") value = ScrollPixels.ToString(CultureInfo.InvariantCulture);
+                    if (Name(p) == "ShowAfterPercent") value = ScrollFraction?.ToString(CultureInfo.InvariantCulture) ?? "";
+                }
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
             if (_name == "OmniRecurrenceEditor") return start + """ @bind-Value="_rule" />""";
             if (_name == "OmniChat") return start + """ CurrentUserId="local" />""";
+            if (_name is "OmniFab" or "OmniFabMenuItem") return start + """ OnClick="Clicked" />""";
+            if (_name == "OmniSocialButton") return start + """ OnClick="SocialClicked" />""";
+            if (_name == "OmniFabMenu")
+                return start + """
+                    >
+                        <OmniFabMenuItem Text="Pedidos" Icon="package" OnClick="ShowOrders" />
+                        <OmniFabMenuItem Text="Atualizar" Icon="refresh-cw" OnClick="RefreshList" />
+                    </OmniFabMenu>
+                    """;
+            if (_name == "OmniSplitButton")
+                return start + """
+                     OnClick="Clicked">
+                        <OmniMenuItem Text="Pedidos" Icon="package" OnClick="ShowOrders" />
+                        <OmniMenuItem Text="Atualizar" Icon="refresh-cw" OnClick="RefreshList" />
+                    </OmniSplitButton>
+                    """;
             if (_name == "OmniHero")
                 return $$"""
                     {{start}}>
@@ -504,6 +526,7 @@ public partial class CatalogPlayground : IDisposable
         _period = "Dia";
         ResetCapture();
         ResetCollections();
+        ResetButtons();
         ResetSamples();
         LoadExamples();
         switch (_name)

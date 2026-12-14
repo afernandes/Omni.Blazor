@@ -1,0 +1,8 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniFabMenu Position="FabPosition.Static" AriaLabel="Ações do pedido" @bind-Open="_open">
+    <OmniFabMenuItem Text="Pedidos" Icon="package" OnClick="ShowOrders" />
+    <OmniFabMenuItem Text="Atualizar" Icon="refresh-cw" OnClick="RefreshList" />
+</OmniFabMenu>
+<output>@_status</output>

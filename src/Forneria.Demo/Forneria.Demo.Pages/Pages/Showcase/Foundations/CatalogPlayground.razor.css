@@ -28,3 +28,29 @@ summary { cursor: pointer; }
     contain: paint;
     min-block-size: 16rem;
 }
+
+.action-stage,
+.scroll-stage {
+    contain: paint;
+    position: relative;
+}
+
+.action-stage,
+.split-stage {
+    display: grid;
+    place-items: center;
+    min-block-size: 20rem;
+}
+
+.order-scroll {
+    block-size: 14rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-inline: 1rem;
+    border: 1px solid var(--omni-line);
+    border-radius: .75rem;
+}
+
+.order-scroll p {
+    margin-block: 1rem;
+}
