@@ -177,6 +177,19 @@
                         <OmniConfirmPrompt Title="@Get("Title")" Label="@Caption" ConfirmationText="@Get("ConfirmationText")"
                                            ButtonText="@Get("ButtonText")" CaseSensitive="@Flag("CaseSensitive")" OnConfirm="@Archive" />
                         break;
+                    case "OmniDescriptionList":
+                        <OmniDescriptionList Bordered="@Flag("Bordered")" Columns="@Number("Columns", 2, 1, 3)">
+                            <OmniDescriptionItem Term="Origem">Recife</OmniDescriptionItem>
+                            <OmniDescriptionItem Term="Destino">Manaus</OmniDescriptionItem>
+                        </OmniDescriptionList>
+                        break;
+                    case "OmniResult":
+                        <OmniResult Status="@Choice("Status", ResultStatus.Success)" Title="@Get("Title")"
+                                    Description="@Get("Description")" Compact="@Flag("Compact")" Icon="@Get("Icon")" />
+                        break;
+                    case "OmniIcon":
+                        <OmniIcon Name="@Get("Name")" Size="@Size" />
+                        break;
                     case "OmniStepper":
                         <OmniStepper ActiveStep="@Number("ActiveStep", 0, 0, 1)"
                                      ActiveStepChanged="@(index => Update("ActiveStep", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))"

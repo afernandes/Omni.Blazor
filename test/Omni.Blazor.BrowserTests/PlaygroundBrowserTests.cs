@@ -492,6 +492,23 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(panel.Locator("[data-parameter=Open] input")).Not.ToBeCheckedAsync();
     }
 
+    [Fact]
+    public async Task Edit_DisplayPreviews_ReflectsTitlesAndIcons()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "DescriptionList");
+        await Expect(preview).ToContainTextAsync("Manaus");
+        await SelectAsync(panel, "Result");
+        var title = panel.Locator("[data-parameter=Title] input");
+        await title.FillAsync("Pedido aceito");
+        await title.PressAsync("Tab");
+        await Expect(preview).ToContainTextAsync("Pedido aceito");
+        await SelectAsync(panel, "Icon");
+        await Expect(preview.Locator("svg").First).ToBeVisibleAsync();
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -527,6 +544,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Form", "FormField", "ValidationSummary",
             "Menu", "Popover", "ConfirmPrompt",
             "Tabs", "Accordion", "Splitter",
+            "DescriptionList", "Result", "Icon",
             "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
@@ -560,6 +578,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
                      "Form", "FormField", "ValidationSummary",
             "Menu", "Popover", "ConfirmPrompt",
             "Tabs", "Accordion", "Splitter",
+            "DescriptionList", "Result", "Icon",
             "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",

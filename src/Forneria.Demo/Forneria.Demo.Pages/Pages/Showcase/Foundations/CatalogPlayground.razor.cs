@@ -89,7 +89,8 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniStepper" or "OmniCarousel" or "OmniAvatarGroup" or "OmniOverlay" or
+        ("OmniDescriptionList" or "OmniResult" or "OmniIcon" or
+         "OmniStepper" or "OmniCarousel" or "OmniAvatarGroup" or "OmniOverlay" or
          "OmniDiagramCanvas" or "OmniStatGroup" or "OmniTabs" or "OmniAccordion" or "OmniSplitter" or "OmniMenu" or "OmniPopover" or "OmniConfirmPrompt" or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
@@ -152,6 +153,13 @@ public partial class CatalogPlayground : IDisposable
             if (_name == "OmniConfirmPrompt")
                 return start + """
                      OnConfirm="@Archive" />
+                    """;
+            if (_name == "OmniDescriptionList")
+                return start + """
+                    >
+                        <OmniDescriptionItem Term="Origem">Recife</OmniDescriptionItem>
+                        <OmniDescriptionItem Term="Destino">Manaus</OmniDescriptionItem>
+                    </OmniDescriptionList>
                     """;
             if (_name == "OmniStepper")
                 return start + """
@@ -374,6 +382,17 @@ public partial class CatalogPlayground : IDisposable
                 _values["ConfirmationText"] = "ARQUIVAR";
                 _values["ButtonText"] = "Confirmar";
                 _values["CaseSensitive"] = "true";
+                break;
+            case "OmniDescriptionList":
+                _values["Columns"] = "2";
+                break;
+            case "OmniResult":
+                _values["Status"] = "Success";
+                _values["Title"] = "Tudo certo";
+                _values["Description"] = "Pedido enviado";
+                break;
+            case "OmniIcon":
+                _values["Name"] = "check";
                 break;
             case "OmniStepper":
                 _values["Linear"] = "true";
