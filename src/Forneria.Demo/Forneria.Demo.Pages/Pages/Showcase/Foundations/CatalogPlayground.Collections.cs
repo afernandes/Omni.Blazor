@@ -35,7 +35,7 @@ public partial class CatalogPlayground
     }
 
     private bool TrackEvents => IsCitySelector || _name is "OmniButton" or "OmniTagInput"
-        or "OmniPromptInput" or "OmniMenuBarItem" or "OmniCommandPalette"
+        or "OmniPickList" or "OmniDataFilter" or "OmniPromptInput" or "OmniMenuBarItem" or "OmniCommandPalette"
         or "OmniSuggestionChips" or "OmniDocumentViewer" or "OmniBottomSheet" or "OmniMenuItem"
         or "OmniToolBar" or "OmniPanelMenu" or "OmniSpreadsheet" or "OmniThinkingBlock"
         or "OmniStepper" or "OmniCarousel" or "OmniOverlay"

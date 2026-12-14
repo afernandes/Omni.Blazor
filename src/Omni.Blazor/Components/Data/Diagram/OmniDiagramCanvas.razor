@@ -339,34 +339,6 @@
         }
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            _selfRef = DotNetObjectReference.Create(this);
-            _instance = await JS.InitializeAsync(
-                Id, _selfRef, new DiagramInitPayload
-                {
-                    ReadOnly = ReadOnly,
-                    PayloadFormat = DropPayloadFormat,
-                    X = _viewport.X,
-                    Y = _viewport.Y,
-                    Zoom = _viewport.Zoom,
-                });
-        }
-
-        if (_instance is not null && FitOnMount && !_fitted && Nodes.Count > 0)
-        {
-            _fitted = true;
-            await FitToViewAsync();
-        }
-
-        if (_instance is not null && !firstRender)
-        {
-            await _instance.InvokeVoidAsync("refreshOverlay");
-        }
-    }
-
     // ───────────────────────── public API ─────────────────────────
 
     /// <summary>Centers and zooms so every node is visible (zoom capped at 1.4).</summary>
@@ -583,22 +555,4 @@
     private static string Fmt(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     private sealed record JsSize(double W, double H);
-
-    /// <inheritdoc />
-    public async ValueTask DisposeAsync()
-    {
-        try
-        {
-            if (_instance is not null)
-            {
-                await _instance.InvokeVoidAsync("dispose");
-                await _instance.DisposeAsync();
-            }
-        }
-        catch (JSDisconnectedException)
-        {
-            // circuit gone — nothing to clean up client-side
-        }
-        _selfRef?.Dispose();
-    }
 }

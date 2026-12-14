@@ -136,7 +136,15 @@ public partial class CatalogPlayground : IDisposable
             if (_name == "OmniSecurityCode") return start + """ @bind-Value="_code" />""";
             if (_name == "OmniMentionInput") return start + """ ItemsProvider="SuggestPeopleAsync" />""";
             if (_name == "OmniPickList") return start + """ TItem="string" @bind-Source="_available" @bind-Target="_chosen" />""";
-            if (_name == "OmniDataFilter") return start + """ TItem="PlaygroundOrder" Data="@Orders" Schema="@OrderFilter" />""";
+            if (_name == "OmniDataFilter")
+                return start + $""" TItem="PlaygroundOrder" Data="{PurchaseExpression}" Schema="@OrderFilter" />""";
+            if (_name == "OmniMasonry")
+            {
+                var tag = _highlight ? "strong" : "span";
+                var cards = _suggestions.Select(city =>
+                    $"    <OmniCard><{tag}>{Safe(city)}</{tag}><p>{Safe(_content)}</p></OmniCard>");
+                return $"{start}>\n{string.Join("\n", cards)}\n</OmniMasonry>";
+            }
             if (_name == "OmniTreeGridColumn") return start + """ TItem="string" TextSelector="@(item => item)" />""";
             if (_name == "OmniSplitView")
                 return start + $"""

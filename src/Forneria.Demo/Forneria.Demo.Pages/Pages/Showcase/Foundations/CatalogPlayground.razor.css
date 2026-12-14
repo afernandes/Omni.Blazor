@@ -22,3 +22,9 @@ summary { cursor: pointer; }
     contain: paint;
     min-block-size: 8rem;
 }
+
+.preview[data-component="OmniSplitView"] {
+    position: relative;
+    contain: paint;
+    min-block-size: 16rem;
+}

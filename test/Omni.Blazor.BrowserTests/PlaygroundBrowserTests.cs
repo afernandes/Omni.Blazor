@@ -776,6 +776,47 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Apply_MasonryAndFilterEditors_EncodesLabelsAndUpdatesOrderSource()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "Masonry");
+        await panel.Locator("[data-editor=collection] input").FillAsync("Centro; <b>Sul</b>");
+        await panel.GetByText("Aplicar lista").ClickAsync();
+        await panel.Locator("[data-editor=template] input").CheckAsync();
+        await Expect(panel.Locator(".preview strong")).ToHaveCountAsync(2);
+        await Expect(panel.Locator(".preview b")).ToHaveCountAsync(0);
+        Assert.Contains("&lt;b&gt;", await panel.Locator("textarea[readonly]").Last.InputValueAsync());
+        await SelectAsync(panel, "DataFilter");
+        var first = panel.Locator("[data-editor=orders] input").First;
+        await first.FillAsync("123");
+        await first.PressAsync("Tab");
+        await Expect(panel.Locator("textarea[readonly]").Last).ToHaveValueAsync(
+            new System.Text.RegularExpressions.Regex("123"));
+        await first.FillAsync("-1");
+        await first.PressAsync("Tab");
+        await Expect(first).ToHaveValueAsync("123");
+    }
+
+    [Fact]
+    public async Task Switch_TransientDiagram_KeepsCircuitAndExampleControlsAvailable()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        for (var cycle = 0; cycle < 4; cycle++)
+        {
+            await SelectAsync(panel, "DiagramCanvas");
+            await SelectAsync(panel, "StatGroup");
+            await SelectAsync(panel, "Stepper");
+        }
+
+        await SelectAsync(panel, "SplitView");
+        var files = panel.GetByTestId("example-files");
+        await files.Locator("summary").ClickAsync();
+        await Expect(files.Locator("textarea").First).ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task Activate_SheetAndDialog_DismissesAndConfirms()
     {
         await using var context = await fixture.CreateContextAsync();

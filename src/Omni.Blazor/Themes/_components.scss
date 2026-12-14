@@ -10385,11 +10385,11 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   border-style: solid;
   border-color: transparent;
   background: var(--omni-accent-soft);
-  color: var(--omni-accent);
+  color: var(--omni-fg);
 }
 .omni-datafilter-add-primary:hover:not(:disabled) {
   background: var(--omni-accent);
-  color: #fff;
+  color: var(--omni-accent-fg);
   border-color: var(--omni-accent);
 }
 

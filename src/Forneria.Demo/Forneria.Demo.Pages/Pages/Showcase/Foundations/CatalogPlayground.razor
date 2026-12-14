@@ -207,7 +207,17 @@
                                      Gap="@Number("Gap", 12, 0, 48)">
                             @foreach (var city in _suggestions)
                             {
-                                <OmniCard @key="city" Title="@city">@_content</OmniCard>
+                                <OmniCard @key="city">
+                                    @if (_highlight)
+                                    {
+                                        <strong>@city</strong>
+                                    }
+                                    else
+                                    {
+                                        <span>@city</span>
+                                    }
+                                    <p>@_content</p>
+                                </OmniCard>
                             }
                         </OmniMasonry>
                         break;
@@ -771,13 +781,13 @@
                         <button class="omni-btn" type="button" @onclick="ApplyDocument">Aplicar documento</button>
                     </fieldset>
                 }
-                @if (_name == "OmniTreeItem")
+                @if (_name is "OmniTreeItem" or "OmniMasonry")
                 {
                     <label data-editor="template">
                         <input type="checkbox" @bind="_highlight" /> Destacar cidades
                     </label>
                 }
-                @if (_name is "OmniDataGridColumn" or "OmniCommandPalette")
+                @if (_name is "OmniDataGridColumn" or "OmniCommandPalette" or "OmniMasonry")
                 {
                     <div class="fields" data-editor="collection">
                         <label>@(_name == "OmniCommandPalette" ? "Comandos separados" : "Cidades separadas") por ponto e vírgula
@@ -827,7 +837,7 @@
                         <button type="button" class="omni-btn" @onclick="ApplyPoints">Aplicar pontos</button>
                     </div>
                 }
-                @if (_name == "OmniPivotGrid")
+                @if (_name is "OmniPivotGrid" or "OmniDataFilter")
                 {
                     <fieldset data-editor="orders">
                         <legend>Unidades por cidade e canal</legend>

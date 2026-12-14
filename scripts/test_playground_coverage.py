@@ -35,6 +35,12 @@ class CoverageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_specialized("OmniDataGridColumn", ["collection", "events"])
 
+    def test_filter_and_masonry_require_their_own_editors(self):
+        for name, editors in (("OmniMasonry", ["collection", "template"]), ("OmniDataFilter", ["events", "orders"])):
+            verify_specialized(name, editors)
+            with self.assertRaises(ValueError):
+                verify_specialized(name, editors[:1])
+
     def test_tags_require_both_events_and_suggestions(self):
         verify_specialized("OmniTagInput", ["suggestions", "events"])
         with self.assertRaises(ValueError):
