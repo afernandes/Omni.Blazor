@@ -8,7 +8,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
 {
     private async Task<ILocator> OpenAsync(IBrowserContext context)
     {
-        var page = await context.NewPageAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/playground");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         return page.GetByTestId("catalog-playground");
@@ -553,6 +553,37 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview).ToContainTextAsync("Recife");
         await panel.Locator("[data-parameter=Expanded] input").UncheckAsync();
         await Expect(preview.GetByText("Recife", new() { Exact = true })).ToBeHiddenAsync();
+    }
+
+    [Theory]
+    [InlineData("DialogOnDesktop", ".omni-bs-desktop-dialog")]
+    [InlineData("DrawerOnDesktop", ".omni-bs-desktop-drawer")]
+    public async Task Open_AdaptiveSheet_HonorsEscapeAndRestoresFocus(string adaptive, string selector)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var page = panel.Page;
+        await page.SetViewportSizeAsync(1440, 960);
+        await SelectAsync(panel, "BottomSheet");
+        await panel.Locator("[data-parameter=Adaptive] select").SelectOptionAsync(adaptive);
+        var escape = panel.Locator("[data-parameter=CloseOnEsc] input");
+        var opener = panel.Locator(".preview").GetByRole(AriaRole.Button, new() { Name = "Ver detalhes" });
+        var sheet = page.Locator(selector);
+        foreach (var enabled in new[] { false, true })
+        {
+            await escape.SetCheckedAsync(enabled);
+            await opener.PressAsync("Enter");
+            await Expect(sheet).ToHaveAccessibleNameAsync("Detalhes");
+            await Expect(sheet.Locator(":focus")).ToHaveCountAsync(1);
+            await page.Keyboard.PressAsync("Escape");
+            if (!enabled)
+            {
+                await Expect(sheet).ToBeVisibleAsync();
+                await sheet.GetByRole(AriaRole.Button, new() { Name = "Fechar detalhes" }).PressAsync("Enter");
+            }
+            await Expect(page.Locator("[data-omni-sheet]")).ToHaveCountAsync(0);
+            await Expect(opener).ToBeFocusedAsync();
+        }
     }
 
     [Fact]

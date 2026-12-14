@@ -7,6 +7,22 @@ namespace Omni.Blazor.Tests.Components.Data;
 
 public sealed class GridColumnWindowTests : TestContextBase
 {
+    [Fact]
+    public async Task DisposeAsync_ViewportImportPending_CancelsObservationAndDetachesOnce()
+    {
+        var pending = JSInterop.SetupVoid("omniBlazor.gridObserveViewport", _ => true);
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.VirtualizeColumns, true));
+        var invocation = Assert.Single(pending.Invocations);
+        Assert.False(invocation.CancellationToken?.IsCancellationRequested);
+
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        Assert.True(invocation.CancellationToken?.IsCancellationRequested);
+        pending.SetVoidResult();
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        JSInterop.VerifyInvoke("omniBlazor.gridDetachViewport", 1);
+    }
+
     internal static RenderFragment Columns(string width = "100px", int count = 100) => builder =>
     {
         for (int i = 0; i < count; i++)

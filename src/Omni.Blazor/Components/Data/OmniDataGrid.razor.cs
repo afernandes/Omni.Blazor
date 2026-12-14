@@ -235,6 +235,7 @@ public partial class OmniDataGrid<TItem>
             ObserveHierarchyTask(_hierarchy.LoadPendingExpandedAsync());
         await InitializeOrApplyViewStateAsync();
         await ConfigureViewportAsync();
+        if (Volatile.Read(ref _disposeState) != 0) return;
 
         var keyboardEnabled = FlatKeyboardNavigationEnabled;
         if (keyboardEnabled != _keyboardInteropEnabled)
