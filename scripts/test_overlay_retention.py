@@ -1,9 +1,19 @@
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
 from overlay_retention import summarize
 
 
 class OverlayRetentionTests(unittest.TestCase):
+    def test_summary_without_site_packages_imports_successfully(self):
+        subprocess.run(
+            [sys.executable, "-S", "-c", "from overlay_retention import summarize"],
+            cwd=Path(__file__).resolve().parent,
+            check=True,
+        )
+
     def test_summary_distinguishes_bounded_and_growing_retention(self):
         samples = [dict(cycle=n, tracked=n, alive=int(n > 0), nodes=50, jsEventListeners=10, js_bytes=100 + n)
                    for n in (0, 5, 10)]

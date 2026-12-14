@@ -6,8 +6,6 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
-from playwright.sync_api import sync_playwright
-
 from serve_github_pages import GitHubPagesRequestHandler
 
 
@@ -67,6 +65,8 @@ def measure(page, url, mode, cycles):
 
 
 def main():
+    from playwright.sync_api import sync_playwright
+
     parser = argparse.ArgumentParser()
     parser.add_argument("site", type=Path)
     parser.add_argument("output", type=Path)
