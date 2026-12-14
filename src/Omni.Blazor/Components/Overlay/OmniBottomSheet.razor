@@ -53,7 +53,7 @@
     @if (_useDesktopFallback && Adaptive == BottomSheetAdaptive.DialogOnDesktop)
     {
         <div class="omni-bs-dialog-backdrop" @onclick="HandleBackdropClick" aria-hidden="true"></div>
-        <div class="@DesktopDialogCss" style="@Style" role="dialog" aria-modal="@AriaModal" aria-labelledby="@TitleId" @attributes="Attributes">
+        <div class="@DesktopDialogCss" style="@Style" role="dialog" aria-modal="@AriaModal" aria-labelledby="@TitleId" @attributes="Attributes" data-omni-sheet="@_id">
             @RenderHeader
             <div class="omni-bs-body">@ChildContent</div>
             @if (Footer is not null) { <div class="omni-bs-footer">@Footer</div> }
@@ -62,7 +62,7 @@
     else if (_useDesktopFallback && Adaptive == BottomSheetAdaptive.DrawerOnDesktop)
     {
         <div class="omni-bs-dialog-backdrop" @onclick="HandleBackdropClick" aria-hidden="true"></div>
-        <div class="@DesktopDrawerCss" style="@Style" role="dialog" aria-modal="@AriaModal" aria-labelledby="@TitleId" @attributes="Attributes">
+        <div class="@DesktopDrawerCss" style="@Style" role="dialog" aria-modal="@AriaModal" aria-labelledby="@TitleId" @attributes="Attributes" data-omni-sheet="@_id">
             @RenderHeader
             <div class="omni-bs-body">@ChildContent</div>
             @if (Footer is not null) { <div class="omni-bs-footer">@Footer</div> }
@@ -78,7 +78,7 @@
              aria-modal="@AriaModal"
              aria-labelledby="@TitleId"
              data-omni-focus-trap="@(Variant == BottomSheetVariant.Modal ? "1" : null)"
-             @attributes="Attributes">
+             @attributes="Attributes" data-omni-sheet="@_id">
 
             @if (ShowDragHandle)
             {
@@ -253,14 +253,20 @@
         if (newDesktop != _useDesktopFallback)
         {
             _useDesktopFallback = newDesktop;
+            if (_lifecycle is not null)
+            {
+                await _lifecycle.DeactivateAsync();
+                _lifecycle = null;
+            }
             StateHasChanged();
+            return;
         }
 
         // Ativa/desativa overlay lifecycle quando muda estado open
         if (_isOpen && _lifecycle is null)
         {
             _selfRef ??= DotNetObjectReference.Create(this);
-            _lifecycle = new OverlayLifecycle(JS, Scroll, _id);
+            _lifecycle = new OverlayLifecycle(JS, Scroll, _id, $"[data-omni-sheet='{_id}']");
             try
             {
                 await _lifecycle.ActivateAsync(_selfRef, nameof(OnEscInternal),

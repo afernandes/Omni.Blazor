@@ -1,0 +1,8 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniButton Text="Ver detalhes" OnClick="@(_ => _open = true)" />
+<OmniBottomSheet @bind-Open="_open" Title="Detalhes">
+    <p>Entrega em andamento</p>
+    <OmniButton Text="Fechar detalhes" OnClick="@(_ => _open = false)" />
+</OmniBottomSheet>

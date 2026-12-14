@@ -839,9 +839,10 @@ ns.viewportHeight = function () {
     const prevFocus = pendingFocus.get(id) ?? document.activeElement;
     pendingFocus.delete(id);
 
-    // Smart autofocus.
-    const initial = preferredAutofocus(el);
-    try { initial.focus({ preventScroll: true }); } catch {}
+    // A standard sheet shares the page with its opener and must not trap focus.
+    const standardSheet = () => el.matches('[data-omni-sheet][aria-modal="false"]');
+    const initial = standardSheet() ? null : preferredAutofocus(el);
+    try { initial?.focus({ preventScroll: true }); } catch {}
     // If we focused an <input>, position caret at end (better UX than select-all).
     try {
       if (initial && (initial.tagName === 'INPUT' || initial.tagName === 'TEXTAREA') && typeof initial.value === 'string') {
@@ -939,6 +940,10 @@ ns.viewportHeight = function () {
     // Combine into one keydown handler on document.
     function keyHandler(e) {
       if (!isTopmost()) return;
+      if (standardSheet()) {
+        if (el.contains(e.target)) escKey(e);
+        return;
+      }
       trapKey(e); enterKey(e); escKey(e);
     }
     document.addEventListener('keydown', keyHandler, true);
@@ -947,7 +952,7 @@ ns.viewportHeight = function () {
     // pull it back into the overlay. Topmost-only — overlays underneath
     // ficam "frozen" focus-wise, focus trap é exclusivo do topo.
     function focusHandler(e) {
-      if (!isTopmost()) return;
+      if (!isTopmost() || standardSheet()) return;
       if (!el.contains(e.target)) {
         const items = focusableWithin(el);
         const target = items[0] || el;
@@ -956,7 +961,7 @@ ns.viewportHeight = function () {
     }
     document.addEventListener('focusin', focusHandler, true);
 
-    overlayStack.set(id, { el, prevFocus, keyHandler, focusHandler });
+    overlayStack.set(id, { el, prevFocus: standardSheet() ? null : prevFocus, keyHandler, focusHandler });
     return true;
   };
 

@@ -10,6 +10,16 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 public class OmniBottomSheetTests : TestContextBase
 {
     [Fact]
+    public void Render_CustomId_PreservesIdentityAndUniqueOverlayTargets()
+    {
+        var first = Render<OmniBottomSheet>(p => p.Add(c => c.Open, true).AddUnmatched("id", "details"));
+        var second = Render<OmniBottomSheet>(p => p.Add(c => c.Open, true));
+        var target = first.Find("#details[data-omni-sheet]").GetAttribute("data-omni-sheet");
+        Assert.False(string.IsNullOrWhiteSpace(target));
+        Assert.NotEqual(target, second.Find("[data-omni-sheet]").GetAttribute("data-omni-sheet"));
+    }
+
+    [Fact]
     public void Hidden_when_Open_false()
     {
         var cut = Render<OmniBottomSheet>(p => p

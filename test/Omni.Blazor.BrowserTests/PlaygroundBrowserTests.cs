@@ -555,6 +555,43 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview.GetByText("Recife", new() { Exact = true })).ToBeHiddenAsync();
     }
 
+    [Fact]
+    public async Task Activate_SheetAndDialog_DismissesAndConfirms()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "BottomSheet");
+        await preview.GetByText("Ver detalhes").ClickAsync();
+        var close = panel.Page.GetByRole(AriaRole.Button, new() { Name = "Fechar detalhes", Exact = true });
+        await Expect(close).ToBeVisibleAsync();
+        await Expect(panel.Page.Locator("[data-omni-sheet] :focus")).ToHaveCountAsync(1);
+        await close.PressAsync("Escape");
+        await Expect(close).ToBeHiddenAsync();
+        await Expect(preview.GetByText("Ver detalhes")).ToBeVisibleAsync();
+        await panel.Locator("[data-parameter=Variant] select").SelectOptionAsync("Standard");
+        await preview.GetByText("Ver detalhes").ClickAsync();
+        await Expect(close).ToBeVisibleAsync();
+        var outside = panel.Locator("[data-parameter=Title] input");
+        await outside.FocusAsync();
+        await Expect(outside).ToBeFocusedAsync();
+        await outside.PressAsync("Escape");
+        await Expect(close).ToBeVisibleAsync();
+        await close.FocusAsync();
+        await Expect(close).ToBeFocusedAsync();
+        await close.PressAsync("Escape");
+        await Expect(close).ToBeHiddenAsync();
+        await SelectAsync(panel, "MenuItem");
+        var archive = preview.GetByText("Arquivar", new() { Exact = true });
+        await archive.ClickAsync();
+        var accept = panel.Page.GetByRole(AriaRole.Button, new() { Name = "Arquivar pedido" });
+        await accept.PressAsync("Escape");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("Operação cancelada");
+        await archive.ClickAsync();
+        await accept.ClickAsync();
+        await Expect(panel.Locator("output")).ToHaveTextAsync("Pedido arquivado");
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -594,6 +631,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
             "Spreadsheet", "TreeItem",
+            "BottomSheet", "MenuItem",
             "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
@@ -631,6 +669,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
             "Spreadsheet", "TreeItem",
+            "BottomSheet", "MenuItem",
             "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",

@@ -226,6 +226,21 @@
                             </OmniTreeItem>
                         </OmniTree>
                         break;
+                    case "OmniBottomSheet":
+                        <OmniButton Text="Ver detalhes" OnClick="@(_ => OpenChanged(true))" />
+                        <OmniBottomSheet Variant="@Choice("Variant", BottomSheetVariant.Modal)" Open="@Flag("Open")" OpenChanged="@OpenChanged" Title="@Get("Title")"
+                                         CloseOnEsc="@Flag("CloseOnEsc")" CloseOnOverlayClick="@Flag("CloseOnOverlayClick")"
+                                         ShowCloseButton="@Flag("ShowCloseButton")" ShowDragHandle="@Flag("ShowDragHandle")">
+                            <p>Entrega em andamento</p>
+                            <OmniButton Text="Fechar detalhes" OnClick="@(_ => OpenChanged(false))" />
+                        </OmniBottomSheet>
+                        break;
+                    case "OmniMenuItem":
+                        <OmniMenu>
+                            <OmniMenuItem Text="@Get("Text")" Description="@Get("Description")" Disabled="@Disabled"
+                                          IsDanger="@Flag("IsDanger")" Icon="@Get("Icon")" OnClick="@ConfirmArchive" />
+                        </OmniMenu>
+                        break;
                     case "OmniStepper":
                         <OmniStepper ActiveStep="@Number("ActiveStep", 0, 0, 1)"
                                      ActiveStepChanged="@(index => Update("ActiveStep", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))"
