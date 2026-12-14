@@ -14,8 +14,13 @@ public sealed class GitHubPagesBrowserTests(BrowserFixture fixture)
         var page = await context.NewPageAsync();
         var url = fixture.BaseUrl + path;
         Assert.Equal(200, (await page.GotoAsync(url))?.Status);
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
         await Assertions.Expect(page.GetByTestId("catalog-playground")).ToBeVisibleAsync();
-        Assert.Equal(200, (await page.ReloadAsync())?.Status);
+        // Firefox exposes the conditional response when the cached document is still current.
+        var reload = await page.ReloadAsync();
+        Assert.NotNull(reload);
+        Assert.True(reload.Status is 200 or 304, $"Unexpected reload status {reload.Status}");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
         await Assertions.Expect(page.GetByTestId("catalog-playground")).ToBeVisibleAsync();
         Assert.EndsWith(path, page.Url);
     }

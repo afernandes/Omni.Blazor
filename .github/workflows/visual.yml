@@ -17,7 +17,7 @@ on:
       - 'scripts/test_review_checklist.py'
       - 'docs/auditoria/95-homologacao-assistiva.md'
       - 'docs/auditoria/evidencias/evolucao/*-62.json'
-      - 'docs/auditoria/evidencias/evolucao/*-97.json'
+      - 'docs/auditoria/evidencias/evolucao/*-107.json'
       - 'scripts/contrast_samples.py'
       - 'scripts/visual_tests/**'
       - 'scripts/visual_regression.py'
