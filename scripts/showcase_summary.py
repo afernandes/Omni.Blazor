@@ -1,6 +1,7 @@
 """Gate published Playground coverage and surface outstanding accessibility reviews."""
 import argparse
 import json
+import re
 from pathlib import Path
 
 
@@ -57,6 +58,11 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def missing_review_steps(checklist, routes):
+    documented = set(re.findall(r"^\| `(/showcase/[^|`]+)` \|", checklist, re.MULTILINE))
+    return sorted(set(routes) - documented)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("reports", type=Path)
@@ -74,8 +80,11 @@ def main():
     (folder / "summary.json").write_text(output, encoding="utf-8")
     print(output)
     baseline = root / "docs/auditoria/evidencias/evolucao"
-    issues = regressions(read(baseline / "resumo-97.json"), current, coverage,
-                         read(baseline / "playground-97.json"))
+    issues = regressions(read(baseline / "resumo-107.json"), current, coverage,
+                         read(baseline / "playground-107.json"))
+    checklist = (root / "docs/auditoria/95-homologacao-assistiva.md").read_text(encoding="utf-8")
+    issues.extend(f"Missing manual review steps for {route}"
+                  for route in missing_review_steps(checklist, current["requiresReview"]))
     if issues:
         raise SystemExit("\n".join(issues))
 

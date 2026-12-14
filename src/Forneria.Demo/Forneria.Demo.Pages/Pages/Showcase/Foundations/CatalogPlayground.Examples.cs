@@ -14,7 +14,7 @@ public partial class CatalogPlayground
         AddFile(example + ".cs");
         if (_name is "OmniRequiredValidator" or "OmniEmailValidator" or "OmniLengthValidator"
             or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniDataForm" or "OmniDataGridForm") AddFile("PlaygroundContact.cs");
-        if (_name == "OmniPivotGrid") AddFile("PlaygroundOrder.cs");
+        if (_name is "OmniPivotGrid" or "OmniDataFilter") AddFile("PlaygroundOrder.cs");
         if (_name == "OmniScheduler") AddFile("PlaygroundMeeting.cs");
 
         void AddFile(string file)

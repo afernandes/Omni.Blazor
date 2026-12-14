@@ -34,3 +34,9 @@ Execute os fluxos com NVDA no Windows e VoiceOver em dispositivo Apple. Compare 
 | --- | --- | --- | --- | --- | --- | --- |
 
 Registre os resultados por ambiente. Em caso de falha, vincule a correção e o teste de regressão antes de repetir o fluxo. Os relatórios automáticos do axe e de contraste permanecem separados dos resultados acima.
+
+## Lote 106 · Conferência antes da avaliação humana
+
+O [registro por rota](evidencias/evolucao/revisao-106.json) mantém as 21 avaliações abertas. Em 20 rotas foram verificadas 70 amostras de contraste nos temas claro e escuro. No DataGrid, foi verificado o vínculo dos cabeçalhos às células. Os três cenários de layout de cada rota passaram nas verificações de transbordamento, rótulos múltiplos e nomes genéricos.
+
+O estado `pending` indica que a automação não confirma o anúncio pelo leitor de tela ou a interação por toque físico. As colunas acima devem refletir apenas resultados observados por uma pessoa no ambiente indicado.

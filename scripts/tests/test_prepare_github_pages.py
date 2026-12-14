@@ -97,6 +97,21 @@ class PrepareGitHubPagesTests(unittest.TestCase):
             # the fallback still exists for everything not pre-rendered
             self.assertTrue((publish_directory / "404.html").is_file())
 
+    def test_prepare_static_routes_with_slashes_preserve_existing_indexes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index.html").write_text('<base href="/" />', encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs/index.html").write_text("existing", encoding="utf-8")
+            (root / "Routes.razor").write_text(
+                '@page "/showcase/playground/"\n@page "/docs"\n@page "/files/{id}"', encoding="utf-8"
+            )
+            prepare(root, "/", [root])
+            for filename in ("showcase/playground.html", "showcase/playground/index.html"):
+                self.assertEqual('<base href="/" />', (root / filename).read_text(encoding="utf-8"))
+            self.assertEqual("existing", (root / "docs/index.html").read_text(encoding="utf-8"))
+            self.assertFalse((root / "files").exists())
+
     def test_prepare_never_shadows_a_published_asset(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

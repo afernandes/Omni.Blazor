@@ -101,7 +101,7 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+        ("OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
          "OmniBottomSheet" or "OmniMenuItem" or
          "OmniSpreadsheet" or "OmniTreeItem" or
          "OmniCheckBoxList" or "OmniRadio" or
@@ -133,6 +133,26 @@ public partial class CatalogPlayground : IDisposable
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniSecurityCode") return start + """ @bind-Value="_code" />""";
+            if (_name == "OmniMentionInput") return start + """ ItemsProvider="SuggestPeopleAsync" />""";
+            if (_name == "OmniPickList") return start + """ TItem="string" @bind-Source="_available" @bind-Target="_chosen" />""";
+            if (_name == "OmniDataFilter")
+                return start + $""" TItem="PlaygroundOrder" Data="{PurchaseExpression}" Schema="@OrderFilter" />""";
+            if (_name == "OmniMasonry")
+            {
+                var tag = _highlight ? "strong" : "span";
+                var cards = _suggestions.Select(city =>
+                    $"    <OmniCard><{tag}>{Safe(city)}</{tag}><p>{Safe(_content)}</p></OmniCard>");
+                return $"{start}>\n{string.Join("\n", cards)}\n</OmniMasonry>";
+            }
+            if (_name == "OmniTreeGridColumn") return start + """ TItem="string" TextSelector="@(item => item)" />""";
+            if (_name == "OmniSplitView")
+                return start + $"""
+                    >
+                        <AsideContent><OmniSplitAsideLabel Text="Navegação" /></AsideContent>
+                        <ChildContent>{Safe(_content)}</ChildContent>
+                    </OmniSplitView>
+                    """;
             if (_name == "OmniDataGridColumn")
                 return start + " TItem=\"string\" Property=\"@(city => city)\" />";
             if (_name == "OmniCommandPalette")
@@ -434,6 +454,63 @@ public partial class CatalogPlayground : IDisposable
         LoadExamples();
         switch (_name)
         {
+            case "OmniSecurityCode":
+                _values["Count"] = "4";
+                _values["Type"] = "Password";
+                _values["AriaLabel"] = "Código de teste";
+                break;
+            case "OmniMentionInput":
+                _values["AriaLabel"] = "Mensagem";
+                _values["Placeholder"] = "Digite @ para mencionar";
+                break;
+            case "OmniPickList":
+                _values["SourceTitle"] = "Disponíveis";
+                _values["TargetTitle"] = "Escolhidas";
+                _values["ShowHeader"] = _values["AllowMoveAll"] = _values["AllowFiltering"] = "true";
+                _values["Orientation"] = "Vertical";
+                _available = Cities;
+                _chosen = [];
+                break;
+            case "OmniDataFilter":
+                _values["AddFilterText"] = "Adicionar condição";
+                _values["Auto"] = _values["AllowGroups"] = "true";
+                break;
+            case "OmniTreeGridColumn":
+                _values["Title"] = "Local";
+                _values["IsHierarchyAnchor"] = "true";
+                break;
+            case "OmniMessage":
+                _values["Author"] = "Assistente";
+                _values["AvatarInitials"] = "IA";
+                _values["Role"] = "Assistant";
+                _values["Text"] = "O pedido está pronto.";
+                break;
+            case "OmniCitation":
+                _values["Index"] = "1";
+                _values["Title"] = "Guia de entrega";
+                _values["Snippet"] = "Retirada no balcão";
+                _values.Remove("Text");
+                break;
+            case "OmniPromptInput":
+                _values["AriaLabel"] = "Pergunta";
+                _values["SendLabel"] = "Enviar pergunta";
+                _values["Placeholder"] = "Digite uma pergunta de teste";
+                break;
+            case "OmniCol":
+                _values["Size"] = _values["SizeSm"] = "12";
+                _values["SizeMd"] = "6";
+                _values["SizeLg"] = "4";
+                break;
+            case "OmniMasonry":
+                _values["Columns"] = "2";
+                _values["ColumnsSm"] = "1";
+                break;
+            case "OmniSplitView":
+                _values["ShowMobileToggle"] = "true";
+                break;
+            case "OmniSplitAsideLabel":
+                _values["Text"] = "Pedidos";
+                break;
             case "OmniRequiredValidator":
             case "OmniEmailValidator":
             case "OmniLengthValidator":

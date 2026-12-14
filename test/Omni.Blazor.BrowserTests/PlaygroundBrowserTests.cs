@@ -692,6 +692,131 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Edit_SecurityCode_ConcealsInputAndExcludesValueFromSnippet()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "SecurityCode");
+        var secret = panel.Locator("[data-parameter=Value] input[type=password]");
+        await secret.FillAsync("8743");
+        await Expect(panel.Locator(".preview input[type=password]")).ToHaveCountAsync(4);
+        await Expect(panel.Locator(".preview input[type=password]").First).ToHaveValueAsync("8");
+        Assert.DoesNotContain("8743", await panel.Locator("textarea[readonly]").Last.InputValueAsync());
+        await SelectAsync(panel, "MentionInput");
+        var input = panel.Locator(".preview textarea");
+        await input.FillAsync("Olá @An");
+        await Expect(panel.Locator(".preview [role=option]")).ToHaveCountAsync(1);
+        await input.PressAsync("Enter");
+        await Expect(input).ToHaveValueAsync("Olá @Ana ");
+        await SelectAsync(panel, "SecurityCode");
+        await Expect(secret).ToHaveValueAsync("");
+    }
+
+    [Fact]
+    public async Task Edit_PickList_ReflectsListTitleAndItems()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "PickList");
+        await panel.Locator("[data-parameter=SourceTitle] input").FillAsync("Origens");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("Origens");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("Recife");
+    }
+
+    [Theory]
+    [InlineData("TreeGridColumn", "Title")]
+    [InlineData("DataFilter", "AddFilterText")]
+    public async Task Edit_DataTools_ReflectsLabelsAndSource(string name, string property)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        await panel.Locator($"[data-parameter={property}] input").FillAsync("Local de entrega");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("Local de entrega");
+        await Expect(panel.Locator("textarea[readonly]").Last).ToHaveValueAsync(
+            new System.Text.RegularExpressions.Regex("Local de entrega"));
+    }
+
+    [Fact]
+    public async Task Send_ConversationPreviews_ShowsLocalResponseAndCitation()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Message");
+        await panel.Locator("[data-parameter=Text] input").FillAsync("Pedido confirmado");
+        await Expect(preview).ToContainTextAsync("Pedido confirmado");
+        await SelectAsync(panel, "Citation");
+        await panel.Locator("[data-parameter=Index] input").FillAsync("7");
+        await Expect(preview).ToContainTextAsync("7");
+        await SelectAsync(panel, "PromptInput");
+        await preview.Locator("textarea").FillAsync("Teste");
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Enviar pergunta" }).ClickAsync();
+        await Expect(panel).ToContainTextAsync("Enviado localmente · 5 caracteres");
+    }
+
+    [Theory]
+    [InlineData("Col")]
+    [InlineData("Masonry")]
+    [InlineData("SplitView")]
+    [InlineData("SplitAsideLabel")]
+    public async Task Edit_ResponsivePreview_UpdatesVisibleContentAtNarrowWidth(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await panel.Page.SetViewportSizeAsync(390, 840);
+        await SelectAsync(panel, name);
+        var input = name == "SplitAsideLabel"
+            ? panel.Locator("[data-parameter=Text] input")
+            : panel.GetByLabel("Conteúdo", new() { Exact = true });
+        await input.FillAsync("Meus pedidos");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("Meus pedidos");
+        Assert.True(await panel.Page.EvaluateAsync<bool>(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
+    }
+
+    [Fact]
+    public async Task Apply_MasonryAndFilterEditors_EncodesLabelsAndUpdatesOrderSource()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "Masonry");
+        await panel.Locator("[data-editor=collection] input").FillAsync("Centro; <b>Sul</b>");
+        await panel.GetByText("Aplicar lista").ClickAsync();
+        await panel.Locator("[data-editor=template] input").CheckAsync();
+        await Expect(panel.Locator(".preview strong")).ToHaveCountAsync(2);
+        await Expect(panel.Locator(".preview b")).ToHaveCountAsync(0);
+        Assert.Contains("&lt;b&gt;", await panel.Locator("textarea[readonly]").Last.InputValueAsync());
+        await SelectAsync(panel, "DataFilter");
+        var first = panel.Locator("[data-editor=orders] input").First;
+        await first.FillAsync("123");
+        await first.PressAsync("Tab");
+        await Expect(panel.Locator("textarea[readonly]").Last).ToHaveValueAsync(
+            new System.Text.RegularExpressions.Regex("123"));
+        await first.FillAsync("-1");
+        await first.PressAsync("Tab");
+        await Expect(first).ToHaveValueAsync("123");
+    }
+
+    [Fact]
+    public async Task Switch_TransientDiagram_KeepsCircuitAndExampleControlsAvailable()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        for (var cycle = 0; cycle < 4; cycle++)
+        {
+            await SelectAsync(panel, "DiagramCanvas");
+            await SelectAsync(panel, "StatGroup");
+            await SelectAsync(panel, "Stepper");
+        }
+
+        await SelectAsync(panel, "SplitView");
+        var files = panel.GetByTestId("example-files");
+        await files.Locator("summary").ClickAsync();
+        await Expect(files.Locator("textarea").First).ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task Activate_SheetAndDialog_DismissesAndConfirms()
     {
         await using var context = await fixture.CreateContextAsync();
@@ -834,6 +959,10 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
+            "SecurityCode", "MentionInput", "PickList",
+            "DataFilter", "TreeGridColumn",
+            "Message", "Citation", "PromptInput",
+            "Col", "Masonry", "SplitView", "SplitAsideLabel",
             "RequiredValidator", "EmailValidator", "LengthValidator",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
             "TabItem", "AccordionItem", "MenuBarItem",
@@ -877,6 +1006,10 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
+            "SecurityCode", "MentionInput", "PickList",
+            "DataFilter", "TreeGridColumn",
+            "Message", "Citation", "PromptInput",
+            "Col", "Masonry", "SplitView", "SplitAsideLabel",
             "RequiredValidator", "EmailValidator", "LengthValidator",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
             "TabItem", "AccordionItem", "MenuBarItem",
@@ -893,13 +1026,13 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             await SelectAsync(panel, name);
             await files.Locator("summary").ClickAsync();
             var source = files.Locator("textarea");
-            var model = name is "RequiredValidator" or "EmailValidator" or "LengthValidator"
+            var model = name is "DataFilter" or "RequiredValidator" or "EmailValidator" or "LengthValidator"
                 or "Form" or "FormField" or "ValidationSummary" or "PivotGrid" or "DataGridForm" or "DataForm" or "Scheduler";
             await Expect(source).ToHaveCountAsync(model ? 3 : 2);
             Assert.Contains($"<Omni{name}", await source.First.InputValueAsync());
             Assert.Contains($"partial class {name}Example", await source.Nth(1).InputValueAsync());
             if (model)
-                Assert.Contains(name == "PivotGrid" ? "PlaygroundOrder" : name == "Scheduler" ? "PlaygroundMeeting" : "PlaygroundContact",
+                Assert.Contains(name is "PivotGrid" or "DataFilter" ? "PlaygroundOrder" : name == "Scheduler" ? "PlaygroundMeeting" : "PlaygroundContact",
                     await source.Last.InputValueAsync());
         }
         await SelectAsync(panel, "Button");

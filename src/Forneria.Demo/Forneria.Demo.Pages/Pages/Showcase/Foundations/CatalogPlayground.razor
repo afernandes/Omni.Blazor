@@ -142,6 +142,95 @@
                             </ItemContent>
                         </OmniVirtualize>
                         break;
+                    case "OmniSecurityCode":
+                        <OmniSecurityCode @key="@(Number("Count", 4, 1, 8))" Count="@Number("Count", 4, 1, 8)"
+                                          Type="@Choice("Type", SecurityCodeType.Password)" AriaLabel="@Get("AriaLabel")"
+                                          Gap="@Get("Gap")" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"
+                                          Value="@_password" ValueChanged="ChangePassword" />
+                        break;
+                    case "OmniMentionInput":
+                        <OmniMentionInput ItemsProvider="SuggestPeopleAsync" Value="@Get("Value")" ValueChanged="TextChanged"
+                                          AriaLabel="@Get("AriaLabel")" Placeholder="@Get("Placeholder")"
+                                          Rows="@Number("Rows", 3, 1, 10)" MaxSuggestions="@Number("MaxSuggestions", 5, 1, 10)"
+                                          Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" />
+                        break;
+                    case "OmniPickList":
+                        <OmniPickList TItem="string" @bind-Source="_available" @bind-Target="_chosen"
+                                      SourceTitle="@Get("SourceTitle")" TargetTitle="@Get("TargetTitle")"
+                                      AllowFiltering="@Flag("AllowFiltering")" AllowMoveAll="@Flag("AllowMoveAll")"
+                                      Orientation="@Choice("Orientation", Orientation.Vertical)" ShowHeader="@Flag("ShowHeader")"
+                                      Disabled="@Disabled" Moved="@(_ => RecordEvent("Lista atualizada"))" />
+                        break;
+                    case "OmniDataFilter":
+                        <OmniDataFilter TItem="PlaygroundOrder" Data="@_purchases" Schema="@OrderFilter"
+                                        AddFilterText="@Get("AddFilterText")" AllowGroups="@Flag("AllowGroups")"
+                                        AllowSqlMode="@Flag("AllowSqlMode")" ShowSqlPreview="@Flag("ShowSqlPreview")"
+                                        Auto="@Flag("Auto")" Disabled="@Disabled" Logic="@Choice("Logic", default(FilterLogic))"
+                                        ViewChanged="@(rows => RecordEvent($"Resultados · {rows.Count()}"))" />
+                        break;
+                    case "OmniTreeGridColumn":
+                        <OmniTreeGrid @key="Snippet" TItem="string" Items="@Roots" KeySelector="@(item => item)" AriaLabel="Regiões"
+                                      Children="Branches" HasChildren="@(item => item == "Brasil")">
+                            <Columns>
+                                <OmniTreeGridColumn TItem="string" Title="@Get("Title")" Width="@Get("Width")"
+                                                    TextSelector="@(item => item)" IsHierarchyAnchor="@Flag("IsHierarchyAnchor")"
+                                                    Align="@Choice("Align", default(TreeGridColumnAlign))" />
+                            </Columns>
+                        </OmniTreeGrid>
+                        break;
+                    case "OmniMessage":
+                        <OmniMessage Author="@Get("Author")" AvatarInitials="@Get("AvatarInitials")" Text="@Get("Text")"
+                                     Role="@Choice("Role", MessageRole.Assistant)" Streaming="@Flag("Streaming")" />
+                        break;
+                    case "OmniCitation":
+                        <p>Disponível para retirada <OmniCitation Index="@Number("Index", 1, 1, 99)" Title="@Get("Title")"
+                                        Snippet="@Get("Snippet")" Text="@(string.IsNullOrEmpty(Get("Text")) ? null : Get("Text"))" Url="@Get("Url")" /></p>
+                        break;
+                    case "OmniPromptInput":
+                        <OmniPromptInput Value="@Get("Value")" ValueChanged="TextChanged" AriaLabel="@Get("AriaLabel")"
+                                         Placeholder="@Get("Placeholder")" SendLabel="@Get("SendLabel")" Disabled="@Disabled"
+                                         Rows="@Number("Rows", 2, 1, 8)" MaxLength="@Number("MaxLength", 500, 1, 5000)"
+                                         ReadOnly="@Flag("ReadOnly")" MentionItemsProvider="SuggestPeopleAsync"
+                                         OnSend="@(text => RecordEvent($"Enviado localmente · {text.Length} caracteres"))" />
+                        break;
+                    case "OmniCol":
+                        <OmniRow>
+                            <OmniCol Size="@Number("Size", 12, 1, 12)" SizeSm="@Number("SizeSm", 12, 1, 12)"
+                                     SizeMd="@Number("SizeMd", 6, 1, 12)" SizeLg="@Number("SizeLg", 4, 1, 12)">
+                                <OmniCard Title="@_content" />
+                            </OmniCol>
+                        </OmniRow>
+                        break;
+                    case "OmniMasonry":
+                        <OmniMasonry Columns="@Number("Columns", 2, 1, 6)" ColumnsSm="@Number("ColumnsSm", 1, 1, 6)"
+                                     ColumnsMd="@Number("ColumnsMd", 2, 1, 6)" ColumnsLg="@Number("ColumnsLg", 3, 1, 6)"
+                                     Gap="@Number("Gap", 12, 0, 48)">
+                            @foreach (var city in _suggestions)
+                            {
+                                <OmniCard @key="city">
+                                    @if (_highlight)
+                                    {
+                                        <strong>@city</strong>
+                                    }
+                                    else
+                                    {
+                                        <span>@city</span>
+                                    }
+                                    <p>@_content</p>
+                                </OmniCard>
+                            }
+                        </OmniMasonry>
+                        break;
+                    case "OmniSplitView":
+                        <OmniSplitView AsideRight="@Flag("AsideRight")" AsideSize="@Choice("AsideSize", ComponentSize.Md)"
+                                       MobileBreakpoint="@Choice("MobileBreakpoint", Breakpoint.Lg)" ShowMobileToggle="@Flag("ShowMobileToggle")">
+                            <AsideContent><OmniSplitAsideLabel Text="Navegação" /></AsideContent>
+                            <ChildContent>@_content</ChildContent>
+                        </OmniSplitView>
+                        break;
+                    case "OmniSplitAsideLabel":
+                        <OmniSplitAsideLabel Text="@Get("Text")" />
+                        break;
                     case "OmniRequiredValidator":
                     case "OmniEmailValidator":
                     case "OmniLengthValidator":
@@ -692,13 +781,13 @@
                         <button class="omni-btn" type="button" @onclick="ApplyDocument">Aplicar documento</button>
                     </fieldset>
                 }
-                @if (_name == "OmniTreeItem")
+                @if (_name is "OmniTreeItem" or "OmniMasonry")
                 {
                     <label data-editor="template">
                         <input type="checkbox" @bind="_highlight" /> Destacar cidades
                     </label>
                 }
-                @if (_name is "OmniDataGridColumn" or "OmniCommandPalette")
+                @if (_name is "OmniDataGridColumn" or "OmniCommandPalette" or "OmniMasonry")
                 {
                     <div class="fields" data-editor="collection">
                         <label>@(_name == "OmniCommandPalette" ? "Comandos separados" : "Cidades separadas") por ponto e vírgula
@@ -748,7 +837,7 @@
                         <button type="button" class="omni-btn" @onclick="ApplyPoints">Aplicar pontos</button>
                     </div>
                 }
-                @if (_name == "OmniPivotGrid")
+                @if (_name is "OmniPivotGrid" or "OmniDataFilter")
                 {
                     <fieldset data-editor="orders">
                         <legend>Unidades por cidade e canal</legend>

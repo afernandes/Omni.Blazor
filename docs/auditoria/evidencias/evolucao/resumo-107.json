@@ -1,0 +1,343 @@
+{
+  "catalog": 219,
+  "direct": 122,
+  "onDemand": 97,
+  "examples": [
+    "OmniAccordion",
+    "OmniAccordionItem",
+    "OmniAppBar",
+    "OmniAutoComplete",
+    "OmniAvatarGroup",
+    "OmniBarcode",
+    "OmniBento",
+    "OmniBottomSheet",
+    "OmniBreadcrumb",
+    "OmniCalendar",
+    "OmniCarousel",
+    "OmniChart",
+    "OmniCheckBoxList",
+    "OmniCitation",
+    "OmniCol",
+    "OmniColorPicker",
+    "OmniCommandPalette",
+    "OmniConfirmPrompt",
+    "OmniDataFilter",
+    "OmniDataForm",
+    "OmniDataGrid",
+    "OmniDataGridColumn",
+    "OmniDataGridForm",
+    "OmniDatePicker",
+    "OmniDateRangePicker",
+    "OmniDescriptionItem",
+    "OmniDescriptionList",
+    "OmniDiagramCanvas",
+    "OmniDiffViewer",
+    "OmniDocumentViewer",
+    "OmniEmailValidator",
+    "OmniEntityPicker",
+    "OmniFooter",
+    "OmniForm",
+    "OmniFormField",
+    "OmniGantt",
+    "OmniIcon",
+    "OmniKanban",
+    "OmniLengthValidator",
+    "OmniListBox",
+    "OmniMaskedTextBox",
+    "OmniMasonry",
+    "OmniMentionInput",
+    "OmniMenu",
+    "OmniMenuBarItem",
+    "OmniMenuItem",
+    "OmniMessage",
+    "OmniMultiListBox",
+    "OmniMultiSelect",
+    "OmniNumeric",
+    "OmniOverlay",
+    "OmniPaneHeader",
+    "OmniPanelMenu",
+    "OmniPassword",
+    "OmniPasswordStrength",
+    "OmniPickList",
+    "OmniPivotGrid",
+    "OmniPopover",
+    "OmniPromptInput",
+    "OmniQRCode",
+    "OmniRadio",
+    "OmniRadioGroup",
+    "OmniRequiredValidator",
+    "OmniResult",
+    "OmniScheduler",
+    "OmniSecurityCode",
+    "OmniSegmentedControl",
+    "OmniSelect",
+    "OmniSparkline",
+    "OmniSplitAsideLabel",
+    "OmniSplitView",
+    "OmniSplitter",
+    "OmniSpreadsheet",
+    "OmniStatGroup",
+    "OmniStepper",
+    "OmniStreamingText",
+    "OmniSuggestionChips",
+    "OmniTabItem",
+    "OmniTabs",
+    "OmniTagInput",
+    "OmniThinkingBlock",
+    "OmniTimePicker",
+    "OmniTimeline",
+    "OmniTimelineItem",
+    "OmniToolBar",
+    "OmniTree",
+    "OmniTreeGrid",
+    "OmniTreeGridColumn",
+    "OmniTreeItem",
+    "OmniValidationSummary",
+    "OmniVirtualize"
+  ],
+  "specialized": {
+    "OmniAutoComplete": [
+      "events"
+    ],
+    "OmniBottomSheet": [
+      "events"
+    ],
+    "OmniButton": [
+      "events"
+    ],
+    "OmniCarousel": [
+      "events"
+    ],
+    "OmniChart": [
+      "chart",
+      "series"
+    ],
+    "OmniCheckBoxList": [
+      "events"
+    ],
+    "OmniCommandPalette": [
+      "collection",
+      "events"
+    ],
+    "OmniDataFilter": [
+      "orders",
+      "events"
+    ],
+    "OmniDataGridColumn": [
+      "collection"
+    ],
+    "OmniDocumentViewer": [
+      "document",
+      "events"
+    ],
+    "OmniEntityPicker": [
+      "events"
+    ],
+    "OmniGantt": [
+      "events"
+    ],
+    "OmniKanban": [
+      "events"
+    ],
+    "OmniListBox": [
+      "events"
+    ],
+    "OmniMasonry": [
+      "template",
+      "collection"
+    ],
+    "OmniMenuBarItem": [
+      "events"
+    ],
+    "OmniMenuItem": [
+      "events"
+    ],
+    "OmniMultiListBox": [
+      "events"
+    ],
+    "OmniMultiSelect": [
+      "events"
+    ],
+    "OmniOverlay": [
+      "events"
+    ],
+    "OmniPanelMenu": [
+      "events"
+    ],
+    "OmniPickList": [
+      "events"
+    ],
+    "OmniPivotGrid": [
+      "orders"
+    ],
+    "OmniPopover": [
+      "events"
+    ],
+    "OmniPromptInput": [
+      "events"
+    ],
+    "OmniRadioGroup": [
+      "events"
+    ],
+    "OmniSegmentedControl": [
+      "events"
+    ],
+    "OmniSelect": [
+      "events"
+    ],
+    "OmniSparkline": [
+      "series"
+    ],
+    "OmniSpreadsheet": [
+      "events"
+    ],
+    "OmniStepper": [
+      "events"
+    ],
+    "OmniSuggestionChips": [
+      "suggestions",
+      "events"
+    ],
+    "OmniTabs": [
+      "events"
+    ],
+    "OmniTagInput": [
+      "suggestions",
+      "events"
+    ],
+    "OmniThinkingBlock": [
+      "events"
+    ],
+    "OmniToolBar": [
+      "events"
+    ],
+    "OmniTreeItem": [
+      "template",
+      "suggestions"
+    ],
+    "OmniVirtualize": [
+      "template",
+      "volume"
+    ]
+  },
+  "members": 1940,
+  "automaticEditors": 1248,
+  "routes": 134,
+  "reflow": 44,
+  "requiresReview": {
+    "/showcase/auth-layout": [
+      "color-contrast"
+    ],
+    "/showcase/barcode": [
+      "color-contrast"
+    ],
+    "/showcase/chart": [
+      "color-contrast"
+    ],
+    "/showcase/command-palette": [
+      "color-contrast"
+    ],
+    "/showcase/datafilter": [
+      "color-contrast"
+    ],
+    "/showcase/datagrid": [
+      "th-has-data-cells"
+    ],
+    "/showcase/diagram": [
+      "color-contrast"
+    ],
+    "/showcase/diff-viewer": [
+      "color-contrast"
+    ],
+    "/showcase/document-viewer": [
+      "color-contrast"
+    ],
+    "/showcase/gantt": [
+      "color-contrast"
+    ],
+    "/showcase/kbd": [
+      "color-contrast"
+    ],
+    "/showcase/markdown": [
+      "color-contrast"
+    ],
+    "/showcase/mention-input": [
+      "color-contrast"
+    ],
+    "/showcase/parallax": [
+      "color-contrast"
+    ],
+    "/showcase/progress-circular": [
+      "color-contrast"
+    ],
+    "/showcase/qty-stepper": [
+      "color-contrast"
+    ],
+    "/showcase/report-viewer": [
+      "color-contrast"
+    ],
+    "/showcase/scheduler": [
+      "color-contrast"
+    ],
+    "/showcase/speech-to-text": [
+      "color-contrast"
+    ],
+    "/showcase/splitter": [
+      "color-contrast"
+    ],
+    "/showcase/workflow-designer": [
+      "color-contrast"
+    ]
+  },
+  "reviewedRoutes": [
+    "/showcase/auth-layout",
+    "/showcase/barcode",
+    "/showcase/chart",
+    "/showcase/command-palette",
+    "/showcase/datafilter",
+    "/showcase/datagrid",
+    "/showcase/diagram",
+    "/showcase/diff-viewer",
+    "/showcase/document-viewer",
+    "/showcase/gantt",
+    "/showcase/kbd",
+    "/showcase/markdown",
+    "/showcase/mention-input",
+    "/showcase/parallax",
+    "/showcase/progress-circular",
+    "/showcase/qty-stepper",
+    "/showcase/report-viewer",
+    "/showcase/scheduler",
+    "/showcase/speech-to-text",
+    "/showcase/splitter",
+    "/showcase/workflow-designer"
+  ],
+  "humanReview": "pending",
+  "states": [
+    "accordion-expanded",
+    "archive-dialog",
+    "carousel-next",
+    "cities-checked",
+    "column-edited",
+    "confirmation-enabled",
+    "filter-hover",
+    "form-invalid",
+    "gantt-selected",
+    "kanban-filtered",
+    "masonry-highlight",
+    "mention-options",
+    "overlay-open",
+    "password-visible",
+    "period-selected",
+    "popover-open",
+    "required-empty",
+    "second-tab",
+    "sheet-open",
+    "stepper-last",
+    "steps-expanded",
+    "suggestion-active",
+    "suggestions-closed",
+    "tag-added",
+    "virtualized-end"
+  ]
+}

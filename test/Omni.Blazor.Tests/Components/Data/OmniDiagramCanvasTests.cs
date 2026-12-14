@@ -1,10 +1,36 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
+using Omni.Blazor.Services;
 
 namespace Omni.Blazor.Tests.Components.Data;
 
 public class OmniDiagramCanvasTests : TestContextBase
 {
+    [Fact]
+    public async Task DisposeAsync_ModulePending_KeepsReceiverAliveUntilInitializationFinishes()
+    {
+        var module = new PendingDiagramModule();
+        Services.AddSingleton<IOmniDiagramJsModule>(module);
+        var cut = Render<OmniDiagramCanvas>();
+        var receiver = Assert.IsType<DotNetObjectReference<OmniDiagramCanvas>>(module.Receiver);
+        var disposal = cut.Instance.DisposeAsync().AsTask();
+        try
+        {
+            Assert.False(disposal.IsCompleted);
+            Assert.Same(cut.Instance, receiver.Value);
+        }
+        finally
+        {
+            module.Pending.SetException(new JSException("Canvas removed during module import"));
+        }
+
+        await disposal.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        Assert.Throws<ObjectDisposedException>(() => receiver.Value);
+        await cut.Instance.DisposeAsync();
+    }
+
     private static DiagramNode Node(string id, double x = 0, double y = 0, params DiagramPort[] outPorts) => new()
     {
         Id = id,

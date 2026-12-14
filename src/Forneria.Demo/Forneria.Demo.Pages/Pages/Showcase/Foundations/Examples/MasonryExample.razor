@@ -1,0 +1,9 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniMasonry Columns="2" ColumnsSm="1">
+    @foreach (var city in Cities)
+    {
+        <OmniCard @key="city" Title="@city" />
+    }
+</OmniMasonry>

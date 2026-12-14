@@ -20,7 +20,7 @@ class CoverageTests(unittest.TestCase):
                 verify_specialized(name, controls[:1])
 
     def test_password_editor_rejects_unmasked_controls(self):
-        for name, field in (("OmniPassword", "Value"), ("OmniPasswordStrength", "Password")):
+        for name, field in (("OmniSecurityCode", "Value"), ("OmniPassword", "Value"), ("OmniPasswordStrength", "Password")):
             component = {"name": name, "parameters": [{"name": field, "kind": "parameter", "type": "string"}]}
             actual = {"api": [[field, "parameter"]], "controls": [[field, "password"]]}
             self.assertEqual(1, verify(component, actual)["editors"])
@@ -34,6 +34,12 @@ class CoverageTests(unittest.TestCase):
             verify_specialized("OmniCommandPalette", ["events"])
         with self.assertRaises(ValueError):
             verify_specialized("OmniDataGridColumn", ["collection", "events"])
+
+    def test_filter_and_masonry_require_their_own_editors(self):
+        for name, editors in (("OmniMasonry", ["collection", "template"]), ("OmniDataFilter", ["events", "orders"])):
+            verify_specialized(name, editors)
+            with self.assertRaises(ValueError):
+                verify_specialized(name, editors[:1])
 
     def test_tags_require_both_events_and_suggestions(self):
         verify_specialized("OmniTagInput", ["suggestions", "events"])

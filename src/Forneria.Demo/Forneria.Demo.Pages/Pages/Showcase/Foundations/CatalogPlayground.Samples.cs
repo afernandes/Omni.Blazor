@@ -5,6 +5,13 @@ namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
 
 public partial class CatalogPlayground
 {
+    private static readonly DataFilterSchema<PlaygroundOrder> OrderFilter =
+        DataFilterSchema<PlaygroundOrder>.Create(schema =>
+        {
+            schema.Field(order => order.City, field => field.Id("city").Title("Cidade"));
+            schema.Field(order => order.Units, field => field.Id("units").Title("Quantidade"));
+        });
+
     private static readonly PlaygroundOrder[] InitialPurchases =
     [
         new("Recife", "Loja", 12), new("Recife", "Site", 8),

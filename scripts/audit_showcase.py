@@ -104,6 +104,23 @@ def inspect_states(page):
         preview.wait_for()
         return preview
 
+    preview = select("DataFilter")
+    preview.locator(".omni-datafilter-add-primary").hover()
+    results["filter-hover"] = scan_scope(preview)
+
+    preview = select("MentionInput")
+    field = preview.locator("textarea")
+    field.fill("Olá @An")
+    expect(preview.get_by_role("option")).to_have_count(1)
+    results["mention-options"] = scan_scope(preview)
+    field.press("Enter")
+    expect(field).to_have_value("Olá @Ana ")
+
+    preview = select("Masonry")
+    panel.locator("[data-editor=template] input").check()
+    expect(preview.locator("strong").first).to_be_visible()
+    results["masonry-highlight"] = scan_scope(preview)
+
     preview = select("RequiredValidator")
     preview.get_by_role("button", name="Validar", exact=True).click()
     expect(panel.locator("output").last).to_contain_text("OnInvalidSubmit")

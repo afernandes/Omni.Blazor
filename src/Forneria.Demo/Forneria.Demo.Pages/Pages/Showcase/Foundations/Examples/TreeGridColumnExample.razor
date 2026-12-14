@@ -1,0 +1,9 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniTreeGrid TItem="string" Items="@Roots" KeySelector="@(item => item)" Children="Branches"
+              HasChildren="@(item => item == "Brasil")" AriaLabel="Regiões">
+    <Columns>
+        <OmniTreeGridColumn TItem="string" Title="Local" TextSelector="@(item => item)" IsHierarchyAnchor />
+    </Columns>
+</OmniTreeGrid>
