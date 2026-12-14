@@ -453,6 +453,151 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Edit_FabPreview_ContainsFloatingButtonAndRestoresAction()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "Fab");
+        var preview = panel.Locator(".preview");
+        var action = preview.GetByRole(AriaRole.Button);
+        await panel.Locator("[data-parameter=Text] input").FillAsync("Criar");
+        await Expect(action).ToHaveAccessibleNameAsync("Criar");
+        await panel.Locator(".tools input[type=range]").FillAsync("320");
+        foreach (var position in new[] { "TopLeft", "BottomRight", "Static" })
+        {
+            await panel.Locator("[data-parameter=Position] select").SelectOptionAsync(position);
+            await Expect(action).ToBeVisibleAsync();
+            Assert.True(await preview.EvaluateAsync<bool>("""
+                el => {
+                    const box = el.getBoundingClientRect();
+                    const button = el.querySelector('button').getBoundingClientRect();
+                    return button.left >= box.left && button.right <= box.right &&
+                           button.top >= box.top && button.bottom <= box.bottom;
+                }
+                """));
+        }
+        await action.PressAsync("Enter");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("OnClick · 1");
+        await panel.Locator("[data-parameter=Disabled] input").CheckAsync();
+        await Expect(action).ToBeDisabledAsync();
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar", Exact = true }).ClickAsync();
+        await Expect(action).ToHaveAccessibleNameAsync("Novo pedido");
+        await Expect(action).ToBeEnabledAsync();
+    }
+
+    [Fact]
+    public async Task Toggle_FabMenuPreview_SynchronizesOpenAndRespectsCloseOptions()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "FabMenu");
+        var trigger = panel.Locator(".preview .omni-fab-trigger");
+        var open = panel.Locator("[data-parameter=Open] input");
+        await trigger.PressAsync("Enter");
+        await Expect(open).ToBeCheckedAsync();
+        await panel.Locator("[data-parameter=CloseOnItemClick] input").UncheckAsync();
+        await Expect(open).Not.ToBeCheckedAsync();
+        await open.CheckAsync();
+        await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+        await panel.Locator(".preview .omni-fab-item-btn").First.ClickAsync();
+        await Expect(panel.Locator("[data-editor=events]")).ToContainTextAsync("Pedidos selecionados");
+        await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+        await trigger.PressAsync("Escape");
+        await Expect(open).Not.ToBeCheckedAsync();
+        await Expect(panel.Locator(".preview [role=menu]")).ToHaveCountAsync(0);
+
+        await panel.Locator("[data-parameter=CloseOnEsc] input").UncheckAsync();
+        await trigger.ClickAsync();
+        await Expect(open).ToBeCheckedAsync();
+        await trigger.PressAsync("Escape");
+        await panel.Locator(".preview .omni-fab-item-btn").Last.ClickAsync();
+        await Expect(panel.Locator("[data-editor=events]")).ToContainTextAsync("Lista atualizada");
+        await Expect(open).ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task Click_FabMenuItemPreview_UpdatesLabelAndClosesAfterSelection()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "FabMenuItem");
+        var trigger = panel.Locator(".preview .omni-fab-trigger");
+        var item = panel.Locator(".preview .omni-fab-item-btn");
+        await panel.Locator("[data-parameter=Text] input").FillAsync("Entregas");
+        await panel.Locator("[data-parameter=Disabled] input").CheckAsync();
+        await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(item).ToBeDisabledAsync();
+        await panel.Locator("[data-parameter=Disabled] input").UncheckAsync();
+        await Expect(item).ToBeEnabledAsync();
+        await Expect(item).ToHaveAccessibleNameAsync("Entregas");
+        await item.PressAsync("Enter");
+        await Expect(panel.Locator("[data-editor=events]")).ToContainTextAsync("OnClick · 1");
+        await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+    }
+
+    [Fact]
+    public async Task Scroll_ButtonPreview_ReturnsOnlyTheSampleListToTop()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "ScrollToTopButton");
+        var list = panel.Locator("#playground-orders");
+        var top = panel.Locator(".preview button");
+        await Expect(panel.Locator("[data-parameter=ScrollContainerSelector] input")).Not.ToBeEditableAsync();
+        await panel.Locator("[data-parameter=ShowAfterPx] input").FillAsync("10000");
+        await list.PressAsync("End");
+        await Expect(list.Locator("p").Last).ToBeInViewportAsync();
+        await Expect(top).ToHaveAttributeAsync("aria-hidden", "true");
+        await panel.Locator("[data-parameter=ShowAfterPercent] input").FillAsync("0.5");
+        await list.PressAsync("Home");
+        await Expect(list.Locator("p").First).ToBeInViewportAsync();
+        await list.PressAsync("End");
+        await Expect(top).ToHaveAttributeAsync("aria-hidden", "false");
+        await top.ClickAsync();
+        await Expect(list.Locator("p").First).ToBeInViewportAsync();
+        await Expect(top).ToHaveAttributeAsync("aria-hidden", "true");
+    }
+
+    [Fact]
+    public async Task Click_SocialButtonPreview_RecordsProviderWithoutNavigation()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "SocialButton");
+        var url = panel.Page.Url;
+        await panel.Locator("[data-parameter=Provider] select").SelectOptionAsync("GitHub");
+        var button = panel.Locator(".preview button");
+        await button.ClickAsync();
+        await Expect(panel.Locator("output")).ToHaveTextAsync("OnClick · GitHub");
+        await panel.Locator("[data-parameter=Compact] input").CheckAsync();
+        await panel.Locator("[data-parameter=AriaLabel] input").FillAsync("Acessar com GitHub");
+        await Expect(button).ToHaveAccessibleNameAsync("Acessar com GitHub");
+        await panel.Locator("[data-parameter=Disabled] input").CheckAsync();
+        await Expect(button).ToBeDisabledAsync();
+        Assert.Equal(url, panel.Page.Url);
+        Assert.Single(context.Pages);
+    }
+
+    [Fact]
+    public async Task Click_SplitButtonPreview_DistinguishesPrimaryAndMenuActions()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "SplitButton");
+        var preview = panel.Locator(".preview");
+        var primary = preview.Locator(".omni-split-btn-primary");
+        var toggle = preview.Locator(".omni-split-btn-chevron");
+        await primary.ClickAsync();
+        await Expect(panel.Locator("output")).ToHaveTextAsync("OnClick · 1");
+        await toggle.PressAsync("Enter");
+        await panel.Page.GetByText("Atualizar", new() { Exact = true }).ClickAsync();
+        await Expect(panel.Locator("output")).ToHaveTextAsync("Lista atualizada");
+        await panel.Locator("[data-parameter=Loading] input").CheckAsync();
+        await Expect(primary).ToBeDisabledAsync();
+        await Expect(toggle).ToBeDisabledAsync();
+    }
+
+    [Fact]
     public async Task Click_HeroPreview_TogglesEditedDetailsAndResetsState()
     {
         await using var context = await fixture.CreateContextAsync();
@@ -1288,6 +1433,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "CheckBoxList", "Radio",
             "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
             "Chat", "OptionCard", "CardBody", "CardGroup", "Hero", "Mosaic", "MosaicCard", "CarouselItem",
+            "Fab", "FabMenu", "FabMenuItem", "ScrollToTopButton", "SocialButton", "SplitButton",
             "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
             "SignaturePad", "SpeechToText", "SpeechToTextButton",
             "SecurityCode", "MentionInput", "PickList",
@@ -1340,6 +1486,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "CheckBoxList", "Radio",
             "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
             "Chat", "OptionCard", "CardBody", "CardGroup", "Hero", "Mosaic", "MosaicCard", "CarouselItem",
+            "Fab", "FabMenu", "FabMenuItem", "ScrollToTopButton", "SocialButton", "SplitButton",
             "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
             "SignaturePad", "SpeechToText", "SpeechToTextButton",
             "SecurityCode", "MentionInput", "PickList",

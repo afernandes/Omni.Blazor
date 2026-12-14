@@ -174,6 +174,74 @@
                             <OmniCardBody Divided="@Flag("Divided")" NoPadding="@Flag("NoPadding")">@_content</OmniCardBody>
                         </OmniCard>
                         break;
+                    case "OmniFab":
+                        <div class="action-stage">
+                            <OmniFab Text="@Get("Text")" Title="@ActionTitle" AriaLabel="@ActionLabel" Icon="@Get("Icon")"
+                                     Position="@ActionPosition" Size="@ActionSize" Variant="@ActionVariant"
+                                     Disabled="@Disabled" OnClick="Clicked" />
+                        </div>
+                        break;
+                    case "OmniFabMenu":
+                        <div class="action-stage">
+                            <OmniFabMenu Icon="@Get("Icon")" OpenIcon="@Get("OpenIcon")" Title="@ActionTitle"
+                                         OpenTitle="@Get("OpenTitle")" AriaLabel="@ActionLabel" Position="@ActionPosition"
+                                         Disabled="@Disabled" Size="@ActionSize" Variant="@ActionVariant"
+                                         Direction="@Choice("Direction", FabMenuDirection.Up)"
+                                         Animation="@Choice("Animation", FabMenuAnimation.Stagger)"
+                                         Open="@Flag("Open")" OpenChanged="OpenChanged" ShowBackdrop="@Flag("ShowBackdrop")"
+                                         CloseOnEsc="@Flag("CloseOnEsc")" CloseOnItemClick="@Flag("CloseOnItemClick")"
+                                         CloseOnOutsideClick="@Flag("CloseOnOutsideClick")">
+                                <OmniFabMenuItem Text="Pedidos" Icon="package" OnClick="ShowOrders" />
+                                <OmniFabMenuItem Text="Atualizar" Icon="refresh-cw" OnClick="RefreshList" />
+                            </OmniFabMenu>
+                        </div>
+                        break;
+                    case "OmniFabMenuItem":
+                        <div class="action-stage">
+                            <OmniFabMenu Position="FabPosition.Static" AriaLabel="Ações do pedido"
+                                         Open="@_itemMenuOpen" OpenChanged="ItemMenuToggled" CloseOnOutsideClick="false">
+                                <OmniFabMenuItem Text="@Get("Text")" Title="@ActionTitle" AriaLabel="@ActionLabel"
+                                                 Icon="@Get("Icon")" Disabled="@Disabled" Size="@Size"
+                                                 LabelPosition="@Choice("LabelPosition", FabMenuItemLabelPosition.Auto)"
+                                                 Variant="@Choice("Variant", ButtonVariant.Default)" OnClick="Clicked" />
+                            </OmniFabMenu>
+                        </div>
+                        break;
+                    case "OmniScrollToTopButton":
+                        <div class="scroll-stage">
+                            <div id="playground-orders" class="order-scroll" tabindex="0" role="region" aria-label="Lista de pedidos">
+                                <p>Role a lista para mostrar o botão de retorno.</p>
+                                @for (var order = 1; order <= 30; order++)
+                                {
+                                    <p>Pedido @order</p>
+                                }
+                            </div>
+                            <OmniScrollToTopButton @key="(ScrollPixels, ScrollFraction)" ScrollContainerSelector="@OrderSelector"
+                                                   ShowAfterPx="@ScrollPixels" ShowAfterPercent="@ScrollFraction"
+                                                   ShowProgress="@Flag("ShowProgress")" Hidden="@Flag("Hidden")"
+                                                   Position="@ActionPosition" Title="@ActionTitle" Icon="@Get("Icon")"
+                                                   Variant="@ActionVariant" Size="@ActionSize"
+                                                   ScrollBehavior="@Choice("ScrollBehavior", Omni.Blazor.Services.ScrollBehavior.Smooth)" />
+                        </div>
+                        break;
+                    case "OmniSocialButton":
+                        <p>Simulação local, sem acesso à conta.</p>
+                        <OmniSocialButton Provider="@Provider" Text="@OptionalText("Text")" AriaLabel="@OptionalText("AriaLabel")"
+                                          Block="@Flag("Block")" Compact="@Flag("Compact")" Disabled="@Disabled"
+                                          OnClick="SocialClicked" />
+                        break;
+                    case "OmniSplitButton":
+                        <div class="split-stage">
+                            <OmniSplitButton Text="@Get("Text")" Icon="@Get("Icon")" Disabled="@Disabled" Size="@Size"
+                                             Loading="@Flag("Loading")" LoadingText="@Get("LoadingText")"
+                                             MenuAlignEnd="@Flag("MenuAlignEnd")" MenuAriaLabel="@Get("MenuAriaLabel")"
+                                             MenuPosition="@Choice("MenuPosition", PopoverPosition.Bottom)"
+                                             Variant="@Choice("Variant", ButtonVariant.Default)" OnClick="Clicked">
+                                <OmniMenuItem Text="Pedidos" Icon="package" OnClick="ShowOrders" />
+                                <OmniMenuItem Text="Atualizar" Icon="refresh-cw" OnClick="RefreshList" />
+                            </OmniSplitButton>
+                        </div>
+                        break;
                     case "OmniHero":
                         <OmniHero Eyebrow="@Get("Eyebrow")" Title="@Get("Title")" Subtitle="@Get("Subtitle")">
                             <CtaContent>
@@ -1101,6 +1169,10 @@
                             @if (_name == "OmniSignaturePad" && key == "Value")
                             {
                                 <input readonly value="@(string.IsNullOrEmpty(_signature) ? "Desenhe na prévia" : "Assinatura preenchida")" />
+                            }
+                            else if (_name == "OmniScrollToTopButton" && key == "ScrollContainerSelector")
+                            {
+                                <input readonly value="@OrderSelector" />
                             }
                             else if (_name == "OmniDataAnnotationValidator" && key == "Text")
                             {

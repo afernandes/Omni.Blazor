@@ -1,0 +1,1250 @@
+[
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "ListBox",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "MultiListBox",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "RadioGroup",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PivotGrid",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Timeline",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "DiffViewer",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Sparkline",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Password",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PasswordStrength",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "TagInput",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "SegmentedControl",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Breadcrumb",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PaneHeader",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Bento",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Kanban",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Gantt",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Virtualize",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Form",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "FormField",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "ValidationSummary",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Menu",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Popover",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "ConfirmPrompt",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Tabs",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Accordion",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Splitter",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Chart",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "DiagramCanvas",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "StatGroup",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "AvatarGroup",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Stepper",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Carousel",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Overlay",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "DescriptionList",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Result",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Icon",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PanelMenu",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "ToolBar",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "CheckBoxList",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Radio",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "SignaturePad",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "SpeechToText",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "SpeechToTextButton",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "FileUpload",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "VirtualKeyboard",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "RecurrenceEditor",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Chat",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "OptionCard",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "CardBody",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "CardGroup",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Hero",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Mosaic",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "MosaicCard",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "CarouselItem",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Fab",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "FabMenu",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "FabMenuItem",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "ScrollToTopButton",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "SocialButton",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "SplitButton",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "MenuBar",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PanelMenuItem",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PanelMenuSection",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "MenuSeparator",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "SecurityCode",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "MentionInput",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PickList",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "DataFilter",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "TreeGridColumn",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Message",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Citation",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PromptInput",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Col",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Masonry",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "SplitView",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "SplitAsideLabel",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "RequiredValidator",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "EmailValidator",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "LengthValidator",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "CompareValidator",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "RangeValidator",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "RegexValidator",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "CustomValidator",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "DataAnnotationValidator",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "ValidationMessage",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "PropertyGrid",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "DataFormWizard",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "DataGridColumn",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "DescriptionItem",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "TimelineItem",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "TabItem",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "AccordionItem",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "MenuBarItem",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "AppBar",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Footer",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "CommandPalette",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "Spreadsheet",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "TreeItem",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "BottomSheet",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "MenuItem",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "StreamingText",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "ThinkingBlock",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "SuggestionChips",
+    "zoom": 2
+  },
+  {
+    "width": 640,
+    "overflow": 0,
+    "component": "DocumentViewer",
+    "zoom": 2
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "ListBox",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "MultiListBox",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "RadioGroup",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PivotGrid",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Timeline",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "DiffViewer",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Sparkline",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Password",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PasswordStrength",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "TagInput",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "SegmentedControl",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Breadcrumb",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PaneHeader",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Bento",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Kanban",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Gantt",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Virtualize",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Form",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "FormField",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "ValidationSummary",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Menu",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Popover",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "ConfirmPrompt",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Tabs",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Accordion",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Splitter",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Chart",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "DiagramCanvas",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "StatGroup",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "AvatarGroup",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Stepper",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Carousel",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Overlay",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "DescriptionList",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Result",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Icon",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PanelMenu",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "ToolBar",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "CheckBoxList",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Radio",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "SignaturePad",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "SpeechToText",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "SpeechToTextButton",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "FileUpload",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "VirtualKeyboard",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "RecurrenceEditor",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Chat",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "OptionCard",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "CardBody",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "CardGroup",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Hero",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Mosaic",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "MosaicCard",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "CarouselItem",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Fab",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "FabMenu",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "FabMenuItem",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "ScrollToTopButton",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "SocialButton",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "SplitButton",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "MenuBar",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PanelMenuItem",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PanelMenuSection",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "MenuSeparator",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "SecurityCode",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "MentionInput",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PickList",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "DataFilter",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "TreeGridColumn",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Message",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Citation",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PromptInput",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Col",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Masonry",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "SplitView",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "SplitAsideLabel",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "RequiredValidator",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "EmailValidator",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "LengthValidator",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "CompareValidator",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "RangeValidator",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "RegexValidator",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "CustomValidator",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "DataAnnotationValidator",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "ValidationMessage",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "PropertyGrid",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "DataFormWizard",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "DataGridColumn",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "DescriptionItem",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "TimelineItem",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "TabItem",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "AccordionItem",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "MenuBarItem",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "AppBar",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Footer",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "CommandPalette",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "Spreadsheet",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "TreeItem",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "BottomSheet",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "MenuItem",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "StreamingText",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "ThinkingBlock",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "SuggestionChips",
+    "zoom": 4
+  },
+  {
+    "width": 320,
+    "overflow": 0,
+    "component": "DocumentViewer",
+    "zoom": 4
+  }
+]

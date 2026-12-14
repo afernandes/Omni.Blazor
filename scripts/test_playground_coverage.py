@@ -18,7 +18,8 @@ class CoverageTests(unittest.TestCase):
         verify_specialized("OmniMosaic", ["template", "collection"])
         with self.assertRaises(ValueError):
             verify_specialized("OmniMosaic", ["collection"])
-        for name in ("OmniHero", "OmniCarouselItem", "OmniSignaturePad", "OmniSpeechToText", "OmniSpeechToTextButton",
+        for name in ("OmniFab", "OmniFabMenu", "OmniFabMenuItem", "OmniSocialButton", "OmniSplitButton",
+                     "OmniHero", "OmniCarouselItem", "OmniSignaturePad", "OmniSpeechToText", "OmniSpeechToTextButton",
                      "OmniChat", "OmniFileUpload", "OmniVirtualKeyboard", "OmniOptionCard",
                      "OmniMenuBar", "OmniMenuSeparator", "OmniPanelMenuItem", "OmniPanelMenuSection"):
             verify_specialized(name, ["events"])
