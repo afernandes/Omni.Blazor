@@ -729,7 +729,24 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await SelectAsync(panel, "CardBody");
         await Expect(preview).ToContainTextAsync("Conteúdo");
         await SelectAsync(panel, "CardGroup");
-        await Expect(preview.Locator(".omni-card")).ToHaveCountAsync(3);
+        await Expect(preview.Locator(".omni-card")).ToHaveCountAsync(5);
+    }
+
+    [Theory]
+    [InlineData("MenuBar")]
+    [InlineData("PanelMenuSection")]
+    [InlineData("PanelMenuItem")]
+    [InlineData("MenuSeparator")]
+    public async Task Click_MenuPreview_ReportsSelection(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var preview = panel.Locator(".preview");
+        if (name == "MenuSeparator")
+            await Expect(preview.GetByRole(AriaRole.Separator)).ToHaveCountAsync(1);
+        await preview.GetByText("Pedidos", new() { Exact = true }).First.ClickAsync();
+        await Expect(panel.Locator("output[role=status]")).ToContainTextAsync("Pedidos selecionados");
     }
 
     [Fact]
@@ -1002,6 +1019,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "CheckBoxList", "Radio",
             "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
             "Chat", "OptionCard", "CardBody", "CardGroup",
+            "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
             "Message", "Citation", "PromptInput",
@@ -1051,6 +1069,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "CheckBoxList", "Radio",
             "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
             "Chat", "OptionCard", "CardBody", "CardGroup",
+            "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
             "Message", "Citation", "PromptInput",

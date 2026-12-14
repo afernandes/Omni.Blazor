@@ -182,6 +182,33 @@
                             }
                         </OmniCardGroup>
                         break;
+                    case "OmniMenuBar":
+                        <OmniMenuBar Trigger="@Choice("Trigger", MenuTrigger.Click)" AriaLabel="@AccessibleLabel">
+                            <OmniMenuBarItem Text="Pedidos" OnClick="ShowOrders" />
+                            <OmniMenuBarItem Text="Atualizar" OnClick="RefreshList" />
+                        </OmniMenuBar>
+                        break;
+                    case "OmniPanelMenuSection":
+                        <OmniPanelMenu>
+                            <OmniPanelMenuSection Label="@Get("Label")">
+                                <OmniPanelMenuItem Text="Pedidos" OnClick="ShowOrders" />
+                            </OmniPanelMenuSection>
+                        </OmniPanelMenu>
+                        break;
+                    case "OmniPanelMenuItem":
+                        <OmniPanelMenu>
+                            <OmniPanelMenuItem Text="@Get("Text")" Icon="@Get("Icon")" Disabled="@Disabled"
+                                               Count="@Number("Count", 0, 0, 999)" CountText="@Get("CountText")"
+                                               CountKind="@Choice("CountKind", default(MenuMetaKind))" OnClick="ShowOrders" />
+                        </OmniPanelMenu>
+                        break;
+                    case "OmniMenuSeparator":
+                        <OmniMenu>
+                            <OmniMenuItem Text="Pedidos" OnClick="ShowOrders" />
+                            <OmniMenuSeparator Class="@Get("Class")" />
+                            <OmniMenuItem Text="Atualizar" OnClick="RefreshList" />
+                        </OmniMenu>
+                        break;
                     case "OmniSecurityCode":
                         <OmniSecurityCode @key="@(Number("Count", 4, 1, 8))" Count="@Number("Count", 4, 1, 8)"
                                           Type="@Choice("Type", SecurityCodeType.Password)" AriaLabel="@Get("AriaLabel")"

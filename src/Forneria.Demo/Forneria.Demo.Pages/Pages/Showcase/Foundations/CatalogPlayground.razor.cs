@@ -105,7 +105,7 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniCardGroup" or "OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+        ("OmniMenuBar" or "OmniPanelMenuItem" or "OmniPanelMenuSection" or "OmniCardGroup" or "OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
          "OmniBottomSheet" or "OmniMenuItem" or
          "OmniSpreadsheet" or "OmniTreeItem" or
          "OmniCheckBoxList" or "OmniRadio" or
@@ -142,6 +142,8 @@ public partial class CatalogPlayground : IDisposable
             if (_name == "OmniCardGroup")
                 return start + ">\n" + string.Join("\n", _suggestions.Select(city =>
                     $"    <OmniCard Title=\"{Safe(city)}\" />")) + "\n</OmniCardGroup>";
+            if (_name == "OmniMenuBar") return start + """><OmniMenuBarItem Text="Pedidos" /></OmniMenuBar>""";
+            if (_name == "OmniPanelMenuSection") return start + """><OmniPanelMenuItem Text="Pedidos" /></OmniPanelMenuSection>""";
             if (_name == "OmniSecurityCode") return start + """ @bind-Value="_code" />""";
             if (_name == "OmniMentionInput") return start + """ ItemsProvider="SuggestPeopleAsync" />""";
             if (_name == "OmniPickList") return start + """ TItem="string" @bind-Source="_available" @bind-Target="_chosen" />""";
@@ -489,6 +491,16 @@ public partial class CatalogPlayground : IDisposable
                 _values["Title"] = "Retirada";
                 _values["Description"] = "Disponível hoje";
                 _content = "Loja central";
+                break;
+            case "OmniMenuBar":
+                _values["AriaLabel"] = "Operações";
+                break;
+            case "OmniPanelMenuItem":
+                _values["Text"] = "Pedidos";
+                _values["Count"] = "4";
+                break;
+            case "OmniPanelMenuSection":
+                _values["Label"] = "Operações";
                 break;
             case "OmniSecurityCode":
                 _values["Count"] = "4";
