@@ -6,6 +6,21 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class GitHubPagesBrowserTests(BrowserFixture fixture)
 {
     [Theory]
+    [InlineData("/showcase/playground")]
+    [InlineData("/showcase/playground/?source=direct#preview")]
+    public async Task Navigate_PlaygroundDeepLink_LoadsAndRefreshesWithoutFallback(string path)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        var url = fixture.BaseUrl + path;
+        Assert.Equal(200, (await page.GotoAsync(url))?.Status);
+        await Assertions.Expect(page.GetByTestId("catalog-playground")).ToBeVisibleAsync();
+        Assert.Equal(200, (await page.ReloadAsync())?.Status);
+        await Assertions.Expect(page.GetByTestId("catalog-playground")).ToBeVisibleAsync();
+        Assert.EndsWith(path, page.Url);
+    }
+
+    [Theory]
     [InlineData(390)]
     [InlineData(1280)]
     public async Task Showcase_TituloERetornoAoTopo_PreservaConteudoENavegacao(int width)

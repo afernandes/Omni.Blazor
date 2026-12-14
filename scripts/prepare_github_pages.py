@@ -6,8 +6,9 @@ GitHub Pages is a plain static host: it has no SPA rewrite, so a deep link like
 app *render*, but every deep link and every refresh still answers **HTTP 404** — which
 browsers and CDNs may cache, crawlers honour, and monitoring flags.
 
-So besides the fallback we emit one real page per client route: route
-``/showcase/get-started`` becomes ``showcase/get-started.html``. GitHub Pages resolves
+So besides the fallback we emit both static forms of each client route: route
+``/showcase/get-started`` gets ``showcase/get-started.html`` and ``showcase/get-started/index.html``.
+The directory index handles links ending in a slash. GitHub Pages resolves
 extensionless URLs to the matching ``.html`` file (verified: it serves ``404.html`` for
 ``/404`` with **200** and no redirect), so those links now answer 200 with the URL intact
 and Blazor's router takes it from there. ``404.html`` stays as the fallback for anything
@@ -43,7 +44,7 @@ def discover_routes(source_directories: list[Path]) -> set[str]:
 
 
 def write_route_pages(publish_directory: Path, host_page: str, routes: set[str]) -> list[str]:
-    """Write ``<route>.html`` for each static route. Returns the routes written."""
+    """Write the extensionless and trailing-slash variants for each static route. Returns the routes written."""
     written: list[str] = []
     for route in sorted(routes):
         relative = route.strip("/")
@@ -51,19 +52,25 @@ def write_route_pages(publish_directory: Path, host_page: str, routes: set[str])
             continue  # "/" is already index.html
         if "{" in route:
             continue  # parameterised route — falls back to 404.html
-        target = publish_directory / f"{relative}.html"
-        if target.exists():
-            continue  # never shadow a real published asset
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(host_page, encoding="utf-8", newline="\n")
-        written.append(route)
+        folder = publish_directory / relative
+        if not folder.resolve().is_relative_to(publish_directory.resolve()):
+            raise ValueError(f"Route outside the publish directory: {route}")
+        created = False
+        for target in (folder.with_name(folder.name + ".html"), folder / "index.html"):
+            if target.exists() or any(parent.is_file() for parent in target.parents):
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(host_page, encoding="utf-8", newline="\n")
+            created = True
+        if created:
+            written.append(route)
     return written
 
 
 def normalize_base_path(value: str) -> str:
     """Return an absolute site path with the trailing slash required by Blazor."""
     base_path = value.strip()
-    if not base_path:
+    if not base_path.strip("/"):
         return "/"
     if "?" in base_path or "#" in base_path:
         raise ValueError("The GitHub Pages base path cannot contain a query or fragment.")
