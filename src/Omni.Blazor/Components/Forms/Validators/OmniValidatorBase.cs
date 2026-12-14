@@ -105,6 +105,10 @@ public abstract class OmniValidatorBase : OmniComponent, IDisposable
         }
 
         _editContext.NotifyValidationStateChanged();
+        // The EditContext notification updates subscribers, but this validator
+        // can keep identical parameters across submissions.
+        if (ShowMessage)
+            StateHasChanged();
     }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)

@@ -49,6 +49,7 @@ public partial class CatalogPlayground : IDisposable
     ];
 
     private OmniForm<PlaygroundContact>? _form;
+    private OmniPropertyGrid<PlaygroundContact>? _propertyGrid;
     private PlaygroundContact _contact = new();
     private bool MultipleCities => _name is "OmniCheckBoxList" or "OmniMultiSelect" or "OmniMultiListBox";
     private bool IsCitySelector => MultipleCities || _name is "OmniRadioGroup" or "OmniListBox" or "OmniEntityPicker" or "OmniSelect" or "OmniAutoComplete";
@@ -134,6 +135,8 @@ public partial class CatalogPlayground : IDisposable
             {
                 var value = Safe(Get(Name(p)));
                 if (p.TryGetProperty("enumValues", out _)) value = TypeName(p) + "." + value;
+                if (_name == "OmniCompareValidator" && Name(p) == "Operator") value = "OmniCompareValidator." + value;
+                if (_name == "OmniRegexValidator" && Name(p) == "Options") value = "System.Text.RegularExpressions." + value;
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
@@ -403,7 +406,12 @@ public partial class CatalogPlayground : IDisposable
                         </Columns>
                     </OmniDataGrid>
                     """;
-            if (_name == "OmniDataForm") return start + " TModel=\"PlaygroundContact\" Model=\"@_contact\" />";
+            if (_name == "OmniRangeValidator") return start + $" Min=\"@({LowerLimit})\" Max=\"@({UpperLimit})\" />";
+            if (_name == "OmniValidationMessage") return start + """ TValue="string" For="@(() => _contact.Nome)" />""";
+            if (_name == "OmniDataAnnotationValidator") return start + """ Property="@(() => _contact.Nome)" />""";
+            if (_name == "OmniCustomValidator") return start + """ TValue="string" Validator="@AcceptCode" />""";
+            if (_name == "OmniDataFormWizard") return start + """ TModel="PlaygroundContact" Model="@_contact" Schema="@ContactSteps" />""";
+            if (_name is "OmniPropertyGrid" or "OmniDataForm") return start + " TModel=\"PlaygroundContact\" Model=\"@_contact\" />";
             if (_name == "OmniChart") return start + " Series=\"@Orders\" />";
             if (_name == "OmniEntityPicker")
                 return start + """
@@ -603,13 +611,45 @@ public partial class CatalogPlayground : IDisposable
             case "OmniSplitAsideLabel":
                 _values["Text"] = "Pedidos";
                 break;
+            case "OmniPropertyGrid":
+                _values["Title"] = "Contato";
+                _values["Editable"] = _values["AddDataAnnotationsValidator"] = "true";
+                _values["RenderFormElement"] = _values["ShowValidationSummary"] = "true";
+                break;
+            case "OmniDataFormWizard":
+                _values["Linear"] = _values["ShowValidationSummary"] = _values["RenderFormElement"] = "true";
+                _values["NextText"] = "Avançar";
+                _values["BackText"] = "Voltar";
+                _values["CompleteText"] = "Concluir";
+                _values["NavigationLabel"] = "Etapas do cadastro";
+                break;
+            case "OmniValidationMessage":
+                _values["ShowAll"] = "true";
+                break;
+            case "OmniCompareValidator":
+            case "OmniRangeValidator":
+            case "OmniRegexValidator":
+            case "OmniCustomValidator":
+            case "OmniDataAnnotationValidator":
             case "OmniRequiredValidator":
             case "OmniEmailValidator":
             case "OmniLengthValidator":
+                _reference = "Ana";
+                _quantity = 0;
+                LowerLimit = 1;
+                UpperLimit = 10;
+                _values["Pattern"] = PostalPattern;
+                _values["OtherComponent"] = "reference";
+                _values["MessageSeparator"] = " · ";
                 _values["Component"] = "contact";
                 _values["ShowMessage"] = "true";
                 _values["Text"] = _name switch
                 {
+                    "OmniCompareValidator" => "Confira os valores.",
+                    "OmniRangeValidator" => "Valor fora do intervalo.",
+                    "OmniRegexValidator" => "Formato inválido.",
+                    "OmniCustomValidator" => "Use o prefixo OM-.",
+                    "OmniDataAnnotationValidator" => "",
                     "OmniRequiredValidator" => "Campo obrigatório",
                     "OmniEmailValidator" => "E-mail inválido",
                     _ => "Use de 3 a 12 caracteres"

@@ -356,27 +356,96 @@
                     case "OmniSplitAsideLabel":
                         <OmniSplitAsideLabel Text="@Get("Text")" />
                         break;
+                    case "OmniPropertyGrid":
+                        <OmniPropertyGrid @ref="_propertyGrid" TModel="PlaygroundContact" Model="@_contact" Disabled="@Disabled" Title="@Get("Title")"
+                                          Editable="@Flag("Editable")" RenderFormElement="@Flag("RenderFormElement")" AddDataAnnotationsValidator="@Flag("AddDataAnnotationsValidator")" ShowValidationSummary="@Flag("ShowValidationSummary")"
+                                          OnValidSubmit="Submitted" OnInvalidSubmit="Invalid">
+                            <Actions>
+                                <OmniButton Text="Validar" OnClick="@(_ => _propertyGrid!.SubmitAsync())" Disabled="@Disabled" />
+                            </Actions>
+                        </OmniPropertyGrid>
+                        break;
+                    case "OmniDataFormWizard":
+                        <OmniDataFormWizard TModel="PlaygroundContact" Model="@_contact" Disabled="@Disabled" Schema="@ContactSteps"
+                                            ActiveStepIndex="@Number("ActiveStepIndex", 0, 0, 1)" ActiveStepIndexChanged="StepSelected"
+                                            AllowStepNavigation="@Flag("AllowStepNavigation")" NavigationLabel="@Get("NavigationLabel")"
+                                            RenderFormElement="@Flag("RenderFormElement")" Linear="@Flag("Linear")" ShowValidationSummary="@Flag("ShowValidationSummary")" NextText="@Get("NextText")"
+                                            BackText="@Get("BackText")" CompleteText="@Get("CompleteText")" OnCompleted="Submitted" />
+                        break;
+                    case "OmniCompareValidator":
+                    case "OmniRangeValidator":
+                    case "OmniRegexValidator":
+                    case "OmniCustomValidator":
+                    case "OmniDataAnnotationValidator":
+                    case "OmniValidationMessage":
                     case "OmniRequiredValidator":
                     case "OmniEmailValidator":
                     case "OmniLengthValidator":
-                        <OmniForm TModel="PlaygroundContact" Model="@_contact" @ref="_form" AddDataAnnotationsValidator="false"
+                        <OmniForm TModel="PlaygroundContact" Model="@_contact" @ref="_form" AddDataAnnotationsValidator="@(_name == "OmniValidationMessage")"
                                   OnValidSubmit="Submitted" OnInvalidSubmit="Invalid">
-                            <label for="validation-field">Contato</label>
-                            <OmniTextBox InputId="validation-field" Name="@Get("Component")" @bind-Value="_contact.Nome" />
-                            @if (_name == "OmniRequiredValidator")
+                            @if (_name == "OmniCompareValidator")
                             {
-                                <OmniRequiredValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")" />
+                                <label for="reference-field">Referência</label>
+                                <OmniTextBox InputId="reference-field" Name="@Get("OtherComponent")" @bind-Value="_reference" />
                             }
-                            else if (_name == "OmniEmailValidator")
+                            @if (ValidationHint is { } hint)
                             {
-                                <OmniEmailValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")" />
+                                <small>@hint</small>
+                            }
+                            <label for="validation-field">@(_name == "OmniRangeValidator" ? "Quantidade" : "Contato")</label>
+                            @if (_name == "OmniRangeValidator")
+                            {
+                                <OmniNumeric InputId="validation-field" TValue="int" Name="@Get("Component")" @bind-Value="_quantity" />
                             }
                             else
                             {
-                                <OmniLengthValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")"
-                                                     Min="@Number("Min", 3, 0, 256)" Max="@Number("Max", 12, Number("Min", 3, 0, 256), 256)" />
+                                <OmniTextBox InputId="validation-field" Name="@Get("Component")" @bind-Value="_contact.Nome" />
                             }
                             <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
+                            <div aria-live="polite">
+                                @if (_name == "OmniCompareValidator")
+                                {
+                                    <OmniCompareValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")"
+                                                          OtherComponent="@Get("OtherComponent")" Operator="@Choice("Operator", OmniCompareValidator.CompareOperator.Equal)" />
+                                }
+                                else if (_name == "OmniRangeValidator")
+                                {
+                                    <OmniRangeValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")"
+                                                        Min="@LowerLimit" Max="@UpperLimit" />
+                                }
+                                else if (_name == "OmniRegexValidator")
+                                {
+                                    <OmniRegexValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")"
+                                                        Pattern="@Get("Pattern")" Options="@Choice("Options", System.Text.RegularExpressions.RegexOptions.None)" />
+                                }
+                                else if (_name == "OmniCustomValidator")
+                                {
+                                    <OmniCustomValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")"
+                                                         TValue="string" Validator="@AcceptCode" />
+                                }
+                                else if (_name == "OmniDataAnnotationValidator")
+                                {
+                                    <OmniDataAnnotationValidator Component="@Get("Component")" ShowMessage="@Flag("ShowMessage")"
+                                                                 Property="@(() => _contact.Nome)" MessageSeparator="@Get("MessageSeparator")" />
+                                }
+                                else if (_name == "OmniValidationMessage")
+                                {
+                                    <OmniValidationMessage TValue="string" For="@(() => _contact.Nome)" ShowAll="@Flag("ShowAll")" />
+                                }
+                                else if (_name == "OmniRequiredValidator")
+                                {
+                                    <OmniRequiredValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")" />
+                                }
+                                else if (_name == "OmniEmailValidator")
+                                {
+                                    <OmniEmailValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")" />
+                                }
+                                else
+                                {
+                                    <OmniLengthValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")"
+                                                         Min="@Number("Min", 3, 0, 256)" Max="@Number("Max", 12, Number("Min", 3, 0, 256), 256)" />
+                                }
+                            </div>
                         </OmniForm>
                         break;
                     case "OmniDataGridColumn":
@@ -982,6 +1051,11 @@
                     <p role="alert">@_collectionError A prévia mantém os últimos dados válidos.</p>
                 }
                 <div class="fields">
+                    @if (_name == "OmniRangeValidator")
+                    {
+                        <label data-editor="minimum">Min<input type="number" min="-999" max="999" @bind="LowerLimit" /></label>
+                        <label data-editor="maximum">Max<input type="number" min="@LowerLimit" max="999" @bind="UpperLimit" /></label>
+                    }
                     @foreach (var property in Fields)
                     {
                         var key = Name(property);
@@ -989,6 +1063,17 @@
                             @if (_name == "OmniSignaturePad" && key == "Value")
                             {
                                 <input readonly value="@(string.IsNullOrEmpty(_signature) ? "Desenhe na prévia" : "Assinatura preenchida")" />
+                            }
+                            else if (_name == "OmniDataAnnotationValidator" && key == "Text")
+                            {
+                                <input readonly value="Mensagem definida no modelo" />
+                            }
+                            else if (_name == "OmniRegexValidator" && key == "Pattern")
+                            {
+                                <select value="@Get(key)" @onchange="e => Set(key, e)">
+                                    <option value="@PostalPattern">CEP · 12345-678</option>
+                                    <option value="^[A-Z]{2}[0-9]{3}$">Código · AB123</option>
+                                </select>
                             }
                             else if (IsPasswordField(key))
                             {

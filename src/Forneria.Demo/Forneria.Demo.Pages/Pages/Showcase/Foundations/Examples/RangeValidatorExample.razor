@@ -1,0 +1,11 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniForm TModel="PlaygroundContact" Model="@_contact" @ref="_form" AddDataAnnotationsValidator="false">
+    <label for="sample-field">Quantidade</label>
+    <OmniNumeric InputId="sample-field" TValue="int" Name="contact" @bind-Value="_quantity" />
+    <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
+    <div aria-live="polite">
+        <OmniRangeValidator Component="contact" ShowMessage="true" Text="Valor fora do intervalo." Min="@(1)" Max="@(10)" />
+    </div>
+</OmniForm>
