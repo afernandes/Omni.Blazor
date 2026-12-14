@@ -1,0 +1,102 @@
+{
+  "wasm_bytes": 18241964,
+  "wasm.br_bytes": 4905726,
+  "themes": {
+    "chromium": "160.0.8195.19",
+    "cycles": 1000,
+    "timings": {
+      "theme_ms": {
+        "p50": 161.95,
+        "p95": 242.25,
+        "p99": 279.05
+      }
+    },
+    "delta": {
+      "documents": 0,
+      "nodes": 0,
+      "jsEventListeners": 0,
+      "js_bytes": 55028
+    },
+    "peak": {
+      "documents": 2,
+      "nodes": 2794,
+      "jsEventListeners": 33,
+      "js_bytes": 4579076
+    },
+    "observations": 40
+  },
+  "dialog": {
+    "chromium": "160.0.8195.19",
+    "cycles": 5000,
+    "timings": {
+      "toggle_ms": {
+        "p50": 65.84,
+        "p95": 120.19,
+        "p99": 190.98
+      }
+    },
+    "delta": {
+      "documents": 0,
+      "nodes": 35,
+      "jsEventListeners": 0,
+      "js_bytes": 1720280
+    },
+    "peak": {
+      "documents": 2,
+      "nodes": 3100,
+      "jsEventListeners": 27,
+      "js_bytes": 7270376
+    },
+    "observations": 200
+  },
+  "navigation": {
+    "chromium": "160.0.8195.19",
+    "cycles": 1000,
+    "timings": {
+      "datagrid_ms": {
+        "p50": 273.52,
+        "p95": 340.0,
+        "p99": 370.46
+      },
+      "tabs_ms": {
+        "p50": 86.1,
+        "p95": 106.89,
+        "p99": 117.82
+      }
+    },
+    "delta": {
+      "documents": 0,
+      "nodes": 0,
+      "jsEventListeners": 0,
+      "js_bytes": 2808784,
+      "managed_bytes": 8107176
+    },
+    "peak": {
+      "documents": 2,
+      "nodes": 2795,
+      "jsEventListeners": 37,
+      "js_bytes": 8320832,
+      "managed_bytes": 32270368
+    },
+    "observations": 1000,
+    "metrics": {
+      "managed_bytes": 8107176,
+      "js_bytes": 2808784,
+      "nodes": 0,
+      "jsEventListeners": 0,
+      "allocated_per_cycle": 3826611.171171171,
+      "datagrid_ms": 340.0,
+      "tabs_ms": 106.89
+    },
+    "budgets": {
+      "managed_bytes": 33554432,
+      "js_bytes": 8388608,
+      "nodes": 250,
+      "jsEventListeners": 10,
+      "allocated_per_cycle": 33554432,
+      "datagrid_ms": 3000,
+      "tabs_ms": 1500
+    },
+    "exceeded": []
+  }
+}
