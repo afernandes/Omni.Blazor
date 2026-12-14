@@ -6723,7 +6723,16 @@ body.omni-grid-group-dragging * {
   height: var(--omni-grid-row-h, auto);
 }
 
-.omni-grid-group-head {
+.omni-grid-table thead:has(> tr.omni-grid-group-head) {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.omni-grid-table thead:has(> tr.omni-grid-group-head) th {
+  top: auto;
+}
+
+div.omni-grid-group-head {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -15980,6 +15989,10 @@ button.omni-upload-file-remove:hover {
   }
 }
 .omni-diagram-edgelabel {
+  paint-order: stroke fill;
+  stroke: var(--omni-bg-sunken);
+  stroke-width: 3px;
+  stroke-linejoin: round;
   font-family: var(--omni-font-mono);
   font-size: 10px;
   font-weight: 600;

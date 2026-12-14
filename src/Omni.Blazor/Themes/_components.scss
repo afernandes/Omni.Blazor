@@ -3939,7 +3939,15 @@ body.omni-grid-group-dragging * {
 .omni-grid-group-footer td {
   height: var(--omni-grid-row-h, auto);
 }
-.omni-grid-group-head {
+// Column bands must retain table layout so colspan follows the virtual columns.
+.omni-grid-table thead:has(> tr.omni-grid-group-head) {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+
+  th { top: auto; }
+}
+div.omni-grid-group-head {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -10646,6 +10654,10 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 }
 @keyframes omni-diagram-dash { to { stroke-dashoffset: -24; } }
 .omni-diagram-edgelabel {
+  paint-order: stroke fill;
+  stroke: var(--omni-bg-sunken);
+  stroke-width: 3px;
+  stroke-linejoin: round;
   font-family: var(--omni-font-mono);
   font-size: 10px;
   font-weight: 600;
