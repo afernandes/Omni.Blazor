@@ -142,6 +142,21 @@
                             </ItemContent>
                         </OmniVirtualize>
                         break;
+                    case "OmniFileUpload":
+                        <OmniFileUpload LabelText="@Get("LabelText")" HintText="@Get("HintText")" Accept="@Get("Accept")"
+                                        Multiple="@Flag("Multiple")" MaxFileCount="@Number("MaxFileCount", 3, 1, 10)"
+                                        OnFilesSelected="@(files => RecordEvent($"OnFilesSelected · {files.Count}"))"
+                                        OnFileRemoved="@(_ => RecordEvent("OnFileRemoved"))" />
+                        break;
+                    case "OmniVirtualKeyboard":
+                        <OmniVirtualKeyboard Type="@Choice("Type", VirtualKeyboardType.Numeric)" AriaLabel="@AccessibleLabel"
+                                             MaxLength="@Number("MaxLength", 12, 1, 80)" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"
+                                             Value="@Get("Value")" ValueChanged="TextChanged" OnEnter="CompleteEntry" />
+                        break;
+                    case "OmniRecurrenceEditor":
+                        <OmniRecurrenceEditor @bind-Value="_rule" ShowCron="@Flag("ShowCron")" Disabled="@Disabled"
+                                              ReadOnly="@Flag("ReadOnly")" PreviewCount="@Number("PreviewCount", 3, 1, 10)" />
+                        break;
                     case "OmniSecurityCode":
                         <OmniSecurityCode @key="@(Number("Count", 4, 1, 8))" Count="@Number("Count", 4, 1, 8)"
                                           Type="@Choice("Type", SecurityCodeType.Password)" AriaLabel="@Get("AriaLabel")"

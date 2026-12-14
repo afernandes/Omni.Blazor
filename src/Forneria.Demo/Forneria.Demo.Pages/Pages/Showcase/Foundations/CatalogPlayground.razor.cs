@@ -68,6 +68,8 @@ public partial class CatalogPlayground : IDisposable
     private void Submitted() => _status = $"OnValidSubmit · {_contact.Nome}";
     private void Invalid() => _status = "OnInvalidSubmit";
 
+    private RecurrenceRule? _rule;
+    private void CompleteEntry() => RecordEvent("OnEnter");
     private bool Disabled => Flag("Disabled");
     private string Caption => Get("Label") is { Length: > 0 } text ? text : "Exemplo";
     private string AccessibleLabel => Get("AriaLabel") is { Length: > 0 } text ? text : "Valor de exemplo";
@@ -133,6 +135,7 @@ public partial class CatalogPlayground : IDisposable
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniRecurrenceEditor") return start + """ @bind-Value="_rule" />""";
             if (_name == "OmniSecurityCode") return start + """ @bind-Value="_code" />""";
             if (_name == "OmniMentionInput") return start + """ ItemsProvider="SuggestPeopleAsync" />""";
             if (_name == "OmniPickList") return start + """ TItem="string" @bind-Source="_available" @bind-Target="_chosen" />""";
@@ -454,6 +457,20 @@ public partial class CatalogPlayground : IDisposable
         LoadExamples();
         switch (_name)
         {
+            case "OmniFileUpload":
+                _values["LabelText"] = "Escolher arquivos locais";
+                _values["HintText"] = "Os arquivos ficam no navegador.";
+                _values["MaxFileCount"] = "3";
+                break;
+            case "OmniVirtualKeyboard":
+                _values["Type"] = "Numeric";
+                _values["AriaLabel"] = "Teclado de teste";
+                _values["MaxLength"] = "12";
+                break;
+            case "OmniRecurrenceEditor":
+                _rule = new(new(2027, 1, 1), new(9, 0), RecurrenceFrequency.Daily, TimeZoneId: "America/Sao_Paulo");
+                _values["PreviewCount"] = "3";
+                break;
             case "OmniSecurityCode":
                 _values["Count"] = "4";
                 _values["Type"] = "Password";

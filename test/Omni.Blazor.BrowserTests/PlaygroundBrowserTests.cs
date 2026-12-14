@@ -692,6 +692,28 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Edit_InputPreviews_ReflectsLocalSelectionKeysAndReadOnlyState()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "FileUpload");
+        await preview.Locator("input[type=file]").SetInputFilesAsync(new FilePayload
+        {
+            Name = "local.txt",
+            MimeType = "text/plain",
+            Buffer = [65]
+        });
+        await Expect(panel.Locator("output[role=status]")).ToContainTextAsync("OnFilesSelected · 1");
+        await SelectAsync(panel, "VirtualKeyboard");
+        await preview.GetByText("7", new() { Exact = true }).First.ClickAsync();
+        await Expect(panel.Locator("[data-parameter=Value] input")).ToHaveValueAsync("7");
+        await SelectAsync(panel, "RecurrenceEditor");
+        await panel.Locator("[data-parameter=Disabled] input").CheckAsync();
+        await Expect(preview.Locator("input").First).ToBeDisabledAsync();
+    }
+
+    [Fact]
     public async Task Edit_SecurityCode_ConcealsInputAndExcludesValueFromSnippet()
     {
         await using var context = await fixture.CreateContextAsync();
@@ -959,6 +981,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
+            "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
             "Message", "Citation", "PromptInput",
@@ -1006,6 +1029,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
+            "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
             "Message", "Citation", "PromptInput",
