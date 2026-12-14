@@ -202,6 +202,17 @@
                             <OmniButton Text="Exportar" Disabled />
                         </OmniToolBar>
                         break;
+                    case "OmniCheckBoxList":
+                        <OmniCheckBoxList TValue="string" Items="@Cities" Value="@SelectedCities" ValueChanged="CitiesChanged"
+                                          AriaLabel="@AccessibleLabel" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"
+                                          Orientation="@Choice("Orientation", Orientation.Vertical)" />
+                        break;
+                    case "OmniRadio":
+                        <OmniRadioGroup TValue="string" Value="@SelectedCity" ValueChanged="TextChanged" aria-label="Entrega">
+                            <OmniRadio TValue="string" Value="@("Retirada")" Label="@Caption" Disabled="@Disabled" />
+                            <OmniRadio TValue="string" Value="@("Entrega")" Label="Entrega" />
+                        </OmniRadioGroup>
+                        break;
                     case "OmniStepper":
                         <OmniStepper ActiveStep="@Number("ActiveStep", 0, 0, 1)"
                                      ActiveStepChanged="@(index => Update("ActiveStep", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))"

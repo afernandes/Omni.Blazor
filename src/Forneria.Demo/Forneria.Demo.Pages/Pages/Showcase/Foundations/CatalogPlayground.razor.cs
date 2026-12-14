@@ -46,7 +46,7 @@ public partial class CatalogPlayground : IDisposable
 
     private OmniForm<PlaygroundContact>? _form;
     private PlaygroundContact _contact = new();
-    private bool MultipleCities => _name is "OmniMultiSelect" or "OmniMultiListBox";
+    private bool MultipleCities => _name is "OmniCheckBoxList" or "OmniMultiSelect" or "OmniMultiListBox";
     private bool IsCitySelector => MultipleCities || _name is "OmniRadioGroup" or "OmniListBox" or "OmniEntityPicker" or "OmniSelect" or "OmniAutoComplete";
     private string? SelectedCity => Get("Value") is { Length: > 0 } value ? value : null;
     private string[] SelectedCities => Get("Value").Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -89,7 +89,8 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniPanelMenu" or "OmniToolBar" or
+        ("OmniCheckBoxList" or "OmniRadio" or
+         "OmniPanelMenu" or "OmniToolBar" or
          "OmniDescriptionList" or "OmniResult" or "OmniIcon" or
          "OmniStepper" or "OmniCarousel" or "OmniAvatarGroup" or "OmniOverlay" or
          "OmniDiagramCanvas" or "OmniStatGroup" or "OmniTabs" or "OmniAccordion" or "OmniSplitter" or "OmniMenu" or "OmniPopover" or "OmniConfirmPrompt" or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
@@ -175,6 +176,10 @@ public partial class CatalogPlayground : IDisposable
                         <OmniButton Text="Atualizar" OnClick="@RefreshList" />
                         <OmniButton Text="Exportar" Disabled />
                     </OmniToolBar>
+                    """;
+            if (_name == "OmniRadio")
+                return start + """
+                     TValue="string" Value="Retirada" />
                     """;
             if (_name == "OmniStepper")
                 return start + """
@@ -411,6 +416,12 @@ public partial class CatalogPlayground : IDisposable
                 break;
             case "OmniPanelMenu":
                 _values["SectionLabel"] = "Operações";
+                break;
+            case "OmniRadio":
+                _values["Label"] = _values["Value"] = "Retirada";
+                break;
+            case "OmniCheckBoxList":
+                _values["AriaLabel"] = "Cidades";
                 break;
             case "OmniStepper":
                 _values["Linear"] = "true";

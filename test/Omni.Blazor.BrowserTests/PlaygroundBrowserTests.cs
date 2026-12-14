@@ -524,6 +524,22 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview.GetByRole(AriaRole.Button, new() { Name = "Exportar" })).ToBeDisabledAsync();
     }
 
+    [Fact]
+    public async Task Select_ChoicePreviews_UpdatesAndClearsSelection()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "CheckBoxList");
+        await preview.GetByText("Manaus", new() { Exact = true }).ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Manaus");
+        await SelectAsync(panel, "Radio");
+        await preview.GetByText("Entrega", new() { Exact = true }).ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Entrega");
+        await panel.GetByText("Restaurar", new() { Exact = true }).ClickAsync();
+        await Expect(preview.GetByRole(AriaRole.Radio, new() { Name = "Retirada" })).ToBeCheckedAsync();
+    }
+
     [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
@@ -561,6 +577,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Tabs", "Accordion", "Splitter",
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
+            "CheckBoxList", "Radio",
             "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
@@ -596,6 +613,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Tabs", "Accordion", "Splitter",
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
+            "CheckBoxList", "Radio",
             "DiagramCanvas", "StatGroup", "Stepper", "Carousel", "Overlay", "AvatarGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",

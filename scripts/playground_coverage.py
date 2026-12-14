@@ -36,7 +36,7 @@ def verify_specialized(name, editors):
         **{control: ["events"] for control in (
             "OmniStepper", "OmniCarousel", "OmniOverlay",
             "OmniTabs", "OmniPopover", "OmniSegmentedControl", "OmniGantt", "OmniKanban",
-            "OmniButton", "OmniListBox", "OmniMultiListBox", "OmniRadioGroup",
+            "OmniCheckBoxList", "OmniButton", "OmniListBox", "OmniMultiListBox", "OmniRadioGroup",
             "OmniAutoComplete", "OmniEntityPicker", "OmniSelect", "OmniMultiSelect",
         )},
     }
