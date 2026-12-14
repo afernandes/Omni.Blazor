@@ -4,6 +4,8 @@
 <OmniForm TModel="PlaygroundContact" Model="@_contact" @ref="_form" AddDataAnnotationsValidator="false">
     <label for="sample-field">Contato</label>
     <OmniTextBox InputId="sample-field" Name="contact" @bind-Value="_contact.Nome" />
-    <OmniLengthValidator Component="contact" Text="Use de 3 a 12 caracteres" ShowMessage="true" Min="3" Max="12" />
     <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
+    <div aria-live="polite">
+        <OmniLengthValidator Component="contact" Text="Use de 3 a 12 caracteres" ShowMessage="true" Min="3" Max="12" />
+    </div>
 </OmniForm>

@@ -1,0 +1,7 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniDataFormWizard TModel="PlaygroundContact" Model="@_contact" Schema="@ContactSteps"
+                    Linear="true" ShowValidationSummary="true" NextText="Avançar"
+                    BackText="Voltar" CompleteText="Concluir" OnCompleted="Submitted" />
+<output>@_result</output>

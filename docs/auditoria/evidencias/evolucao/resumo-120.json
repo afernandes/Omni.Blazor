@@ -1,0 +1,549 @@
+{
+  "catalog": 219,
+  "direct": 144,
+  "onDemand": 75,
+  "examples": [
+    "OmniAccordion",
+    "OmniAccordionItem",
+    "OmniAppBar",
+    "OmniAutoComplete",
+    "OmniAvatarGroup",
+    "OmniBarcode",
+    "OmniBento",
+    "OmniBottomSheet",
+    "OmniBreadcrumb",
+    "OmniCalendar",
+    "OmniCardBody",
+    "OmniCardGroup",
+    "OmniCarousel",
+    "OmniChart",
+    "OmniChat",
+    "OmniCheckBoxList",
+    "OmniCitation",
+    "OmniCol",
+    "OmniColorPicker",
+    "OmniCommandPalette",
+    "OmniCompareValidator",
+    "OmniConfirmPrompt",
+    "OmniCustomValidator",
+    "OmniDataAnnotationValidator",
+    "OmniDataFilter",
+    "OmniDataForm",
+    "OmniDataFormWizard",
+    "OmniDataGrid",
+    "OmniDataGridColumn",
+    "OmniDataGridForm",
+    "OmniDatePicker",
+    "OmniDateRangePicker",
+    "OmniDescriptionItem",
+    "OmniDescriptionList",
+    "OmniDiagramCanvas",
+    "OmniDiffViewer",
+    "OmniDocumentViewer",
+    "OmniEmailValidator",
+    "OmniEntityPicker",
+    "OmniFileUpload",
+    "OmniFooter",
+    "OmniForm",
+    "OmniFormField",
+    "OmniGantt",
+    "OmniIcon",
+    "OmniKanban",
+    "OmniLengthValidator",
+    "OmniListBox",
+    "OmniMaskedTextBox",
+    "OmniMasonry",
+    "OmniMentionInput",
+    "OmniMenu",
+    "OmniMenuBar",
+    "OmniMenuBarItem",
+    "OmniMenuItem",
+    "OmniMenuSeparator",
+    "OmniMessage",
+    "OmniMultiListBox",
+    "OmniMultiSelect",
+    "OmniNumeric",
+    "OmniOptionCard",
+    "OmniOverlay",
+    "OmniPaneHeader",
+    "OmniPanelMenu",
+    "OmniPanelMenuItem",
+    "OmniPanelMenuSection",
+    "OmniPassword",
+    "OmniPasswordStrength",
+    "OmniPickList",
+    "OmniPivotGrid",
+    "OmniPopover",
+    "OmniPromptInput",
+    "OmniPropertyGrid",
+    "OmniQRCode",
+    "OmniRadio",
+    "OmniRadioGroup",
+    "OmniRangeValidator",
+    "OmniRecurrenceEditor",
+    "OmniRegexValidator",
+    "OmniRequiredValidator",
+    "OmniResult",
+    "OmniScheduler",
+    "OmniSecurityCode",
+    "OmniSegmentedControl",
+    "OmniSelect",
+    "OmniSignaturePad",
+    "OmniSparkline",
+    "OmniSpeechToText",
+    "OmniSpeechToTextButton",
+    "OmniSplitAsideLabel",
+    "OmniSplitView",
+    "OmniSplitter",
+    "OmniSpreadsheet",
+    "OmniStatGroup",
+    "OmniStepper",
+    "OmniStreamingText",
+    "OmniSuggestionChips",
+    "OmniTabItem",
+    "OmniTabs",
+    "OmniTagInput",
+    "OmniThinkingBlock",
+    "OmniTimePicker",
+    "OmniTimeline",
+    "OmniTimelineItem",
+    "OmniToolBar",
+    "OmniTree",
+    "OmniTreeGrid",
+    "OmniTreeGridColumn",
+    "OmniTreeItem",
+    "OmniValidationMessage",
+    "OmniValidationSummary",
+    "OmniVirtualKeyboard",
+    "OmniVirtualize"
+  ],
+  "specialized": {
+    "OmniAutoComplete": [
+      "events"
+    ],
+    "OmniBottomSheet": [
+      "events"
+    ],
+    "OmniButton": [
+      "events"
+    ],
+    "OmniCardGroup": [
+      "template",
+      "collection"
+    ],
+    "OmniCarousel": [
+      "events"
+    ],
+    "OmniChart": [
+      "chart",
+      "series"
+    ],
+    "OmniChat": [
+      "events"
+    ],
+    "OmniCheckBoxList": [
+      "events"
+    ],
+    "OmniCommandPalette": [
+      "collection",
+      "events"
+    ],
+    "OmniDataFilter": [
+      "orders",
+      "events"
+    ],
+    "OmniDataGridColumn": [
+      "collection"
+    ],
+    "OmniDocumentViewer": [
+      "document",
+      "events"
+    ],
+    "OmniEntityPicker": [
+      "events"
+    ],
+    "OmniFileUpload": [
+      "events"
+    ],
+    "OmniGantt": [
+      "events"
+    ],
+    "OmniKanban": [
+      "events"
+    ],
+    "OmniListBox": [
+      "events"
+    ],
+    "OmniMasonry": [
+      "template",
+      "collection"
+    ],
+    "OmniMenuBar": [
+      "events"
+    ],
+    "OmniMenuBarItem": [
+      "events"
+    ],
+    "OmniMenuItem": [
+      "events"
+    ],
+    "OmniMenuSeparator": [
+      "events"
+    ],
+    "OmniMultiListBox": [
+      "events"
+    ],
+    "OmniMultiSelect": [
+      "events"
+    ],
+    "OmniOptionCard": [
+      "events"
+    ],
+    "OmniOverlay": [
+      "events"
+    ],
+    "OmniPanelMenu": [
+      "events"
+    ],
+    "OmniPanelMenuItem": [
+      "events"
+    ],
+    "OmniPanelMenuSection": [
+      "events"
+    ],
+    "OmniPickList": [
+      "events"
+    ],
+    "OmniPivotGrid": [
+      "orders"
+    ],
+    "OmniPopover": [
+      "events"
+    ],
+    "OmniPromptInput": [
+      "events"
+    ],
+    "OmniRadioGroup": [
+      "events"
+    ],
+    "OmniRangeValidator": [
+      "minimum",
+      "maximum"
+    ],
+    "OmniSegmentedControl": [
+      "events"
+    ],
+    "OmniSelect": [
+      "events"
+    ],
+    "OmniSignaturePad": [
+      "events"
+    ],
+    "OmniSparkline": [
+      "series"
+    ],
+    "OmniSpeechToText": [
+      "events"
+    ],
+    "OmniSpeechToTextButton": [
+      "events"
+    ],
+    "OmniSpreadsheet": [
+      "events"
+    ],
+    "OmniStepper": [
+      "events"
+    ],
+    "OmniSuggestionChips": [
+      "suggestions",
+      "events"
+    ],
+    "OmniTabs": [
+      "events"
+    ],
+    "OmniTagInput": [
+      "suggestions",
+      "events"
+    ],
+    "OmniThinkingBlock": [
+      "events"
+    ],
+    "OmniToolBar": [
+      "events"
+    ],
+    "OmniTreeItem": [
+      "template",
+      "suggestions"
+    ],
+    "OmniVirtualKeyboard": [
+      "events"
+    ],
+    "OmniVirtualize": [
+      "template",
+      "volume"
+    ]
+  },
+  "members": 2231,
+  "automaticEditors": 1443,
+  "routes": 134,
+  "reflow": 44,
+  "requiresReview": {
+    "/showcase/auth-layout": [
+      "color-contrast"
+    ],
+    "/showcase/barcode": [
+      "color-contrast"
+    ],
+    "/showcase/chart": [
+      "color-contrast"
+    ],
+    "/showcase/command-palette": [
+      "color-contrast"
+    ],
+    "/showcase/datafilter": [
+      "color-contrast"
+    ],
+    "/showcase/datagrid": [
+      "th-has-data-cells"
+    ],
+    "/showcase/diagram": [
+      "color-contrast"
+    ],
+    "/showcase/diff-viewer": [
+      "color-contrast"
+    ],
+    "/showcase/document-viewer": [
+      "color-contrast"
+    ],
+    "/showcase/gantt": [
+      "color-contrast"
+    ],
+    "/showcase/kbd": [
+      "color-contrast"
+    ],
+    "/showcase/markdown": [
+      "color-contrast"
+    ],
+    "/showcase/mention-input": [
+      "color-contrast"
+    ],
+    "/showcase/parallax": [
+      "color-contrast"
+    ],
+    "/showcase/progress-circular": [
+      "color-contrast"
+    ],
+    "/showcase/qty-stepper": [
+      "color-contrast"
+    ],
+    "/showcase/report-viewer": [
+      "color-contrast"
+    ],
+    "/showcase/scheduler": [
+      "color-contrast"
+    ],
+    "/showcase/speech-to-text": [
+      "color-contrast"
+    ],
+    "/showcase/splitter": [
+      "color-contrast"
+    ],
+    "/showcase/workflow-designer": [
+      "color-contrast"
+    ]
+  },
+  "reviewedRoutes": [
+    "/showcase/auth-layout",
+    "/showcase/barcode",
+    "/showcase/chart",
+    "/showcase/command-palette",
+    "/showcase/datafilter",
+    "/showcase/datagrid",
+    "/showcase/diagram",
+    "/showcase/diff-viewer",
+    "/showcase/document-viewer",
+    "/showcase/gantt",
+    "/showcase/kbd",
+    "/showcase/markdown",
+    "/showcase/mention-input",
+    "/showcase/parallax",
+    "/showcase/progress-circular",
+    "/showcase/qty-stepper",
+    "/showcase/report-viewer",
+    "/showcase/scheduler",
+    "/showcase/speech-to-text",
+    "/showcase/splitter",
+    "/showcase/workflow-designer"
+  ],
+  "humanReview": "pending",
+  "emulatedTouch": [
+    "/showcase/auth-layout",
+    "/showcase/barcode",
+    "/showcase/chart",
+    "/showcase/command-palette",
+    "/showcase/datafilter",
+    "/showcase/datagrid",
+    "/showcase/diagram",
+    "/showcase/diff-viewer",
+    "/showcase/document-viewer",
+    "/showcase/gantt",
+    "/showcase/kbd",
+    "/showcase/markdown",
+    "/showcase/mention-input",
+    "/showcase/parallax",
+    "/showcase/progress-circular",
+    "/showcase/qty-stepper",
+    "/showcase/report-viewer",
+    "/showcase/scheduler",
+    "/showcase/speech-to-text",
+    "/showcase/splitter",
+    "/showcase/workflow-designer"
+  ],
+  "states": [
+    "accordion-expanded",
+    "archive-dialog",
+    "carousel-next",
+    "cities-checked",
+    "column-edited",
+    "confirmation-enabled",
+    "filter-hover",
+    "form-invalid",
+    "gantt-selected",
+    "kanban-filtered",
+    "masonry-highlight",
+    "mention-options",
+    "overlay-open",
+    "password-visible",
+    "period-selected",
+    "popover-open",
+    "required-empty",
+    "second-tab",
+    "sheet-open",
+    "stepper-last",
+    "steps-expanded",
+    "suggestion-active",
+    "suggestions-closed",
+    "tag-added",
+    "virtualized-end"
+  ],
+  "backlog": {
+    "byCategory": {
+      "Ai": {
+        "OmniAiConversation": "/showcase/ai-conversation"
+      },
+      "Buttons": {
+        "OmniFab": "/showcase/fab",
+        "OmniFabMenu": "/showcase/fab",
+        "OmniFabMenuItem": "/showcase/fab",
+        "OmniScrollToTopButton": "/showcase/fab",
+        "OmniSocialButton": "/showcase/social-button",
+        "OmniSplitButton": "/showcase/split-toggle-button"
+      },
+      "Data": {
+        "OmniDataFilterItem": "/showcase/datafilter",
+        "OmniDataImport": "/showcase/data-import",
+        "OmniDayView": "/showcase/scheduler",
+        "OmniDropZone": "/showcase/dropzone",
+        "OmniDropZoneContainer": "/showcase/dropzone",
+        "OmniDropZoneItem": "/showcase/dropzone",
+        "OmniFileManager": "/showcase/file-manager",
+        "OmniGanttColumn": "/showcase/gantt",
+        "OmniGanttForm": "/showcase/gantt-form",
+        "OmniHtmlEditor": "/showcase/html-editor",
+        "OmniHtmlEditorButton": "/showcase/html-editor",
+        "OmniKanbanForm": "/showcase/kanban-form",
+        "OmniMonthView": "/showcase/scheduler",
+        "OmniMultiDayView": "/showcase/scheduler",
+        "OmniPivotColumn": "/showcase/pivot",
+        "OmniPivotRow": "/showcase/pivot",
+        "OmniPivotValue": "/showcase/pivot",
+        "OmniReportViewer": "/showcase/report-viewer",
+        "OmniSchedulerForm": "/showcase/scheduler-form",
+        "OmniTreeLevel": "/showcase/tree",
+        "OmniWeekView": "/showcase/scheduler",
+        "OmniWorkflowDesigner": "/showcase/workflow-designer",
+        "OmniYearPlannerView": "/showcase/scheduler",
+        "OmniYearTimelineView": "/showcase/scheduler",
+        "OmniYearView": "/showcase/scheduler"
+      },
+      "Display": {
+        "OmniCardMedia": "/showcase/card",
+        "OmniCarouselItem": "/showcase/carousel",
+        "OmniImage": "/showcase/image",
+        "OmniLink": "/showcase/label-link",
+        "OmniNotificationCenter": "/showcase/notification-center",
+        "OmniTransferQueue": "/showcase/transfer-queue"
+      },
+      "Layout": {
+        "OmniAppearanceToggle": "/showcase/appearance-toggle",
+        "OmniAuthLayout": "/showcase/auth-layout",
+        "OmniBentoItem": "/showcase/bento",
+        "OmniBreakpointProvider": "/showcase/breakpoints",
+        "OmniCulturePicker": "/showcase/culture-picker",
+        "OmniCultureScope": "/showcase/localization",
+        "OmniDashboard": "/showcase/dashboard",
+        "OmniDrawer": "/showcase/wireframes/appbar-left-drawer-persistent",
+        "OmniDrawerToggle": "/showcase/wireframes/left-right-drawer",
+        "OmniHidden": "/showcase/hidden",
+        "OmniLayout": "/showcase/layout",
+        "OmniMain": "/showcase/a11y",
+        "OmniMediaQuery": "/showcase/media-query",
+        "OmniPaneToolbar": "/cadastros/categorias",
+        "OmniParallax": "/showcase/parallax",
+        "OmniParallaxLayer": "/showcase/parallax",
+        "OmniSplitterPane": "/showcase/splitter",
+        "OmniSwipeArea": "/showcase/swipearea",
+        "OmniTheme": "/showcase/theme-picker",
+        "OmniThemePicker": "/showcase/theme-picker"
+      },
+      "Marketing": {
+        "OmniHero": "/showcase/marketing",
+        "OmniMosaic": "/showcase/marketing",
+        "OmniMosaicCard": "/showcase/marketing"
+      },
+      "Navigation": {
+        "OmniExitPrompt": "/showcase/exit-prompt",
+        "OmniGlobalSearch": "/showcase/global-search",
+        "OmniHotkey": "/showcase/hotkeys",
+        "OmniStep": "/showcase/stepper"
+      },
+      "Overlay": {
+        "AlertDialog": "/showcase/dialog",
+        "ConfirmDialog": "/showcase/dialog",
+        "OmniContextMenuHost": "/showcase/context-menu",
+        "OmniDialogHost": "/showcase/dialog",
+        "OmniNotificationHost": "/showcase/notification",
+        "OmniOverlayHosts": "/showcase/dialog",
+        "OmniTooltipHost": "/showcase/tooltip",
+        "OmniTour": "/showcase/tour",
+        "OmniTourHost": "/showcase/tour",
+        "OmniTourStep": "/showcase/tour"
+      }
+    },
+    "addedSince107": [
+      "OmniCardBody",
+      "OmniCardGroup",
+      "OmniChat",
+      "OmniCompareValidator",
+      "OmniCustomValidator",
+      "OmniDataAnnotationValidator",
+      "OmniDataFormWizard",
+      "OmniFileUpload",
+      "OmniMenuBar",
+      "OmniMenuSeparator",
+      "OmniOptionCard",
+      "OmniPanelMenuItem",
+      "OmniPanelMenuSection",
+      "OmniPropertyGrid",
+      "OmniRangeValidator",
+      "OmniRecurrenceEditor",
+      "OmniRegexValidator",
+      "OmniSignaturePad",
+      "OmniSpeechToText",
+      "OmniSpeechToTextButton",
+      "OmniValidationMessage",
+      "OmniVirtualKeyboard"
+    ],
+    "lostSince107": []
+  }
+}

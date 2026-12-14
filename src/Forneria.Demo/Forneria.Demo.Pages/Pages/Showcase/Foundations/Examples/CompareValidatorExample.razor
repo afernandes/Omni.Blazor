@@ -1,0 +1,13 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniForm TModel="PlaygroundContact" Model="@_contact" @ref="_form" AddDataAnnotationsValidator="false">
+    <label for="reference-field">Referência</label>
+    <OmniTextBox InputId="reference-field" Name="reference" @bind-Value="_reference" />
+    <label for="sample-field">Contato</label>
+    <OmniTextBox InputId="sample-field" Name="contact" @bind-Value="_contact.Nome" />
+    <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
+    <div aria-live="polite">
+        <OmniCompareValidator Component="contact" ShowMessage="true" Text="Confira os valores." OtherComponent="reference" Operator="OmniCompareValidator.CompareOperator.Equal" />
+    </div>
+</OmniForm>

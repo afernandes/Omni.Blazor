@@ -21,7 +21,8 @@ public class OmniRequiredValidatorTests : TestContextBase
     private (IRenderedComponent<OmniRequiredValidator> Cut, EditContext Ctx) RenderRequired(
         IOmniFormComponent input,
         string message = "Required.",
-        object? defaultValue = null)
+        object? defaultValue = null,
+        bool showMessage = false)
     {
         var ctx = new EditContext(new Model());
         var registry = new StubFormRegistry().Register(input);
@@ -31,8 +32,26 @@ public class OmniRequiredValidatorTests : TestContextBase
             .AddCascadingValue<IOmniFormRegistry>(registry)
             .Add(c => c.Component, input.ResolvedName)
             .Add(c => c.Text, message)
+            .Add(c => c.ShowMessage, showMessage)
             .Add(c => c.DefaultValue, defaultValue));
         return (cut, ctx);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Validate_InvalidField_RespectsInlineMessageVisibility(bool showMessage)
+    {
+        var (cut, context) = RenderRequired(new StubFormComponent("", "name"), showMessage: showMessage);
+
+        Assert.Empty(cut.FindAll(".omni-validator-message"));
+        await cut.InvokeAsync(() => Assert.False(context.Validate()));
+
+        Assert.Equal("Required.", Assert.Single(context.GetValidationMessages()));
+        if (showMessage)
+            Assert.Equal("Required.", cut.Find(".omni-validator-message").TextContent);
+        else
+            Assert.Empty(cut.FindAll(".omni-validator-message"));
     }
 
     [Fact]

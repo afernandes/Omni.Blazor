@@ -1,0 +1,11 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniForm TModel="PlaygroundContact" Model="@_contact" @ref="_form" AddDataAnnotationsValidator="false">
+    <label for="sample-field">Contato</label>
+    <OmniTextBox InputId="sample-field" Name="contact" @bind-Value="_contact.Nome" />
+    <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
+    <div aria-live="polite">
+        <OmniCustomValidator Component="contact" ShowMessage="true" Text="Use o prefixo OM-." TValue="string" Validator="@AcceptCode" />
+    </div>
+</OmniForm>

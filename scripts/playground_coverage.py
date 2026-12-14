@@ -19,6 +19,8 @@ def verify(component, actual):
     controls = sorted([p["name"], kind] for p in component["parameters"] if (kind := expected_control(p)))
     sensitive = {"OmniSecurityCode": "Value", "OmniPassword": "Value", "OmniPasswordStrength": "Password"}.get(component["name"])
     for pair in controls:
+        if component["name"] == "OmniRegexValidator" and pair[0] == "Pattern":
+            pair[1] = "select-one"
         if pair[0] == sensitive:
             pair[1] = "password"
     if sorted(actual["api"]) != api or sorted(actual["controls"]) != controls:
@@ -28,6 +30,7 @@ def verify(component, actual):
 
 def verify_specialized(name, editors):
     expected = {
+        "OmniRangeValidator": ["maximum", "minimum"],
         "OmniSuggestionChips": ["events", "suggestions"],
         "OmniDocumentViewer": ["document", "events"],
         "OmniDataGridColumn": ["collection"],

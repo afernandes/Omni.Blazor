@@ -43,6 +43,7 @@ def inspect(context, url):
                      "Message", "Citation", "PromptInput",
                      "Col", "Masonry", "SplitView", "SplitAsideLabel",
                      "RequiredValidator", "EmailValidator", "LengthValidator",
+                     "CompareValidator", "RangeValidator", "RegexValidator", "CustomValidator", "DataAnnotationValidator", "ValidationMessage", "PropertyGrid", "DataFormWizard",
                      "DataGridColumn", "DescriptionItem", "TimelineItem",
                      "TabItem", "AccordionItem", "MenuBarItem",
                      "AppBar", "Footer", "CommandPalette",

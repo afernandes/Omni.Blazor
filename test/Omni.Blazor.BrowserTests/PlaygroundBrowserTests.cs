@@ -587,23 +587,95 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Theory]
+    [InlineData("PropertyGrid", "Validar")]
+    [InlineData("DataFormWizard", "Avançar")]
+    public async Task Submit_ValidatorPreview_ValidatesContactBeforeContinuing(string name, string action)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var preview = panel.Locator(".preview");
+        var submit = preview.GetByRole(AriaRole.Button, new() { Name = action, Exact = true });
+        await submit.ClickAsync();
+        await Expect(preview).ToContainTextAsync("Informe o nome.");
+        await preview.GetByLabel("Nome").First.FillAsync("Ana");
+        await submit.ClickAsync();
+        if (name == "DataFormWizard")
+        {
+            var complete = preview.GetByRole(AriaRole.Button, new() { Name = "Concluir", Exact = true });
+            await complete.ClickAsync();
+            await Expect(preview).ToContainTextAsync("Informe o e-mail.");
+            await preview.GetByLabel("E-mail").First.FillAsync("ana@example.org");
+            await complete.ClickAsync();
+        }
+        await Expect(panel.Locator("output").Last).ToContainTextAsync("OnValidSubmit · Ana");
+    }
+
+    [Fact]
+    public async Task Edit_ValidatorPreview_AppliesSelectedPatternAndRangeAndRestoresDefaults()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        var submit = preview.GetByRole(AriaRole.Button, new() { Name = "Validar" });
+        var snippet = panel.Locator("textarea[readonly]").Last;
+        var status = panel.Locator("output").Last;
+        await SelectAsync(panel, "RegexValidator");
+        await panel.Locator("[data-parameter=Pattern] select").SelectOptionAsync("^[A-Z]{2}[0-9]{3}$");
+        await preview.GetByLabel("Contato").FillAsync("AB123");
+        await submit.ClickAsync();
+        await Expect(status).ToContainTextAsync("OnValidSubmit");
+        Assert.Contains("^[A-Z]{2}[0-9]{3}$", await snippet.InputValueAsync());
+
+        await SelectAsync(panel, "RangeValidator");
+        await panel.Locator("[data-editor=minimum] input").FillAsync("15");
+        await preview.GetByLabel("Quantidade").FillAsync("14");
+        await submit.ClickAsync();
+        await Expect(status).ToHaveTextAsync("OnInvalidSubmit");
+        Assert.Contains("Min=\"@(15)\" Max=\"@(15)\"", await snippet.InputValueAsync());
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar", Exact = true }).ClickAsync();
+        await Expect(panel.Locator("[data-editor=maximum] input")).ToHaveValueAsync("10");
+        await Expect(panel.Locator("[data-editor=minimum] input")).ToHaveValueAsync("1");
+    }
+
+    [Theory]
     [InlineData("RequiredValidator", "", "Ana")]
     [InlineData("EmailValidator", "ana", "ana@example.org")]
     [InlineData("LengthValidator", "ab", "abc")]
+    [InlineData("CompareValidator", "Bia", "Ana")]
+    [InlineData("RangeValidator", "11", "10")]
+    [InlineData("RegexValidator", "abc", "12345-678")]
+    [InlineData("CustomValidator", "teste", "OM-1")]
+    [InlineData("DataAnnotationValidator", "", "Ana")]
+    [InlineData("ValidationMessage", "", "Ana")]
     public async Task Submit_ValidatorPreview_RejectsInvalidAndAcceptsValidInput(string name, string invalid, string valid)
     {
         await using var context = await fixture.CreateContextAsync();
         var panel = await OpenAsync(context);
         await SelectAsync(panel, name);
-        var field = panel.GetByLabel("Contato", new() { Exact = true });
+        var field = panel.GetByLabel(name == "RangeValidator" ? "Quantidade" : "Contato", new() { Exact = true });
         var submit = panel.GetByRole(AriaRole.Button, new() { Name = "Validar", Exact = true });
         var status = panel.Locator("output").Last;
         await field.FillAsync(invalid);
         await submit.ClickAsync();
         await Expect(status).ToHaveTextAsync("OnInvalidSubmit");
+        var message = name switch
+        {
+            "CompareValidator" => "Confira os valores.",
+            "CustomValidator" => "Use o prefixo OM-.",
+            "RegexValidator" => "Formato inválido.",
+            "RangeValidator" => "Valor fora do intervalo.",
+            "DataAnnotationValidator" or "ValidationMessage" => "Informe o nome.",
+            "RequiredValidator" => "Campo obrigatório",
+            "EmailValidator" => "E-mail inválido",
+            _ => "Use de 3 a 12 caracteres"
+        };
+        var preview = panel.Locator(".preview");
+        await Expect(preview).ToContainTextAsync(message);
         await field.FillAsync(valid);
         await submit.ClickAsync();
         await Expect(status).ToContainTextAsync("OnValidSubmit");
+        await Expect(preview).Not.ToContainTextAsync(message);
     }
 
     [Theory]
@@ -1135,6 +1207,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Message", "Citation", "PromptInput",
             "Col", "Masonry", "SplitView", "SplitAsideLabel",
             "RequiredValidator", "EmailValidator", "LengthValidator",
+            "CompareValidator", "RangeValidator", "RegexValidator", "CustomValidator", "DataAnnotationValidator", "ValidationMessage", "PropertyGrid", "DataFormWizard",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
             "TabItem", "AccordionItem", "MenuBarItem",
             "AppBar", "Footer", "CommandPalette",
@@ -1186,6 +1259,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Message", "Citation", "PromptInput",
             "Col", "Masonry", "SplitView", "SplitAsideLabel",
             "RequiredValidator", "EmailValidator", "LengthValidator",
+            "CompareValidator", "RangeValidator", "RegexValidator", "CustomValidator", "DataAnnotationValidator", "ValidationMessage", "PropertyGrid", "DataFormWizard",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
             "TabItem", "AccordionItem", "MenuBarItem",
             "AppBar", "Footer", "CommandPalette",
@@ -1202,6 +1276,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             await files.Locator("summary").ClickAsync();
             var source = files.Locator("textarea");
             var model = name is "DataFilter" or "RequiredValidator" or "EmailValidator" or "LengthValidator"
+                or "CompareValidator" or "RangeValidator" or "RegexValidator" or "CustomValidator" or "DataAnnotationValidator" or "ValidationMessage" or "PropertyGrid" or "DataFormWizard"
                 or "Form" or "FormField" or "ValidationSummary" or "PivotGrid" or "DataGridForm" or "DataForm" or "Scheduler";
             await Expect(source).ToHaveCountAsync(model ? 3 : 2);
             Assert.Contains($"<Omni{name}", await source.First.InputValueAsync());

@@ -1,0 +1,11 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniPropertyGrid @ref="_grid" TModel="PlaygroundContact" Model="@_contact" Title="Contato"
+                  Editable="true" RenderFormElement="true" AddDataAnnotationsValidator="true" ShowValidationSummary="true"
+                  OnValidSubmit="Submitted" OnInvalidSubmit="Invalid">
+    <Actions>
+        <OmniButton Text="Validar" OnClick="@(_ => _grid!.SubmitAsync())" />
+    </Actions>
+</OmniPropertyGrid>
+<output>@_result</output>

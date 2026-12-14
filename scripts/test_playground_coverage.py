@@ -4,6 +4,15 @@ from playground_coverage import verify, verify_specialized
 
 
 class CoverageTests(unittest.TestCase):
+    def test_regex_pattern_requires_a_choice(self):
+        component = {"name": "OmniRegexValidator",
+                     "parameters": [{"name": "Pattern", "kind": "parameter", "type": "string"}]}
+        actual = {"api": [["Pattern", "parameter"]], "controls": [["Pattern", "select-one"]]}
+        self.assertEqual(1, verify(component, actual)["editors"])
+        actual["controls"] = [["Pattern", "text"]]
+        with self.assertRaises(ValueError):
+            verify(component, actual)
+
     def test_card_group_and_callbacks_require_their_own_controls(self):
         verify_specialized("OmniCardGroup", ["template", "collection"])
         for name in ("OmniSignaturePad", "OmniSpeechToText", "OmniSpeechToTextButton",
@@ -25,7 +34,8 @@ class CoverageTests(unittest.TestCase):
                     verify_specialized(name, invalid)
 
     def test_specialized_controls_require_both_editors(self):
-        for name, controls in (("OmniChart", ["series", "chart"]), ("OmniVirtualize", ["volume", "template"])):
+        for name, controls in (("OmniRangeValidator", ["minimum", "maximum"]),
+                               ("OmniChart", ["series", "chart"]), ("OmniVirtualize", ["volume", "template"])):
             verify_specialized(name, controls)
             with self.assertRaises(ValueError):
                 verify_specialized(name, controls[:1])
