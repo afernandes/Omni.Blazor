@@ -2,8 +2,8 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
-using Omni.Blazor.Services;
 using Omni.Blazor.Components;
+using Omni.Blazor.Services;
 
 namespace Omni.Blazor.Tests.Components.Inputs;
 
