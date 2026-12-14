@@ -723,6 +723,20 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(panel.Locator(".preview")).ToContainTextAsync("Recife");
     }
 
+    [Theory]
+    [InlineData("TreeGridColumn", "Title")]
+    [InlineData("DataFilter", "AddFilterText")]
+    public async Task Edit_DataTools_ReflectsLabelsAndSource(string name, string property)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        await panel.Locator($"[data-parameter={property}] input").FillAsync("Local de entrega");
+        await Expect(panel.Locator(".preview")).ToContainTextAsync("Local de entrega");
+        await Expect(panel.Locator("textarea[readonly]").Last).ToHaveValueAsync(
+            new System.Text.RegularExpressions.Regex("Local de entrega"));
+    }
+
     [Fact]
     public async Task Activate_SheetAndDialog_DismissesAndConfirms()
     {
@@ -867,6 +881,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
             "SecurityCode", "MentionInput", "PickList",
+            "DataFilter", "TreeGridColumn",
             "RequiredValidator", "EmailValidator", "LengthValidator",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
             "TabItem", "AccordionItem", "MenuBarItem",
@@ -911,6 +926,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
             "SecurityCode", "MentionInput", "PickList",
+            "DataFilter", "TreeGridColumn",
             "RequiredValidator", "EmailValidator", "LengthValidator",
             "DataGridColumn", "DescriptionItem", "TimelineItem",
             "TabItem", "AccordionItem", "MenuBarItem",
@@ -927,13 +943,13 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             await SelectAsync(panel, name);
             await files.Locator("summary").ClickAsync();
             var source = files.Locator("textarea");
-            var model = name is "RequiredValidator" or "EmailValidator" or "LengthValidator"
+            var model = name is "DataFilter" or "RequiredValidator" or "EmailValidator" or "LengthValidator"
                 or "Form" or "FormField" or "ValidationSummary" or "PivotGrid" or "DataGridForm" or "DataForm" or "Scheduler";
             await Expect(source).ToHaveCountAsync(model ? 3 : 2);
             Assert.Contains($"<Omni{name}", await source.First.InputValueAsync());
             Assert.Contains($"partial class {name}Example", await source.Nth(1).InputValueAsync());
             if (model)
-                Assert.Contains(name == "PivotGrid" ? "PlaygroundOrder" : name == "Scheduler" ? "PlaygroundMeeting" : "PlaygroundContact",
+                Assert.Contains(name is "PivotGrid" or "DataFilter" ? "PlaygroundOrder" : name == "Scheduler" ? "PlaygroundMeeting" : "PlaygroundContact",
                     await source.Last.InputValueAsync());
         }
         await SelectAsync(panel, "Button");

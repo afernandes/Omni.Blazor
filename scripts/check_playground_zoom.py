@@ -36,6 +36,7 @@ def inspect(context, url):
                      "DiagramCanvas", "StatGroup", "AvatarGroup", "Stepper", "Carousel", "Overlay",
                      "DescriptionList", "Result", "Icon", "PanelMenu", "ToolBar", "CheckBoxList", "Radio",
                      "SecurityCode", "MentionInput", "PickList",
+                     "DataFilter", "TreeGridColumn",
                      "RequiredValidator", "EmailValidator", "LengthValidator",
                      "DataGridColumn", "DescriptionItem", "TimelineItem",
                      "TabItem", "AccordionItem", "MenuBarItem",

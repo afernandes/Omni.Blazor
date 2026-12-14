@@ -161,6 +161,23 @@
                                       Orientation="@Choice("Orientation", Orientation.Vertical)" ShowHeader="@Flag("ShowHeader")"
                                       Disabled="@Disabled" Moved="@(_ => RecordEvent("Lista atualizada"))" />
                         break;
+                    case "OmniDataFilter":
+                        <OmniDataFilter TItem="PlaygroundOrder" Data="@_purchases" Schema="@OrderFilter"
+                                        AddFilterText="@Get("AddFilterText")" AllowGroups="@Flag("AllowGroups")"
+                                        AllowSqlMode="@Flag("AllowSqlMode")" ShowSqlPreview="@Flag("ShowSqlPreview")"
+                                        Auto="@Flag("Auto")" Disabled="@Disabled" Logic="@Choice("Logic", default(FilterLogic))"
+                                        ViewChanged="@(rows => RecordEvent($"Resultados · {rows.Count()}"))" />
+                        break;
+                    case "OmniTreeGridColumn":
+                        <OmniTreeGrid @key="Snippet" TItem="string" Items="@Roots" KeySelector="@(item => item)" AriaLabel="Regiões"
+                                      Children="Branches" HasChildren="@(item => item == "Brasil")">
+                            <Columns>
+                                <OmniTreeGridColumn TItem="string" Title="@Get("Title")" Width="@Get("Width")"
+                                                    TextSelector="@(item => item)" IsHierarchyAnchor="@Flag("IsHierarchyAnchor")"
+                                                    Align="@Choice("Align", default(TreeGridColumnAlign))" />
+                            </Columns>
+                        </OmniTreeGrid>
+                        break;
                     case "OmniRequiredValidator":
                     case "OmniEmailValidator":
                     case "OmniLengthValidator":
