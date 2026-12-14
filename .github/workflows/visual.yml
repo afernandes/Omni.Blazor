@@ -14,6 +14,8 @@ on:
       - 'scripts/check_playground_zoom.py'
       - 'scripts/review_pending.py'
       - 'scripts/showcase_summary.py'
+      - 'scripts/test_review_checklist.py'
+      - 'docs/auditoria/95-homologacao-assistiva.md'
       - 'docs/auditoria/evidencias/evolucao/*-62.json'
       - 'docs/auditoria/evidencias/evolucao/*-97.json'
       - 'scripts/contrast_samples.py'
