@@ -1,12 +1,13 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
+using Omni.Blazor.Components;
 using Omni.Blazor.Models;
 using Omni.Blazor.Services;
 
 namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
 
-public partial class CatalogPlayground
+public partial class CatalogPlayground : IDisposable
 {
     [Inject] private ClipboardService Clipboard { get; set; } = default!;
     private static readonly IReadOnlyDictionary<string, JsonElement> Items = ReadCatalog();
@@ -43,6 +44,7 @@ public partial class CatalogPlayground
         }
     ];
 
+    private OmniForm<PlaygroundContact>? _form;
     private PlaygroundContact _contact = new();
     private bool MultipleCities => _name is "OmniMultiSelect" or "OmniMultiListBox";
     private bool IsCitySelector => MultipleCities || _name is "OmniRadioGroup" or "OmniListBox" or "OmniEntityPicker" or "OmniSelect" or "OmniAutoComplete";
@@ -87,7 +89,7 @@ public partial class CatalogPlayground
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
+        ("OmniDiagramCanvas" or "OmniStatGroup" or "OmniTabs" or "OmniAccordion" or "OmniSplitter" or "OmniMenu" or "OmniPopover" or "OmniConfirmPrompt" or "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
     private IEnumerable<JsonElement> Fields => Properties.Where(Editable);
@@ -112,11 +114,81 @@ public partial class CatalogPlayground
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniForm")
+                return start + """
+                     TModel="PlaygroundContact" Model="@_contact" @ref="_form">
+                        <OmniValidationSummary Title="Confira o formulário" />
+                        <OmniFormField For="sample-name" Label="Nome" Required ValidationFor="@(() => _contact.Nome)">
+                            <OmniTextBox InputId="sample-name" @bind-Value="_contact.Nome" />
+                        </OmniFormField>
+                        <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
+                    </OmniForm>
+                    """;
+            if (_name == "OmniFormField")
+                return start + """
+                     ValidationFor="@(() => _contact.Nome)">
+                        <OmniTextBox InputId="sample-name" @bind-Value="_contact.Nome" />
+                    </OmniFormField>
+                    """;
+            if (_name == "OmniMenu")
+                return start + """
+                    >
+                        <OmniMenuItem Text="Arquivar" OnClick="@Archive" />
+                        <OmniMenuItem Text="Excluir" Disabled />
+                    </OmniMenu>
+                    """;
+            if (_name == "OmniPopover")
+                return start + """
+                    >
+                        <Trigger><OmniButton Text="Ações" /></Trigger>
+                        <ChildContent>
+                            <OmniMenu>
+                                <OmniMenuItem Text="Arquivar" OnClick="@Archive" />
+                            </OmniMenu>
+                        </ChildContent>
+                    </OmniPopover>
+                    """;
+            if (_name == "OmniConfirmPrompt")
+                return start + """
+                     OnConfirm="@Archive" />
+                    """;
+            if (_name == "OmniTabs")
+                return start + """
+                    >
+                        <OmniTabItem Title="Resumo">Pedido recebido</OmniTabItem>
+                        <OmniTabItem Title="Entrega">Saiu para entrega</OmniTabItem>
+                    </OmniTabs>
+                    """;
+            if (_name == "OmniAccordion")
+                return start + """
+                    >
+                        <OmniAccordionItem Title="Resumo">Pedido recebido</OmniAccordionItem>
+                        <OmniAccordionItem Title="Entrega">Saiu para entrega</OmniAccordionItem>
+                    </OmniAccordion>
+                    """;
+            if (_name == "OmniSplitter")
+                return start + """
+                    >
+                        <OmniSplitterPane Size="40%" Min="20%">Resumo</OmniSplitterPane>
+                        <OmniSplitterPane Min="20%">Pedido recebido</OmniSplitterPane>
+                    </OmniSplitter>
+                    """;
+            if (_name == "OmniDiagramCanvas")
+                return start + """
+                     Nodes="@Flow.Nodes" Edges="@Flow.Edges" Style="height:320px" />
+                    """;
+            if (_name == "OmniStatGroup")
+                return start + """
+                    >
+                        <OmniStat Label="Recebidos" Value="46" />
+                        <OmniStat Label="Entregues" Value="39" />
+                    </OmniStatGroup>
+                    """;
             if (_name == "OmniVirtualize")
                 return start + $"""
                      TItem="string" Items="@(Products[..{_products.Length}])" ItemSize="40">
                         <ItemContent Context="product">
-                            <div style="height:40px">@product</div>
+                            <div style="height:40px">{(_highlight ? "<strong>@product</strong>" : "@product")}</div>
                         </ItemContent>
                     </OmniVirtualize>
                     """;
@@ -227,6 +299,9 @@ public partial class CatalogPlayground
     protected override void OnInitialized() => Reset();
     private void Reset()
     {
+        CancelCopy();
+        _form = null;
+        _contact = new();
         _revision++;
         _showExample = false;
         _values.Clear();
@@ -250,6 +325,39 @@ public partial class CatalogPlayground
         LoadExamples();
         switch (_name)
         {
+            case "OmniForm":
+                _values["AddDataAnnotationsValidator"] = "true";
+                break;
+            case "OmniFormField":
+                _values["Label"] = "Nome";
+                _values["For"] = "sample-name";
+                _values["Required"] = "true";
+                break;
+            case "OmniValidationSummary":
+                _values["Title"] = "Confira o formulário";
+                break;
+            case "OmniPopover":
+                _values["CloseOnContentClick"] = "true";
+                break;
+            case "OmniConfirmPrompt":
+                _values["Title"] = "Arquivar pedido";
+                _values["Label"] = "Digite ARQUIVAR";
+                _values["ConfirmationText"] = "ARQUIVAR";
+                _values["ButtonText"] = "Confirmar";
+                _values["CaseSensitive"] = "true";
+                break;
+            case "OmniTabs":
+                _values["ActiveIndex"] = "0";
+                break;
+            case "OmniSplitter":
+                _values["Height"] = "180px";
+                break;
+            case "OmniDiagramCanvas":
+                _values["ReadOnly"] = _values["ShowControls"] = _values["FitOnMount"] = "true";
+                break;
+            case "OmniStatGroup":
+                _values["Columns"] = "2";
+                break;
             case "OmniVirtualize":
                 _values["Height"] = "240px";
                 _values["OverscanCount"] = "3";
@@ -286,7 +394,6 @@ public partial class CatalogPlayground
                 _values["AllowSorting"] = _values["AllowSearch"] = _values["AllowPaging"] = "true";
                 break;
             case "OmniDataForm":
-                _contact = new();
                 _values["ShowSubmitButton"] = _values["ShowValidationSummary"] = "true";
                 _values["SubmitText"] = "Validar";
                 break;
@@ -321,5 +428,34 @@ public partial class CatalogPlayground
     }
 
     private void Clicked() => RecordEvent($"OnClick · {++_clicks}");
-    private async Task CopyAsync() => _status = await Clipboard.TryWriteTextAsync(Snippet) ? "Código copiado." : "Selecione o código para copiar.";
+    private CancellationTokenSource? _pendingCopy;
+
+    private Task CopyAsync() => CopyTextAsync(Snippet, "Código copiado.", "Selecione o código para copiar.");
+
+    private async Task CopyTextAsync(string text, string success, string failure)
+    {
+        CancelCopy();
+        using var current = new CancellationTokenSource();
+        _pendingCopy = current;
+        try
+        {
+            var copied = await Clipboard.TryWriteTextAsync(text, current.Token);
+            if (!current.IsCancellationRequested)
+                _status = copied ? success : failure;
+        }
+        finally
+        {
+            if (ReferenceEquals(_pendingCopy, current))
+                _pendingCopy = null;
+        }
+    }
+
+    private void CancelCopy()
+    {
+        var pending = _pendingCopy;
+        _pendingCopy = null;
+        pending?.Cancel();
+    }
+
+    public void Dispose() => CancelCopy();
 }

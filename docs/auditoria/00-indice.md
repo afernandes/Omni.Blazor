@@ -60,3 +60,4 @@ Comece pelo [diagnóstico](01-resumo-executivo.md). Para reproduzir os dois prob
 - [56 · Retorno do foco no primeiro diálogo](56-foco-dialogo.md)
 - [57 a 62 · Seleção, dados e acessibilidade no Playground](57-62-playground-acessibilidade.md)
 - [63 a 69 · Prévias, desempenho e preparação da versão](63-69-previas-desempenho-versao.md)
+- [70 a 78 · Playground, acessibilidade e ensaio de release](70-78-playground-acessibilidade-release.md)

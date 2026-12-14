@@ -42,7 +42,10 @@
                 ? "0 0 16px"
                 : $"{pct.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} 0 0";
 
-            <div id="@pane.Id" class="@PaneCss(pane, idx)" style="@($"flex: {flex};")">
+            <div id="@pane.Id" class="@PaneCss(pane, idx)" style="@($"flex: {flex};")"
+                 role="@(isCollapsed ? null : "group")"
+                 aria-label="@(isCollapsed ? null : PaneLabel(pane, idx))"
+                 tabindex="@(isCollapsed ? null : "0")">
                 @* Hide content when collapsed so the 28px peek strip stays
                    visually clean (no leaking text fragments). *@
                 @if (!isCollapsed) { @pane.ChildContent }

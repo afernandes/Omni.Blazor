@@ -31,7 +31,9 @@ def inspect(context, url):
         page.wait_for_function("zoom => Math.abs(window.innerWidth - 1280 / zoom) < 2", arg=zoom)
         for name in ("ListBox", "MultiListBox", "RadioGroup", "PivotGrid", "Timeline", "DiffViewer", "Sparkline",
                      "Password", "PasswordStrength", "TagInput", "SegmentedControl", "Breadcrumb", "PaneHeader",
-                     "Bento", "Kanban", "Gantt", "Virtualize"):
+                     "Bento", "Kanban", "Gantt", "Virtualize", "Form", "FormField", "ValidationSummary",
+                     "Menu", "Popover", "ConfirmPrompt", "Tabs", "Accordion", "Splitter", "Chart",
+                     "DiagramCanvas", "StatGroup"):
             selector.select_option("Omni" + name)
             preview = page.locator(f'.preview[data-component="Omni{name}"]')
             preview.wait_for()

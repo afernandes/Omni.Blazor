@@ -302,6 +302,157 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Theory]
+    [InlineData("Form")]
+    [InlineData("FormField")]
+    [InlineData("ValidationSummary")]
+    public async Task Submit_EmptyThenCorrectedName_ReportsValidation(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var preview = panel.Locator(".preview");
+        var submit = preview.GetByRole(AriaRole.Button, new() { Name = "Validar" });
+        await submit.ClickAsync();
+        await Expect(preview).ToContainTextAsync("Informe o nome.");
+        await Expect(panel.Locator("output")).ToContainTextAsync("OnInvalidSubmit");
+        await preview.GetByRole(AriaRole.Textbox).FillAsync("Ana");
+        await submit.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("OnValidSubmit · Ana");
+        await Expect(preview).Not.ToContainTextAsync("Informe o nome.");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar" }).ClickAsync();
+        await Expect(preview.GetByRole(AriaRole.Textbox)).ToHaveValueAsync("");
+    }
+
+    [Fact]
+    public async Task Activate_OverlayActions_ConfirmsOnlyMatchingInput()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Menu");
+        await preview.GetByText("Arquivar").ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Arquivado");
+        await SelectAsync(panel, "Popover");
+        await preview.GetByText("Ações").ClickAsync();
+        var action = panel.Page.GetByText("Arquivar", new() { Exact = true });
+        await action.ClickAsync();
+        await Expect(action).ToBeHiddenAsync();
+        await panel.Locator("[data-parameter=CloseOnContentClick] input").UncheckAsync();
+        await preview.GetByText("Ações").ClickAsync();
+        await action.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Arquivado");
+        await Expect(action).ToBeVisibleAsync();
+        await action.PressAsync("Escape");
+        await SelectAsync(panel, "ConfirmPrompt");
+        var input = preview.GetByRole(AriaRole.Textbox);
+        var confirm = preview.GetByRole(AriaRole.Button, new() { Name = "Confirmar" });
+        await input.FillAsync("arquivar");
+        await Expect(confirm).ToBeDisabledAsync();
+        await input.FillAsync("ARQUIVAR");
+        await confirm.ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Arquivado");
+    }
+
+    [Fact]
+    public async Task Navigate_PanelsAndTabs_SynchronizesIndexAndExpansion()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Tabs");
+        await preview.GetByText("Entrega", new() { Exact = true }).ClickAsync();
+        await Expect(preview.GetByText("Saiu para entrega")).ToBeVisibleAsync();
+        await Expect(panel.Locator("[data-parameter=ActiveIndex] input")).ToHaveValueAsync("1");
+        await SelectAsync(panel, "Accordion");
+        await preview.GetByText("Resumo").ClickAsync();
+        await Expect(preview.GetByText("Pedido recebido")).ToBeVisibleAsync();
+        await preview.GetByText("Entrega", new() { Exact = true }).ClickAsync();
+        await Expect(preview.GetByText("Saiu para entrega")).ToBeVisibleAsync();
+        await Expect(preview.GetByRole(AriaRole.Button, new() { Name = "Resumo" })).ToHaveAttributeAsync("aria-expanded", "false");
+        await SelectAsync(panel, "Splitter");
+        await panel.Page.SetViewportSizeAsync(640, 850);
+        await Expect(preview.GetByText("Resumo")).ToBeVisibleAsync();
+        var panes = preview.Locator(".omni-splitter-pane");
+        await panes.First.FocusAsync();
+        await panel.Page.Keyboard.PressAsync("Tab");
+        await Expect(preview.GetByRole(AriaRole.Separator)).ToBeFocusedAsync();
+        await panel.Page.Keyboard.PressAsync("Tab");
+        await Expect(panes.Last).ToBeFocusedAsync();
+        await Expect(preview.GetByText("Pedido recebido")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task Render_Visualizations_ShowsGraphAndMetrics()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "DiagramCanvas");
+        await Expect(preview.GetByText("Pedido recebido", new() { Exact = true }).First).ToBeVisibleAsync();
+        await Expect(preview.GetByText("Entrega", new() { Exact = true }).First).ToBeVisibleAsync();
+        await SelectAsync(panel, "StatGroup");
+        await Expect(preview).ToContainTextAsync("46");
+        await Expect(preview).ToContainTextAsync("39");
+    }
+
+    [Fact]
+    public async Task Edit_TypedSeriesAndTemplate_PreservesValidDataAndTracksCallbacks()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Chart");
+        await panel.Locator("[data-editor=chart] select").SelectOptionAsync("Line");
+        var points = panel.Locator("[data-editor=series] input");
+        var apply = panel.GetByRole(AriaRole.Button, new() { Name = "Aplicar pontos" });
+        await points.FillAsync("27; 42; 93");
+        await apply.ClickAsync();
+        await Expect(preview.Locator("table")).ToContainTextAsync("93");
+        await points.FillAsync("0; NaN");
+        await apply.ClickAsync();
+        await Expect(panel.GetByRole(AriaRole.Alert)).ToContainTextAsync("ponto 2");
+        await Expect(preview.Locator("table")).ToContainTextAsync("93");
+        await SelectAsync(panel, "Virtualize");
+        await panel.Locator("[data-editor=template] input").CheckAsync();
+        await Expect(preview.Locator("strong").First).ToHaveTextAsync("Produto 0001");
+        await SelectAsync(panel, "Tabs");
+        await preview.GetByText("Entrega", new() { Exact = true }).ClickAsync();
+        await Expect(panel.Locator("[data-editor=events]")).ToContainTextAsync("ActiveIndexChanged · 1");
+    }
+
+    [Fact]
+    public async Task Switch_PendingCopy_DiscardsOldResultAndPreservesViewSettings()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Tabs");
+        await preview.GetByText("Entrega", new() { Exact = true }).ClickAsync();
+        await panel.GetByRole(AriaRole.Combobox, new() { Name = "Prévia", Exact = true }).SelectOptionAsync("dark");
+        await Expect(preview).ToHaveAttributeAsync("data-theme", "dark");
+        await Expect(preview.GetByText("Saiu para entrega")).ToBeVisibleAsync();
+        await panel.Page.EvaluateAsync("""
+            () => Object.defineProperty(navigator, "clipboard", {
+                configurable: true,
+                value: { writeText: () => new Promise(resolve => { window.finishCopy = resolve; }) }
+            })
+            """);
+        await panel.GetByText("Copiar Razor", new() { Exact = true }).ClickAsync();
+        await panel.Page.WaitForFunctionAsync("() => typeof window.finishCopy === 'function'");
+        await SelectAsync(panel, "Button");
+        await panel.Page.EvaluateAsync("() => window.finishCopy()");
+        await panel.GetByRole(AriaRole.Combobox, new() { Name = "Prévia", Exact = true }).SelectOptionAsync("light");
+        await Expect(preview).ToHaveAttributeAsync("data-theme", "light");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("");
+        await preview.GetByRole(AriaRole.Button).First.ClickAsync();
+        await Expect(panel.Locator("output")).ToHaveTextAsync("OnClick · 1");
+        await SelectAsync(panel, "Tabs");
+        await Expect(preview).ToHaveAttributeAsync("data-theme", "light");
+        await Expect(preview.GetByText("Pedido recebido")).ToBeVisibleAsync();
+        await Expect(panel.Locator("[data-editor=events] li")).ToHaveCountAsync(0);
+    }
+
+    [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
     public async Task SkipLink_NarrowViewport_StaysWithinPageOnFocus(string direction)
@@ -333,6 +484,10 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Banner", "Label", "Stack", "Row", "Container", "Brand", "Markdown",
             "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect",
             "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
+            "Form", "FormField", "ValidationSummary",
+            "Menu", "Popover", "ConfirmPrompt",
+            "Tabs", "Accordion", "Splitter",
+            "DiagramCanvas", "StatGroup",
             "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
             "Kanban", "Gantt", "Virtualize",
@@ -343,12 +498,12 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             await SelectAsync(panel, name);
             await Expect(panel.Locator(".preview [class*='omni-']").First).ToBeAttachedAsync();
         }
-        await SelectAsync(panel, "Accordion");
+        await SelectAsync(panel, "Carousel");
         await Expect(panel.Locator(".preview")).ToContainTextAsync("demonstração do componente");
         var frame = panel.Locator("iframe");
         await Expect(frame).ToHaveCountAsync(0);
         await panel.GetByRole(AriaRole.Button, new() { Name = "Abrir demonstração aqui" }).ClickAsync();
-        await Expect(frame).ToHaveAttributeAsync("title", "Demonstração de OmniAccordion");
+        await Expect(frame).ToHaveAttributeAsync("title", "Demonstração de OmniCarousel");
         await Expect(panel.FrameLocator("iframe").Locator("h1").First).ToBeVisibleAsync(new() { Timeout = 15000 });
         await SelectAsync(panel, "Button");
         await Expect(frame).ToHaveCountAsync(0);
@@ -362,7 +517,11 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         var files = panel.GetByTestId("example-files");
         foreach (var name in new[] { "DataGrid", "DataForm", "Chart", "Select", "MultiSelect", "AutoComplete",
                      "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
-                     "Password", "PasswordStrength", "TagInput", "SegmentedControl",
+                     "Form", "FormField", "ValidationSummary",
+            "Menu", "Popover", "ConfirmPrompt",
+            "Tabs", "Accordion", "Splitter",
+            "DiagramCanvas", "StatGroup",
+            "Password", "PasswordStrength", "TagInput", "SegmentedControl",
             "Breadcrumb", "PaneHeader", "Bento",
             "Kanban", "Gantt", "Virtualize",
             "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup" })
@@ -370,7 +529,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             await SelectAsync(panel, name);
             await files.Locator("summary").ClickAsync();
             var source = files.Locator("textarea");
-            var model = name is "PivotGrid" or "DataGridForm" or "DataForm" or "Scheduler";
+            var model = name is "Form" or "FormField" or "ValidationSummary" or "PivotGrid" or "DataGridForm" or "DataForm" or "Scheduler";
             await Expect(source).ToHaveCountAsync(model ? 3 : 2);
             Assert.Contains($"<Omni{name}", await source.First.InputValueAsync());
             Assert.Contains($"partial class {name}Example", await source.Nth(1).InputValueAsync());

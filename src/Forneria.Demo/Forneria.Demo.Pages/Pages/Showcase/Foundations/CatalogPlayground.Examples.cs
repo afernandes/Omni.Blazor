@@ -12,7 +12,7 @@ public partial class CatalogPlayground
         if (assembly.GetManifestResourceInfo("Playground." + example) is null) return;
         AddFile(example);
         AddFile(example + ".cs");
-        if (_name is "OmniDataForm" or "OmniDataGridForm") AddFile("PlaygroundContact.cs");
+        if (_name is "OmniForm" or "OmniFormField" or "OmniValidationSummary" or "OmniDataForm" or "OmniDataGridForm") AddFile("PlaygroundContact.cs");
         if (_name == "OmniPivotGrid") AddFile("PlaygroundOrder.cs");
         if (_name == "OmniScheduler") AddFile("PlaygroundMeeting.cs");
 
@@ -25,9 +25,6 @@ public partial class CatalogPlayground
         }
     }
 
-    private async Task CopyFileAsync(string file)
-    {
-        _status = await Clipboard.TryWriteTextAsync(_exampleFiles[file])
-            ? $"{file} copiado." : "Selecione o conteúdo do arquivo para copiar.";
-    }
+    private Task CopyFileAsync(string file) =>
+        CopyTextAsync(_exampleFiles[file], $"{file} copiado.", "Selecione o conteúdo do arquivo para copiar.");
 }

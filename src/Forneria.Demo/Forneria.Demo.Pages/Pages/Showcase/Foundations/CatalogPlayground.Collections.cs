@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
+using Omni.Blazor.Models;
 
 namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
 
@@ -11,8 +12,12 @@ public partial class CatalogPlayground
     private double[] _trend = [];
     private string _points = "";
     private string? _collectionError;
+    private bool _highlight;
+    private ChartSeries[] _orders = Orders;
+    private ChartSeriesType _seriesType;
+
     private bool TrackEvents => IsCitySelector || _name is "OmniButton" or "OmniTagInput"
-        or "OmniSegmentedControl" or "OmniKanban" or "OmniGantt";
+        or "OmniTabs" or "OmniPopover" or "OmniSegmentedControl" or "OmniKanban" or "OmniGantt";
 
     private void ResetCollections()
     {
@@ -22,7 +27,12 @@ public partial class CatalogPlayground
         _products = Products;
         _collectionError = null;
         _purchases = InitialPurchases;
-        _trend = InitialTrend;
+        _highlight = false;
+        _orders = Orders;
+        _seriesType = ChartSeriesType.Column;
+        _trend = _name == "OmniChart"
+            ? Orders[0].Points.Select(point => point.Value).ToArray()
+            : InitialTrend;
         _points = string.Join("; ", _trend.Select(point => point.ToString(CultureInfo.InvariantCulture)));
     }
 
@@ -52,6 +62,22 @@ public partial class CatalogPlayground
                 points[i] = point;
             }
             _trend = points;
+            if (_name == "OmniChart")
+            {
+                _orders =
+                [
+                    new()
+                    {
+                        Title = "Pedidos",
+                        Type = _seriesType,
+                        Points = points.Select((value, index) => new ChartDataPoint
+                        {
+                            Category = $"Dia {index + 1}",
+                            Value = value
+                        }).ToArray()
+                    }
+                ];
+            }
             _collectionError = null;
             _status = $"Data · {points.Length} pontos";
             return;

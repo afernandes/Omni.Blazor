@@ -129,9 +129,83 @@
                         <OmniVirtualize TItem="string" Items="@_products" @key="_products" ItemSize="40"
                                         Height="@Get("Height")" OverscanCount="@Number("OverscanCount", 3, 0, 20)">
                             <ItemContent Context="product">
-                                <div style="height:40px">@product</div>
+                                <div style="height:40px">
+                                    @if (_highlight)
+                                    {
+                                        <strong>@product</strong>
+                                    }
+                                    else
+                                    {
+                                        @product
+                                    }
+                                </div>
                             </ItemContent>
                         </OmniVirtualize>
+                        break;
+                    case "OmniForm":
+                    case "OmniFormField":
+                    case "OmniValidationSummary":
+                        <OmniForm TModel="PlaygroundContact" Model="@_contact" @ref="_form" AddDataAnnotationsValidator="@(_name != "OmniForm" || Flag("AddDataAnnotationsValidator"))"
+                                  OnValidSubmit="Submitted" OnInvalidSubmit="Invalid">
+                            <OmniValidationSummary Title="@(_name == "OmniValidationSummary" ? Get("Title") : "Confira o formulário")" />
+                            <OmniFormField For="sample-name" Label="@(_name == "OmniFormField" ? Caption : "Nome")"
+                                           Required="@(_name != "OmniFormField" || Flag("Required"))" Hint="@Get("Hint")" Error="@Get("Error")" ValidationFor="@(() => _contact.Nome)">
+                                <OmniTextBox InputId="sample-name" @bind-Value="_contact.Nome" />
+                            </OmniFormField>
+                            <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
+                        </OmniForm>
+                        break;
+                    case "OmniMenu":
+                        <OmniMenu>
+                            <OmniMenuItem Text="Arquivar" OnClick="@Archive" />
+                            <OmniMenuItem Text="Excluir" Disabled />
+                        </OmniMenu>
+                        break;
+                    case "OmniPopover":
+                        <OmniPopover Open="@Flag("Open")" OpenChanged="@OpenChanged" AlignEnd="@Flag("AlignEnd")"
+                                     Offset="@Number("Offset", 6, 0, 32)" Position="@Choice("Position", PopoverPosition.Bottom)"
+                                     ShowArrow="@Flag("ShowArrow")" CloseOnContentClick="@Flag("CloseOnContentClick")">
+                            <Trigger><OmniButton Text="Ações" /></Trigger>
+                            <ChildContent>
+                                <OmniMenu>
+                                    <OmniMenuItem Text="Arquivar" OnClick="@Archive" />
+                                </OmniMenu>
+                            </ChildContent>
+                        </OmniPopover>
+                        break;
+                    case "OmniConfirmPrompt":
+                        <OmniConfirmPrompt Title="@Get("Title")" Label="@Caption" ConfirmationText="@Get("ConfirmationText")"
+                                           ButtonText="@Get("ButtonText")" CaseSensitive="@Flag("CaseSensitive")" OnConfirm="@Archive" />
+                        break;
+                    case "OmniTabs":
+                        <OmniTabs ActiveIndex="@Number("ActiveIndex", 0, 0, 1)" ActiveIndexChanged="@(index => Update("ActiveIndex", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))">
+                            <OmniTabItem Title="Resumo">Pedido recebido</OmniTabItem>
+                            <OmniTabItem Title="Entrega">Saiu para entrega</OmniTabItem>
+                        </OmniTabs>
+                        break;
+                    case "OmniAccordion":
+                        <OmniAccordion Mode="@Choice("Mode", AccordionMode.Single)">
+                            <OmniAccordionItem Title="Resumo">Pedido recebido</OmniAccordionItem>
+                            <OmniAccordionItem Title="Entrega">Saiu para entrega</OmniAccordionItem>
+                        </OmniAccordion>
+                        break;
+                    case "OmniSplitter":
+                        <OmniSplitter Height="@(Get("Height") is { Length: > 0 } h ? h : "180px")" Orientation="@Choice("Orientation", Orientation.Horizontal)"
+                                      Variant="@Choice("Variant", SplitterVariant.Line)" ResetOnDoubleClick="@Flag("ResetOnDoubleClick")">
+                            <OmniSplitterPane Size="40%" Min="20%">Resumo</OmniSplitterPane>
+                            <OmniSplitterPane Min="20%">Pedido recebido</OmniSplitterPane>
+                        </OmniSplitter>
+                        break;
+                    case "OmniDiagramCanvas":
+                        <OmniDiagramCanvas Nodes="@Flow.Nodes" Edges="@Flow.Edges" Style="height:320px"
+                                           ShowControls="@Flag("ShowControls")" ShowMinimap="@Flag("ShowMinimap")"
+                                           ReadOnly="@Flag("ReadOnly")" FitOnMount="@Flag("FitOnMount")" />
+                        break;
+                    case "OmniStatGroup":
+                        <OmniStatGroup Columns="@Number("Columns", 2, 1, 4)">
+                            <OmniStat Label="Recebidos" Value="46" />
+                            <OmniStat Label="Entregues" Value="39" />
+                        </OmniStatGroup>
                         break;
                     case "OmniCalendar":
                         <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
@@ -249,7 +323,7 @@
                                       OnValidSubmit="Submitted" OnInvalidSubmit="Invalid" />
                         break;
                     case "OmniChart":
-                        <OmniChart Series="@Orders" Title="@Get("Title")" AriaLabel="@AccessibleLabel"
+                        <OmniChart Series="@_orders" Title="@Get("Title")" AriaLabel="@AccessibleLabel"
                                    ShowDataTable="@Flag("ShowDataTable")" ShowGrid="@Flag("ShowGrid")"
                                    LegendPosition="@Choice("LegendPosition", ChartLegendPosition.Bottom)"
                                    ValueTicks="@Number("ValueTicks", 5, 2, 10)" />
@@ -407,6 +481,9 @@
                 }
                 @if (_name == "OmniVirtualize")
                 {
+                    <label data-editor="template">
+                        <input type="checkbox" @bind="_highlight" /> Destacar nome do produto
+                    </label>
                     <label data-editor="volume">Quantidade de produtos
                         <select value="@_products.Length" @onchange="ChangeVolume">
                             <option value="100">100</option>
@@ -415,7 +492,17 @@
                         </select>
                     </label>
                 }
-                @if (_name == "OmniSparkline")
+                @if (_name == "OmniChart")
+                {
+                    <label data-editor="chart">Tipo de série
+                        <select @bind="_seriesType">
+                            <option value="Column">Colunas</option>
+                            <option value="Line">Linha</option>
+                            <option value="Area">Área</option>
+                        </select>
+                    </label>
+                }
+                @if (_name is "OmniSparkline" or "OmniChart")
                 {
                     <div class="fields" data-editor="series">
                         <label>Pontos separados por ponto e vírgula
