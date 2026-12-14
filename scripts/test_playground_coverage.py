@@ -4,6 +4,19 @@ from playground_coverage import verify, verify_specialized
 
 
 class CoverageTests(unittest.TestCase):
+    def test_password_editor_rejects_unmasked_controls(self):
+        for name, field in (("OmniPassword", "Value"), ("OmniPasswordStrength", "Password")):
+            component = {"name": name, "parameters": [{"name": field, "kind": "parameter", "type": "string"}]}
+            actual = {"api": [[field, "parameter"]], "controls": [[field, "password"]]}
+            self.assertEqual(1, verify(component, actual)["editors"])
+            with self.assertRaises(ValueError):
+                verify(component, dict(actual, controls=[[field, "text"]]))
+
+    def test_tags_require_both_events_and_suggestions(self):
+        verify_specialized("OmniTagInput", ["suggestions", "events"])
+        with self.assertRaises(ValueError):
+            verify_specialized("OmniTagInput", ["events"])
+
     def test_specialized_editor_missing_duplicate_or_misplaced_fails(self):
         for name, editor in (("OmniListBox", "events"), ("OmniPivotGrid", "orders"), ("OmniSparkline", "series")):
             verify_specialized(name, [editor])

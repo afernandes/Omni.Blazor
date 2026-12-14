@@ -87,7 +87,7 @@ public partial class CatalogPlayground
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
+        ("OmniGantt" or "OmniBento" or "OmniTimeline" or "OmniRadioGroup" or "OmniTree" or "OmniScheduler" or "OmniDataForm" or "OmniDataGrid" or "OmniButton" or "OmniToggleButton" or "OmniKbd" or "OmniChip" or "OmniLabel" or "OmniSwitch" or
          "OmniCheckBox" or "OmniEyebrow" or "OmniStatusBadge" or "OmniMarkdown");
     private IEnumerable<JsonElement> Properties => Item.GetProperty("parameters").EnumerateArray();
     private IEnumerable<JsonElement> Fields => Properties.Where(Editable);
@@ -112,6 +112,39 @@ public partial class CatalogPlayground
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniVirtualize")
+                return start + $"""
+                     TItem="string" Items="@(Products[..{_products.Length}])" ItemSize="40">
+                        <ItemContent Context="product">
+                            <div style="height:40px">@product</div>
+                        </ItemContent>
+                    </OmniVirtualize>
+                    """;
+            if (_name == "OmniGantt")
+                return start + """
+                     TItem="string" Data="@Activities" Schema="@Plan" ViewStart="@ProjectStart"
+                               ViewEnd="@ProjectStart.AddDays(10)">
+                        <OmniGanttColumn TItem="string" Title="Etapa" Property="@(task => task)" Width="160px" />
+                    </OmniGantt>
+                    """;
+            if (_name == "OmniKanban")
+                return start + """
+                     TCard="string" Items="@Cards" Columns="@BoardColumns" ColumnSelector="Stage" ColumnSetter="MoveCard"
+                                CardId="@(card => card)" CardTitle="@(card => card)" SearchSelector="@(card => card)" />
+                    """;
+            if (_name == "OmniBreadcrumb") return start + """ Items="@Trail" />""";
+            if (_name == "OmniBento")
+                return start + """
+                    >
+                        <OmniBentoItem>Pedidos</OmniBentoItem>
+                        <OmniBentoItem>Entregas</OmniBentoItem>
+                        <OmniBentoItem>Estoque</OmniBentoItem>
+                    </OmniBento>
+                    """;
+            if (_name == "OmniPassword") return start + """ @bind-Value="_password" />""";
+            if (_name == "OmniPasswordStrength") return start + """ Password="@_password" />""";
+            if (_name == "OmniTagInput") return start + $""" Suggestions="{SuggestionsExpression}" @bind-Value="_tags" />""";
+            if (_name == "OmniSegmentedControl") return start + """ TValue="string" Items="@Periods" @bind-Value="_period" />""";
             if (_name == "OmniPivotGrid")
                 return start + $"""
                      TItem="PlaygroundOrder" Data="{PurchaseExpression}">
@@ -208,11 +241,35 @@ public partial class CatalogPlayground
                 _values[key] = "true";
             if (key == "Value" && _name is "OmniStat" or "OmniProgress" or "OmniProgressCircular" or "OmniSlider") _values[key] = "65";
         }
+        _stages.Clear();
+        _password = null;
+        _tags = [];
+        _period = "Dia";
         ResetCollections();
         ResetSamples();
         LoadExamples();
         switch (_name)
         {
+            case "OmniVirtualize":
+                _values["Height"] = "240px";
+                _values["OverscanCount"] = "3";
+                break;
+            case "OmniGantt":
+                _values["ShowNavigation"] = _values["ShowWeekends"] = "true";
+                _values["ZoomLevel"] = "Day";
+                _values["RowHeightPx"] = "40";
+                break;
+            case "OmniKanban":
+                _values["ShowCount"] = _values["ShowSearch"] = "true";
+                _values["SearchPlaceholder"] = "Pesquisar tarefa";
+                break;
+            case "OmniBento":
+                _values["Columns"] = "3";
+                _values["Gap"] = "16";
+                break;
+            case "OmniPaneHeader":
+                _values["Subtitle"] = "Últimos sete dias";
+                break;
             case "OmniPivotGrid":
                 _values["ShowRowTotals"] = _values["ShowColumnTotals"] = "true";
                 _values["GrandTotalText"] = "Total geral";

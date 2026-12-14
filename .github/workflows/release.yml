@@ -138,6 +138,7 @@ jobs:
           # e o push silenciaria via --skip-duplicate. Falhar aqui, ruidosamente.
           EXPECTED="${{ env.ARTIFACTS }}/AndersonN.Omni.Blazor.${{ steps.minver.outputs.version }}.nupkg"
           test -f "$EXPECTED" || { echo "::error::Versão empacotada != tag — esperado $EXPECTED, gerado $NUPKG (MinVer provavelmente ignorou a tag)"; exit 1; }
+          python3 scripts/verify_release_package.py "$EXPECTED" "${{ steps.minver.outputs.version }}"
           unzip -l "$NUPKG" | tee /tmp/contents.txt
           grep -q "staticwebassets/css/omni.css" /tmp/contents.txt || (echo "::error::omni.css not packed" && exit 1)
           grep -q "staticwebassets/js/" /tmp/contents.txt || (echo "::error::no JS assets packed" && exit 1)

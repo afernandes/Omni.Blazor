@@ -1,0 +1,7 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniGantt TItem="string" Data="@Activities" Schema="@Plan" ViewStart="@ProjectStart"
+           ViewEnd="@ProjectStart.AddDays(10)" Style="height:320px" ZoomLevel="GanttZoomLevel.Day">
+    <OmniGanttColumn TItem="string" Title="Etapa" Property="@(task => task)" Width="160px" />
+</OmniGantt>

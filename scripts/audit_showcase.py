@@ -78,12 +78,84 @@ def inspect_playground(page, url, axe, components, coverage):
         scope = page.locator(f".preview[data-component='{name}']")
         scope.wait_for()
         coverage[name] = inspect_editor(scope, components[name])
-        results[name] = scope.evaluate("""async element => {
-            const report = await axe.run(element, {
-                runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'] }
-            });
-            return report.violations.map(rule => ({id: rule.id, targets: rule.nodes.map(n => n.target)}));
-        }""")
+        results[name] = scan_scope(scope)
+    return results
+
+
+def scan_scope(scope):
+    return scope.evaluate("""async element => {
+        const report = await axe.run(element, {
+            runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'] }
+        });
+        return report.violations.map(rule => ({id: rule.id, targets: rule.nodes.map(n => n.target)}));
+    }""")
+
+
+def inspect_states(page):
+    from playwright.sync_api import expect
+
+    panel = page.get_by_test_id("catalog-playground")
+    selector = panel.get_by_role("combobox", name="Componente", exact=True)
+    results = {}
+
+    def select(name):
+        selector.select_option("Omni" + name)
+        preview = panel.locator(f'.preview[data-component="Omni{name}"]')
+        preview.wait_for()
+        return preview
+
+    preview = select("Password")
+    toggle = preview.get_by_role("button")
+    toggle.press("Space")
+    expect(toggle).to_have_attribute("aria-pressed", "true")
+    results["password-visible"] = scan_scope(preview)
+    toggle.press("Space")
+    expect(toggle).to_have_attribute("aria-pressed", "false")
+
+    preview = select("TagInput")
+    entry = preview.get_by_role("combobox")
+    entry.focus()
+    entry.press("ArrowDown")
+    active = preview.locator('[role=option][aria-selected=true]')
+    expect(active).to_have_text("Curitiba")
+    expect(entry).to_have_attribute("aria-activedescendant", active.get_attribute("id"))
+    results["suggestion-active"] = scan_scope(preview)
+    entry.press("Enter")
+    expect(preview.locator(".omni-taginput-chip")).to_have_text("Curitiba")
+    results["tag-added"] = scan_scope(preview)
+    entry.press("Backspace")
+    expect(preview.locator(".omni-taginput-chip")).to_have_count(0)
+    entry.press("Escape")
+    expect(entry).to_have_attribute("aria-expanded", "false")
+    results["suggestions-closed"] = scan_scope(preview)
+
+    preview = select("SegmentedControl")
+    preview.get_by_text("Semana", exact=True).click()
+    expect(panel.locator("output")).to_contain_text("Semana")
+    results["period-selected"] = scan_scope(preview)
+
+    preview = select("Kanban")
+    preview.locator("input").first.fill("Emitir")
+    expect(preview).not_to_contain_text("Conferir estoque")
+    expect(preview).to_contain_text("Emitir nota")
+    results["kanban-filtered"] = scan_scope(preview)
+
+    preview = select("Gantt")
+    preview.locator(".omni-gantt-bar").first.click()
+    expect(panel.locator("output")).to_contain_text("TaskClick · Planejamento")
+    results["gantt-selected"] = scan_scope(preview)
+
+    preview = select("Virtualize")
+    panel.locator("[data-editor=volume] select").select_option("100")
+    expect(panel.locator("output")).to_contain_text("Items · 100")
+    expect(preview).to_contain_text("Produto 0001")
+    preview.evaluate("""root => {
+        const scroller = [...root.querySelectorAll('*')].find(el => el.scrollHeight > el.clientHeight + 500);
+        scroller.scrollTop = scroller.scrollHeight;
+    }""")
+    expect(preview).to_contain_text("Produto 0100")
+    expect(preview).not_to_contain_text("Produto 0101")
+    results["virtualized-end"] = scan_scope(preview)
     return results
 
 
@@ -128,8 +200,10 @@ def main():
                 results = inspect_playground(page, url, args.axe.resolve(strict=True), components, coverage)
                 output.with_suffix(".coverage.json").write_text(json.dumps(coverage, indent=2) + "\n", encoding="utf-8")
                 output.write_text(json.dumps(results, indent=2), encoding="utf-8")
-                print(len(results) - 1, "direct previews checked")
-                return int(any(results.values()))
+                states = inspect_states(page)
+                output.with_suffix(".states.json").write_text(json.dumps(states, indent=2) + "\n", encoding="utf-8")
+                print(len(results) - 1, "direct previews and", len(states), "states checked")
+                return int(any(results.values()) or any(states.values()))
             results = {}
             for route in selected:
                 url = f"http://127.0.0.1:{server.server_port}/Omni.Blazor{route}"

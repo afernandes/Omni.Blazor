@@ -165,6 +165,143 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Theory]
+    [InlineData("Password", "Value")]
+    [InlineData("PasswordStrength", "Password")]
+    public async Task Edit_Password_DoesNotEchoInputInCodeOrStatus(string name, string field)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var input = panel.Locator($"[data-parameter={field}] input");
+        await Expect(input).ToHaveAttributeAsync("type", "password");
+        await input.FillAsync("Ficticia!928");
+        await Expect(panel.Locator(".preview input").First).ToHaveValueAsync("Ficticia!928");
+        Assert.DoesNotContain("Ficticia", await panel.GetByRole(AriaRole.Textbox, new() { Name = "Trecho Razor" }).InputValueAsync());
+        await Expect(panel.Locator("output")).Not.ToContainTextAsync("Ficticia");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar" }).ClickAsync();
+        await Expect(input).ToHaveValueAsync("");
+    }
+
+    [Fact]
+    public async Task Select_TagsAndPeriod_ReportsEvents()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "TagInput");
+        var tags = panel.Locator("#play-tags");
+        await tags.FillAsync("Entrega");
+        await tags.PressAsync("Enter");
+        await Expect(panel.Locator("output")).ToContainTextAsync("Marcadores selecionados = 1");
+        await SelectAsync(panel, "SegmentedControl");
+        await panel.Locator(".preview").GetByText("Semana").ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Semana");
+    }
+
+    [Fact]
+    public async Task Edit_LayoutSamples_ShowsNavigationTitleAndColumns()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Breadcrumb");
+        await Expect(preview.GetByRole(AriaRole.Link, new() { Name = "Catálogo" })).ToHaveAttributeAsync("href", "showcase");
+        await Expect(preview).ToContainTextAsync("Detalhes");
+        await SelectAsync(panel, "PaneHeader");
+        await panel.Locator("[data-parameter=Title] input").FillAsync("Entradas");
+        await Expect(preview).ToContainTextAsync("Entradas");
+        await SelectAsync(panel, "Bento");
+        await panel.Locator("[data-parameter=Columns] input").FillAsync("1");
+        var first = preview.GetByText("Pedidos", new() { Exact = true });
+        var last = preview.GetByText("Estoque", new() { Exact = true });
+        await Expect(panel.Locator("output")).ToContainTextAsync("Columns · 1");
+        Assert.True((await first.BoundingBoxAsync())!.Y < (await last.BoundingBoxAsync())!.Y);
+    }
+
+    [Fact]
+    public async Task Render_DataComponents_FiltersSchedulesAndVirtualizes()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Kanban");
+        await Expect(preview).ToContainTextAsync("Conferir estoque");
+        await preview.Locator("input").First.FillAsync("Emitir");
+        await Expect(preview).Not.ToContainTextAsync("Conferir estoque");
+        await Expect(preview).ToContainTextAsync("Emitir nota");
+        await SelectAsync(panel, "Gantt");
+        await Expect(preview).ToContainTextAsync("Planejamento");
+        await panel.Locator("[data-parameter=ZoomLevel] select").SelectOptionAsync("Week");
+        await Expect(preview).ToContainTextAsync("Entrega");
+        await SelectAsync(panel, "Virtualize");
+        await Expect(preview).ToContainTextAsync("Produto 0001");
+        await Expect(preview).Not.ToContainTextAsync("Produto 1000");
+        await preview.EvaluateAsync("""
+            root => {
+                const scroller = [...root.querySelectorAll('*')].find(el => el.scrollHeight > el.clientHeight + 500);
+                scroller.scrollTop = scroller.scrollHeight;
+            }
+            """);
+        await Expect(preview).ToContainTextAsync("Produto 1000");
+    }
+
+    [Fact]
+    public async Task Edit_SuggestionsAndVolume_RetainsValidDataAndResets()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var code = panel.GetByRole(AriaRole.Textbox, new() { Name = "Trecho Razor" });
+        await SelectAsync(panel, "TagInput");
+        var suggestions = panel.Locator("[data-editor=suggestions]");
+        await suggestions.Locator("input").FillAsync("Norte; Sul; norte");
+        await suggestions.GetByRole(AriaRole.Button).ClickAsync();
+        await Expect(panel.Locator("output")).ToContainTextAsync("Suggestions · 2");
+        var valid = await code.InputValueAsync();
+        Assert.Contains("Norte", valid);
+        await suggestions.Locator("input").FillAsync("Norte;;Sul");
+        await suggestions.GetByRole(AriaRole.Button).ClickAsync();
+        await Expect(panel.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
+        await Expect(code).ToHaveValueAsync(valid);
+        await SelectAsync(panel, "Virtualize");
+        await panel.Locator("[data-editor=volume] select").SelectOptionAsync("100");
+        await Expect(panel.Locator("output")).ToContainTextAsync("Items · 100");
+        Assert.Contains("Products[..100]", await code.InputValueAsync());
+        await Expect(panel.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
+        await SelectAsync(panel, "Kanban");
+        await panel.Locator(".preview").GetByText("Emitir nota").First.ClickAsync();
+        await Expect(panel.Locator("[data-editor=events] li")).ToContainTextAsync("CardClick · Emitir nota");
+        await SelectAsync(panel, "SegmentedControl");
+        await panel.Locator(".preview").GetByText("Semana").ClickAsync();
+        await Expect(panel.Locator("[data-editor=events] li")).ToContainTextAsync("ValueChanged · Semana");
+    }
+
+    [Fact]
+    public async Task Navigate_Suggestions_AnnouncesActiveOptionAndClearsReferenceOnEscape()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "TagInput");
+        var input = panel.Locator("#play-tags");
+        await input.FocusAsync();
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+        await input.PressAsync("ArrowDown");
+        var option = panel.Locator(".preview").GetByRole(AriaRole.Option, new() { Name = "Curitiba" });
+        await Expect(option).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(input).ToHaveAttributeAsync("aria-activedescendant", (await option.GetAttributeAsync("id"))!);
+        await input.PressAsync("Escape");
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(input).ToBeFocusedAsync();
+        Assert.Null(await input.GetAttributeAsync("aria-activedescendant"));
+        await Expect(panel.Locator(".preview [role=listbox]")).ToHaveCountAsync(0);
+        await SelectAsync(panel, "Password");
+        var toggle = panel.Locator(".preview button");
+        await toggle.PressAsync("Space");
+        await Expect(toggle).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(panel.Locator("#play-password")).ToHaveAttributeAsync("type", "text");
+        await toggle.PressAsync("Space");
+        await Expect(panel.Locator("#play-password")).ToHaveAttributeAsync("type", "password");
+    }
+
+    [Theory]
     [InlineData("rtl")]
     [InlineData("ltr")]
     public async Task SkipLink_NarrowViewport_StaysWithinPageOnFocus(string direction)
@@ -196,6 +333,9 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "Banner", "Label", "Stack", "Row", "Container", "Brand", "Markdown",
             "DataGrid", "DataForm", "Chart", "Select", "AutoComplete", "MultiSelect",
             "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
+            "Password", "PasswordStrength", "TagInput", "SegmentedControl",
+            "Breadcrumb", "PaneHeader", "Bento",
+            "Kanban", "Gantt", "Virtualize",
             "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup"
         ];
         foreach (var name in names)
@@ -222,7 +362,10 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         var files = panel.GetByTestId("example-files");
         foreach (var name in new[] { "DataGrid", "DataForm", "Chart", "Select", "MultiSelect", "AutoComplete",
                      "DatePicker", "DateRangePicker", "Numeric", "MaskedTextBox", "EntityPicker", "DataGridForm",
-                     "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup" })
+                     "Password", "PasswordStrength", "TagInput", "SegmentedControl",
+            "Breadcrumb", "PaneHeader", "Bento",
+            "Kanban", "Gantt", "Virtualize",
+            "Scheduler", "Tree", "TreeGrid", "Calendar", "TimePicker", "ColorPicker", "Barcode", "QRCode", "Sparkline", "PivotGrid", "Timeline", "DiffViewer", "ListBox", "MultiListBox", "RadioGroup" })
         {
             await SelectAsync(panel, name);
             await files.Locator("summary").ClickAsync();

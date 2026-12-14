@@ -69,6 +69,70 @@
                                         DetectSimilarLines="@Flag("DetectSimilarLines")" ContextLines="@Number("ContextLines", 3, 0, 20)"
                                         Granularity="@Choice("Granularity", DiffGranularity.Line)" />
                         break;
+                    case "OmniPassword":
+                        <label for="play-password">Senha fictícia</label>
+                        <OmniPassword InputId="play-password" Autocomplete="new-password" Value="@_password" ValueChanged="ChangePassword"
+                                      Placeholder="@Get("Placeholder")" Size="@Size" ShowToggle="@Flag("ShowToggle")"
+                                      MinLength="@Number("MinLength", 0, 0, 128)" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" />
+                        break;
+                    case "OmniPasswordStrength":
+                        <label for="play-strength">Senha fictícia</label>
+                        <OmniPassword InputId="play-strength" Autocomplete="new-password" @bind-Value="_password" />
+                        <OmniPasswordStrength Password="@_password" MinLength="@Number("MinLength", 8, 1, 128)"
+                                              RequiredUniqueChars="@Number("RequiredUniqueChars", 0, 0, 128)"
+                                              ShowLabel="@Flag("ShowLabel")" ShowRules="@Flag("ShowRules")"
+                                              RequireDigit="@Flag("RequireDigit")" RequireSymbol="@Flag("RequireSymbol")"
+                                              RequireLowercase="@Flag("RequireLowercase")" RequireUppercase="@Flag("RequireUppercase")" />
+                        break;
+                    case "OmniTagInput":
+                        <label for="play-tags">Marcadores</label>
+                        <OmniTagInput InputId="play-tags" Value="@_tags" ValueChanged="ChangeTags" Suggestions="@_suggestions"
+                                      Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" Size="@Size" Placeholder="@Get("Placeholder")"
+                                      Max="@Number("Max", 10, 1, 32)" MaxSuggestions="@Number("MaxSuggestions", 8, 1, 12)"
+                                      AllowCustom="@Flag("AllowCustom")" AllowDuplicates="@Flag("AllowDuplicates")"
+                                      CaseSensitive="@Flag("CaseSensitive")" />
+                        break;
+                    case "OmniSegmentedControl":
+                        <OmniSegmentedControl TValue="string" Items="@Periods" Value="@_period" ValueChanged="ChangePeriod" aria-label="Período" />
+                        break;
+                    case "OmniBreadcrumb":
+                        <OmniBreadcrumb Items="@Trail" />
+                        break;
+                    case "OmniPaneHeader":
+                        <OmniPaneHeader Title="@Get("Title")" Subtitle="@Get("Subtitle")">@_content</OmniPaneHeader>
+                        break;
+                    case "OmniBento":
+                        <OmniBento Columns="@Number("Columns", 3, 1, 6)" Gap="@Number("Gap", 16, 0, 48)"
+                                   Dense="@Flag("Dense")" Connected="@Flag("Connected")" Square="@Flag("Square")"
+                                   EqualRows="@Flag("EqualRows")" Container="@Flag("Container")">
+                            <OmniBentoItem>Pedidos</OmniBentoItem>
+                            <OmniBentoItem>Entregas</OmniBentoItem>
+                            <OmniBentoItem>Estoque</OmniBentoItem>
+                        </OmniBento>
+                        break;
+                    case "OmniKanban":
+                        <OmniKanban TCard="string" Items="@Cards" Columns="@BoardColumns" ColumnSelector="Stage" ColumnSetter="MoveCard" CardClick="CardSelected"
+                                    CardId="@(card => card)" CardTitle="@(card => card)" SearchSelector="@(card => card)"
+                                    ShowCount="@Flag("ShowCount")" ShowSearch="@Flag("ShowSearch")" SearchPlaceholder="@Get("SearchPlaceholder")"
+                                    DragDisabled="@Flag("DragDisabled")" Collapsible="@Flag("Collapsible")" Style="height:340px" />
+                        break;
+                    case "OmniGantt":
+                        <OmniGantt TItem="string" Data="@Activities" Schema="@Plan" TaskClick="TaskSelected" ViewStart="@ProjectStart"
+                                   ViewEnd="@ProjectStart.AddDays(10)" Style="height:320px"
+                                   ZoomLevel="@Choice("ZoomLevel", GanttZoomLevel.Day)" ShowNavigation="@Flag("ShowNavigation")"
+                                   ShowTodayLine="@Flag("ShowTodayLine")" ShowWeekends="@Flag("ShowWeekends")"
+                                   RowHeightPx="@Number("RowHeightPx", 40, 28, 90)">
+                            <OmniGanttColumn TItem="string" Title="Etapa" Property="@(task => task)" Width="160px" />
+                        </OmniGantt>
+                        break;
+                    case "OmniVirtualize":
+                        <OmniVirtualize TItem="string" Items="@_products" @key="_products" ItemSize="40"
+                                        Height="@Get("Height")" OverscanCount="@Number("OverscanCount", 3, 0, 20)">
+                            <ItemContent Context="product">
+                                <div style="height:40px">@product</div>
+                            </ItemContent>
+                        </OmniVirtualize>
+                        break;
                     case "OmniCalendar":
                         <OmniCalendar Selected="@_selectedDay" OnDateSelected="SelectDay" InitialViewDate="@SampleDate"
                                       DisableWeekends="@Flag("DisableWeekends")" ShowWeekNumbers="@Flag("ShowWeekNumbers")"
@@ -332,6 +396,25 @@
             <p class="omni-meta">A prévia usa valores de exemplo e limites seguros. O trecho Razor inclui também as propriedades sem prévia direta.</p>
             <details open>
                 <summary>Propriedades</summary>
+                @if (_name == "OmniTagInput")
+                {
+                    <div class="fields" data-editor="suggestions">
+                        <label>Sugestões separadas por ponto e vírgula
+                            <input maxlength="512" @bind="_suggestionText" @bind:event="oninput" />
+                        </label>
+                        <button type="button" class="omni-btn" @onclick="ApplySuggestions">Aplicar sugestões</button>
+                    </div>
+                }
+                @if (_name == "OmniVirtualize")
+                {
+                    <label data-editor="volume">Quantidade de produtos
+                        <select value="@_products.Length" @onchange="ChangeVolume">
+                            <option value="100">100</option>
+                            <option value="500">500</option>
+                            <option value="1000">1000</option>
+                        </select>
+                    </label>
+                }
                 @if (_name == "OmniSparkline")
                 {
                     <div class="fields" data-editor="series">
@@ -365,7 +448,11 @@
                     {
                         var key = Name(property);
                         <label @key="key" data-parameter="@key" title="@Summary(property)">@key
-                            @if (TypeName(property) == "bool")
+                            @if (IsPasswordField(key))
+                            {
+                                <input type="password" autocomplete="new-password" maxlength="128" @bind="_password" @bind:event="oninput" />
+                            }
+                            else if (TypeName(property) == "bool")
                             {
                                 <input type="checkbox" checked="@Flag(key)" @onchange="e => Set(key, e)" />
                             }
