@@ -16,11 +16,33 @@ def summarize(samples, cycles):
         if row["tracked"] != row["cycle"] or not 0 <= row["alive"] <= row["tracked"]:
             raise ValueError("Incomplete or inconsistent overlay measurements")
     first, middle, last = samples
+    growing_events = sorted(
+        key for key, count in last["listeners"].items()
+        if count > middle["listeners"].get(key, 0) > first["listeners"].get(key, 0)
+    )
     return {
+        "growing_events": growing_events,
         "samples": samples,
         "delta": {key: last[key] - first[key] for key in ("nodes", "jsEventListeners", "js_bytes")},
-        "growing": last["alive"] > middle["alive"] > 0,
+        "growing": bool(growing_events) or last["alive"] > middle["alive"] > 0,
     }
+
+
+def listener_inventory(session):
+    inventory = {}
+    group = "overlay-listeners"
+    try:
+        for target in ("window", "document"):
+            remote = session.send("Runtime.evaluate", {"expression": target, "objectGroup": group})
+            listeners = session.send("DOMDebugger.getEventListeners", {
+                "objectId": remote["result"]["objectId"], "depth": 1,
+            })["listeners"]
+            for listener in listeners:
+                key = f"{target}.{listener['type']}"
+                inventory[key] = inventory.get(key, 0) + 1
+    finally:
+        session.send("Runtime.releaseObjectGroup", {"objectGroup": group})
+    return dict(sorted(inventory.items()))
 
 
 def checkpoint(page, session, references, cycle):
@@ -31,7 +53,29 @@ def checkpoint(page, session, references, cycle):
         tracked: refs.length,
         alive: refs.filter(ref => ref.deref() !== undefined).length
     })""")
-    return dict(cycle=cycle, **alive, **counters, js_bytes=session.send("Runtime.getHeapUsage")["usedSize"])
+    return dict(cycle=cycle, **alive, **counters, listeners=listener_inventory(session),
+                js_bytes=session.send("Runtime.getHeapUsage")["usedSize"])
+
+
+def control(browser):
+    """Measure the same Playwright gestures without loading Blazor or the library."""
+    page = browser.new_page()
+    session = page.context.new_cdp_session(page)
+    try:
+        page.set_content("<button>Control</button>")
+        samples = []
+        for cycle in range(21):
+            button = page.get_by_role("button")
+            button.click()
+            if cycle:
+                button.evaluate("element => Boolean(new WeakRef(element).deref())")
+            page.keyboard.press("Escape")
+            if cycle in (0, 10, 20):
+                samples.append(listener_inventory(session))
+        return samples
+    finally:
+        session.detach()
+        page.close()
 
 
 def measure(page, url, mode, cycles):
@@ -81,7 +125,7 @@ def main():
         thread.start()
         try:
             browser = pw.chromium.launch()
-            result = {"chromium": browser.version, "cycles": args.cycles}
+            result = {"chromium": browser.version, "cycles": args.cycles, "control": control(browser)}
             for mode in ("dialog", "sheet"):
                 page = browser.new_page(locale="pt-BR", reduced_motion="reduce")
                 result[mode] = measure(page, f"http://127.0.0.1:{server.server_port}/Omni.Blazor", mode, args.cycles)
