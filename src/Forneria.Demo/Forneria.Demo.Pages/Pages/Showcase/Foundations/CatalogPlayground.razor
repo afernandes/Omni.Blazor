@@ -177,6 +177,43 @@
                         <OmniConfirmPrompt Title="@Get("Title")" Label="@Caption" ConfirmationText="@Get("ConfirmationText")"
                                            ButtonText="@Get("ButtonText")" CaseSensitive="@Flag("CaseSensitive")" OnConfirm="@Archive" />
                         break;
+                    case "OmniStepper":
+                        <OmniStepper ActiveStep="@Number("ActiveStep", 0, 0, 1)"
+                                     ActiveStepChanged="@(index => Update("ActiveStep", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))"
+                                     Linear="@Flag("Linear")" NextText="@Get("NextText")" PrevText="@Get("PrevText")"
+                                     CompleteText="@Get("CompleteText")" OnComplete="@CompleteOrder">
+                            <OmniStep Title="Pedido">Confira os produtos</OmniStep>
+                            <OmniStep Title="Entrega">Confira o endereço</OmniStep>
+                        </OmniStepper>
+                        break;
+                    case "OmniCarousel":
+                        <OmniCarousel SelectedIndex="@Number("SelectedIndex", 0, 0, 2)"
+                                      SelectedIndexChanged="@(index => Update("SelectedIndex", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))"
+                                      Auto="@Flag("Auto")" Interval="@Number("Interval", 4000, 1000, 60000)"
+                                      AllowNavigation="@Flag("AllowNavigation")" AllowPaging="@Flag("AllowPaging")"
+                                      AllowScroll="@Flag("AllowScroll")" PagerOverlay="@Flag("PagerOverlay")"
+                                      PrevAriaLabel="@Get("PrevAriaLabel")" NextAriaLabel="@Get("NextAriaLabel")">
+                            <OmniCarouselItem>Pedido recebido</OmniCarouselItem>
+                            <OmniCarouselItem>Pedido em preparo</OmniCarouselItem>
+                            <OmniCarouselItem>Pedido enviado</OmniCarouselItem>
+                        </OmniCarousel>
+                        break;
+                    case "OmniAvatarGroup":
+                        <OmniAvatarGroup Size="@Choice("Size", AvatarSize.Md)" More="@Number("More", 2, 0, 99)">
+                            <OmniAvatar Initials="AS" aria-label="Ana Silva" />
+                            <OmniAvatar Initials="BC" aria-label="Bruno Costa" />
+                        </OmniAvatarGroup>
+                        break;
+                    case "OmniOverlay":
+                        <div style="position:relative;min-height:9rem">
+                            <OmniButton Text="Abrir camada" OnClick="@(_ => OpenChanged(true))" />
+                            <OmniOverlay Open="@Flag("Open")" OpenChanged="@OpenChanged"
+                                         Absolute="@Flag("Absolute")" Modal="@Flag("Modal")" AutoClose="@Flag("AutoClose")"
+                                         LockScroll="@Flag("LockScroll")" CloseOnEsc="@Flag("CloseOnEsc")">
+                                <OmniButton Text="Fechar camada" OnClick="@(_ => OpenChanged(false))" />
+                            </OmniOverlay>
+                        </div>
+                        break;
                     case "OmniTabs":
                         <OmniTabs ActiveIndex="@Number("ActiveIndex", 0, 0, 1)" ActiveIndexChanged="@(index => Update("ActiveIndex", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))">
                             <OmniTabItem Title="Resumo">Pedido recebido</OmniTabItem>

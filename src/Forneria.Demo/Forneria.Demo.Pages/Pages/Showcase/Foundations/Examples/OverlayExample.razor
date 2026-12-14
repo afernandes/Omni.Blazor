@@ -1,0 +1,8 @@
+@using Omni.Blazor.Components
+
+<div style="position:relative;min-height:9rem">
+    <OmniButton Text="Abrir camada" OnClick="@(_ => _open = true)" />
+    <OmniOverlay @bind-Open="_open" Absolute="true" LockScroll="false">
+        <OmniButton Text="Fechar camada" OnClick="@(_ => _open = false)" />
+    </OmniOverlay>
+</div>
