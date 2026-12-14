@@ -1,0 +1,9 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniForm TModel="PlaygroundContact" Model="@_contact" @ref="_form" AddDataAnnotationsValidator="false">
+    <label for="sample-field">Contato</label>
+    <OmniTextBox InputId="sample-field" Name="contact" @bind-Value="_contact.Nome" />
+    <OmniEmailValidator Component="contact" Text="E-mail inválido" ShowMessage="true" />
+    <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
+</OmniForm>

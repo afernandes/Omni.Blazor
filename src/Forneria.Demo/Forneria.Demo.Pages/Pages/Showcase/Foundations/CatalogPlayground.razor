@@ -142,6 +142,29 @@
                             </ItemContent>
                         </OmniVirtualize>
                         break;
+                    case "OmniRequiredValidator":
+                    case "OmniEmailValidator":
+                    case "OmniLengthValidator":
+                        <OmniForm TModel="PlaygroundContact" Model="@_contact" @ref="_form" AddDataAnnotationsValidator="false"
+                                  OnValidSubmit="Submitted" OnInvalidSubmit="Invalid">
+                            <label for="validation-field">Contato</label>
+                            <OmniTextBox InputId="validation-field" Name="@Get("Component")" @bind-Value="_contact.Nome" />
+                            @if (_name == "OmniRequiredValidator")
+                            {
+                                <OmniRequiredValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")" />
+                            }
+                            else if (_name == "OmniEmailValidator")
+                            {
+                                <OmniEmailValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")" />
+                            }
+                            else
+                            {
+                                <OmniLengthValidator Component="@Get("Component")" Text="@Get("Text")" ShowMessage="@Flag("ShowMessage")"
+                                                     Min="@Number("Min", 3, 0, 256)" Max="@Number("Max", 12, Number("Min", 3, 0, 256), 256)" />
+                            }
+                            <OmniButton Text="Validar" OnClick="@(_ => _form!.SubmitAsync())" />
+                        </OmniForm>
+                        break;
                     case "OmniForm":
                     case "OmniFormField":
                     case "OmniValidationSummary":

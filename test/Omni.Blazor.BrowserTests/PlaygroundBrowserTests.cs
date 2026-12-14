@@ -586,6 +586,26 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         }
     }
 
+    [Theory]
+    [InlineData("RequiredValidator", "", "Ana")]
+    [InlineData("EmailValidator", "ana", "ana@example.org")]
+    [InlineData("LengthValidator", "ab", "abc")]
+    public async Task Submit_ValidatorPreview_RejectsInvalidAndAcceptsValidInput(string name, string invalid, string valid)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var field = panel.GetByLabel("Contato", new() { Exact = true });
+        var submit = panel.GetByRole(AriaRole.Button, new() { Name = "Validar", Exact = true });
+        var status = panel.Locator("output").Last;
+        await field.FillAsync(invalid);
+        await submit.ClickAsync();
+        await Expect(status).ToHaveTextAsync("OnInvalidSubmit");
+        await field.FillAsync(valid);
+        await submit.ClickAsync();
+        await Expect(status).ToContainTextAsync("OnValidSubmit");
+    }
+
     [Fact]
     public async Task Activate_SheetAndDialog_DismissesAndConfirms()
     {
@@ -729,6 +749,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
+            "RequiredValidator", "EmailValidator", "LengthValidator",
             "Spreadsheet", "TreeItem",
             "BottomSheet", "MenuItem",
             "StreamingText", "ThinkingBlock", "SuggestionChips", "DocumentViewer",
@@ -768,6 +789,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
+            "RequiredValidator", "EmailValidator", "LengthValidator",
             "Spreadsheet", "TreeItem",
             "BottomSheet", "MenuItem",
             "StreamingText", "ThinkingBlock", "SuggestionChips", "DocumentViewer",
@@ -780,7 +802,8 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             await SelectAsync(panel, name);
             await files.Locator("summary").ClickAsync();
             var source = files.Locator("textarea");
-            var model = name is "Form" or "FormField" or "ValidationSummary" or "PivotGrid" or "DataGridForm" or "DataForm" or "Scheduler";
+            var model = name is "RequiredValidator" or "EmailValidator" or "LengthValidator"
+                or "Form" or "FormField" or "ValidationSummary" or "PivotGrid" or "DataGridForm" or "DataForm" or "Scheduler";
             await Expect(source).ToHaveCountAsync(model ? 3 : 2);
             Assert.Contains($"<Omni{name}", await source.First.InputValueAsync());
             Assert.Contains($"partial class {name}Example", await source.Nth(1).InputValueAsync());

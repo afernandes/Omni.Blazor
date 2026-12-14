@@ -422,6 +422,23 @@ public partial class CatalogPlayground : IDisposable
         LoadExamples();
         switch (_name)
         {
+            case "OmniRequiredValidator":
+            case "OmniEmailValidator":
+            case "OmniLengthValidator":
+                _values["Component"] = "contact";
+                _values["ShowMessage"] = "true";
+                _values["Text"] = _name switch
+                {
+                    "OmniRequiredValidator" => "Campo obrigatório",
+                    "OmniEmailValidator" => "E-mail inválido",
+                    _ => "Use de 3 a 12 caracteres"
+                };
+                if (_name == "OmniLengthValidator")
+                {
+                    _values["Min"] = "3";
+                    _values["Max"] = "12";
+                }
+                break;
             case "OmniForm":
                 _values["AddDataAnnotationsValidator"] = "true";
                 break;
