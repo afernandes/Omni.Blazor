@@ -68,6 +68,10 @@ public partial class CatalogPlayground : IDisposable
     private void Submitted() => _status = $"OnValidSubmit · {_contact.Nome}";
     private void Invalid() => _status = "OnInvalidSubmit";
 
+    private RecurrenceRule? _rule;
+    private void ClosedChat() => RecordEvent("ChatCleared");
+    private void SelectOption(bool value) => Update("Selected", value ? "true" : "false");
+    private void CompleteEntry() => RecordEvent("OnEnter");
     private bool Disabled => Flag("Disabled");
     private string Caption => Get("Label") is { Length: > 0 } text ? text : "Exemplo";
     private string AccessibleLabel => Get("AriaLabel") is { Length: > 0 } text ? text : "Valor de exemplo";
@@ -101,7 +105,7 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+        ("OmniMenuBar" or "OmniPanelMenuItem" or "OmniPanelMenuSection" or "OmniCardGroup" or "OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
          "OmniBottomSheet" or "OmniMenuItem" or
          "OmniSpreadsheet" or "OmniTreeItem" or
          "OmniCheckBoxList" or "OmniRadio" or
@@ -133,6 +137,16 @@ public partial class CatalogPlayground : IDisposable
                 return $"{Name(p)}=\"{value}\"";
             });
             var start = string.Join(" ", attributes.Prepend("<" + _name));
+            if (_name == "OmniRecurrenceEditor") return start + """ @bind-Value="_rule" />""";
+            if (_name == "OmniChat") return start + """ CurrentUserId="local" />""";
+            if (_name == "OmniCardGroup")
+            {
+                var tag = _highlight ? "strong" : "span";
+                var cards = _suggestions.Select(city => $"    <OmniCard><{tag}>{Safe(city)}</{tag}></OmniCard>");
+                return $"{start}>\n{string.Join("\n", cards)}\n</OmniCardGroup>";
+            }
+            if (_name == "OmniMenuBar") return start + """><OmniMenuBarItem Text="Pedidos" /></OmniMenuBar>""";
+            if (_name == "OmniPanelMenuSection") return start + """><OmniPanelMenuItem Text="Pedidos" /></OmniPanelMenuSection>""";
             if (_name == "OmniSecurityCode") return start + """ @bind-Value="_code" />""";
             if (_name == "OmniMentionInput") return start + """ ItemsProvider="SuggestPeopleAsync" />""";
             if (_name == "OmniPickList") return start + """ TItem="string" @bind-Source="_available" @bind-Target="_chosen" />""";
@@ -454,6 +468,43 @@ public partial class CatalogPlayground : IDisposable
         LoadExamples();
         switch (_name)
         {
+            case "OmniFileUpload":
+                _values["LabelText"] = "Escolher arquivos locais";
+                _values["HintText"] = "Os arquivos ficam no navegador.";
+                _values["MaxFileCount"] = "3";
+                break;
+            case "OmniVirtualKeyboard":
+                _values["Type"] = "Numeric";
+                _values["AriaLabel"] = "Teclado de teste";
+                _values["MaxLength"] = "12";
+                break;
+            case "OmniRecurrenceEditor":
+                _rule = new(new(2027, 1, 1), new(9, 0), RecurrenceFrequency.Daily, TimeZoneId: "America/Sao_Paulo");
+                _values["PreviewCount"] = "3";
+                break;
+            case "OmniChat":
+                _values["Title"] = "Conversa local";
+                _values["Placeholder"] = "Escreva uma mensagem";
+                _values["InputLabel"] = "Mensagem";
+                _values["SendLabel"] = "Enviar mensagem";
+                _values["EmptyMessage"] = "Comece a conversa";
+                _values["ShowClearButton"] = "true";
+                break;
+            case "OmniOptionCard":
+                _values["Title"] = "Retirada";
+                _values["Description"] = "Disponível hoje";
+                _content = "Loja central";
+                break;
+            case "OmniMenuBar":
+                _values["AriaLabel"] = "Operações";
+                break;
+            case "OmniPanelMenuItem":
+                _values["Text"] = "Pedidos";
+                _values["Count"] = "4";
+                break;
+            case "OmniPanelMenuSection":
+                _values["Label"] = "Operações";
+                break;
             case "OmniSecurityCode":
                 _values["Count"] = "4";
                 _values["Type"] = "Password";

@@ -29,6 +29,33 @@ def summarize(catalog, coverage, examples, audit, pending, reflow):
     }
 
 
+def preview_backlog(components, coverage, reference):
+    catalog = {item["name"]: item for item in components}
+    if len(catalog) != len(components) or not coverage.keys() <= catalog.keys():
+        raise ValueError("Inconsistent component identities")
+    remaining = {}
+    for name in sorted(catalog.keys() - coverage.keys()):
+        item = catalog[name]
+        route = item.get("showcaseRoute")
+        if not route or not route.startswith("/") or route.startswith("//"):
+            raise ValueError(f"Missing local showcase route for {name}")
+        remaining.setdefault(item["category"], {})[name] = route
+    return {
+        "byCategory": dict(sorted(remaining.items())),
+        "addedSince107": sorted(coverage.keys() - reference.keys()),
+        "lostSince107": sorted(reference.keys() - coverage.keys()),
+    }
+
+
+def verify_touch(report, routes):
+    if not report or set(report) != set(routes):
+        raise ValueError("Missing or unexpected routes in emulated touch audit")
+    for route, row in report.items():
+        if row.get("error") or row.get("violations") != []:
+            raise ValueError(f"Incomplete emulated touch audit or violation on {route}")
+    return sorted(report)
+
+
 def dynamic_states(report):
     if not report or any(result != [] for result in report.values()):
         raise ValueError("Missing dynamic audit or confirmed violation")
@@ -71,17 +98,20 @@ def main():
     samples = root / "src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/Examples"
     examples = {"Omni" + f.name.removesuffix("Example.razor") for f in samples.glob("*Example.razor")
                 if f.with_suffix(".razor.cs").is_file()}
-    catalog = {component["name"] for component in read(root / "docs/components.json")["components"]}
+    components = read(root / "docs/components.json")["components"]
+    catalog = {component["name"] for component in components}
     coverage = read(folder / "playground.coverage.json")
     current = summarize(catalog, coverage, examples, read(folder / "axe.json"),
                         read(folder / "pending.json"), read(folder / "reflow.json"))
+    current["emulatedTouch"] = verify_touch(read(folder / "touch.json"), current["reviewedRoutes"])
     current["states"] = dynamic_states(read(folder / "playground.states.json"))
+    baseline = root / "docs/auditoria/evidencias/evolucao"
+    current["backlog"] = preview_backlog(components, coverage, read(baseline / "playground-107.json"))
     output = json.dumps(current, indent=2) + "\n"
     (folder / "summary.json").write_text(output, encoding="utf-8")
     print(output)
-    baseline = root / "docs/auditoria/evidencias/evolucao"
-    issues = regressions(read(baseline / "resumo-107.json"), current, coverage,
-                         read(baseline / "playground-107.json"))
+    issues = regressions(read(baseline / "resumo-117.json"), current, coverage,
+                         read(baseline / "playground-117.json"))
     checklist = (root / "docs/auditoria/95-homologacao-assistiva.md").read_text(encoding="utf-8")
     issues.extend(f"Missing manual review steps for {route}"
                   for route in missing_review_steps(checklist, current["requiresReview"]))

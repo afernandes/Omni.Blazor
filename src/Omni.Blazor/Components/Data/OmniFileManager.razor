@@ -7,7 +7,7 @@
 <section @ref="Element"
          class="@RootCss"
          style="@Style"
-         aria-busy="@(_loading || _mutating)"
+         aria-busy="@(IsBusy ? "true" : "false")"
          aria-label="@EffectiveAriaLabel"
          @attributes="Attributes">
     <div class="omni-file-manager-toolbar">
@@ -143,7 +143,9 @@
         </div>
     }
 
-    <div class="@ContentCss" role="grid" aria-rowcount="@_totalCount">
+    <div class="@ContentCss"
+         role="@(_items.Count > 0 ? "grid" : null)"
+         aria-rowcount="@(_items.Count > 0 ? _totalCount : (int?)null)">
         @if (_loading && _items.Count == 0)
         {
             <div class="omni-file-manager-state">

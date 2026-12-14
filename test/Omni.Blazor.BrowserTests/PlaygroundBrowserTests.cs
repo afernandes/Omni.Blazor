@@ -692,6 +692,102 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Select_ChatImportPending_KeepsPlaygroundInteractiveAfterDisposal()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var page = panel.Page;
+        var import = new TaskCompletionSource<IRoute>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/omni-data*.js*", route => import.TrySetResult(route), new() { Times = 1 });
+        await SelectAsync(panel, "Chat");
+        var request = await import.Task.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+        try
+        {
+            await SelectAsync(panel, "OptionCard");
+        }
+        finally
+        {
+            await request.ContinueAsync();
+        }
+
+        await SelectAsync(panel, "CardBody");
+        await SelectAsync(panel, "Chat");
+        var preview = panel.Locator(".preview");
+        var input = preview.GetByPlaceholder("Escreva uma mensagem");
+        await Expect(input).ToBeVisibleAsync();
+        await input.FillAsync("Mensagem após reabrir");
+        await input.PressAsync("Enter");
+        await Expect(panel.Locator("output[role=status]")).ToContainTextAsync("MessageSent");
+        await SelectAsync(panel, "CardBody");
+        await Expect(preview).ToContainTextAsync("Conteúdo");
+    }
+
+    [Fact]
+    public async Task Edit_InputPreviews_ReflectsLocalSelectionKeysAndDisabledState()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "FileUpload");
+        await preview.Locator("input[type=file]").SetInputFilesAsync(new FilePayload
+        {
+            Name = "local.txt",
+            MimeType = "text/plain",
+            Buffer = [65]
+        });
+        await Expect(panel.Locator("output[role=status]")).ToContainTextAsync("OnFilesSelected · 1");
+        await SelectAsync(panel, "VirtualKeyboard");
+        await preview.GetByText("7", new() { Exact = true }).First.ClickAsync();
+        await Expect(panel.Locator("[data-parameter=Value] input")).ToHaveValueAsync("7");
+        await SelectAsync(panel, "RecurrenceEditor");
+        await panel.Locator("[data-parameter=Disabled] input").CheckAsync();
+        await Expect(preview.Locator("input").First).ToBeDisabledAsync();
+    }
+
+    [Fact]
+    public async Task Edit_DataAndCards_ReflectsMessagesSelectionAndContent()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        var preview = panel.Locator(".preview");
+        await SelectAsync(panel, "Chat");
+        await preview.GetByPlaceholder("Escreva uma mensagem").FillAsync("Teste local");
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Enviar mensagem" }).ClickAsync();
+        await Expect(panel.Locator("output[role=status]")).ToContainTextAsync("MessageSent");
+        await SelectAsync(panel, "OptionCard");
+        await preview.GetByText("Retirada", new() { Exact = true }).ClickAsync();
+        await Expect(panel.Locator("[data-parameter=Selected] input")).ToBeCheckedAsync();
+        await SelectAsync(panel, "CardBody");
+        await Expect(preview).ToContainTextAsync("Conteúdo");
+        await SelectAsync(panel, "CardGroup");
+        await Expect(preview.Locator(".omni-card")).ToHaveCountAsync(5);
+        await panel.Locator("[data-editor=collection] input").FillAsync("Leste; <b>Sul</b>; leste");
+        await panel.GetByText("Aplicar lista", new() { Exact = true }).ClickAsync();
+        await panel.Locator("[data-editor=template] input").CheckAsync();
+        await Expect(preview.Locator(".omni-card strong")).ToHaveCountAsync(2);
+        await Expect(preview.Locator("b")).ToHaveCountAsync(0);
+        Assert.Contains("&lt;b&gt;Sul", await panel.Locator("textarea[readonly]").Last.InputValueAsync());
+    }
+
+    [Theory]
+    [InlineData("MenuBar")]
+    [InlineData("PanelMenuSection")]
+    [InlineData("PanelMenuItem")]
+    [InlineData("MenuSeparator")]
+    public async Task Click_MenuPreview_ReportsSelection(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, name);
+        var preview = panel.Locator(".preview");
+        if (name == "MenuSeparator")
+            await Expect(preview.GetByRole(AriaRole.Separator)).ToHaveCountAsync(1);
+        await preview.GetByText("Pedidos", new() { Exact = true }).First.ClickAsync();
+        await Expect(panel.Locator("output[role=status]")).ToContainTextAsync("Pedidos selecionados");
+        await Expect(panel.Locator("[data-editor=events]")).ToContainTextAsync("Pedidos selecionados");
+    }
+
+    [Fact]
     public async Task Edit_SecurityCode_ConcealsInputAndExcludesValueFromSnippet()
     {
         await using var context = await fixture.CreateContextAsync();
@@ -959,6 +1055,9 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
+            "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
+            "Chat", "OptionCard", "CardBody", "CardGroup",
+            "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
             "Message", "Citation", "PromptInput",
@@ -1006,6 +1105,9 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "DescriptionList", "Result", "Icon",
             "PanelMenu", "ToolBar",
             "CheckBoxList", "Radio",
+            "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
+            "Chat", "OptionCard", "CardBody", "CardGroup",
+            "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
             "SecurityCode", "MentionInput", "PickList",
             "DataFilter", "TreeGridColumn",
             "Message", "Citation", "PromptInput",

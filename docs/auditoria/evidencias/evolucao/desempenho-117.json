@@ -1,0 +1,108 @@
+{
+  "navigation": {
+    "chromium": "160.0.8195.19",
+    "cycles": 15,
+    "timings": {
+      "datagrid_ms": {
+        "p50": 203.43,
+        "p95": 247.68,
+        "p99": 247.68
+      },
+      "tabs_ms": {
+        "p50": 66.49,
+        "p95": 83.57,
+        "p99": 83.57
+      }
+    },
+    "delta": {
+      "documents": 0,
+      "nodes": 0,
+      "jsEventListeners": 0,
+      "js_bytes": 525140,
+      "managed_bytes": 2732104
+    },
+    "peak": {
+      "documents": 2,
+      "nodes": 2795,
+      "jsEventListeners": 37,
+      "js_bytes": 6000144,
+      "managed_bytes": 21249848
+    },
+    "observations": 15,
+    "metrics": {
+      "managed_bytes": 2732104,
+      "js_bytes": 525140,
+      "nodes": 0,
+      "jsEventListeners": 0,
+      "allocated_per_cycle": 3595961.714285714,
+      "datagrid_ms": 247.68,
+      "tabs_ms": 83.57
+    },
+    "limits": {
+      "managed_bytes": 33554432,
+      "js_bytes": 8388608,
+      "nodes": 250,
+      "jsEventListeners": 10,
+      "allocated_per_cycle": 33554432,
+      "datagrid_ms": 3000,
+      "tabs_ms": 1500
+    },
+    "exceeded": []
+  },
+  "playground": {
+    "chromium": "160.0.8195.19",
+    "cycles": 30,
+    "timings": {
+      "Gantt_ms": {
+        "p50": 45.49,
+        "p95": 63.02,
+        "p99": 64.36
+      },
+      "Kanban_ms": {
+        "p50": 49.97,
+        "p95": 51.3,
+        "p99": 83.93
+      },
+      "LayoutDuration_ms": {
+        "p50": 6.285,
+        "p95": 6.786,
+        "p99": 7.114
+      },
+      "RecalcStyleDuration_ms": {
+        "p50": 8.109,
+        "p95": 9.545,
+        "p99": 10.985
+      },
+      "ScriptDuration_ms": {
+        "p50": 28.948,
+        "p95": 56.837,
+        "p99": 69.299
+      },
+      "TagInput_ms": {
+        "p50": 33.83,
+        "p95": 50.89,
+        "p99": 51.55
+      },
+      "Virtualize_ms": {
+        "p50": 67.24,
+        "p95": 116.78,
+        "p99": 133.14
+      }
+    },
+    "delta": {
+      "documents": 0,
+      "nodes": 0,
+      "jsEventListeners": 0,
+      "js_bytes": 289028,
+      "managed_bytes": 211096
+    },
+    "peak": {
+      "documents": 2,
+      "nodes": 4336,
+      "jsEventListeners": 37,
+      "js_bytes": 5530628,
+      "managed_bytes": 13136904
+    },
+    "observations": 30
+  }
+}

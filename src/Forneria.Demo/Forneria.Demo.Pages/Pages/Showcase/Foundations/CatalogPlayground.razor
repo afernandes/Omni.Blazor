@@ -142,6 +142,82 @@
                             </ItemContent>
                         </OmniVirtualize>
                         break;
+                    case "OmniFileUpload":
+                        <OmniFileUpload LabelText="@Get("LabelText")" HintText="@Get("HintText")" Accept="@Get("Accept")"
+                                        Multiple="@Flag("Multiple")" MaxFileCount="@Number("MaxFileCount", 3, 1, 10)"
+                                        OnFilesSelected="@(files => RecordEvent($"OnFilesSelected · {files.Count}"))"
+                                        OnFileRemoved="@(_ => RecordEvent("OnFileRemoved"))" />
+                        break;
+                    case "OmniVirtualKeyboard":
+                        <OmniVirtualKeyboard Type="@Choice("Type", VirtualKeyboardType.Numeric)" AriaLabel="@AccessibleLabel"
+                                             MaxLength="@Number("MaxLength", 12, 1, 80)" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"
+                                             Value="@Get("Value")" ValueChanged="TextChanged" OnEnter="CompleteEntry" />
+                        break;
+                    case "OmniRecurrenceEditor":
+                        <OmniRecurrenceEditor @bind-Value="_rule" ShowCron="@Flag("ShowCron")" Disabled="@Disabled"
+                                              ReadOnly="@Flag("ReadOnly")" PreviewCount="@Number("PreviewCount", 3, 1, 10)" />
+                        break;
+                    case "OmniChat":
+                        <OmniChat Title="@Get("Title")" Placeholder="@Get("Placeholder")" CurrentUserId="local"
+                                  InputLabel="@Get("InputLabel")" SendLabel="@Get("SendLabel")" Height="320px"
+                                  EmptyMessage="@Get("EmptyMessage")" Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")"
+                                  ShowClearButton="@Flag("ShowClearButton")" ShowUsers="false"
+                                  MessageSent="@(_ => RecordEvent("MessageSent"))" ChatCleared="ClosedChat" />
+                        break;
+                    case "OmniOptionCard":
+                        <OmniOptionCard Title="@Get("Title")" Description="@Get("Description")" Badge="@Get("Badge")"
+                                        Price="@Get("Price")" PricePeriod="@Get("PricePeriod")" Disabled="@Disabled"
+                                        Selected="@Flag("Selected")" SelectedChanged="SelectOption">@_content</OmniOptionCard>
+                        break;
+                    case "OmniCardBody":
+                        <OmniCard Title="Resumo">
+                            <OmniCardBody Divided="@Flag("Divided")" NoPadding="@Flag("NoPadding")">@_content</OmniCardBody>
+                        </OmniCard>
+                        break;
+                    case "OmniCardGroup":
+                        <OmniCardGroup Responsive="@Flag("Responsive")" Orientation="@Choice("Orientation", Orientation.Horizontal)">
+                            @foreach (var city in _suggestions)
+                            {
+                                <OmniCard @key="city">
+                                    @if (_highlight)
+                                    {
+                                        <strong>@city</strong>
+                                    }
+                                    else
+                                    {
+                                        <span>@city</span>
+                                    }
+                                </OmniCard>
+                            }
+                        </OmniCardGroup>
+                        break;
+                    case "OmniMenuBar":
+                        <OmniMenuBar Trigger="@Choice("Trigger", MenuTrigger.Click)" AriaLabel="@AccessibleLabel">
+                            <OmniMenuBarItem Text="Pedidos" OnClick="ShowOrders" />
+                            <OmniMenuBarItem Text="Atualizar" OnClick="RefreshList" />
+                        </OmniMenuBar>
+                        break;
+                    case "OmniPanelMenuSection":
+                        <OmniPanelMenu>
+                            <OmniPanelMenuSection Label="@Get("Label")">
+                                <OmniPanelMenuItem Text="Pedidos" OnClick="ShowOrders" />
+                            </OmniPanelMenuSection>
+                        </OmniPanelMenu>
+                        break;
+                    case "OmniPanelMenuItem":
+                        <OmniPanelMenu>
+                            <OmniPanelMenuItem Text="@Get("Text")" Icon="@Get("Icon")" Disabled="@Disabled"
+                                               Count="@Number("Count", 0, 0, 999)" CountText="@Get("CountText")"
+                                               CountKind="@Choice("CountKind", default(MenuMetaKind))" OnClick="ShowOrders" />
+                        </OmniPanelMenu>
+                        break;
+                    case "OmniMenuSeparator":
+                        <OmniMenu>
+                            <OmniMenuItem Text="Pedidos" OnClick="ShowOrders" />
+                            <OmniMenuSeparator Class="@Get("Class")" />
+                            <OmniMenuItem Text="Atualizar" OnClick="RefreshList" />
+                        </OmniMenu>
+                        break;
                     case "OmniSecurityCode":
                         <OmniSecurityCode @key="@(Number("Count", 4, 1, 8))" Count="@Number("Count", 4, 1, 8)"
                                           Type="@Choice("Type", SecurityCodeType.Password)" AriaLabel="@Get("AriaLabel")"
@@ -781,13 +857,13 @@
                         <button class="omni-btn" type="button" @onclick="ApplyDocument">Aplicar documento</button>
                     </fieldset>
                 }
-                @if (_name is "OmniTreeItem" or "OmniMasonry")
+                @if (_name is "OmniTreeItem" or "OmniMasonry" or "OmniCardGroup")
                 {
                     <label data-editor="template">
                         <input type="checkbox" @bind="_highlight" /> Destacar cidades
                     </label>
                 }
-                @if (_name is "OmniDataGridColumn" or "OmniCommandPalette" or "OmniMasonry")
+                @if (_name is "OmniDataGridColumn" or "OmniCommandPalette" or "OmniMasonry" or "OmniCardGroup")
                 {
                     <div class="fields" data-editor="collection">
                         <label>@(_name == "OmniCommandPalette" ? "Comandos separados" : "Cidades separadas") por ponto e vírgula

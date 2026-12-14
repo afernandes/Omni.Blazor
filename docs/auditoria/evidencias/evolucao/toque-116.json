@@ -1,0 +1,148 @@
+{
+  "/showcase/auth-layout": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": [
+      "color-contrast"
+    ]
+  },
+  "/showcase/barcode": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": []
+  },
+  "/showcase/chart": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": []
+  },
+  "/showcase/command-palette": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": [
+      "color-contrast"
+    ]
+  },
+  "/showcase/datafilter": {
+    "manual": "pending",
+    "before": [
+      "scrollable-region-focusable"
+    ],
+    "after": [],
+    "requiresReview": []
+  },
+  "/showcase/datagrid": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": [
+      "th-has-data-cells"
+    ]
+  },
+  "/showcase/diagram": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": []
+  },
+  "/showcase/diff-viewer": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": [
+      "color-contrast"
+    ]
+  },
+  "/showcase/document-viewer": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": [
+      "color-contrast"
+    ]
+  },
+  "/showcase/gantt": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": []
+  },
+  "/showcase/kbd": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": []
+  },
+  "/showcase/markdown": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": []
+  },
+  "/showcase/mention-input": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": [
+      "color-contrast"
+    ]
+  },
+  "/showcase/parallax": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": []
+  },
+  "/showcase/progress-circular": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": []
+  },
+  "/showcase/qty-stepper": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": []
+  },
+  "/showcase/report-viewer": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": [
+      "color-contrast"
+    ]
+  },
+  "/showcase/scheduler": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": []
+  },
+  "/showcase/speech-to-text": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": []
+  },
+  "/showcase/splitter": {
+    "manual": "pending",
+    "before": [
+      "scrollable-region-focusable"
+    ],
+    "after": [],
+    "requiresReview": [
+      "color-contrast"
+    ]
+  },
+  "/showcase/workflow-designer": {
+    "manual": "pending",
+    "before": [],
+    "after": [],
+    "requiresReview": []
+  }
+}

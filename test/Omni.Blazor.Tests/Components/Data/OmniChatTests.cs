@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Omni.Blazor.Components;
 
 namespace Omni.Blazor.Tests.Components.Data;
@@ -11,6 +12,35 @@ namespace Omni.Blazor.Tests.Components.Data;
 /// </summary>
 public class OmniChatTests : TestContextBase
 {
+    [Fact]
+    public async Task Dispose_EnterRegistrationPending_PreservesReceiverUntilDetach()
+    {
+        var pending = JSInterop.SetupVoid("omniBlazor.chatEnterToSend", _ => true);
+        var sent = false;
+        var cut = RenderChat(p => p.Add(x => x.MessageSent, _ => sent = true));
+        var call = Assert.Single(JSInterop.Invocations, x => x.Identifier == "omniBlazor.chatEnterToSend");
+        var receiver = Assert.IsType<DotNetObjectReference<OmniChat>>(call.Arguments[1]);
+        var chat = cut.Instance;
+        chat.Dispose();
+        try
+        {
+            Assert.Same(chat, receiver.Value);
+            await chat.OnEnterPressed("Ignorar após descarte");
+            Assert.False(sent);
+        }
+        finally
+        {
+            await cut.InvokeAsync(() => pending.SetVoidResult());
+        }
+
+        chat.Dispose();
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(JSInterop.Invocations, x => x.Identifier == "omniBlazor.chatDetach");
+            Assert.Throws<ObjectDisposedException>(() => receiver.Value);
+        });
+    }
+
     private static OmniChatUser[] Users() => new[]
     {
         new OmniChatUser { Id = "me",  Name = "Eu",        Color = "#1976d2" },

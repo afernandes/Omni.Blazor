@@ -35,6 +35,8 @@ def inspect(context, url):
                      "Menu", "Popover", "ConfirmPrompt", "Tabs", "Accordion", "Splitter", "Chart",
                      "DiagramCanvas", "StatGroup", "AvatarGroup", "Stepper", "Carousel", "Overlay",
                      "DescriptionList", "Result", "Icon", "PanelMenu", "ToolBar", "CheckBoxList", "Radio",
+                     "FileUpload", "VirtualKeyboard", "RecurrenceEditor", "Chat", "OptionCard", "CardBody",
+                     "CardGroup", "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
                      "SecurityCode", "MentionInput", "PickList",
                      "DataFilter", "TreeGridColumn",
                      "Message", "Citation", "PromptInput",

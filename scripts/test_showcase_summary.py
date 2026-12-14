@@ -1,9 +1,27 @@
 import unittest
 
-from showcase_summary import dynamic_states, regressions, summarize
+from showcase_summary import dynamic_states, preview_backlog, regressions, summarize, verify_touch
 
 
 class SummaryTests(unittest.TestCase):
+    def test_backlog_tracks_identity_even_when_total_is_unchanged(self):
+        components = [dict(name=name, category="Inputs", showcaseRoute="/shared") for name in ("A", "B", "C")]
+        result = preview_backlog(components, {"B": {}}, {"A": {}})
+        self.assertEqual(["B"], result["addedSince107"])
+        self.assertEqual(["A"], result["lostSince107"])
+        self.assertEqual({"Inputs": {"A": "/shared", "C": "/shared"}}, result["byCategory"])
+        for invalid in (components * 2, [dict(components[0], showcaseRoute="//external")]):
+            with self.assertRaises(ValueError):
+                preview_backlog(invalid, {}, {})
+
+    def test_touch_requires_every_route_and_a_clean_report(self):
+        clean = {"violations": []}
+        self.assertEqual(["/a"], verify_touch({"/a": clean}, ["/a"]))
+        for report in ({}, {"/b": clean}, {"/a": {}}, {"/a": dict(clean, error="Timeout")},
+                       {"/a": {"violations": ["scrollable-region-focusable"]}}):
+            with self.assertRaises(ValueError):
+                verify_touch(report, ["/a"])
+
     def test_dynamic_reports_require_states_without_violations(self):
         self.assertEqual(["expanded"], dynamic_states({"expanded": []}))
         for invalid in ({}, {"expanded": ["label"]}, {"expanded": None}):

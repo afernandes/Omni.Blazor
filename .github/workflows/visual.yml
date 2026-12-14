@@ -18,6 +18,7 @@ on:
       - 'docs/auditoria/95-homologacao-assistiva.md'
       - 'docs/auditoria/evidencias/evolucao/*-62.json'
       - 'docs/auditoria/evidencias/evolucao/*-107.json'
+      - 'docs/auditoria/evidencias/evolucao/*-117.json'
       - 'scripts/contrast_samples.py'
       - 'scripts/visual_tests/**'
       - 'scripts/visual_regression.py'
@@ -80,6 +81,11 @@ jobs:
       - run: python scripts/audit_showcase.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js --output artifacts/visual/axe.json
       - run: python scripts/audit_showcase.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js --playground --width 640 --output artifacts/visual/playground.json
       - run: python scripts/review_pending.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js artifacts/visual/pending.json
+      - name: Check routes awaiting human review at 360px with emulated touch
+        shell: pwsh
+        run: |
+          $routes = (Get-Content artifacts/visual/pending.json -Raw | ConvertFrom-Json).PSObject.Properties.Name
+          python scripts/audit_showcase.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js --mobile --touch --routes $routes --output artifacts/visual/touch.json
       - run: python scripts/check_text_contrast.py artifacts/site/wwwroot artifacts/visual/text-contrast.json
       - run: python scripts/contrast_samples.py artifacts/site/wwwroot artifacts/axe/node_modules/axe-core/axe.min.js artifacts/visual/contrast.json
       - run: python scripts/review_showcase_accessibility.py artifacts/site/wwwroot artifacts/visual/reflow.json
