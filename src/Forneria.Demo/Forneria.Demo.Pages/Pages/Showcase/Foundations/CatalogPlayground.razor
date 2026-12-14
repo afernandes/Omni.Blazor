@@ -218,6 +218,55 @@
                             <OmniMenuItem Text="Atualizar" OnClick="RefreshList" />
                         </OmniMenu>
                         break;
+                    case "OmniSignaturePad":
+                    {
+                        var revision = _revision;
+                        <p>Use um traço de teste. A assinatura fica apenas na prévia.</p>
+                        <OmniSignaturePad AriaLabel="@AccessibleLabel" Height="@Number("Height", 220, 100, 480)"
+                                          Disabled="@Disabled" ReadOnly="@Flag("ReadOnly")" ShowToolbar="@Flag("ShowToolbar")"
+                                          StrokeWidth="@CaptureNumber("StrokeWidth", 2, 0.5, 20)" Quality="@CaptureNumber("Quality", 0.92, 0, 1)"
+                                          StrokeColor="@Get("StrokeColor")" BackgroundColor="@Get("BackgroundColor")"
+                                          Format="@Choice("Format", SignaturePadFormat.Png)" UndoText="@Get("UndoText")"
+                                          ClearText="@Get("ClearText")" EmptyText="@Get("EmptyText")" SignedText="@Get("SignedText")"
+                                          Value="@_signature" ValueChanged="@(value => SignatureChanged(revision, value))" />
+                        break;
+                    }
+                    case "OmniSpeechToText":
+                    case "OmniSpeechToTextButton":
+                    {
+                        var revision = _revision;
+                        <p>Inicie o ditado para usar o microfone. O navegador pode enviar áudio ao serviço de voz.</p>
+                        @if (_name == "OmniSpeechToText")
+                        {
+                            <OmniSpeechToText Context="speech" Language="@Get("Language")" Continuous="@Flag("Continuous")"
+                                              InterimResults="@Flag("InterimResults")" MaxAlternatives="@Number("MaxAlternatives", 1, 1, 10)"
+                                              OnResult="@(result => Recognized(revision, result))" OnUnsupported="@(() => Unsupported(revision))"
+                                              OnStart="@(() => SpeechEvent(revision, "OnStart"))" OnEnd="@(() => SpeechEvent(revision, "OnEnd"))"
+                                              OnError="@(_ => SpeechEvent(revision, "Falha no reconhecimento de voz."))">
+                                <button class="omni-btn" type="button" disabled="@(speech.IsBusy || _unsupported)"
+                                        aria-pressed="@(speech.IsRecording ? "true" : "false")" @onclick="speech.ToggleAsync">
+                                    @(speech.IsRecording ? "Parar ditado" : "Iniciar ditado")
+                                </button>
+                            </OmniSpeechToText>
+                        }
+                        else
+                        {
+                            <OmniSpeechToTextButton Language="@Get("Language")" Continuous="@Flag("Continuous")"
+                                                    InterimResults="@Flag("InterimResults")" MaxAlternatives="@Number("MaxAlternatives", 1, 1, 10)"
+                                                    Text="@Get("Text")" Title="@Get("Title")" RecordingText="@Get("RecordingText")"
+                                                    StopTitle="@Get("StopTitle")" UnsupportedTitle="@Get("UnsupportedTitle")"
+                                                    Icon="@Get("Icon")" StopIcon="@Get("StopIcon")" ErrorIcon="@Get("ErrorIcon")"
+                                                    BusyIcon="@Get("BusyIcon")" BusyTitle="@Get("BusyTitle")" BusyText="@Get("BusyText")"
+                                                    ConnectingText="@Get("ConnectingText")" StoppingText="@Get("StoppingText")"
+                                                    Size="@Size" Variant="@Choice("Variant", ButtonVariant.Default)"
+                                                    Disabled="@Disabled" AllowInterrupt="@Flag("AllowInterrupt")"
+                                                    OnResult="@(result => Recognized(revision, result))"
+                                                    OnStart="@(() => SpeechEvent(revision, "OnStart"))" OnEnd="@(() => SpeechEvent(revision, "OnEnd"))"
+                                                    OnError="@(_ => SpeechEvent(revision, "Falha no reconhecimento de voz."))" />
+                        }
+                        <p aria-live="polite" data-transcript>@(_transcript.Length == 0 ? "Aguardando ditado" : _transcript)</p>
+                        break;
+                    }
                     case "OmniSecurityCode":
                         <OmniSecurityCode @key="@(Number("Count", 4, 1, 8))" Count="@Number("Count", 4, 1, 8)"
                                           Type="@Choice("Type", SecurityCodeType.Password)" AriaLabel="@Get("AriaLabel")"
@@ -937,7 +986,11 @@
                     {
                         var key = Name(property);
                         <label @key="key" data-parameter="@key" title="@Summary(property)">@key
-                            @if (IsPasswordField(key))
+                            @if (_name == "OmniSignaturePad" && key == "Value")
+                            {
+                                <input readonly value="@(string.IsNullOrEmpty(_signature) ? "Desenhe na prévia" : "Assinatura preenchida")" />
+                            }
+                            else if (IsPasswordField(key))
                             {
                                 <input type="password" autocomplete="new-password" maxlength="128" @bind="_password" @bind:event="oninput" />
                             }

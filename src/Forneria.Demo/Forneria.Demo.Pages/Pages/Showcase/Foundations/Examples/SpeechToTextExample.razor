@@ -1,0 +1,9 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniSpeechToText Language="pt-BR" Continuous="false" OnResult="Recognized" Context="speech">
+    <button type="button" disabled="@speech.IsBusy" @onclick="speech.ToggleAsync">
+        @(speech.IsRecording ? "Parar ditado" : "Iniciar ditado")
+    </button>
+</OmniSpeechToText>
+<p aria-live="polite">@_transcript</p>

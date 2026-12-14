@@ -65,5 +65,6 @@ Comece pelo [diagnóstico](01-resumo-executivo.md). Para reproduzir os dois prob
 - [80 a 88 · Playground, teclado e ensaio de versão](80-88-playground-teclado-release.md)
 - [89 a 97 · Validação, coleções e testes prolongados](89-97-validacao-colecoes-versao.md)
 - [95 · Roteiro de avaliação assistiva das 21 rotas](95-homologacao-assistiva.md)
+- [119 · Assinatura e reconhecimento de voz](119-assinatura-e-voz.md)
 - [110 a 117 · Playground, memória e acessibilidade](110-117-playground-acessibilidade.md)
 - [98 a 107 · Rotas, prévias e retenção de memória](98-107-rotas-previas-retencao.md)

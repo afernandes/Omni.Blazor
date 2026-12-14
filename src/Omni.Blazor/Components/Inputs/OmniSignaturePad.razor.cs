@@ -15,6 +15,7 @@ public partial class OmniSignaturePad
     private SignaturePadHandle? _handle;
     private SignaturePadOptions? _appliedOptions;
     private ParameterState<string?> _valueState = null!;
+    private readonly SemaphoreSlim _interopGate = new(1, 1);
     private int _disposeState;
 
     /// <summary>Canvas height in CSS pixels.</summary>
@@ -85,6 +86,24 @@ public partial class OmniSignaturePad
         await base.OnAfterRenderAsync(firstRender);
         if (Volatile.Read(ref _disposeState) != 0) return;
 
+        await _interopGate.WaitAsync();
+        try
+        {
+            if (Volatile.Read(ref _disposeState) == 0)
+                await SynchronizePadAsync();
+        }
+        catch (JSException) when (Volatile.Read(ref _disposeState) != 0)
+        {
+            // The canvas may disappear before the module finishes loading.
+        }
+        finally
+        {
+            _interopGate.Release();
+        }
+    }
+
+    private async Task SynchronizePadAsync()
+    {
         var options = CreateOptions();
         if (_handle is null)
         {
@@ -157,14 +176,22 @@ public partial class OmniSignaturePad
     {
         if (Interlocked.Exchange(ref _disposeState, 1) != 0) return;
 
-        if (_handle is not null)
+        // A pending module import still needs the receiver for serialization.
+        await _interopGate.WaitAsync();
+        try
         {
-            await _handle.DisposeAsync();
-            _handle = null;
+            if (_handle is not null)
+                await _handle.DisposeAsync();
         }
-        _callbackReference?.Dispose();
-        _callbackReference = null;
-        base.Dispose();
-        GC.SuppressFinalize(this);
+        finally
+        {
+            _handle = null;
+            _callbackReference?.Dispose();
+            _callbackReference = null;
+            _interopGate.Release();
+            _interopGate.Dispose();
+            base.Dispose();
+            GC.SuppressFinalize(this);
+        }
     }
 }

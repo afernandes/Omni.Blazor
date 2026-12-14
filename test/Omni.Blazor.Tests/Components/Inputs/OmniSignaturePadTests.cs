@@ -1,11 +1,37 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using Omni.Blazor.Components;
+using Omni.Blazor.Services;
 
 namespace Omni.Blazor.Tests.Components.Inputs;
 
 public class OmniSignaturePadTests : TestContextBase
 {
+    [Fact]
+    public async Task DisposeAsync_AttachPending_ReleasesReceiverAfterInitialization()
+    {
+        var pending = new PendingSignatureRuntime();
+        Services.AddSingleton<IOmniDisplayJsModule>(new TestJsModule(pending));
+        var cut = Render<OmniSignaturePad>();
+        var receiver = Assert.IsType<DotNetObjectReference<OmniSignaturePad>>(pending.Receiver);
+        var disposal = cut.Instance.DisposeAsync().AsTask();
+        try
+        {
+            Assert.False(disposal.IsCompleted);
+            Assert.Same(cut.Instance, receiver.Value);
+        }
+        finally
+        {
+            pending.Finish();
+        }
+
+        await disposal.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        Assert.Throws<ObjectDisposedException>(() => receiver.Value);
+        await cut.Instance.DisposeAsync();
+    }
+
     [Fact]
     public void Renders_canvas_toolbar_and_cross_cutting_attributes()
     {

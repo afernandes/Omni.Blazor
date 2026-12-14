@@ -105,7 +105,7 @@ public partial class CatalogPlayground : IDisposable
     private JsonElement Item => Items[_name];
     private string Route => Item.TryGetProperty("showcaseRoute", out var path) ? path.GetString()?.TrimStart('/') ?? "" : "";
     private bool HasContent => Item.GetProperty("hasChildContent").GetBoolean() && _name is not
-        ("OmniMenuBar" or "OmniPanelMenuItem" or "OmniPanelMenuSection" or "OmniCardGroup" or "OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
+        ("OmniSpeechToText" or "OmniMenuBar" or "OmniPanelMenuItem" or "OmniPanelMenuSection" or "OmniCardGroup" or "OmniSplitAsideLabel" or "OmniMessage" or "OmniMenuBarItem" or "OmniTimelineItem" or "OmniStreamingText" or "OmniThinkingBlock" or "OmniSuggestionChips" or "OmniDocumentViewer" or
          "OmniBottomSheet" or "OmniMenuItem" or
          "OmniSpreadsheet" or "OmniTreeItem" or
          "OmniCheckBoxList" or "OmniRadio" or
@@ -147,6 +147,16 @@ public partial class CatalogPlayground : IDisposable
             }
             if (_name == "OmniMenuBar") return start + """><OmniMenuBarItem Text="Pedidos" /></OmniMenuBar>""";
             if (_name == "OmniPanelMenuSection") return start + """><OmniPanelMenuItem Text="Pedidos" /></OmniPanelMenuSection>""";
+            if (_name == "OmniSignaturePad") return start + """ @bind-Value="_signature" />""";
+            if (_name == "OmniSpeechToTextButton") return start + """ OnResult="Recognized" />""";
+            if (_name == "OmniSpeechToText")
+                return start + " " + """
+                    OnResult="Recognized" Context="speech">
+                        <button type="button" disabled="@speech.IsBusy" @onclick="speech.ToggleAsync">
+                            @(speech.IsRecording ? "Parar ditado" : "Iniciar ditado")
+                        </button>
+                    </OmniSpeechToText>
+                    """;
             if (_name == "OmniSecurityCode") return start + """ @bind-Value="_code" />""";
             if (_name == "OmniMentionInput") return start + """ ItemsProvider="SuggestPeopleAsync" />""";
             if (_name == "OmniPickList") return start + """ TItem="string" @bind-Source="_available" @bind-Target="_chosen" />""";
@@ -463,6 +473,7 @@ public partial class CatalogPlayground : IDisposable
         _password = null;
         _tags = [];
         _period = "Dia";
+        ResetCapture();
         ResetCollections();
         ResetSamples();
         LoadExamples();
@@ -504,6 +515,36 @@ public partial class CatalogPlayground : IDisposable
                 break;
             case "OmniPanelMenuSection":
                 _values["Label"] = "Operações";
+                break;
+            case "OmniSignaturePad":
+                _values["AriaLabel"] = "Área de assinatura";
+                _values["ShowToolbar"] = "true";
+                _values["Height"] = "220";
+                _values["StrokeWidth"] = "2";
+                _values["Quality"] = "0.92";
+                _values["StrokeColor"] = "#111827";
+                _values["BackgroundColor"] = "#ffffff";
+                _values["UndoText"] = "Desfazer";
+                _values["ClearText"] = "Limpar";
+                _values["EmptyText"] = "Sem assinatura";
+                _values["SignedText"] = "Assinatura preenchida";
+                break;
+            case "OmniSpeechToTextButton":
+                _values["Title"] = _values["Text"] = "Iniciar ditado";
+                _values["StopTitle"] = _values["RecordingText"] = "Parar ditado";
+                _values["UnsupportedTitle"] = "Ditado indisponível neste navegador";
+                _values["Icon"] = "mic";
+                _values["StopIcon"] = "stop-circle";
+                _values["BusyIcon"] = "loader";
+                _values["ErrorIcon"] = "alert-circle";
+                _values["BusyText"] = _values["BusyTitle"] = "Aguarde";
+                _values["ConnectingText"] = "Conectando";
+                _values["StoppingText"] = "Encerrando";
+                goto case "OmniSpeechToText";
+            case "OmniSpeechToText":
+                _values["Language"] = "pt-BR";
+                _values["Continuous"] = "false";
+                _values["MaxAlternatives"] = "1";
                 break;
             case "OmniSecurityCode":
                 _values["Count"] = "4";

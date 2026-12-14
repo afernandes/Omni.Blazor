@@ -6,7 +6,8 @@ from playground_coverage import verify, verify_specialized
 class CoverageTests(unittest.TestCase):
     def test_card_group_and_callbacks_require_their_own_controls(self):
         verify_specialized("OmniCardGroup", ["template", "collection"])
-        for name in ("OmniChat", "OmniFileUpload", "OmniVirtualKeyboard", "OmniOptionCard",
+        for name in ("OmniSignaturePad", "OmniSpeechToText", "OmniSpeechToTextButton",
+                     "OmniChat", "OmniFileUpload", "OmniVirtualKeyboard", "OmniOptionCard",
                      "OmniMenuBar", "OmniMenuSeparator", "OmniPanelMenuItem", "OmniPanelMenuSection"):
             verify_specialized(name, ["events"])
             with self.assertRaises(ValueError):
