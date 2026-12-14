@@ -730,6 +730,12 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await Expect(preview).ToContainTextAsync("Conteúdo");
         await SelectAsync(panel, "CardGroup");
         await Expect(preview.Locator(".omni-card")).ToHaveCountAsync(5);
+        await panel.Locator("[data-editor=collection] input").FillAsync("Leste; <b>Sul</b>; leste");
+        await panel.GetByText("Aplicar lista", new() { Exact = true }).ClickAsync();
+        await panel.Locator("[data-editor=template] input").CheckAsync();
+        await Expect(preview.Locator(".omni-card strong")).ToHaveCountAsync(2);
+        await Expect(preview.Locator("b")).ToHaveCountAsync(0);
+        Assert.Contains("&lt;b&gt;Sul", await panel.Locator("textarea[readonly]").Last.InputValueAsync());
     }
 
     [Theory]
@@ -747,6 +753,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             await Expect(preview.GetByRole(AriaRole.Separator)).ToHaveCountAsync(1);
         await preview.GetByText("Pedidos", new() { Exact = true }).First.ClickAsync();
         await Expect(panel.Locator("output[role=status]")).ToContainTextAsync("Pedidos selecionados");
+        await Expect(panel.Locator("[data-editor=events]")).ToContainTextAsync("Pedidos selecionados");
     }
 
     [Fact]

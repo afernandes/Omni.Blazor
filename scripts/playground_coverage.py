@@ -39,8 +39,11 @@ def verify_specialized(name, editors):
         "OmniTagInput": ["events", "suggestions"],
         "OmniPivotGrid": ["orders"],
         "OmniDataFilter": ["events", "orders"],
+        "OmniCardGroup": ["collection", "template"],
         "OmniMasonry": ["collection", "template"],
         **{control: ["events"] for control in (
+            "OmniFileUpload", "OmniVirtualKeyboard", "OmniChat", "OmniOptionCard",
+            "OmniMenuBar", "OmniPanelMenuSection", "OmniPanelMenuItem", "OmniMenuSeparator",
             "OmniPickList", "OmniPromptInput", "OmniMenuBarItem", "OmniBottomSheet", "OmniMenuItem", "OmniToolBar", "OmniPanelMenu",
             "OmniSpreadsheet", "OmniThinkingBlock", "OmniStepper", "OmniCarousel", "OmniOverlay",
             "OmniTabs", "OmniPopover", "OmniSegmentedControl", "OmniGantt", "OmniKanban",

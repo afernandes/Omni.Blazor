@@ -140,8 +140,11 @@ public partial class CatalogPlayground : IDisposable
             if (_name == "OmniRecurrenceEditor") return start + """ @bind-Value="_rule" />""";
             if (_name == "OmniChat") return start + """ CurrentUserId="local" />""";
             if (_name == "OmniCardGroup")
-                return start + ">\n" + string.Join("\n", _suggestions.Select(city =>
-                    $"    <OmniCard Title=\"{Safe(city)}\" />")) + "\n</OmniCardGroup>";
+            {
+                var tag = _highlight ? "strong" : "span";
+                var cards = _suggestions.Select(city => $"    <OmniCard><{tag}>{Safe(city)}</{tag}></OmniCard>");
+                return $"{start}>\n{string.Join("\n", cards)}\n</OmniCardGroup>";
+            }
             if (_name == "OmniMenuBar") return start + """><OmniMenuBarItem Text="Pedidos" /></OmniMenuBar>""";
             if (_name == "OmniPanelMenuSection") return start + """><OmniPanelMenuItem Text="Pedidos" /></OmniPanelMenuSection>""";
             if (_name == "OmniSecurityCode") return start + """ @bind-Value="_code" />""";

@@ -178,7 +178,16 @@
                         <OmniCardGroup Responsive="@Flag("Responsive")" Orientation="@Choice("Orientation", Orientation.Horizontal)">
                             @foreach (var city in _suggestions)
                             {
-                                <OmniCard @key="city" Title="@city" />
+                                <OmniCard @key="city">
+                                    @if (_highlight)
+                                    {
+                                        <strong>@city</strong>
+                                    }
+                                    else
+                                    {
+                                        <span>@city</span>
+                                    }
+                                </OmniCard>
                             }
                         </OmniCardGroup>
                         break;
@@ -848,13 +857,13 @@
                         <button class="omni-btn" type="button" @onclick="ApplyDocument">Aplicar documento</button>
                     </fieldset>
                 }
-                @if (_name is "OmniTreeItem" or "OmniMasonry")
+                @if (_name is "OmniTreeItem" or "OmniMasonry" or "OmniCardGroup")
                 {
                     <label data-editor="template">
                         <input type="checkbox" @bind="_highlight" /> Destacar cidades
                     </label>
                 }
-                @if (_name is "OmniDataGridColumn" or "OmniCommandPalette" or "OmniMasonry")
+                @if (_name is "OmniDataGridColumn" or "OmniCommandPalette" or "OmniMasonry" or "OmniCardGroup")
                 {
                     <div class="fields" data-editor="collection">
                         <label>@(_name == "OmniCommandPalette" ? "Comandos separados" : "Cidades separadas") por ponto e vírgula
