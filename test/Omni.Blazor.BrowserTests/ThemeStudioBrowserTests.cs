@@ -130,6 +130,9 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
     }
 
     [Theory]
+    [InlineData("grafite", "indigo", "rgb(73, 59, 176)", "rgb(187, 181, 255)")]
+    [InlineData("farol", "blue", "rgb(0, 51, 153)", "rgb(255, 225, 92)")]
+    [InlineData("jade", "emerald", "rgb(0, 103, 72)", "rgb(105, 225, 181)")]
     [InlineData("oceano", "blue", "rgb(24, 85, 180)", "rgb(145, 189, 255)")]
     [InlineData("ambar", "amber", "rgb(217, 119, 6)", "rgb(255, 184, 76)")]
     public async Task Preset_SelectAndReload_UsesCorrespondingSurfaces(string preset, string accent, string light, string dark)

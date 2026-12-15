@@ -25550,6 +25550,18 @@
             {
               "name": "Ambar",
               "summary": "Warm retail surfaces with amber highlights."
+            },
+            {
+              "name": "Grafite",
+              "summary": "Neutral, compact data workspaces."
+            },
+            {
+              "name": "Farol",
+              "summary": "Strong boundaries with high contrast."
+            },
+            {
+              "name": "Jade",
+              "summary": "Roomy controls for touch screens."
             }
           ],
           "default": "Classic",

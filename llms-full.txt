@@ -3023,7 +3023,7 @@ Parameters:
 - `Dark`: bool = false — Start in dark mode. Default false.
 - `Density`: LayoutDensity {Compact | Comfortable | Spacious} = Comfortable — Initial density before a user preference has been stored.
 - `Mode`: ThemeMode {Light | Dark | System} — Initial mode. When omitted, the legacy Dark flag and the operating system seed the first paint.
-- `Preset`: ThemePreset {Classic | Oceano | Ambar} = Classic — Initial visual family. Defaults to the original Classic appearance.
+- `Preset`: ThemePreset {Classic | Oceano | Ambar | Grafite | Farol | Jade} = Classic — Initial visual family. Defaults to the original Classic appearance.
 
 ### OmniThemePicker
 Dropdown pronto para trocar accent + dark/light/system.
