@@ -19,6 +19,12 @@ public partial class OmniThemePicker
     /// <summary>Show the built-in family selector. Defaults to true.</summary>
     [Parameter] public bool ShowPresets { get; set; } = true;
 
+    /// <summary>Optional localized display name for each family. Storage keys remain stable.</summary>
+    [Parameter] public Func<ThemePreset, string>? PresetText { get; set; }
+
+    private string PresetLabel(ThemePreset preset) =>
+        PresetText?.Invoke(preset) ?? (preset == ThemePreset.Ambar ? "Âmbar" : preset.ToString());
+
     private Task SelectPresetAsync(ChangeEventArgs args) =>
         Theme.SetPresetAsync(ThemePresetCatalog.Parse(args.Value as string));
 

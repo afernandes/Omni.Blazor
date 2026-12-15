@@ -3031,6 +3031,7 @@ _base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniThemePicke
 
 Parameters:
 - `Accents`: IReadOnlyList<string> — Cores de accent oferecidas. Por padrão, as 12 cores da biblioteca.
+- `PresetText`: Func<ThemePreset, string> — Optional localized display name for each family. Storage keys remain stable.
 - `ShowDensity`: bool = true — Mostra a seção de densidade (Compacto/Padrão/Espaçoso) no dropdown. Default true. P3.3 — Layout density toggle.
 - `ShowPresets`: bool = true — Show the built-in family selector. Defaults to true.
 - `Title`: string — Texto acessível do botão (aria-label / tooltip). Default "Tema".

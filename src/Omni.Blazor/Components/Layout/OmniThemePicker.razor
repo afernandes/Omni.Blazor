@@ -32,9 +32,10 @@
                 <label class="omni-theme-picker-section">
                     <span class="omni-theme-picker-label">@Texts.Theme</span>
                     <select class="omni-input omni-theme-picker-presets" value="@ThemePresetCatalog.Key(Theme.Preset)" @onchange="SelectPresetAsync">
-                        <option value="classic">Classic</option>
-                        <option value="oceano">Oceano</option>
-                        <option value="ambar">Âmbar</option>
+                        @foreach (var preset in Enum.GetValues<ThemePreset>())
+                        {
+                            <option value="@ThemePresetCatalog.Key(preset)">@PresetLabel(preset)</option>
+                        }
                     </select>
                 </label>
             }

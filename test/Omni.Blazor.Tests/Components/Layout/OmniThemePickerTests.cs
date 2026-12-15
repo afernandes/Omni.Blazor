@@ -49,4 +49,12 @@ public class OmniThemePickerTests : TestContextBase
 
         Assert.Contains("custom-cls", cut.Find("button.omni-theme-picker-btn").ClassName);
     }
+
+    [Fact]
+    public void Render_LocalizedPresetLabel_PreservesStorageKey()
+    {
+        var cut = Render<OmniThemePicker>(parameters => parameters.Add(p => p.PresetText, preset => $"Label {preset}"));
+        cut.Find("button.omni-theme-picker-btn").Click();
+        Assert.Equal("Label Ambar", cut.Find("option[value=ambar]").TextContent);
+    }
 }

@@ -25577,6 +25577,13 @@
           "summary": "Cores de accent oferecidas. Por padrão, as 12 cores da biblioteca."
         },
         {
+          "name": "PresetText",
+          "kind": "parameter",
+          "type": "Func<ThemePreset, string>",
+          "required": false,
+          "summary": "Optional localized display name for each family. Storage keys remain stable."
+        },
+        {
           "name": "ShowDensity",
           "kind": "parameter",
           "type": "bool",
