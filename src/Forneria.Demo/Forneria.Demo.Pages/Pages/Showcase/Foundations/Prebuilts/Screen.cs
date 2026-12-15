@@ -10,6 +10,7 @@ internal sealed record Screen(string Id, string Title,
     [
         new("account", "Acesso e perfil", typeof(AccountScreen)),
         new("users", "Administração de usuários", typeof(UsersScreen)),
+        new("metrics", "Indicadores de pedidos", typeof(MetricsScreen)),
     ];
 
     public static Screen? Find(string? id) => Array.Find(All, screen => screen.Id == id);

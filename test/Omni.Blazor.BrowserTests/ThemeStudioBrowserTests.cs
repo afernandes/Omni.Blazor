@@ -499,4 +499,17 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(first.GetByText("Reativar")).ToBeEnabledAsync();
         await Assertions.Expect(shell.GetByText("Remover acesso administrativo")).ToBeDisabledAsync();
     }
+    [Fact]
+    public async Task Dashboard_Period_RecalculatesChartAndTotals()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/layout-builder?prebuilt=metrics");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var shell = page.GetByTestId("layout-builder");
+        await Assertions.Expect(shell.GetByText("220 pedidos")).ToBeVisibleAsync();
+        await shell.GetByLabel("Período dos pedidos").SelectOptionAsync("14");
+        await Assertions.Expect(shell.Locator("meter")).ToHaveCountAsync(14);
+        await Assertions.Expect(shell.GetByText("430 pedidos")).ToBeVisibleAsync();
+    }
 }

@@ -1,0 +1,24 @@
+<PrebuiltFrame Title="Indicadores de pedidos">
+    <label>Período dos pedidos
+        <select @bind="_days">
+            <option value="7">Últimos 7 dias</option>
+            <option value="14">Últimos 14 dias</option>
+        </select>
+    </label>
+    <article aria-live="polite">
+        <strong>@Total pedidos</strong>
+        <span>Média diária · @Series.Average().ToString("N1")</span>
+        <span>@Series.Count(value => value >= Goal) dias na meta de @Goal</span>
+    </article>
+    <figure>
+        <figcaption>Pedidos por dia · do mais antigo ao mais recente</figcaption>
+        @foreach (var (value, day) in Series.Select((value, index) => (value, index + 1)))
+        {
+            <div>
+                <span>Dia @day</span>
+                <meter min="0" max="60" value="@value" aria-label="@($"Pedidos do dia {day}")"></meter>
+                <b>@value</b>
+            </div>
+        }
+    </figure>
+</PrebuiltFrame>
