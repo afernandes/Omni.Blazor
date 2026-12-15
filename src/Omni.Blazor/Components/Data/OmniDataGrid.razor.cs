@@ -85,6 +85,104 @@ public partial class OmniDataGrid<TItem>
         }
     }
 
+    private IEnumerable<TItem> ShapeLocalRows(IEnumerable<TItem> rows)
+    {
+        if (!string.IsNullOrWhiteSpace(_search))
+        {
+            var query = _search.Trim();
+            rows = rows.Where(row => MatchesSearch(row, query));
+        }
+        return ApplyMultiSort(ApplyColumnFilters(rows));
+    }
+
+    private bool MatchesSearch(TItem row, string query)
+    {
+        // Avoid allocating a predicate that captures the current row on every iteration.
+        foreach (var column in _columns)
+        {
+            if (column.GetCellText(row)?.Contains(query, StringComparison.OrdinalIgnoreCase) == true)
+                return true;
+        }
+        return false;
+    }
+
+    private void ApplyInMemory()
+    {
+        var rows = ShapeLocalRows(Data ?? Enumerable.Empty<TItem>());
+        if (IsGroupMode)
+        {
+            // Groups must be built over the complete result, before paging.
+            ApplyInMemoryGrouped(rows.ToList());
+            return;
+        }
+
+        _allGroups = null;
+        if (!EffectivePaging)
+        {
+            _view = rows.ToList();
+            _totalCount = _view.Count;
+            _pageStart = _totalCount == 0 ? 0 : 1;
+            _pageEnd = _totalCount;
+            return;
+        }
+
+        // Count and slice indexed sources without copying the entire collection.
+        // Materialize lazy filters and sorts once so the count and page agree.
+        var indexed = rows as IList<TItem> ?? rows.ToList();
+        _totalCount = indexed.Count;
+        _page = Math.Min(_page, Math.Max(0, TotalPages - 1));
+        var offset = _page * PageSize;
+        _view = indexed.Skip(offset).Take(PageSize).ToList();
+        _pageStart = _totalCount == 0 ? 0 : offset + 1;
+        _pageEnd = offset + _view.Count;
+    }
+
+    private object? GetAggregateForColumn(
+        OmniDataGridColumn<TItem> column,
+        ref IReadOnlyList<TItem>? aggregateRows)
+    {
+        if (DataProvider is not null)
+        {
+            return _serverAggregates is not null &&
+                _serverAggregates.TryGetValue(column.ResolvedPropertyName, out var value)
+                ? value : null;
+        }
+
+        // The footer owns this snapshot for a single render. Never retain it
+        // between renders or compute totals from the current page alone.
+        if (aggregateRows is null)
+        {
+            var rows = ShapeLocalRows(Data ?? Enumerable.Empty<TItem>());
+            aggregateRows = rows is TItem[] or List<TItem> ? (IReadOnlyList<TItem>)rows : rows.ToList();
+        }
+        return ComputeAggregate(column, aggregateRows);
+    }
+
+    private static object? ComputeAggregate(OmniDataGridColumn<TItem> column, IReadOnlyList<TItem> items)
+    {
+        if (column.Aggregate is not { } function) return null;
+        if (function == AggregateFunction.Count) return items.Count;
+        if (function is not (AggregateFunction.Sum or AggregateFunction.Average or AggregateFunction.Min or AggregateFunction.Max))
+            return null;
+
+        decimal result = 0m;
+        int count = 0;
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (column.GetAggregateValue(items[i]) is not { } value) continue;
+            result = function switch
+            {
+                AggregateFunction.Min => count == 0 ? value : Math.Min(result, value),
+                AggregateFunction.Max => count == 0 ? value : Math.Max(result, value),
+                _ => result + value
+            };
+            count++;
+        }
+
+        if (count == 0) return null;
+        return function == AggregateFunction.Average ? result / count : result;
+    }
+
     private async Task ApplyAndRenderAsync(bool propagateLoadFailure = false)
     {
         if (Volatile.Read(ref _disposeState) != 0) return;

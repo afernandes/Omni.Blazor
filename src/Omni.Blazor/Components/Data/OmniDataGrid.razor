@@ -396,6 +396,7 @@
                 </tbody>
                 @if (ShowAggregateRow && _columns.Any(c => c.Aggregate.HasValue))
                 {
+                    IReadOnlyList<TItem>? aggregateRows = null;
                     <tfoot>
                         <tr class="omni-grid-aggregate-row">
                             @if (AllowMultiSelection) { <td></td> }
@@ -410,7 +411,7 @@
                                 <td @key="c" headers="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" class="@CellCss(c)" style="@CellStyle(c)">
                                     @if (c.Aggregate.HasValue)
                                     {
-                                        var v = GetAggregateForColumn(c);
+                                        var v = GetAggregateForColumn(c, ref aggregateRows);
                                         <span class="omni-grid-aggregate-label">@AggregateLabel(c.Aggregate!.Value)</span>
                                         <span class="omni-grid-aggregate-value">@FormatAggregate(c, v)</span>
                                     }
@@ -1008,46 +1009,6 @@
         return ApplyAndRenderAsync();
     }
 
-    private void ApplyInMemory()
-    {
-        var src = (Data ?? Enumerable.Empty<TItem>()).AsEnumerable();
-        if (!string.IsNullOrWhiteSpace(_search))
-        {
-            var q = _search.Trim();
-            src = src.Where(it => _columns.Any(c =>
-                c.GetCellText(it)?.Contains(q, StringComparison.OrdinalIgnoreCase) == true));
-        }
-        src = ApplyColumnFilters(src);
-        src = ApplyMultiSort(src);
-        var list = src.ToList();
-
-        // Agrupar é uma operação sobre o CONJUNTO, nunca sobre a janela: recortar a página
-        // antes agruparia só as linhas visíveis, e o mesmo grupo ("01/01/2026") reapareceria
-        // em várias páginas, cada uma com um contador parcial. Por isso a paginação, no modo
-        // agrupado, recorta GRUPOS de primeiro nível — nunca linhas.
-        if (IsGroupMode)
-        {
-            ApplyInMemoryGrouped(list);
-            return;
-        }
-
-        _allGroups = null;
-        _totalCount = list.Count;
-        if (EffectivePaging)
-        {
-            _page = Math.Min(_page, Math.Max(0, TotalPages - 1));
-            _view = list.Skip(_page * PageSize).Take(PageSize).ToList();
-            _pageStart = _totalCount == 0 ? 0 : _page * PageSize + 1;
-            _pageEnd = Math.Min(_totalCount, (_page + 1) * PageSize);
-        }
-        else
-        {
-            _view = list;
-            _pageStart = list.Count == 0 ? 0 : 1;
-            _pageEnd = list.Count;
-        }
-    }
-
     /// <summary>
     /// Monta a árvore de grupos sobre a lista inteira e, se a paginação estiver ligada,
     /// pagina os grupos de primeiro nível. Um grupo nunca fica partido entre páginas, e o
@@ -1571,20 +1532,6 @@
         await NotifyViewStateChangedAsync();
     }
 
-    private List<TItem> ApplyFilterAndSort(List<TItem> rows)
-    {
-        IEnumerable<TItem> src = rows;
-        if (!string.IsNullOrWhiteSpace(_search))
-        {
-            var q = _search.Trim();
-            src = src.Where(it => _columns.Any(c =>
-                c.GetCellText(it)?.Contains(q, StringComparison.OrdinalIgnoreCase) == true));
-        }
-        src = ApplyColumnFilters(src);
-        src = ApplyMultiSort(src);
-        return src.ToList();
-    }
-
     // ——— Column filters ————————————————————————————————————————————————
     private async Task OnFilterTextChangedAsync(OmniDataGridColumn<TItem> col, string? value)
     {
@@ -1663,60 +1610,6 @@
         }
         // Fallback: string
         return string.Compare(a.ToString(), b.ToString(), StringComparison.OrdinalIgnoreCase);
-    }
-
-    // ——— Aggregations ————————————————————————————————————————————————————
-    private object? GetAggregateForColumn(OmniDataGridColumn<TItem> col)
-    {
-        if (col.Aggregate is null) return null;
-
-        // Server-side: usar valor pré-calculado pelo consumidor (se houver)
-        if (DataProvider is not null)
-        {
-            if (_serverAggregates is not null &&
-                _serverAggregates.TryGetValue(col.ResolvedPropertyName, out var v))
-                return v;
-            return null;
-        }
-
-        // Client-side: calcula sobre o dataset filtrado completo (não só a página atual)
-        var src = ApplyFilterAndSort((Data ?? Enumerable.Empty<TItem>()).ToList());
-        var fn = col.Aggregate.Value;
-        if (fn == AggregateFunction.Count) return src.Count;
-
-        var values = src
-            .Select(col.GetAggregateValue)
-            .Where(v => v.HasValue)
-            .Select(v => v!.Value)
-            .ToList();
-        if (values.Count == 0) return null;
-
-        return fn switch
-        {
-            AggregateFunction.Sum => values.Sum(),
-            AggregateFunction.Average => values.Average(),
-            AggregateFunction.Min => values.Min(),
-            AggregateFunction.Max => values.Max(),
-            _ => null
-        };
-    }
-
-    // Aggregate over an explicit item list (used by per-group footers).
-    private static object? ComputeAggregate(OmniDataGridColumn<TItem> col, IReadOnlyList<TItem> items)
-    {
-        if (col.Aggregate is null) return null;
-        var fn = col.Aggregate.Value;
-        if (fn == AggregateFunction.Count) return items.Count;
-        var values = items.Select(col.GetAggregateValue).Where(v => v.HasValue).Select(v => v!.Value).ToList();
-        if (values.Count == 0) return null;
-        return fn switch
-        {
-            AggregateFunction.Sum => values.Sum(),
-            AggregateFunction.Average => values.Average(),
-            AggregateFunction.Min => values.Min(),
-            AggregateFunction.Max => values.Max(),
-            _ => null
-        };
     }
 
     // ─── Grouping ─────────────────────────────────────────────────────────

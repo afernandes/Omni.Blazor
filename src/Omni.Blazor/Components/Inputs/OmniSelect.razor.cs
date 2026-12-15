@@ -127,8 +127,19 @@ public partial class OmniSelect<TValue>
                 ObserveTask(LoadProviderPageAsync(append: false), "OmniSelect.RefreshSource");
         }
 
-        if (ItemsProvider is null)
+        if (ItemsProvider is not null) return;
+
+        // Refresh even when the parent mutated the same collection. Reuse only
+        // an exact-size buffer so a small replacement never retains a large array.
+        if (Items is ICollection<TValue> source && source.Count == _items.Capacity)
+        {
+            _items.Clear();
+            _items.AddRange(source);
+        }
+        else
+        {
             _items = Items is null ? [] : [.. Items];
+        }
     }
 
     private string RootCss => CssBuilder.Default("omni-input-group")
@@ -164,8 +175,8 @@ public partial class OmniSelect<TValue>
         }
     }
 
-    private string EffectiveAriaLabel =>
-        AriaLabel ?? Name ?? Placeholder ?? SelectedText ?? Texts.SelectOption;
+    private string EffectiveAriaLabel(string? selectedText) =>
+        AriaLabel ?? Name ?? Placeholder ?? selectedText ?? Texts.SelectOption;
 
     private Task ToggleAsync()
     {
