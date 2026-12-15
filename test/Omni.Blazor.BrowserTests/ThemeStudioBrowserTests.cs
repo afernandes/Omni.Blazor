@@ -482,4 +482,21 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await shell.GetByText("Sair da conta").ClickAsync();
         await Assertions.Expect(shell.GetByLabel("Código de teste")).ToHaveValueAsync("");
     }
+    [Fact]
+    public async Task Users_ChangeRoles_ProtectsLastAdmin()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/layout-builder?prebuilt=users");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var shell = page.GetByTestId("layout-builder");
+        var first = shell.Locator("article").Filter(new() { HasText = "Ana Costa" });
+        await Assertions.Expect(first.GetByText("Suspender")).ToBeDisabledAsync();
+        await shell.GetByLabel("Buscar pessoa").FillAsync("Bia");
+        await shell.GetByText("Tornar administrador").ClickAsync();
+        await shell.GetByLabel("Buscar pessoa").FillAsync("");
+        await first.GetByText("Suspender").ClickAsync();
+        await Assertions.Expect(first.GetByText("Reativar")).ToBeEnabledAsync();
+        await Assertions.Expect(shell.GetByText("Remover acesso administrativo")).ToBeDisabledAsync();
+    }
 }

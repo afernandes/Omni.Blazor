@@ -1,0 +1,19 @@
+<PrebuiltFrame Title="Administração de usuários">
+    <label>Buscar pessoa <input type="search" @bind="_filter" @bind:event="oninput" /></label>
+    <output>@Visible.Count() pessoas · @_admins.Count administradores ativos</output>
+    @foreach (var person in Visible)
+    {
+        <article @key="person">
+            <strong>@person</strong>
+            <span>@(_blocked.Contains(person) ? "Suspenso" : _admins.Contains(person) ? "Administrador" : "Operador")</span>
+            <button type="button" class="omni-btn" @onclick="() => ToggleRole(person)"
+                    disabled="@(_blocked.Contains(person) || LastAdmin(person))">
+                @(_admins.Contains(person) ? "Remover acesso administrativo" : "Tornar administrador")
+            </button>
+            <button type="button" class="omni-btn" @onclick="() => ToggleAccess(person)" disabled="@LastAdmin(person)">
+                @(_blocked.Contains(person) ? "Reativar" : "Suspender")
+            </button>
+        </article>
+    }
+    <small>O último administrador ativo deve manter o acesso. Reativações concedem o papel de operador.</small>
+</PrebuiltFrame>
