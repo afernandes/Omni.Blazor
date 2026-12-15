@@ -1,6 +1,7 @@
 <style>@((MarkupString)Definition.ToCss(_previewClass))</style>
 <div class="studio" data-testid="theme-studio">
     <header class="actions">
+        <a href="showcase/layout-builder">Layout Builder</a>
         <div class="identity"><strong>Theme Studio</strong><small>@SaveState</small></div>
         <button type="button" class="omni-btn" @onclick="Snapshot">Guardar versão</button>
         <button type="button" class="omni-btn" disabled="@(_position <= 0)" @onclick="() => Restore(-1)">Versão anterior</button>

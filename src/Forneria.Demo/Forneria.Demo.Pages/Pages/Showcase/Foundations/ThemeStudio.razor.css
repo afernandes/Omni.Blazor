@@ -91,6 +91,7 @@ output { padding: .75rem; border-radius: .5rem; background: var(--omni-bg-elev);
     .switcher { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
     .switcher [aria-pressed=true] { background: var(--omni-accent); color: var(--omni-accent-fg); }
     .workspace { grid-template-columns: minmax(0, 1fr); }
+    .view .preview:last-child { order: -1; }
     .view .inspector, .edit .canvas { display: none; }
     .field { grid-template-columns: minmax(0, 1fr) 5rem auto; }
     .actions > * { flex: 1 1 auto; min-width: 0; }

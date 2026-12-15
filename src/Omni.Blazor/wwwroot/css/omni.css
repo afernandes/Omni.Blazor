@@ -18939,5 +18939,214 @@ span.omni-citation {
     color: HighlightText;
   }
 }
+.omni-layout.omni-atlas {
+  --omni-bg: #fcfcfc;
+  --omni-bg-elev: #fff;
+  --omni-bg-sunken: #f1f3f8;
+  --omni-fg: #071437;
+  --omni-fg-muted: #53617c;
+  --omni-line: #e9ebf1;
+  --omni-accent: #0865cc;
+  --omni-accent-hover: #064d9f;
+  --omni-accent-fg: #fff;
+  --omni-focus: #2768cc;
+  --omni-font-ui: Inter, Helvetica, Arial, sans-serif;
+  --omni-radius: 8px;
+  --omni-control-radius: 6px;
+  --omni-shadow: 0 3px 4px rgb(0 0 0 / 3%);
+  --omni-control-duration: 150ms;
+  --omni-control-timing: ease-in-out;
+  --omni-drawer-w: 265px;
+  --omni-drawer-w-mini: 75px;
+  --atlas-header: 74px;
+  color-scheme: light;
+  font: 500 13px/1.5 var(--omni-font-ui);
+}
+.omni-layout.omni-atlas[data-profile=wide] {
+  --omni-drawer-w: 280px;
+  --omni-drawer-w-mini: 80px;
+  --atlas-header: 70px;
+  --omni-radius: 12px;
+  --omni-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  --omni-control-timing: cubic-bezier(.4, 0, .2, 1);
+}
+.omni-layout.omni-atlas[data-mode=dark] {
+  --omni-bg: #101114;
+  --omni-bg-elev: #191b21;
+  --omni-bg-sunken: #242730;
+  --omni-fg: #f5f7ff;
+  --omni-fg-muted: #b0b7cc;
+  --omni-line: #343843;
+  --omni-focus: #94bcff;
+  color-scheme: dark;
+}
+.omni-layout.omni-atlas[data-ink=reference] {
+  --omni-accent: #1b84ff;
+}
+.omni-layout.omni-atlas > .omni-drawer {
+  width: var(--omni-drawer-w);
+  color: #c1c7d7;
+  background: #0d0e12;
+  transition: width 300ms ease;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 0;
+  align-items: stretch;
+}
+.omni-layout.omni-atlas > .omni-drawer .omni-drawer-body {
+  overflow-x: hidden;
+}
+.omni-layout.omni-atlas > .omni-drawer nav {
+  display: grid;
+  gap: 6px;
+  margin-block-start: 24px;
+}
+.omni-layout.omni-atlas > .omni-drawer nav :is(a, button), .omni-layout.omni-atlas > .omni-drawer .atlas-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  min-height: 42px;
+  border: none;
+  border-radius: 6px;
+  font: inherit;
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease-in-out;
+}
+.omni-layout.omni-atlas > .omni-drawer nav :is(a, button) > :first-child, .omni-layout.omni-atlas > .omni-drawer .atlas-brand > :first-child {
+  flex: none;
+  width: 22px;
+}
+.omni-layout.omni-atlas > .omni-drawer nav :is(a, button) > span, .omni-layout.omni-atlas > .omni-drawer .atlas-brand > span {
+  color: inherit;
+}
+.omni-layout.omni-atlas > .omni-drawer nav :is(a, button):is(:hover, :focus-visible, [aria-current=page]) {
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+}
+.omni-layout.omni-atlas > .omni-drawer .atlas-brand {
+  height: var(--atlas-header);
+  font-size: 21px;
+  font-weight: 700;
+  color: white;
+}
+.omni-layout.omni-atlas > .omni-drawer .atlas-brand b {
+  height: 22px;
+  border: 5px solid #ff5077;
+  border-radius: 50%;
+}
+.omni-layout.omni-atlas > .omni-drawer.omni-drawer-collapsed {
+  width: var(--omni-drawer-w-mini);
+}
+.omni-layout.omni-atlas > .omni-drawer.omni-drawer-collapsed :is(a, button) > span:last-child {
+  display: none;
+}
+.omni-layout.omni-atlas[data-skin=light] > .omni-drawer {
+  background: white;
+  color: #39445d;
+  border-inline-end: 1px solid #e9ebf1;
+}
+.omni-layout.omni-atlas[data-skin=light] > .omni-drawer .atlas-brand {
+  color: #071437;
+}
+.omni-layout.omni-atlas[data-skin=light] > .omni-drawer nav :is(a, button):is(:hover, :focus-visible, [aria-current=page]) {
+  color: #0957b6;
+  background: #e9f3ff;
+}
+.omni-layout.omni-atlas .atlas-top, .omni-layout.omni-atlas .atlas-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.omni-layout.omni-atlas .atlas-top > strong, .omni-layout.omni-atlas .atlas-tools > strong {
+  margin-inline-end: auto;
+}
+.omni-layout.omni-atlas .atlas-top a, .omni-layout.omni-atlas .atlas-tools a {
+  color: inherit;
+}
+.omni-layout.omni-atlas .atlas-top {
+  flex: none;
+  min-height: var(--atlas-header);
+  padding: 8px clamp(14px, 3vw, 32px);
+  background: var(--omni-bg);
+}
+.omni-layout.omni-atlas .atlas-top button {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  background: var(--omni-bg-sunken);
+  color: inherit;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.omni-layout.omni-atlas .atlas-top[data-fixed=true] {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  box-shadow: var(--omni-shadow);
+}
+.omni-layout.omni-atlas .atlas-content {
+  width: 100%;
+  padding: clamp(14px, 3vw, 32px);
+  margin-inline: auto;
+}
+.omni-layout.omni-atlas .atlas-content[data-width=fixed] {
+  max-width: 1240px;
+}
+.omni-layout.omni-atlas .atlas-card {
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: var(--omni-radius);
+  border: 1px solid var(--omni-line);
+  background: var(--omni-bg-elev);
+  box-shadow: var(--omni-shadow);
+}
+.omni-layout.omni-atlas .atlas-tools, .omni-layout.omni-atlas .atlas-footer {
+  padding-block: 22px;
+  color: var(--omni-fg-muted);
+}
+.omni-layout.omni-atlas .atlas-action, .omni-layout.omni-atlas .atlas-secondary {
+  min-height: 40px;
+  padding: 8px 16px;
+  color: var(--omni-accent-fg);
+  background: var(--omni-accent);
+  border-radius: var(--omni-control-radius);
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background-color var(--omni-control-duration) var(--omni-control-timing);
+}
+.omni-layout.omni-atlas .atlas-action:hover, .omni-layout.omni-atlas .atlas-secondary:hover {
+  background: var(--omni-accent-hover);
+}
+.omni-layout.omni-atlas .atlas-secondary {
+  background: var(--omni-bg-sunken);
+  color: var(--omni-fg);
+}
+.omni-layout.omni-atlas .atlas-secondary:hover {
+  background: var(--omni-line);
+}
+@media (max-width: 760px) {
+  .omni-layout.omni-atlas > .omni-drawer {
+    width: 58px;
+    padding: 0;
+  }
+  .omni-layout.omni-atlas > .omni-drawer :is(a, button) > span:last-child {
+    display: none;
+  }
+  .omni-layout.omni-atlas > .omni-drawer.omni-drawer-collapsed {
+    width: 0;
+    visibility: hidden;
+  }
+  .omni-layout.omni-atlas .atlas-top {
+    gap: 8px;
+    min-height: 60px;
+  }
+}
 
 /*# sourceMappingURL=omni.css.map */
