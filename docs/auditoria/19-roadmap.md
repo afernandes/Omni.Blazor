@@ -4,7 +4,7 @@
 
 1. Priorizar falhas que possam executar ações indevidas ou sobrescrever dados. A primeira correção cobre a paleta de comandos. O [lote 125](125-datagrid.md) cobre troca de fonte, filtros, paginação, recuperação de erro e descarte no DataGrid.
 2. O [lote 126](126-formularios.md) cobre validações concorrentes, troca de modelo e duplicidade de envio. O [lote 127](127-seletores.md) cobre resultados obsoletos, troca de origem e seleção em controles bloqueados. O [lote 128](128-ciclo-de-vida.md) cobre descarte de assinaturas de viewport, referências JavaScript, callbacks tardios e cancelamento de notificações.
-3. Medir renderizações e alocações dos fluxos críticos antes de otimizar. Manter a homologação assistiva humana em aberto.
+3. O [lote 129](129-desempenho.md) compara alocações e renderizações na grade, no seletor e nas mensagens de validação. A próxima medição deve acompanhar memória retida em circuitos de longa duração e latência de interação em navegador. Manter a homologação assistiva humana em aberto.
 
 Os próximos cenários são alvos de investigação. Registrar defeitos apenas quando reproduzidos. A ampliação do Playground fica pausada, com o lote 123 preservado em branch separada.
 
