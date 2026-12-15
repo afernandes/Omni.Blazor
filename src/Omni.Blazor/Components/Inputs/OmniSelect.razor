@@ -15,7 +15,7 @@
             aria-haspopup="listbox"
             aria-controls="@(_open ? $"{_id}-listbox" : null)"
             aria-expanded="@(_open ? "true" : "false")"
-            aria-busy="@_loading"
+            aria-busy="@(_loading ? "true" : "false")"
             aria-label="@EffectiveAriaLabel"
             @onclick="ToggleAsync"
             @onkeydown="OnKeyDownAsync">
@@ -29,7 +29,7 @@
         }
     </button>
 
-    @if (Clearable && Value is not null && !Disabled)
+    @if (Clearable && Value is not null && !Disabled && !ReadOnly)
     {
         <button type="button"
                 class="omni-input-group-ico omni-input-group-ico-right omni-input-clear"

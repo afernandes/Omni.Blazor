@@ -10,7 +10,7 @@
 <div @ref="Element"
      class="@RootCss"
      style="@Style"
-     aria-busy="@_resolving"
+     aria-busy="@(_resolving ? "true" : "false")"
      @attributes="Attributes">
     <div class="omni-entity-picker-field">
         @* role=combobox, not the implicit button: a <label for> wins the accessible name

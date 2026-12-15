@@ -164,4 +164,100 @@ public class OmniMultiSelectTests : TestContextBase
         await Task.WhenAll(opening, closing).WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
         Assert.True(observedToken.IsCancellationRequested);
     }
+
+    [Fact]
+    public async Task SearchAsync_NewQueryPending_HidesPreviousOptionsAndKeepsSelectedChips()
+    {
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ValueTask<OmniItemsPage<string>> Load(OmniItemsRequest request, CancellationToken token)
+        {
+            if (request.Search is null) return ValueTask.FromResult(new OmniItemsPage<string>(["old"], 1));
+            started.SetResult();
+            return new(pending.Task);
+        }
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, Load)
+            .Add(c => c.Searchable, true)
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.Value, new[] { "chosen" }));
+        await cut.Find(".omni-multiselect-trigger").ClickAsync(new());
+        Assert.Contains("old", cut.Find("[role=option]").TextContent);
+
+        var search = cut.Find(".omni-multiselect-search input").InputAsync("new");
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        var previousCount = cut.FindAll("[role=option]").Count;
+        pending.SetResult(new(["new"], 1));
+        await search;
+
+        Assert.Equal(0, previousCount);
+        Assert.Contains("chosen", cut.Find(".omni-multiselect-trigger").TextContent);
+        Assert.Contains("new", cut.Find("[role=option]").TextContent);
+    }
+
+    [Fact]
+    public async Task OnParametersSet_ProviderReplacedWhileOpen_CancelsOldOptions()
+    {
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniMultiSelect<string>>(p => p.Add(c => c.ItemsProvider, (_, token) =>
+        {
+            started.SetResult(token);
+            return new(pending.Task);
+        }));
+        var opening = cut.Find(".omni-multiselect-trigger").ClickAsync(new());
+        var previous = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+
+        cut.Render(p => p.Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["new"], 1))));
+        pending.SetResult(new(["old"], 1));
+        await opening;
+
+        Assert.True(previous.IsCancellationRequested);
+        Assert.Contains("new", cut.Find("[role=option]").TextContent);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OpenAsync_InteractionBlocked_DoesNotQueryOrOfferRemoval(bool disabled)
+    {
+        var calls = 0;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) =>
+            {
+                calls++;
+                return ValueTask.FromResult(new OmniItemsPage<string>(["new"], 1));
+            })
+            .Add(c => c.Value, new[] { "chosen" })
+            .Add(c => c.Disabled, disabled)
+            .Add(c => c.ReadOnly, !disabled));
+        await cut.InvokeAsync(() => cut.FindComponent<OmniPopover>().Instance.OpenChanged.InvokeAsync(true));
+
+        Assert.Equal(0, calls);
+        Assert.Empty(cut.FindAll(".omni-multiselect-chip-x"));
+        Assert.Empty(cut.FindAll("[role=option]"));
+        Assert.Equal("false", cut.Find(".omni-multiselect-trigger").GetAttribute("aria-expanded"));
+    }
+
+    [Fact]
+    public async Task OnParametersSet_BlockedDuringLoad_CancelsAndKeepsMenuClosed()
+    {
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniMultiSelect<string>>(p => p.Add(c => c.ItemsProvider, (_, token) =>
+        {
+            started.SetResult(token);
+            return new(pending.Task);
+        }));
+        var opening = cut.Find(".omni-multiselect-trigger").ClickAsync(new());
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+
+        cut.Render(p => p.Add(c => c.ReadOnly, true));
+        pending.SetResult(new(["obsolete"], 1));
+        await opening;
+
+        Assert.True(token.IsCancellationRequested);
+        Assert.Empty(cut.FindAll(".omni-multiselect-popover"));
+        Assert.Equal("false", cut.Find(".omni-multiselect-trigger").GetAttribute("aria-busy"));
+    }
 }

@@ -211,4 +211,83 @@ public class OmniSelectTests : TestContextBase
                 second => Assert.Equal((2, 1), (second.Skip, second.Take)));
         });
     }
+
+    [Fact]
+    public async Task OpenAsync_ReloadPending_DoesNotCommitPreviousOptions()
+    {
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reload = false;
+        string? selected = null;
+        ValueTask<OmniItemsPage<string>> Load(OmniItemsRequest request, CancellationToken token)
+        {
+            if (!reload) return ValueTask.FromResult(new OmniItemsPage<string>(["old"], 1));
+            started.SetResult();
+            return new(pending.Task);
+        }
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, Load)
+            .Add(c => c.ValueChanged, value => selected = value));
+        var trigger = cut.Find(".omni-select-trigger");
+        await trigger.ClickAsync(new());
+        Assert.Contains("old", cut.Find(".omni-select-option").TextContent);
+        trigger.KeyDown("Escape");
+        reload = true;
+        var opening = trigger.ClickAsync(new());
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        trigger.KeyDown("Home");
+        trigger.KeyDown("Enter");
+        pending.SetResult(new(["new"], 1));
+        await opening;
+
+        Assert.Null(selected);
+        Assert.Contains("new", cut.Find(".omni-select-option").TextContent);
+    }
+
+    [Fact]
+    public void OnParametersSet_ValueExpressionChanges_TracksCurrentField()
+    {
+        var first = new { Name = "first" };
+        var second = new { Name = "second" };
+        var cut = Render<OmniSelect<string>>(p => p.Add(c => c.ValueExpression, () => first.Name));
+
+        cut.Render(p => p.Add(c => c.ValueExpression, () => second.Name));
+
+        Assert.True(cut.Instance.HasFieldIdentifier);
+        Assert.Same(second, cut.Instance.FieldId.Model);
+    }
+
+    [Fact]
+    public async Task OnParametersSet_ProviderVersionChangesWhileOpen_ReloadsOptions()
+    {
+        var current = "old";
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>([current], 1))));
+        await cut.Find(".omni-select-trigger").ClickAsync(new());
+        Assert.Contains("old", cut.Find(".omni-select-option").TextContent);
+
+        current = "new";
+        cut.Render(p => p.Add(c => c.ProviderVersion, 1L));
+
+        Assert.Contains("new", cut.Find(".omni-select-option").TextContent);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnParametersSet_InteractionBlocked_ClosesAndRemovesClearAction(bool disabled)
+    {
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "first", "second" })
+            .Add(c => c.Value, "first")
+            .Add(c => c.Clearable, true));
+        cut.Find(".omni-select-trigger").Click();
+        Assert.NotEmpty(cut.FindAll(".omni-select-option"));
+
+        cut.Render(p => p.Add(c => c.Disabled, disabled).Add(c => c.ReadOnly, !disabled));
+
+        Assert.Empty(cut.FindAll(".omni-input-clear"));
+        Assert.Equal("false", cut.Find(".omni-select-trigger").GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll(".omni-select-option"));
+    }
 }

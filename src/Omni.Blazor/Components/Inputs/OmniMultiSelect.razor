@@ -6,7 +6,7 @@
 
 <div class="@RootCss" style="@Style" @attributes="Attributes"
      aria-label="@((string?)null)" aria-labelledby="@((string?)null)">
-    <OmniPopover Position="PopoverPosition.Bottom"
+    <OmniPopover @key="(Disabled || ReadOnly)" Position="PopoverPosition.Bottom"
                  Width="@PopoverWidth"
                  Open="@_open"
                  OpenChanged="OnOpenChangedAsync"
@@ -20,8 +20,10 @@
                  aria-labelledby="@(Attributes?.GetValueOrDefault("aria-labelledby"))"
                  aria-haspopup="listbox"
                  aria-expanded="@(_open ? "true" : "false")"
-                 aria-busy="@_loading"
-                 aria-disabled="@Disabled">
+                 aria-busy="@(_loading ? "true" : "false")"
+                 aria-disabled="@(Disabled ? "true" : "false")"
+                 aria-readonly="@(ReadOnly ? "true" : "false")"
+                 @onclick:stopPropagation="@(Disabled || ReadOnly)">
                 <div class="omni-multiselect-chips">
                     @if (Value is null || !Value.Any())
                     {
@@ -34,7 +36,7 @@
                             var label = ItemTextFor(value);
                             <span @key="value" class="omni-multiselect-chip">
                                 <span>@label</span>
-                                @if (!Disabled)
+                                @if (!Disabled && !ReadOnly)
                                 {
                                     <button type="button"
                                             class="omni-multiselect-chip-x"
@@ -108,7 +110,7 @@
                     }
                 }
 
-                @if (ShowClearAll && Value?.Any() == true)
+                @if (ShowClearAll && !Disabled && !ReadOnly && Value?.Any() == true)
                 {
                     <div class="omni-multiselect-footer">
                         <button type="button"

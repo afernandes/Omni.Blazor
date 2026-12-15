@@ -1758,4 +1758,29 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         await preview.Locator("button").ClickAsync();
         await Expect(fields.GetByLabel("Active", new() { Exact = true })).ToBeCheckedAsync();
     }
+
+    [Theory]
+    [InlineData("Disabled", "aria-disabled")]
+    [InlineData("ReadOnly", "aria-readonly")]
+    public async Task MultiSelect_InteractionBlocked_ClickKeepsMenuClosed(string parameter, string attribute)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "MultiSelect");
+        var trigger = panel.Locator(".preview .omni-multiselect-trigger");
+        var control = panel.Locator($"[data-parameter='{parameter}'] input");
+        await control.CheckAsync();
+        await Expect(trigger).ToHaveAttributeAsync(attribute, "true");
+
+        // Exercise pointer handling even when Playwright respects aria-disabled.
+        await trigger.ClickAsync(new() { Force = true });
+        await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(panel.Page.Locator(".omni-multiselect-popover")).ToHaveCountAsync(0);
+
+        await control.UncheckAsync();
+        await Expect(trigger).ToHaveAttributeAsync(attribute, "false");
+        await trigger.ClickAsync();
+        await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(panel.Page.Locator(".omni-multiselect-popover")).ToBeVisibleAsync();
+    }
 }

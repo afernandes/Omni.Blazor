@@ -109,6 +109,10 @@ public partial class OmniSelect<TValue>
 
     protected override void OnParametersSet()
     {
+        base.OnParametersSet();
+        if (_open && (Disabled || ReadOnly))
+            ObserveTask(CloseAsync(), "OmniSelect.Close");
+
         if (!ReferenceEquals(_lastItemsProvider, ItemsProvider)
             || _lastProviderVersion != ProviderVersion)
         {
@@ -118,6 +122,9 @@ public partial class OmniSelect<TValue>
             _providerError = null;
             _lastItemsProvider = ItemsProvider;
             _lastProviderVersion = ProviderVersion;
+            _highlightedIndex = 0;
+            if (_open && ItemsProvider is not null)
+                ObserveTask(LoadProviderPageAsync(append: false), "OmniSelect.RefreshSource");
         }
 
         if (ItemsProvider is null)
@@ -188,6 +195,7 @@ public partial class OmniSelect<TValue>
     private async Task OpenAsync()
     {
         if (Disabled || ReadOnly || _open || IsDisposed) return;
+        if (ItemsProvider is not null) _items.Clear();
         _open = true;
         StateHasChanged();
 
@@ -228,19 +236,21 @@ public partial class OmniSelect<TValue>
 
     private async Task SelectAsync(TValue? value)
     {
+        if (Disabled || ReadOnly || IsDisposed) return;
         await SetValueAsync(value);
         await CloseAsync();
     }
 
     private async Task ClearAsync()
     {
+        if (Disabled || ReadOnly || IsDisposed) return;
         await SetValueAsync(default);
         await CloseAsync();
     }
 
     private async Task OnKeyDownAsync(KeyboardEventArgs args)
     {
-        if (Disabled) return;
+        if (Disabled || ReadOnly || IsDisposed) return;
         if (!_open)
         {
             if (args.Key is "Enter" or " ") _suppressNextTriggerClick = true;
@@ -307,6 +317,11 @@ public partial class OmniSelect<TValue>
         if (skip >= maxItems) return;
         var take = Math.Min(Math.Clamp(ProviderPageSize, 1, 1000), maxItems - skip);
         var version = Interlocked.Increment(ref _providerVersion);
+        if (!append)
+        {
+            _items.Clear();
+            _providerTotalCount = 0;
+        }
         _loading = true;
         _providerError = null;
         StateHasChanged();
@@ -318,7 +333,6 @@ public partial class OmniSelect<TValue>
                 new OmniItemsRequest(null, skip, take),
                 TimeSpan.Zero);
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
-            if (!append) _items.Clear();
             _items.AddRange(page.Items);
             _providerTotalCount = Math.Min(maxItems, page.TotalCount);
             _highlightedIndex = Math.Clamp(_highlightedIndex, 0, Math.Max(0, _items.Count - 1));
