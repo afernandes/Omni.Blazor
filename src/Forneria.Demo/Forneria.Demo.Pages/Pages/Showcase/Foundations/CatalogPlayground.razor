@@ -5,6 +5,11 @@
 <ShowcasePage Title="Playground" Subtitle="Explore os parâmetros do catálogo e monte um trecho Razor.">
     <ChildContent>
         <section class="play" data-testid="catalog-playground">
+            <aside class="construction" role="note">
+                <strong>Playground em construção</strong>
+                Alguns componentes ainda não têm prévia interativa.
+                Use o link “Exemplos e acessibilidade” para consultar a página do componente selecionado.
+            </aside>
             <label>Componente
                 <select @bind="_name" @bind:after="Reset">
                     @foreach (var name in Items.Keys.Order())

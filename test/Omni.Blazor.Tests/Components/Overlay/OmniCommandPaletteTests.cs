@@ -24,6 +24,81 @@ public class OmniCommandPaletteTests : TestContextBase
     };
 
     [Fact]
+    public void OnInput_NewSearchPending_EnterCannotExecutePreviousResult()
+    {
+        var pending = new TaskCompletionSource<IEnumerable<OmniCommand>>();
+        var executed = false;
+        var cut = Render<OmniCommandPalette>(p => p
+            .Add(c => c.Open, true)
+            .Add(c => c.EnableHistory, false)
+            .Add(c => c.SearchDebounce, 0)
+            .Add(c => c.OnCommand, _ => executed = true)
+            .Add(c => c.CommandSource, new Func<string, Task<IEnumerable<OmniCommand>>>(query =>
+                query == "a" ? Task.FromResult<IEnumerable<OmniCommand>>([new("Arquivar")]) : pending.Task)));
+
+        var input = cut.Find(".omni-cmdk-input");
+        input.Input("a");
+        Assert.Equal("Arquivar", cut.Find(".omni-cmdk-item-label").TextContent.Trim());
+        input.Input("b");
+        input.KeyDown("Enter");
+        pending.SetResult([]);
+
+        Assert.False(executed);
+        Assert.Empty(cut.FindAll(".omni-cmdk-item-label"));
+    }
+
+    [Fact]
+    public void OnInput_CurrentSearchFails_KeepsLocalCommandsAndClearsSpinner()
+    {
+        var cut = Render<OmniCommandPalette>(p => p
+            .Add(c => c.Open, true)
+            .Add(c => c.EnableHistory, false)
+            .Add(c => c.Commands, Sample())
+            .Add(c => c.SearchDebounce, 0)
+            .Add(c => c.CommandSource, new Func<string, Task<IEnumerable<OmniCommand>>>(_ =>
+                Task.FromException<IEnumerable<OmniCommand>>(new InvalidOperationException("Unavailable")))));
+
+        cut.Find(".omni-cmdk-input").Input("pedido");
+
+        Assert.Equal("Novo pedido", cut.Find(".omni-cmdk-item-label").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".omni-cmdk-spin"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OnInput_PreviousSearchFinishesLate_PreservesLatestResultsAfterRender(bool fails)
+    {
+        var previous = new TaskCompletionSource<IEnumerable<OmniCommand>>();
+        var cut = Render<OmniCommandPalette>(p => p
+            .Add(c => c.Open, true)
+            .Add(c => c.EnableHistory, false)
+            .Add(c => c.SearchDebounce, 0)
+            .Add(c => c.CommandSource, new Func<string, Task<IEnumerable<OmniCommand>>>(query =>
+                query == "a" ? previous.Task : Task.FromResult<IEnumerable<OmniCommand>>([new("Buscar")]))));
+
+        var input = cut.Find(".omni-cmdk-input");
+        input.Input("a");
+        input.Input("b");
+        Assert.Equal("Buscar", Assert.Single(cut.FindAll(".omni-cmdk-item-label")).TextContent.Trim());
+
+        await cut.InvokeAsync(() =>
+        {
+            if (fails)
+            {
+                previous.SetException(new InvalidOperationException("Late failure"));
+            }
+            else
+            {
+                previous.SetResult([new("Arquivar")]);
+            }
+        });
+        cut.Render(p => p.Add(c => c.Open, true));
+
+        Assert.Equal("Buscar", Assert.Single(cut.FindAll(".omni-cmdk-item-label")).TextContent.Trim());
+    }
+
+    [Fact]
     public void Closed_renders_nothing()
     {
         var cut = Render<OmniCommandPalette>(p => p.Add(c => c.Commands, Sample()));

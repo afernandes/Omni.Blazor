@@ -22,6 +22,23 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public async Task Open_ConstructionNotice_KeepsCatalogAvailable(string theme)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await panel.EvaluateAsync("(_, theme) => document.documentElement.dataset.theme = theme", theme);
+        var notice = panel.GetByRole(AriaRole.Note);
+        await Expect(notice).ToContainTextAsync("Playground em construção");
+        await SelectAsync(panel, "ListBox");
+        await Expect(notice).ToBeVisibleAsync();
+        await Expect(notice).ToContainTextAsync("Exemplos e acessibilidade");
+        var examples = panel.GetByRole(AriaRole.Link, new() { Name = "Exemplos e acessibilidade" });
+        await Expect(examples).ToHaveAttributeAsync("href", "showcase/selection-extras");
+    }
+
+    [Theory]
     [InlineData("ListBox")]
     [InlineData("MultiListBox")]
     [InlineData("RadioGroup")]

@@ -1,5 +1,13 @@
 # 19 · Roadmap incremental
 
+**Retomada da biblioteca a partir do [lote 124](124-paleta.md)**
+
+1. Priorizar falhas que possam executar ações indevidas ou sobrescrever dados. A primeira correção cobre a paleta de comandos. Em seguida, reproduzir trocas de filtro, paginação e descarte durante o carregamento do DataGrid.
+2. Verificar formulários e seletores remotos com validações concorrentes, troca de modelo e envio durante uma resposta pendente.
+3. Medir renderizações e alocações dos fluxos críticos antes de otimizar. Manter a homologação assistiva humana em aberto.
+
+Os próximos cenários são alvos de investigação. Registrar defeitos apenas quando reproduzidos. A ampliação do Playground fica pausada, com o lote 123 preservado em branch separada.
+
 **Lote 1 integrado pelo [PR #110](https://github.com/afernandes/Omni.Blazor/pull/110).** A01, A12, A11, A02, A07 e A13 têm testes de regressão no repositório. Consulte o [resultado do lote 1](25-resultado-lote-1.md) para cobertura e limites das etapas 1 a 4. A homologação assistiva e de implantação continua aberta.
 
 **Critério de aceite para cada correção** — anexar um teste automatizado que reproduza o defeito na base anterior e passe após a mudança. Registrar comando, resultado e limites por ID. Quando houver alteração visual, incluir comparação nos dois temas. Uma execução sem o ambiente necessário não conta como aprovação.
