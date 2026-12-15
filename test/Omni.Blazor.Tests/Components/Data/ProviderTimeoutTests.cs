@@ -44,7 +44,7 @@ public sealed class ProviderTimeoutTests : TestContextBase
         var cut = Render<OmniAutoComplete<string>>(p => p
             .Add(c => c.ItemsProvider, SearchAsync)
             .Add(c => c.ItemsProviderFailed, _errors.Add)
-            .Add(c => c.TextSelector, value => value));
+            .Add(c => c.TextSelector, value => value ?? string.Empty));
 
         await cut.Find("input").FocusAsync(new());
         Assert.Same(_timeout, Assert.Single(_errors));
@@ -60,7 +60,7 @@ public sealed class ProviderTimeoutTests : TestContextBase
         var cut = Render<OmniSelect<string>>(p => p
             .Add(c => c.ItemsProvider, SearchAsync)
             .Add(c => c.ItemsProviderFailed, _errors.Add)
-            .Add(c => c.TextSelector, value => value));
+            .Add(c => c.TextSelector, value => value ?? string.Empty));
 
         await cut.Find(".omni-select-trigger").ClickAsync(new());
         Assert.Same(_timeout, Assert.Single(_errors));
@@ -76,7 +76,7 @@ public sealed class ProviderTimeoutTests : TestContextBase
         var cut = Render<OmniMultiSelect<string>>(p => p
             .Add(c => c.ItemsProvider, SearchAsync)
             .Add(c => c.ItemsProviderFailed, _errors.Add)
-            .Add(c => c.TextSelector, value => value));
+            .Add(c => c.TextSelector, value => value ?? string.Empty));
 
         await cut.Find(".omni-multiselect-trigger").ClickAsync(new());
         Assert.Same(_timeout, Assert.Single(_errors));

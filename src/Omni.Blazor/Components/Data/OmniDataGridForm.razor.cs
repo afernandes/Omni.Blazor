@@ -52,6 +52,8 @@ public partial class OmniDataGridForm<
     private CancellationTokenSource? _bulkOperation;
     private bool _createBusy;
     private bool _saving;
+    private DataGridFormMutation<TItem, TKey>? _dispatching;
+    private bool WriteBlocked => PendingMutation is not null || _dispatching is not null;
     private bool _confirmationBusy;
     private bool _bulkConfirmationBusy;
     private bool _editorDirty;
@@ -220,6 +222,13 @@ public partial class OmniDataGridForm<
     [Parameter]
     public EventCallback<DataGridFormOperationFailedEventArgs<TItem, TKey>> OperationFailed { get; set; }
 
+    /// <summary>Content for a write awaiting confirmation. Query the service and call ResolveMutationAsync with the verified outcome.</summary>
+    [Parameter]
+    public RenderFragment<DataGridFormMutation<TItem, TKey>>? PendingMutationTemplate { get; set; }
+
+    /// <summary>The unconfirmed write. Refreshing the grid never clears it or replays the request.</summary>
+    public DataGridFormMutation<TItem, TKey>? PendingMutation { get; private set; }
+
     /// <summary>Whether one or more persistence/custom operations are active.</summary>
     public bool HasActiveOperation => _createBusy || _rowOperations.Count != 0 || _bulkOperation is not null;
 
@@ -334,6 +343,52 @@ public partial class OmniDataGridForm<
             if (Volatile.Read(ref _disposeState) == 0) StateHasChanged();
         });
 
+    /// <summary>
+    /// Resolves only the matching pending write after checking its receipt with the server.
+    /// A confirmed create or edit requires the authoritative row. A negative result
+    /// reopens the draft without submitting it. No value should be supplied on uncertainty.
+    /// </summary>
+    public Task ResolveMutationAsync(Guid id, bool applied, TItem? persistedItem = null)
+        => InvokeAsync(async () =>
+        {
+            if (PendingMutation is not { } mutation || mutation.Id != id || Volatile.Read(ref _disposeState) != 0) return;
+            if (applied && mutation.Operation != DataGridFormOperation.Delete)
+            {
+                ArgumentNullException.ThrowIfNull(persistedItem);
+                if (mutation.Operation == DataGridFormOperation.Edit &&
+                    !EqualityComparer<TKey>.Default.Equals(mutation.Key!, ResolveKey(persistedItem)))
+                    throw new ArgumentException("The confirmed row has a different key.", nameof(persistedItem));
+            }
+
+            PendingMutation = null;
+            _operationFailure = null;
+            if (!applied)
+            {
+                StateHasChanged();
+                return;
+            }
+
+            if (mutation.Operation == DataGridFormOperation.Delete) ClearConfirmation();
+            else CloseEditor();
+            var row = mutation.Operation == DataGridFormOperation.Delete ? mutation.Item : persistedItem!;
+            var key = ResolveKey(row);
+            StateHasChanged();
+            try
+            {
+                await RefreshCoreAsync(_lifetime.Token);
+            }
+            catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return; }
+            catch (Exception error)
+            {
+                if (Volatile.Read(ref _disposeState) != 0) return;
+                await ReportFailureAsync(mutation.Operation, row, key,
+                    DataGridFormMutationResult<TItem>.RefreshFailure(error));
+                if (Volatile.Read(ref _disposeState) == 0) StateHasChanged();
+                return;
+            }
+            if (Volatile.Read(ref _disposeState) == 0) await NotifyCompletedAsync(mutation.Operation, row, key);
+        });
+
     /// <summary>Captures the generated DataGrid view preferences.</summary>
     public DataGridViewState CaptureViewState()
         => _grid?.CaptureViewState()
@@ -446,7 +501,7 @@ public partial class OmniDataGridForm<
     }
 
     private bool CanCreate
-        => IsCreateVisible
+        => !WriteBlocked && IsCreateVisible
            && !Disabled
            && !ReadOnly
            && AllowCreate
@@ -464,7 +519,7 @@ public partial class OmniDataGridForm<
            && (options.VisibleWhen?.Invoke() ?? true);
 
     private bool CanDelete(TItem item)
-        => IsDeleteVisible(item)
+        => !WriteBlocked && IsDeleteVisible(item)
            && !Disabled
            && !ReadOnly
            && AllowDelete
@@ -482,7 +537,7 @@ public partial class OmniDataGridForm<
            && (options.VisibleWhen?.Invoke(item) ?? true);
 
     private bool CanEdit(TItem item)
-        => IsEditVisible(item)
+        => !WriteBlocked && IsEditVisible(item)
            && !Disabled
            && !ReadOnly
            && AllowEdit
@@ -501,7 +556,7 @@ public partial class OmniDataGridForm<
 
     private async Task SaveEditorAsync(EditContext context)
     {
-        if (_saving || _draft is null || _editorOperation is null) return;
+        if (WriteBlocked || _saving || _draft is null || _editorOperation is null) return;
         TItem draft = _draft;
         DataGridFormOperation operation = _editorOperation.Value;
         if (operation == DataGridFormOperation.Create)
@@ -740,11 +795,11 @@ public partial class OmniDataGridForm<
            && !ShouldPlaceInline(item, action.Placement, action.Priority, GetActionOrderIndex(action));
 
     private bool ShouldRenderDeleteInline(TItem item, DataGridFormDeleteOptions<TItem> options)
-        => IsDeleteVisible(item)
+        => !WriteBlocked && IsDeleteVisible(item)
            && ShouldPlaceInline(item, options.Placement, options.Priority, Schema.Actions.Count + 1);
 
     private bool ShouldRenderDeleteInMenu(TItem item, DataGridFormDeleteOptions<TItem> options)
-        => IsDeleteVisible(item)
+        => !WriteBlocked && IsDeleteVisible(item)
            && !ShouldPlaceInline(item, options.Placement, options.Priority, Schema.Actions.Count + 1);
 
     private bool ShouldRenderReorderInline(TItem item, int offset)
@@ -1209,7 +1264,7 @@ public partial class OmniDataGridForm<
 
     private async Task ConfirmPendingAsync()
     {
-        if (_confirmationBusy || _confirmationItem is null) return;
+        if (WriteBlocked || _confirmationBusy || _confirmationItem is null) return;
         TItem item = _confirmationItem;
         if (_confirmationAction is { } action)
         {
@@ -1501,7 +1556,9 @@ public partial class OmniDataGridForm<
         string? actionId = null,
         int affectedCount = 1)
     {
-        DataGridFormMutationResult<TItem> legacyResult = result.Status switch
+        DataGridFormMutationResult<TItem> legacyResult = PendingMutation?.Operation == operation
+            ? DataGridFormMutationResult<TItem>.OutcomeUnknown(result.Exception)
+            : result.Status switch
         {
             EntityMutationStatus.ValidationFailed => DataGridFormMutationResult<TItem>.ValidationFailed(
                 result.Errors.Count == 0 ? [result.Message ?? Texts.DataGridFormValidationFailed] : result.Errors,
@@ -1529,6 +1586,7 @@ public partial class OmniDataGridForm<
             DataGridFormMutationStatus.NotFound => Texts.DataGridFormNotFound,
             DataGridFormMutationStatus.Forbidden => Texts.DataGridFormForbidden,
             DataGridFormMutationStatus.RefreshFailed => Texts.DataGridFormRefreshFailed,
+            DataGridFormMutationStatus.OutcomeUnknown => Texts.DataGridFormOutcomeUnknown,
             _ => result.Exception?.Message ?? Texts.DataGridFormOperationFailed
         });
         DataGridFormOperationFailedEventArgs<TItem, TKey> failure = new(
@@ -1587,18 +1645,60 @@ public partial class OmniDataGridForm<
         public async ValueTask<EntityMutationResult<TItem>> CreateAsync(
             TItem item,
             CancellationToken cancellationToken)
-            => Convert(await RequireProvider().CreateAsync(item, cancellationToken));
+            => await PersistAsync(DataGridFormOperation.Create, default, item, cancellationToken);
 
         public async ValueTask<EntityMutationResult<TItem>> UpdateAsync(
             TKey key,
             TItem item,
             CancellationToken cancellationToken)
-            => Convert(await RequireProvider().UpdateAsync(key, item, cancellationToken));
+            => await PersistAsync(DataGridFormOperation.Edit, key, item, cancellationToken);
 
         public async ValueTask<EntityMutationResult<TItem>> DeleteAsync(
             TKey key,
             CancellationToken cancellationToken)
-            => Convert(await RequireProvider().DeleteAsync(key, cancellationToken));
+            => await PersistAsync(DataGridFormOperation.Delete, key, owner._confirmationItem!, cancellationToken);
+
+        private async ValueTask<EntityMutationResult<TItem>> PersistAsync(
+            DataGridFormOperation operation, TKey? key, TItem item, CancellationToken token)
+        {
+            var provider = RequireProvider();
+            token.ThrowIfCancellationRequested();
+            if (owner.WriteBlocked)
+                throw new InvalidOperationException("A previous write is awaiting confirmation.");
+
+            var mutation = new DataGridFormMutation<TItem, TKey>(Guid.NewGuid(), operation, key, item);
+            owner._dispatching = mutation;
+            try
+            {
+                var result = provider is ITrackedDataGridFormProvider<TItem, TKey> tracked
+                    ? await tracked.PersistAsync(mutation, token)
+                    : operation switch
+                    {
+                        DataGridFormOperation.Create => await provider.CreateAsync(item, token),
+                        DataGridFormOperation.Edit => await provider.UpdateAsync(key!, item, token),
+                        DataGridFormOperation.Delete => await provider.DeleteAsync(key!, token),
+                        _ => throw new InvalidOperationException("Unexpected mutation.")
+                    };
+
+                if (result.Status == DataGridFormMutationStatus.OutcomeUnknown ||
+                    (result.Status == DataGridFormMutationStatus.Failure && IsAmbiguous(result.Exception)))
+                    owner.PendingMutation = mutation;
+                return Convert(result);
+            }
+            catch (Exception exception) when (IsAmbiguous(exception))
+            {
+                owner.PendingMutation = mutation;
+                throw;
+            }
+            finally
+            {
+                owner._dispatching = null;
+            }
+        }
+
+        private static bool IsAmbiguous(Exception? error)
+            => error is HttpRequestException or IOException or TimeoutException or OperationCanceledException
+                or Microsoft.JSInterop.JSDisconnectedException;
 
         private IDataGridFormProvider<TItem, TKey> RequireProvider()
             => owner.Provider

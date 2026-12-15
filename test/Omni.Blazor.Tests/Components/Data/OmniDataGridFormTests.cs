@@ -422,6 +422,98 @@ public sealed class OmniDataGridFormTests : TestContextBase
         });
     }
 
+    [Theory]
+    [InlineData(DataGridFormOperation.Create)]
+    [InlineData(DataGridFormOperation.Edit)]
+    [InlineData(DataGridFormOperation.Delete)]
+    public async Task Save_LostResponse_BlocksDuplicateMutationUntilReconciled(DataGridFormOperation operation)
+    {
+        var row = new Cliente { Id = 1, Nome = "Ana" };
+        int writes = 0;
+        var receipts = new List<DataGridFormOperationEventArgs<Cliente, int>>();
+        var failures = new List<DataGridFormOperationFailedEventArgs<Cliente, int>>();
+        ValueTask<DataGridFormMutationResult<Cliente>> LoseResponse()
+        {
+            writes++;
+            throw new HttpRequestException("reply lost");
+        }
+
+        var provider = new DelegateDataGridFormProvider<Cliente, int>(
+            (_, _) => ValueTask.FromResult(new GridLoadResult<Cliente>([row], 1)),
+            (_, _) => LoseResponse(),
+            (_, _, _) => LoseResponse(),
+            (_, _) => LoseResponse());
+        var cut = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Schema, CreateSchema())
+            .Add(c => c.Provider, provider)
+            .Add(c => c.OperationCompleted, receipts.Add)
+            .Add(c => c.OperationFailed, failures.Add));
+
+        if (operation == DataGridFormOperation.Create)
+            cut.Find(".omni-data-grid-form-create").Click();
+        else
+            cut.FindAll("tbody button").Single(button => button.TextContent.Contains(
+                operation == DataGridFormOperation.Edit ? "Editar" : "Remover")).Click();
+        if (operation != DataGridFormOperation.Delete)
+            cut.Find("input[name='Nome']").Input("Ana Maria");
+
+        string button = operation == DataGridFormOperation.Delete
+            ? ".omni-data-grid-form-confirm .omni-btn-danger"
+            : ".omni-data-grid-form-editor .omni-btn-primary";
+        cut.Find(button).Click();
+        cut.WaitForAssertion(() => Assert.Single(failures));
+        cut.FindAll(button).FirstOrDefault()?.Click();
+        Assert.Equal(1, writes);
+        Assert.Equal(DataGridFormMutationStatus.OutcomeUnknown, Assert.Single(failures).Status);
+        var pending = Assert.IsType<DataGridFormMutation<Cliente, int>>(cut.Instance.PendingMutation);
+        Assert.Equal(operation, pending.Operation);
+        Assert.Contains(pending.Id.ToString(), cut.Find(".omni-data-grid-form-pending").TextContent);
+        Assert.Empty(cut.FindAll(button));
+        await cut.Instance.RefreshAsync();
+        await cut.Instance.ResolveMutationAsync(Guid.NewGuid(), false);
+        Assert.Same(pending, cut.Instance.PendingMutation);
+        if (operation == DataGridFormOperation.Edit)
+        {
+            await Assert.ThrowsAsync<ArgumentException>(() =>
+                cut.Instance.ResolveMutationAsync(pending.Id, true, new Cliente { Id = 2 }));
+            Assert.Same(pending, cut.Instance.PendingMutation);
+        }
+
+        await cut.Instance.ResolveMutationAsync(pending.Id, true, row);
+        await cut.Instance.ResolveMutationAsync(pending.Id, true, row);
+        Assert.Null(cut.Instance.PendingMutation);
+        Assert.Equal(operation, Assert.Single(receipts).Operation);
+        Assert.Empty(cut.FindAll(button));
+        Assert.Equal(1, writes);
+    }
+
+    [Fact]
+    public async Task ResolveMutationAsync_ConfirmedNotApplied_PreservesDraftUntilExplicitRetry()
+    {
+        int attempts = 0;
+        var provider = new DelegateDataGridFormProvider<Cliente, int>(
+            (_, _) => ValueTask.FromResult(new GridLoadResult<Cliente>([], 0)),
+            (draft, _) => ValueTask.FromResult(++attempts == 1
+                ? DataGridFormMutationResult<Cliente>.OutcomeUnknown()
+                : DataGridFormMutationResult<Cliente>.Success(draft)),
+            (_, _, _) => throw new InvalidOperationException(),
+            (_, _) => throw new InvalidOperationException());
+        var cut = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Schema, CreateSchema())
+            .Add(c => c.Provider, provider));
+        cut.Find(".omni-data-grid-form-create").Click();
+        cut.Find("input[name='Nome']").Input("Bruno");
+        cut.Find(".omni-data-grid-form-editor .omni-btn-primary").Click();
+        cut.WaitForAssertion(() => Assert.NotNull(cut.Instance.PendingMutation));
+
+        await cut.Instance.ResolveMutationAsync(cut.Instance.PendingMutation!.Id, false);
+        Assert.Equal("Bruno", cut.Find("input[name='Nome']").GetAttribute("value"));
+        Assert.Equal(1, attempts);
+        cut.Find(".omni-data-grid-form-editor .omni-btn-primary").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".omni-data-grid-form-editor")));
+        Assert.Equal(2, attempts);
+    }
+
     [Fact]
     public void Provider_failure_is_observed_reported_and_keeps_the_valid_draft_open()
     {

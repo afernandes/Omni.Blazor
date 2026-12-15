@@ -13,7 +13,17 @@
      style="@Style"
      aria-busy="@HasActiveOperation"
      @attributes="Attributes">
-    @if (_operationFailure is not null && ShowOperationErrors)
+    @if (PendingMutation is { } pending)
+    {
+        <div class="omni-alert omni-alert-warning omni-data-grid-form-pending" role="alert">
+            <div class="omni-alert-body">
+                <div>@Texts.DataGridFormOutcomeUnknown</div>
+                <code>@pending.Id</code>
+                @PendingMutationTemplate?.Invoke(pending)
+            </div>
+        </div>
+    }
+    else if (_operationFailure is not null && ShowOperationErrors)
     {
         @if (OperationErrorTemplate is not null)
         {
@@ -234,7 +244,7 @@
         </EmptyTemplate>
     </OmniDataGrid>
 
-    @if (_draft is not null && _editorOperation is not null)
+    @if (PendingMutation is null && _draft is not null && _editorOperation is not null)
     {
         @if (EditorPresentation == DataGridFormPresentation.Inline)
         {
@@ -341,7 +351,7 @@
         </OmniOverlay>
     }
 
-    @if (_confirmationItem is not null)
+    @if (PendingMutation is null && _confirmationItem is not null)
     {
         <OmniOverlay Open="true"
                      AutoClose="false"
