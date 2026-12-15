@@ -2228,7 +2228,7 @@ progress {
 }
 
 .omni-btn-md {
-  padding: 8px 14px;
+  padding: var(--omni-control-padding-y, 8px) 14px;
   font-size: 13px;
 }
 

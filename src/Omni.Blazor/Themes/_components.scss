@@ -1087,7 +1087,7 @@
 .omni-btn-link:hover:not(:disabled) { background: var(--omni-accent-soft); }
 
 .omni-btn-sm  { padding: 6px 10px; font-size: 12px; gap: 6px; }
-.omni-btn-md  { padding: 8px 14px; font-size: 13px; }
+.omni-btn-md  { padding: var(--omni-control-padding-y, 8px) 14px; font-size: 13px; }
 .omni-btn-lg  { padding: 12px 18px; font-size: 14px; }
 .omni-btn-xl  { padding: 16px 22px; font-size: 15px; font-weight: 600; }
 .omni-btn-icon { padding: 8px; width: 36px; height: 36px; }

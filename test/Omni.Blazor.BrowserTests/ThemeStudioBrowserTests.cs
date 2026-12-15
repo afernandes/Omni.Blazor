@@ -68,4 +68,41 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(root).ToHaveAttributeAsync("data-density", "compact");
         await Assertions.Expect(root).ToHaveAttributeAsync("data-theme", "dark");
     }
+
+    [Fact]
+    public async Task Export_AdvancedTheme_MatchesProposalOutsideStudio()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        await studio.GetByLabel("Importar JSON").FillAsync("""
+            {"accent":"#1847b9","foreground":"#ffffff","surface":"#f0fdfa","text":"#134e4a","radius":27,
+             "gap":29,"font":"mono","shadow":21,"motion":225,"heading":36,"body":19,"border":3,"density":19,"timing":"linear"}
+            """);
+        await studio.GetByText("Aplicar JSON").ClickAsync();
+        var proposal = studio.Locator(".preview").Last;
+        await Assertions.Expect(proposal.Locator("strong")).ToHaveCSSAsync("font-size", "36px");
+        await Assertions.Expect(proposal.Locator("button")).ToHaveCSSAsync("padding-top", "19px");
+        var css = await studio.GetByLabel("CSS do tema").InputValueAsync();
+        await page.AddStyleTagAsync(new() { Content = css });
+        var styles = await proposal.EvaluateAsync<string[]>("""
+            e => {
+                const copy = e.cloneNode(true);
+                copy.className = "brand";
+                copy.removeAttribute("style");
+                document.body.append(copy);
+                const read = node => JSON.stringify([node, node.querySelector('strong'), node.querySelector('button')].map(el => {
+                    const s = getComputedStyle(el);
+                    return [s.fontSize, s.fontFamily, s.color, s.backgroundColor, s.borderWidth, s.borderRadius,
+                        s.boxShadow, s.gap, el.tagName === 'BUTTON' ? s.paddingTop : ''];
+                }));
+                const result = [read(e), read(copy)];
+                copy.remove();
+                return result;
+            }
+            """);
+        Assert.Equal(styles[0], styles[1]);
+    }
 }
