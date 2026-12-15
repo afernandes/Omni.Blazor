@@ -68,6 +68,7 @@ Comece pelo [diagnóstico](01-resumo-executivo.md). Para reproduzir os dois prob
 - [119 · Assinatura e reconhecimento de voz](119-assinatura-e-voz.md)
 - [120 · Validadores e formulários no Playground](120-validadores.md)
 - [121 · Marketing e itens de carrossel](121-marketing-carrossel.md)
+- [128 · Descarte de componentes e operações pendentes](128-ciclo-de-vida.md)
 - [127 · Seleção e pesquisa remota](127-seletores.md)
 - [126 · Confiabilidade dos formulários e validações assíncronas](126-formularios.md)
 - [125 · Carregamento remoto do DataGrid](125-datagrid.md)
