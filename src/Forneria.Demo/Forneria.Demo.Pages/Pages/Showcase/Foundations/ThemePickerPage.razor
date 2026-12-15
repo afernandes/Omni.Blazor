@@ -21,7 +21,7 @@
         </ul>
         <p>
             Todas as escolhas persistem em <code>localStorage</code> chave <code>omni.theme</code>
-            no formato <code>accent|dark|density</code>. Format migration-safe: leituras antigas
+            no formato <code>accent|0/1/system|density</code>. Format migration-safe: leituras antigas
             (2 partes, sem density) caem no default <code>Comfortable</code>.
         </p>
         <div class="omni-alert omni-alert-info" style="margin-top: 12px;">
@@ -184,7 +184,7 @@
             <ShowcaseApiRow Name="SetDensityAsync(LayoutDensity)" Type="Task" ShowDefault="false"
                             Description="Troca density (Compact/Comfortable/Spacious) e persiste." />
             <ShowcaseApiRow Name="UseSystemColorSchemeAsync()" Type="Task" ShowDefault="false"
-                            Description="Volta a seguir prefers-color-scheme do OS. Limpa localStorage." />
+                            Description="Volta a seguir prefers-color-scheme do OS. Preserva cor e densidade." />
             <ShowcaseApiRow Name="IsUserPicked" Type="bool" ShowDefault="false"
                             Description="True quando user escolheu manualmente; false quando segue OS." />
         </ShowcaseApiTable>

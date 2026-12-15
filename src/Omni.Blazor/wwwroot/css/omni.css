@@ -69,73 +69,73 @@
   --omni-radius: 12px;
 }
 
-:root[data-accent=amber] {
+:root[data-accent=amber], [data-omni-swatch=amber] {
   --omni-accent: #d97706;
   --omni-accent-hover: #f59e0b;
   --omni-accent-fg: #18181b;
 }
 
-:root[data-accent=emerald] {
+:root[data-accent=emerald], [data-omni-swatch=emerald] {
   --omni-accent: #059669;
   --omni-accent-hover: #10b981;
   --omni-accent-fg: #18181b;
 }
 
-:root[data-accent=blue] {
+:root[data-accent=blue], [data-omni-swatch=blue] {
   --omni-accent: #2563eb;
   --omni-accent-hover: #1d4ed8;
   --omni-accent-fg: #ffffff;
 }
 
-:root[data-accent=violet] {
+:root[data-accent=violet], [data-omni-swatch=violet] {
   --omni-accent: #7c3aed;
   --omni-accent-hover: #6d28d9;
   --omni-accent-fg: #ffffff;
 }
 
-:root[data-accent=crimson] {
+:root[data-accent=crimson], [data-omni-swatch=crimson] {
   --omni-accent: #dc2626;
   --omni-accent-hover: #b91c1c;
   --omni-accent-fg: #ffffff;
 }
 
-:root[data-accent=rose] {
+:root[data-accent=rose], [data-omni-swatch=rose] {
   --omni-accent: #e11d48;
   --omni-accent-hover: #be123c;
   --omni-accent-fg: #ffffff;
 }
 
-:root[data-accent=orange] {
+:root[data-accent=orange], [data-omni-swatch=orange] {
   --omni-accent: #ea580c;
   --omni-accent-hover: #f97316;
   --omni-accent-fg: #18181b;
 }
 
-:root[data-accent=teal] {
+:root[data-accent=teal], [data-omni-swatch=teal] {
   --omni-accent: #0d9488;
   --omni-accent-hover: #14b8a6;
   --omni-accent-fg: #18181b;
 }
 
-:root[data-accent=cyan] {
+:root[data-accent=cyan], [data-omni-swatch=cyan] {
   --omni-accent: #0891b2;
   --omni-accent-hover: #06b6d4;
   --omni-accent-fg: #18181b;
 }
 
-:root[data-accent=indigo] {
+:root[data-accent=indigo], [data-omni-swatch=indigo] {
   --omni-accent: #4f46e5;
   --omni-accent-hover: #4338ca;
   --omni-accent-fg: #ffffff;
 }
 
-:root[data-accent=fuchsia] {
+:root[data-accent=fuchsia], [data-omni-swatch=fuchsia] {
   --omni-accent: #c026d3;
   --omni-accent-hover: #a21caf;
   --omni-accent-fg: #ffffff;
 }
 
-:root[data-accent=lime] {
+:root[data-accent=lime], [data-omni-swatch=lime] {
   --omni-accent: #65a30d;
   --omni-accent-hover: #84cc16;
   --omni-accent-fg: #18181b;
@@ -959,6 +959,7 @@ progress {
 }
 
 .omni-theme-picker-swatch-dot {
+  background: var(--omni-accent);
   display: block;
   width: 18px;
   height: 18px;

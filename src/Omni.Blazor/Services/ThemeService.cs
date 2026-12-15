@@ -3,27 +3,7 @@ using Omni.Blazor.Models;
 
 namespace Omni.Blazor.Services;
 
-/// <summary>
-/// Runtime theme toggle (accent + dark mode). Applies the <c>data-accent</c> and
-/// <c>data-theme</c> attributes on <c>&lt;html&gt;</c> so any CSS variable
-/// override under those selectors takes effect immediately.
-///
-/// <para>
-/// Initialization is two-phase:
-/// </para>
-/// <list type="number">
-/// <item><description>The inline script in <c>OmniTheme</c> runs first (in &lt;head&gt;)
-/// and applies the right accent/dark BEFORE the body paints — preventing FOUC.
-/// It reads localStorage, then <c>prefers-color-scheme</c> as fallback.</description></item>
-/// <item><description><see cref="InitializeAsync"/> runs after Blazor connects:
-/// reads back what the inline script applied (so the service is in sync with
-/// the DOM), and subscribes to <c>prefers-color-scheme</c> changes so the app
-/// follows the OS when the user hasn't picked manually. When phase 1 never ran
-/// (host with a static index.html, or an App.razor without <c>OmniTheme</c>),
-/// it falls back to reading <c>prefers-color-scheme</c> itself — one paint late,
-/// but the right theme.</description></item>
-/// </list>
-/// </summary>
+/// <summary>Coordinates accent, density and light/dark preferences independently.</summary>
 public class ThemeService : IAsyncDisposable
 {
     private const string StorageKey = "omni.theme";
@@ -32,7 +12,7 @@ public class ThemeService : IAsyncDisposable
     private readonly IOmniResponsiveJsModule _responsiveJs;
     private DotNetObjectReference<ThemeService>? _selfRef;
     private bool _colorSchemeSubscribed;
-    private bool _userPicked;     // true when user explicitly chose (persists to localStorage)
+    private bool _userPicked;
     private bool _disposed;
 
     public string Accent { get; private set; } = "amber";
@@ -61,11 +41,18 @@ public class ThemeService : IAsyncDisposable
             var saved = await _coreJs.InvokeAsync<string?>("storageGet", StorageKey);
             if (!string.IsNullOrEmpty(saved))
             {
-                _userPicked = true;
                 var parts = saved.Split('|');
-                if (parts.Length >= 1 && !string.IsNullOrEmpty(parts[0])) Accent = parts[0];
-                if (parts.Length >= 2) Dark = parts[1] == "1";
-                if (parts.Length >= 3 && Enum.TryParse<LayoutDensity>(parts[2], true, out var d)) Density = d;
+                Accent = ThemeAccents.Normalize(parts[0]);
+                var mode = parts.ElementAtOrDefault(1)?.ToLowerInvariant();
+                _userPicked = mode is "1" or "0" or "true" or "false";
+                Dark = _userPicked ? mode is "1" or "true" : await _responsiveJs.InvokeAsync<bool>("prefersColorSchemeDark");
+                Density = parts.ElementAtOrDefault(2)?.ToLowerInvariant() switch
+                {
+                    "compact" => LayoutDensity.Compact,
+                    "spacious" => LayoutDensity.Spacious,
+                    _ => LayoutDensity.Comfortable
+                };
+                if (!_userPicked) await SubscribeColorSchemeAsync();
                 await _coreJs.InvokeVoidAsync("setAttr", "html", "data-accent", Accent);
                 await _coreJs.InvokeVoidAsync("setAttr", "html", "data-theme", Dark ? "dark" : null);
                 await _coreJs.InvokeVoidAsync("setAttr", "html", "data-density",
@@ -114,10 +101,8 @@ public class ThemeService : IAsyncDisposable
 
     public async Task SetAccentAsync(string accent)
     {
-        Accent = accent;
-        _userPicked = true;
-        await UnsubscribeColorSchemeAsync(); // Once user picks, stop following the OS.
-        await _coreJs.InvokeVoidAsync("setAttr", "html", "data-accent", accent);
+        Accent = ThemeAccents.Normalize(accent);
+        await _coreJs.InvokeVoidAsync("setAttr", "html", "data-accent", Accent);
         await PersistAsync();
         OnChange?.Invoke();
     }
@@ -140,8 +125,8 @@ public class ThemeService : IAsyncDisposable
     /// (mantém os tokens base). Padrão Salesforce/Material design density.</summary>
     public async Task SetDensityAsync(LayoutDensity density)
     {
+        if (!Enum.IsDefined(density)) throw new ArgumentOutOfRangeException(nameof(density));
         Density = density;
-        _userPicked = true;
         var value = density == LayoutDensity.Comfortable ? null : density.ToString().ToLowerInvariant();
         try { await _coreJs.InvokeVoidAsync("setAttr", "html", "data-density", value); }
         catch { /* SSR */ }
@@ -151,7 +136,7 @@ public class ThemeService : IAsyncDisposable
 
     /// <summary>
     /// Stop following the user's explicit preference and revert to the OS's
-    /// prefers-color-scheme. Clears the localStorage key and re-subscribes
+    /// prefers-color-scheme. Preserves the accent and density and re-subscribes
     /// to the OS color-scheme observer. Useful for a "Reset to system default"
     /// option in a settings menu.
     /// </summary>
@@ -160,7 +145,7 @@ public class ThemeService : IAsyncDisposable
         try
         {
             _userPicked = false;
-            await _coreJs.InvokeVoidAsync("storageRemove", StorageKey);
+            await PersistAsync();
             // Read current OS preference and apply.
             var prefersDark = await _responsiveJs.InvokeAsync<bool>("prefersColorSchemeDark");
             Dark = prefersDark;
@@ -174,6 +159,7 @@ public class ThemeService : IAsyncDisposable
     /// <summary>Indicates whether the user explicitly picked a theme (true) or
     /// is following the OS's <c>prefers-color-scheme</c> (false).</summary>
     public bool IsUserPicked => _userPicked;
+    public ThemeMode Mode => !_userPicked ? ThemeMode.System : Dark ? ThemeMode.Dark : ThemeMode.Light;
 
     /// <summary>Invoked by JS when the OS color-scheme changes. Only active
     /// while the user has NOT made an explicit pick.</summary>
@@ -213,11 +199,11 @@ public class ThemeService : IAsyncDisposable
     {
         try
         {
-            // Format: accent|dark|density (densidade adicionada em P3.3).
+            // Format: accent|0/1/system|density.
             // Migration-safe: leituras antigas (2 partes) caem no default
             // Density=Comfortable; gravações novas (3 partes) são lidas
             // corretamente pelo Parse no InitializeAsync.
-            var value = $"{Accent}|{(Dark ? "1" : "0")}|{Density.ToString().ToLowerInvariant()}";
+            var value = $"{Accent}|{(_userPicked ? Dark ? "1" : "0" : "system")}|{Density.ToString().ToLowerInvariant()}";
             await _coreJs.InvokeVoidAsync("storageSet", StorageKey, value);
         }
         catch

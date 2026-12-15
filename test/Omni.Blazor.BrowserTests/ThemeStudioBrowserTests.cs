@@ -38,4 +38,34 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(json).ToHaveValueAsync(initial);
         Assert.True(await studio.EvaluateAsync<bool>("e => e.scrollWidth <= e.clientWidth + 1"));
     }
+
+    [Fact]
+    public async Task ThemePicker_SystemAfterCustomization_PreservesAccentAndDensityAcrossReload()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trigger = page.Locator(".omni-theme-picker-btn:visible").First;
+        var panel = page.Locator(".omni-theme-picker-panel:visible").First;
+        await trigger.ClickAsync();
+        await Assertions.Expect(panel.Locator("[aria-pressed]")).ToHaveCountAsync(18);
+        await panel.Locator("[title=blue]").ClickAsync();
+        await Assertions.Expect(panel.Locator("[title=blue]")).ToHaveAttributeAsync("aria-pressed", "true");
+        await Assertions.Expect(panel.Locator("[title=blue] span")).ToHaveCSSAsync("background-color", "rgb(37, 99, 235)");
+        var choices = panel.Locator(".omni-theme-picker-mode-btn");
+        await choices.Nth(3).ClickAsync();
+        await choices.Nth(0).ClickAsync();
+        await choices.Nth(2).ClickAsync();
+        await page.WaitForFunctionAsync("() => localStorage.getItem('omni.theme')?.startsWith('blue|system|compact')");
+        await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
+        var root = page.Locator("html");
+        await Assertions.Expect(root).ToHaveAttributeAsync("data-theme", "dark");
+        await page.ReloadAsync();
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Assertions.Expect(root).ToHaveAttributeAsync("data-accent", "blue");
+        await Assertions.Expect(root).ToHaveAttributeAsync("data-density", "compact");
+        await Assertions.Expect(root).ToHaveAttributeAsync("data-theme", "dark");
+    }
 }
