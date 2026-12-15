@@ -23,6 +23,255 @@ public class OmniFormTests : TestContextBase
     }
 
     [Fact]
+    public async Task ValidateAsync_OlderPassFinishesAfterValidPass_DoesNotReportSuccess()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.Model, new Person { Name = "valid" })
+            .Add(c => c.ValidationAsync, async (_, _) =>
+            {
+                if (started.TrySetResult()) await release.Task;
+            })
+            .AddChildContent("body"));
+
+        var previous = cut.Instance.ValidateAsync(Xunit.TestContext.Current.CancellationToken);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        var current = await cut.Instance.ValidateAsync(Xunit.TestContext.Current.CancellationToken);
+        release.SetResult();
+
+        Assert.True(current);
+        Assert.False(await previous);
+        Assert.True(cut.Instance.IsValid);
+    }
+
+    [Fact]
+    public async Task SubmitAsync_ValidatorThrows_DiscardsPartialErrorsAndAllowsRetry()
+    {
+        var attempts = 0;
+        var submissions = 0;
+        var failure = new InvalidOperationException("Offline");
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.Model, new Person { Name = "valid" })
+            .Add(c => c.ValidationAsync, (context, messages) =>
+            {
+                if (++attempts > 1) return Task.CompletedTask;
+                messages.Add(context.Field(nameof(Person.Name)), "Partial error");
+                return Task.FromException(failure);
+            })
+            .Add(c => c.OnValidSubmit, _ => submissions++)
+            .Add(c => c.OnInvalidSubmit, _ => submissions++)
+            .AddChildContent("body"));
+
+        var reported = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            cut.InvokeAsync(() => cut.Instance.SubmitAsync(Xunit.TestContext.Current.CancellationToken)));
+
+        Assert.Same(failure, reported);
+        Assert.Empty(cut.Instance.Errors);
+        Assert.Equal(0, submissions);
+        await cut.InvokeAsync(() => cut.Instance.SubmitAsync(Xunit.TestContext.Current.CancellationToken));
+        Assert.Equal(1, submissions);
+    }
+
+    [Theory]
+    [InlineData("edit")]
+    [InlineData("context")]
+    [InlineData("cancel")]
+    public async Task SubmitAsync_ObsoleteValidatorStillRunning_AllowsNewSubmission(string change)
+    {
+        var context = new EditContext(new Person { Name = "original" });
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var submitted = new List<EditContext>();
+        using var source = new CancellationTokenSource();
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.EditContext, context)
+            .Add(c => c.ValidationDelay, 60_000)
+            .Add(c => c.ValidationAsync, async (_, _) =>
+            {
+                if (started.TrySetResult()) await release.Task;
+            })
+            .Add(c => c.OnValidSubmit, submitted.Add)
+            .AddChildContent("body"));
+
+        var first = cut.InvokeAsync(() => cut.Instance.SubmitAsync(source.Token));
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        if (change == "edit")
+        {
+            ((Person)context.Model).Name = "new";
+            await cut.InvokeAsync(() => context.NotifyFieldChanged(context.Field(nameof(Person.Name))));
+        }
+        else if (change == "context")
+        {
+            context = new EditContext(new Person { Name = "other" });
+            cut.Render(p => p.Add(c => c.EditContext, context));
+        }
+        else
+        {
+            await source.CancelAsync();
+        }
+
+        await cut.InvokeAsync(() => cut.Instance.SubmitAsync(Xunit.TestContext.Current.CancellationToken));
+        release.SetResult();
+        await first;
+
+        Assert.Same(context, Assert.Single(submitted));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResetAsync_ModelChanged_DoesNotRestorePreviousRecord(bool typed)
+    {
+        var first = new Person { Name = "first" };
+        var second = new Person { Name = "second" };
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.Model, first)
+            .Add(c => c.SnapshotFactory, typed ? person => new Person { Name = person.Name } : null)
+            .AddChildContent("body"));
+        cut.Instance.Snapshot();
+        cut.Render(p => p.Add(c => c.Model, second));
+
+        await cut.InvokeAsync(cut.Instance.ResetAsync);
+
+        Assert.Equal("second", second.Name);
+    }
+
+    [Fact]
+    public async Task SubmitAsync_HandlerThrows_ReleasesSubmissionForRetry()
+    {
+        var attempts = 0;
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.Model, new Person { Name = "valid" })
+            .Add(c => c.OnValidSubmit, _ =>
+            {
+                if (++attempts == 1) throw new InvalidOperationException("Offline");
+            })
+            .AddChildContent("body"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            cut.InvokeAsync(() => cut.Instance.SubmitAsync(Xunit.TestContext.Current.CancellationToken)));
+        await cut.InvokeAsync(() => cut.Instance.SubmitAsync(Xunit.TestContext.Current.CancellationToken));
+
+        Assert.Equal(2, attempts);
+    }
+
+    [Theory]
+    [InlineData("model")]
+    [InlineData("reset")]
+    [InlineData("edit")]
+    [InlineData("dispose")]
+    [InlineData("cancel")]
+    [InlineData("validate")]
+    public async Task SubmitAsync_ValidationInvalidated_DoesNotSubmitOrRestoreStaleErrors(string change)
+    {
+        var model = new Person { Name = "first" };
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var source = new CancellationTokenSource();
+        var submitted = new List<EditContext>();
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.Model, model)
+            .Add(c => c.ValidationDelay, 60_000)
+            .Add(c => c.OnValidSubmit, submitted.Add)
+            .Add(c => c.OnInvalidSubmit, submitted.Add)
+            .Add(c => c.ValidationAsyncWithCancellation, async (context, messages, token) =>
+            {
+                if (!started.TrySetResult(token)) return;
+                await finish.Task;
+                messages.Add(context.Field(nameof(Person.Name)), "Stale error");
+            })
+            .AddChildContent("body"));
+        var form = cut.Instance;
+        var original = form.CurrentEditContext!;
+        var submit = cut.InvokeAsync(() => form.SubmitAsync(source.Token));
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+
+        switch (change)
+        {
+            case "model":
+                cut.Render(p => p.Add(c => c.Model, new Person { Name = "second" }));
+                break;
+            case "reset":
+                await cut.InvokeAsync(form.ResetValidation);
+                break;
+            case "edit":
+                model.Name = "changed";
+                await cut.InvokeAsync(() => original.NotifyFieldChanged(original.Field(nameof(Person.Name))));
+                break;
+            case "dispose":
+                await form.DisposeAsync();
+                break;
+            case "cancel":
+                await source.CancelAsync();
+                break;
+            case "validate":
+                await cut.InvokeAsync(() => form.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+                break;
+        }
+
+        finish.SetResult();
+        await submit;
+        Assert.Empty(submitted);
+        Assert.True(token.IsCancellationRequested);
+        Assert.Empty(original.GetValidationMessages());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SubmitAsync_DuplicateWhilePending_InvokesOnceAndAllowsNextSubmit(bool validating)
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbacks = 0;
+        var validations = 0;
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.Model, new Person { Name = "valid" })
+            .Add(c => c.ValidationAsync, async (_, _) =>
+            {
+                if (++validations == 1 && validating)
+                {
+                    started.SetResult();
+                    await finish.Task;
+                }
+            })
+            .Add(c => c.OnValidSubmit, async _ =>
+            {
+                if (++callbacks == 1 && !validating)
+                {
+                    started.SetResult();
+                    await finish.Task;
+                }
+            })
+            .AddChildContent("body"));
+
+        var first = cut.Find("form").SubmitAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await cut.InvokeAsync(() => cut.Instance.SubmitAsync(Xunit.TestContext.Current.CancellationToken));
+        finish.SetResult();
+        await first;
+
+        Assert.Equal(1, callbacks);
+        Assert.Equal(1, validations);
+        await cut.Find("form").SubmitAsync();
+        Assert.Equal(2, callbacks);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_CanceledBeforeStart_ReturnsFalseWithoutInvokingValidator()
+    {
+        var calls = 0;
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.Model, new Person { Name = "valid" })
+            .Add(c => c.Validation, (_, _) => calls++)
+            .AddChildContent("body"));
+
+        Assert.False(await cut.Instance.ValidateAsync(new CancellationToken(canceled: true)));
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
     public void Render_SemElementoFormETrocaDeContexto_RecriaValidacao()
     {
         var previous = new EditContext(new Person());

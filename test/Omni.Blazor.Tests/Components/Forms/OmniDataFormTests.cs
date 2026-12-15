@@ -145,6 +145,78 @@ public class OmniDataFormTests : TestContextBase
     }
 
     [Fact]
+    public async Task ValidateFieldAsync_ExplicitRequest_RunsSelectedValidatorOnceAndPreservesFieldEvent()
+    {
+        var calls = 0;
+        var changes = 0;
+        var schema = DataFormSchema<AdvancedCadastro>.Create(form => form
+            .AutoGenerateFields(false)
+            .Field(model => model.Nome, field => field.ValidateAsync((_, _, _) =>
+            {
+                calls++;
+                return ValueTask.FromResult<string?>(null);
+            })));
+        var cut = Render<OmniDataForm<AdvancedCadastro>>(p => p
+            .Add(c => c.Model, new AdvancedCadastro { Nome = "example" })
+            .Add(c => c.Schema, schema));
+        var context = cut.Instance.CurrentEditContext!;
+        context.OnFieldChanged += CountChange;
+        try
+        {
+            var result = await cut.Instance.ValidateFieldAsync(value => value.Nome, Xunit.TestContext.Current.CancellationToken);
+            Assert.Equal(DataFormValidationStatus.Valid, result.Status);
+            Assert.Equal(1, calls);
+            Assert.Equal(1, changes);
+        }
+        finally
+        {
+            context.OnFieldChanged -= CountChange;
+        }
+
+        void CountChange(object? sender, FieldChangedEventArgs args) => changes++;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ValidateFieldAsync_EditOrFullValidationSupersedesField_IgnoresLateError(bool edit)
+    {
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var schema = DataFormSchema<AdvancedCadastro>.Create(form => form
+            .AutoGenerateFields(false)
+            .Field(model => model.Nome, field => field.ValidateAsync(async (_, _, token) =>
+            {
+                if (!started.TrySetResult(token)) return null;
+                await release.Task;
+                return "Erro obsoleto";
+            })));
+        var model = new AdvancedCadastro { Nome = "original" };
+        var cut = Render<OmniDataForm<AdvancedCadastro>>(p => p
+            .Add(c => c.Model, model)
+            .Add(c => c.Schema, schema)
+            .Add(c => c.ValidationDelay, 60_000));
+
+        var previous = cut.Instance.ValidateFieldAsync(value => value.Nome, Xunit.TestContext.Current.CancellationToken);
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        if (edit)
+        {
+            model.Nome = "novo";
+            var context = cut.Instance.CurrentEditContext!;
+            await cut.InvokeAsync(() => context.NotifyFieldChanged(context.Field(nameof(AdvancedCadastro.Nome))));
+        }
+        else
+        {
+            await cut.InvokeAsync(() => cut.Instance.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        }
+
+        release.SetResult();
+        Assert.Equal(DataFormValidationStatus.Superseded, (await previous).Status);
+        Assert.True(token.IsCancellationRequested);
+        Assert.DoesNotContain("Erro obsoleto", cut.Instance.Errors);
+    }
+
+    [Fact]
     public void Infers_supported_editors_and_annotation_metadata()
     {
         var cut = RenderForm(new Cadastro());

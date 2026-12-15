@@ -24,6 +24,7 @@ public partial class OmniForm<
     private readonly object _validationSync = new();
     private CancellationTokenSource? _validationCts;
     private long _validationVersion;
+    private FormSubmission? _submission;
     private int _disposeState;
     private PropertySnapshot[]? _propertySnapshot;
     private TModel? _typedSnapshot;
@@ -140,14 +141,9 @@ public partial class OmniForm<
     /// </summary>
     public async Task<bool> ValidateAsync(CancellationToken cancellationToken)
     {
-        if (_ctx is null) return true;
-
-        // EditContext.Validate raises OnValidationRequested, which refreshes
-        // the dedicated synchronous store. Async messages live in a separate
-        // store and therefore cannot be erased by this phase.
-        _ctx.Validate();
-        await RunAsyncValidationAsync(immediate: true, cancellationToken);
-        return !_ctx.GetValidationMessages().Any();
+        if (_ctx is not { } context) return false;
+        var version = await RunValidationAsync(context, immediate: true, cancellationToken);
+        return IsCurrent(context, version, cancellationToken) && !context.GetValidationMessages().Any();
     }
 
     /// <summary>Programmatically submit and await all validation.</summary>
@@ -156,88 +152,124 @@ public partial class OmniForm<
     /// <summary>Programmatically submit with cancellation support.</summary>
     public async Task SubmitAsync(CancellationToken cancellationToken)
     {
-        if (_ctx is null) return;
-        var isValid = await ValidateAsync(cancellationToken);
-        if (isValid) await OnValidSubmit.InvokeAsync(_ctx);
-        else await OnInvalidSubmit.InvokeAsync(_ctx);
+        FormSubmission submission;
+        lock (_validationSync)
+        {
+            if (IsDisposed || cancellationToken.IsCancellationRequested || _ctx is null
+                || _submission?.Blocks(_ctx) == true) return;
+
+            _submission = submission = new FormSubmission(_ctx, cancellationToken);
+        }
+
+        try
+        {
+            var context = submission.Context;
+            var version = await RunValidationAsync(context, immediate: true, cancellationToken, submission);
+            lock (_validationSync)
+            {
+                // A superseded pass is neither a valid nor an invalid submission.
+                if (!ReferenceEquals(_submission, submission) || !IsCurrent(context, version, cancellationToken))
+                    return;
+
+                submission.BeginCallback();
+            }
+
+            var callback = context.GetValidationMessages().Any() ? OnInvalidSubmit : OnValidSubmit;
+            await callback.InvokeAsync(context);
+        }
+        finally
+        {
+            lock (_validationSync)
+            {
+                if (ReferenceEquals(_submission, submission)) _submission = null;
+            }
+        }
     }
 
-    private async Task RunCustomAsync(bool immediate, CancellationToken cancellationToken)
+    private bool IsCurrent(EditContext context, long? version, CancellationToken token)
     {
-        if (_ctx is null || _syncStore is null) return;
-
-        _syncStore.Clear();
-        Validation?.Invoke(_ctx, _syncStore);
-        await RunAsyncValidationAsync(immediate, cancellationToken);
+        lock (_validationSync)
+        {
+            return !IsDisposed && !token.IsCancellationRequested
+                && version == _validationVersion && ReferenceEquals(context, _ctx);
+        }
     }
 
-    private async Task RunAsyncValidationAsync(bool immediate, CancellationToken cancellationToken)
-    {
-        if (_ctx is null) return;
+    private Task RunCustomAsync(bool immediate, CancellationToken cancellationToken)
+        => _ctx is { } context
+            ? RunValidationAsync(context, immediate, cancellationToken)
+            : Task.CompletedTask;
 
-        var context = _ctx;
-        var localStore = new ValidationMessageStore(context);
-        var previousStore = _asyncStore;
-        _asyncStore = localStore;
-        previousStore?.Clear();
+    private async Task<long?> RunValidationAsync(
+        EditContext context,
+        bool immediate,
+        CancellationToken cancellationToken,
+        FormSubmission? submission = null)
+    {
+        if (IsDisposed || cancellationToken.IsCancellationRequested) return null;
+        if (immediate) CancelSafely(Interlocked.Exchange(ref _debounceCts, null));
 
         CancellationTokenSource linkedCts;
         CancellationTokenSource? previousCts;
+        ValidationMessageStore localStore;
         long version;
         lock (_validationSync)
         {
-            if (IsDisposed) return;
+            if (IsDisposed || !ReferenceEquals(context, _ctx) || cancellationToken.IsCancellationRequested)
+                return null;
+
+            if (submission is not null && !ReferenceEquals(_submission, submission)) return null;
+            if (submission is null && _submission is { IsInvokingCallback: false }) _submission = null;
 
             linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             version = ++_validationVersion;
             previousCts = _validationCts;
             _validationCts = linkedCts;
+            _asyncStore?.Clear();
+            _asyncStore = localStore = new ValidationMessageStore(context);
         }
-        CancelSafely(previousCts);
 
+        var token = linkedCts.Token;
+        var completed = false;
         try
         {
+            CancelSafely(previousCts);
+            token.ThrowIfCancellationRequested();
+            if (immediate)
+            {
+                context.Validate();
+            }
+            else if (_syncStore is { } syncStore)
+            {
+                syncStore.Clear();
+                Validation?.Invoke(context, syncStore);
+            }
+
+            token.ThrowIfCancellationRequested();
             if (ValidationAsyncWithCancellation is not null)
-            {
-                await ValidationAsyncWithCancellation(context, localStore, linkedCts.Token);
-            }
+                await ValidationAsyncWithCancellation(context, localStore, token);
             else if (ValidationAsync is not null)
-            {
                 await ValidationAsync(context, localStore);
-            }
 
-            foreach (IOmniFormValidationParticipant participant in SnapshotValidationParticipants())
+            foreach (var participant in SnapshotValidationParticipants())
             {
-                linkedCts.Token.ThrowIfCancellationRequested();
-                await participant.ValidateAsync(context, localStore, linkedCts.Token);
+                token.ThrowIfCancellationRequested();
+                await participant.ValidateAsync(context, localStore, token);
             }
 
-            bool isCurrent;
-            lock (_validationSync)
-            {
-                isCurrent = !IsDisposed
-                    && version == _validationVersion
-                    && ReferenceEquals(_validationCts, linkedCts);
-            }
-
-            if (!isCurrent
-                || linkedCts.IsCancellationRequested
-                || !ReferenceEquals(context, _ctx)
-                || !ReferenceEquals(localStore, _asyncStore))
-            {
-                localStore.Clear();
-                return;
-            }
-
+            if (!IsCurrent(context, version, token)) return null;
             context.NotifyValidationStateChanged();
             if (!immediate) await InvokeAsync(StateHasChanged);
+            completed = IsCurrent(context, version, token);
+            return completed ? version : null;
         }
-        catch (OperationCanceledException) when (linkedCts.IsCancellationRequested)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            localStore.Clear();
+            return null;
         }
         finally
         {
+            if (!completed) localStore.Clear();
             lock (_validationSync)
             {
                 if (ReferenceEquals(_validationCts, linkedCts)) _validationCts = null;
@@ -262,17 +294,43 @@ public partial class OmniForm<
         }
     }
 
-    private Task OnSubmitHandler(EditContext context) => SubmitAsync();
+    private Task OnSubmitHandler(EditContext context)
+        => ReferenceEquals(context, _ctx) ? SubmitAsync() : Task.CompletedTask;
+
+    // Explicit field validation still needs EditContext and DataAnnotations events.
+    // Do not start a second whole-form validation from that same notification.
+    private FieldIdentifier? _explicitValidationField;
+
+    internal bool IsExplicitFieldValidation(FieldIdentifier field) => _explicitValidationField?.Equals(field) == true;
+
+    internal void NotifyFieldValidation(EditContext context, FieldIdentifier field)
+    {
+        if (IsDisposed || !ReferenceEquals(context, _ctx)) return;
+
+        var previous = _explicitValidationField;
+        _explicitValidationField = field;
+        try
+        {
+            context.NotifyFieldChanged(field);
+        }
+        finally
+        {
+            _explicitValidationField = previous;
+        }
+    }
 
     private void CancelPendingValidation()
     {
+        var debounce = Interlocked.Exchange(ref _debounceCts, null);
         CancellationTokenSource? validation;
         lock (_validationSync)
         {
             ++_validationVersion;
+            if (_submission is { IsInvokingCallback: false }) _submission = null;
             validation = _validationCts;
             _validationCts = null;
         }
+        CancelSafely(debounce);
         CancelSafely(validation);
     }
 
