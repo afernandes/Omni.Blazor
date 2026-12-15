@@ -551,4 +551,25 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await shell.GetByText("16/12 · 1").ClickAsync();
         await Assertions.Expect(shell.GetByLabel("Concluir Revisar estoque")).Not.ToBeCheckedAsync();
     }
+    [Fact]
+    public async Task Application_ExportFiveScreens_IncludesSourcesAndRoutes()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/layout-builder?prebuilt=metrics");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var shell = page.GetByTestId("layout-builder");
+        await shell.GetByLabel("Incluir as cinco telas").CheckAsync();
+        await shell.Locator(".omni-drawer").GetByText("Agenda de tarefas").ClickAsync();
+        await Assertions.Expect(shell.GetByLabel("Data da agenda")).ToBeVisibleAsync();
+        await shell.Locator(".omni-drawer").GetByText("Indicadores de pedidos").ClickAsync();
+        var download = await page.RunAndWaitForDownloadAsync(() => shell.GetByText("Baixar aplicativo ZIP").ClickAsync());
+        using var zip = System.IO.Compression.ZipFile.OpenRead((await download.PathAsync())!);
+        Assert.NotNull(zip.GetEntry("Starter.csproj"));
+        Assert.NotNull(zip.GetEntry("PrebuiltFrame.razor.css"));
+        Assert.NotNull(zip.GetEntry("SalesScreen.razor.cs"));
+        Assert.Equal(5, zip.Entries.Count(entry => entry.Name.StartsWith("Page_", StringComparison.Ordinal)));
+        using var reader = new StreamReader(zip.GetEntry("AppLayout.razor")!.Open());
+        Assert.Contains("href='planner'", await reader.ReadToEndAsync(TestContext.Current.CancellationToken));
+    }
 }

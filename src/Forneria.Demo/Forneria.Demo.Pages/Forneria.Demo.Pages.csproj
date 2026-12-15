@@ -4,6 +4,8 @@
     <SupportedPlatform Include="browser" />
     <EmbeddedResource Include="Pages/Showcase/Foundations/Examples/*.razor;Pages/Showcase/Foundations/Examples/*.razor.cs;Pages/Showcase/Foundations/PlaygroundContact.cs;Pages/Showcase/Foundations/PlaygroundMeeting.cs;Pages/Showcase/Foundations/PlaygroundOrder.cs"
                       LogicalName="Playground.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Pages/Showcase/Foundations/Prebuilts/*.razor;Pages/Showcase/Foundations/Prebuilts/*.razor.cs;Pages/Showcase/Foundations/Prebuilts/*.razor.css"
+                      LogicalName="Starter.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../Omni.Templates/Omni.Templates/Pages/Templates/**/*.razor"
                       LogicalName="Templates.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../../docs/components.json" LogicalName="Showcase.Components.json" />

@@ -38,7 +38,7 @@
       white-space: nowrap;
       transition: background-color var(--omni-control-duration) var(--omni-control-timing);
       > :first-child { flex: none; width: 22px; }
-      > span { color: inherit; }
+      > span { color: inherit; white-space: normal; text-align: start; }
     }
     nav :is(a, button):is(:hover, :focus-visible, [aria-current=page]) {
       background: var(--omni-bg-sunken);

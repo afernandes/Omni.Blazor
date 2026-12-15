@@ -41,6 +41,25 @@ public partial class LayoutBuilder
     private int _period = 7;
     private string _section = "Painel";
 
+    private IEnumerable<(string Label, string Icon)> Menu => Selected is null
+        ? Sections
+        : Pages.Select(page => (page.Title, page.Id switch
+        {
+            "users" => "users",
+            "account" => "user",
+            "planner" => "calendar",
+            "sales" => "shopping-cart",
+            _ => "layout-dashboard"
+        }));
+
+    private string Current => Selected?.Title ?? _section;
+
+    private void Navigate(string label)
+    {
+        if (Selected is null) _section = label;
+        else _screenId = Prebuilts.Screen.All.First(page => page.Title == label).Id;
+    }
+
     private string Direction => _rtl ? "rtl" : "ltr";
     private string Profile => _compact ? "compact" : "standard";
     private string WidthMode => _fluid ? "fluid" : "fixed";
@@ -117,22 +136,73 @@ public partial class LayoutBuilder
         await Downloads.DownloadAsync("AppLayout.razor", stream, "text/plain");
     }
 
+    [Inject] private ThemePresetStorageService Storage { get; set; } = default!;
+    private ThemeDefinition? _custom;
+    private string _notice = "";
+    private bool _includeAll;
+    private bool HasNavigation => _sidebar || _horizontal;
+    private string LayoutClass => _custom is null ? "omni-atlas" : "omni-atlas atlas-brand-theme";
+
+    private async Task SwitchBrandAsync()
+    {
+        if (_custom is not null)
+        {
+            _custom = null;
+            _notice = "";
+        }
+        else if (ThemeDefinition.TryParse(await Storage.LoadAsync(), out var definition) && definition.HasReadablePairs)
+        {
+            _custom = definition;
+            _notice = "Proposta local aplicada ao layout.";
+        }
+        else
+        {
+            _notice = "Salve uma proposta com contraste adequado no Theme Studio.";
+        }
+    }
+
+    private Prebuilts.Screen[] Pages => Selected is not { } home ? [] :
+        _includeAll && HasNavigation ? Prebuilts.Screen.All : [home];
+
+    private async Task DownloadAppAsync()
+    {
+        if (Selected is not { } home) return;
+        using var stream = Prebuilts.StarterArchive.Create(home, Pages, Markup, Theme, _custom);
+        stream.Position = 0;
+        await Downloads.DownloadAsync("Starter.zip", stream, "application/zip");
+    }
+
+    private string Links(bool icons)
+    {
+        if (Selected is null)
+            return icons
+                ? """<a href="./" aria-label="Painel"><OmniIcon Name="layout-dashboard" /><span>Painel</span></a>"""
+                : "<a href='./'>Início</a>";
+
+        return string.Join(Environment.NewLine, Pages.Select(page =>
+        {
+            var path = page == Selected ? "./" : page.Id;
+            var icon = icons ? "<OmniIcon Name='layout-dashboard' />" : "";
+            return $"<a href='{path}' aria-label='{page.Title}'>{icon}<span>{page.Title}</span></a>";
+        }));
+    }
+
     private string DrawerMarkup => !_sidebar ? "" : $$"""
             <OmniDrawer Variant="DrawerVariant.{{Variant}}" Open="{{Flag(_expanded)}}">
                 <ChildContent>
                     <a class="atlas-brand" href="./" aria-label="Omni · Início"><b aria-hidden="true"></b><span>Omni</span></a>
                     <nav aria-label="Menu">
-                        <a href="./" aria-label="Painel"><OmniIcon Name="layout-dashboard" /><span>Painel</span></a>
+                        {{Links(true)}}
                     </nav>
                 </ChildContent>
             </OmniDrawer>
         """;
 
     private string HeaderMarkup => !_header ? "" : $$"""
-            <header class="atlas-top" data-fixed="{{Flag(_fixed)}}">
+                <header class="atlas-top" data-fixed="{{Flag(_fixed)}}">
                     {{(_sidebar && Variant != DrawerVariant.Persistent ? "<OmniDrawerToggle Title='Alternar menu' />" : "")}}
                     <strong>Área de trabalho</strong>
-                {{(_horizontal ? "<nav class='atlas-links' aria-label='Navegação superior'><a href='./'>Início</a></nav>" : "")}}
+                    {{(_horizontal ? "<nav class='atlas-links' aria-label='Navegação superior'>" + Links(false) + "</nav>" : "")}}
                 </header>
             """;
 
@@ -141,16 +211,16 @@ public partial class LayoutBuilder
         @using Omni.Blazor.Components
         @using Omni.Blazor.Models
 
-        <OmniLayout Class="omni-atlas" dir="{{Direction}}" data-profile="{{Profile}}">
+        <OmniLayout Class="{{LayoutClass}}" dir="{{Direction}}" data-profile="{{Profile}}">
         {{DrawerMarkup}}
             <OmniMain NoPadding>
         {{HeaderMarkup}}
-            <div class="atlas-content" data-width="{{WidthMode}}">
+                <div class="atlas-content" data-width="{{WidthMode}}">
                     {{(_toolbar ? "<div class='atlas-tools'><a href='./'>Início</a></div>" : "")}}
                     <div class="atlas-workspace">
-                    {{(_inspector ? "<aside class='atlas-card'><details open><summary>Painel auxiliar</summary><a href='./'>Início</a></details></aside>" : "")}}
-                    <div>@Body</div>
-                </div>
+                        {{(_inspector ? "<aside class='atlas-card'><details open><summary>Painel auxiliar</summary><a href='./'>Início</a></details></aside>" : "")}}
+                        <div>@Body</div>
+                    </div>
                     {{(_footer ? "<footer class='atlas-footer'>Omni.Blazor</footer>" : "")}}
                 </div>
             </OmniMain>

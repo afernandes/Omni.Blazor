@@ -3,7 +3,12 @@
 
 <PageTitle>Layout Builder · Omni</PageTitle>
 
-<OmniLayout Class="omni-atlas" dir="@Direction" data-testid="layout-builder"
+@if (_custom is not null)
+{
+    <style>@((MarkupString)_custom.ToCss("atlas-brand-theme"))</style>
+}
+
+<OmniLayout Class="@LayoutClass" dir="@Direction" data-testid="layout-builder"
             data-profile="@Profile">
     @if (_sidebar)
     {
@@ -13,10 +18,10 @@
                     <b aria-hidden="true"></b><span>Omni</span>
                 </a>
                 <nav aria-label="Demonstrações">
-                    @foreach (var (label, icon) in Sections)
+                    @foreach (var (label, icon) in Menu)
                     {
-                        <button type="button" title="@label" aria-label="@label" aria-current="@(_section == label ? "page" : null)"
-                                @onclick="() => _section = label">
+                        <button type="button" title="@label" aria-label="@label" aria-current="@(Current == label ? "page" : null)"
+                                @onclick="() => Navigate(label)">
                             <OmniIcon Name="@icon" /><span>@label</span>
                         </button>
                     }
@@ -32,14 +37,14 @@
                 {
                     <button type="button" aria-label="Alternar menu" aria-expanded="@Flag(_expanded)" @onclick="() => _expanded = !_expanded">☰</button>
                 }
-                <strong>@_section</strong>
+                <strong>@(Selected is null ? Current : "Área de trabalho")</strong>
                 @if (_horizontal)
                 {
                     <nav class="atlas-links" aria-label="Navegação superior">
-                        @foreach (var (label, _) in Sections)
+                        @foreach (var (label, _) in Menu)
                         {
-                            <button type="button" aria-current="@(_section == label ? "page" : null)"
-                                    @onclick="() => _section = label">@label</button>
+                            <button type="button" aria-current="@(Current == label ? "page" : null)"
+                                    @onclick="() => Navigate(label)">@label</button>
                         }
                     </nav>
                 }
@@ -49,8 +54,8 @@
         <div class="atlas-content" data-width="@WidthMode">
             <div class="heading">
                 <div>
-                    <h1>@(_section == "Painel" ? "Visão geral" : _section)</h1>
-                    <span>Área de trabalho / @_section</span>
+                    <h1>@(Current == "Painel" ? "Visão geral" : Current)</h1>
+                    <span>@(Selected is null ? $"Área de trabalho / {Current}" : "Prévia do aplicativo")</span>
                 </div>
                 <button type="button" class="atlas-action" aria-expanded="@Flag(_editing)" @onclick="() => _editing = !_editing">
                     @(_editing ? "Ver aplicativo" : "Layout Builder")
@@ -117,8 +122,21 @@
                     </div>
                     <div class="actions">
                         <button type="button" class="atlas-action" @onclick="ExportAsync">Baixar layout Razor</button>
+                        <button type="button" class="atlas-secondary" @onclick="SwitchBrandAsync">
+                            @(_custom is null ? "Usar proposta local salva" : "Voltar ao tema global")
+                        </button>
                         <button type="button" class="atlas-secondary" @onclick="Reset">Restaurar layout</button>
                     </div>
+                    <p role="status">@_notice</p>
+                    @if (Selected is not null)
+                    {
+                        <fieldset>
+                            <legend>Aplicativo .NET 10 · início em @Selected.Title</legend>
+                            <label><input type="checkbox" checked="@(_includeAll && HasNavigation)" disabled="@(!HasNavigation)" @onchange="args => _includeAll = args.Value is true" /> Incluir as cinco telas</label>
+                            <p>O ZIP inclui os fontes e requer o projeto Omni.Blazor local ou um pacote compatível.</p>
+                            <button type="button" class="atlas-action" @onclick="DownloadAppAsync">Baixar aplicativo ZIP</button>
+                        </fieldset>
+                    }
                     <details>
                         <summary>Prebuilts · telas funcionais</summary>
                         <a href="prebuilts">Abrir catálogo e código dos modelos</a>
@@ -140,13 +158,20 @@
             @if (_toolbar)
             {
                 <div class="atlas-tools">
-                    <strong>Atividade</strong>
-                    <label>Período
-                        <select @bind="_period">
-                            <option value="7">7 dias</option>
-                            <option value="30">30 dias</option>
-                        </select>
-                    </label>
+                    @if (Selected is null)
+                    {
+                        <strong>Atividade</strong>
+                        <label>Período
+                            <select @bind="_period">
+                                <option value="7">7 dias</option>
+                                <option value="30">30 dias</option>
+                            </select>
+                        </label>
+                    }
+                    else
+                    {
+                        <a href="prebuilts">Catálogo de telas</a>
+                    }
                 </div>
             }
             <div class="atlas-workspace">
@@ -154,8 +179,15 @@
                 {
                     <aside class="atlas-card">
                         <details open>
-                            <summary>Resumo de @_section</summary>
-                            <p>@Completed de @Total · @_period dias</p>
+                            <summary>Resumo de @Current</summary>
+                            @if (Selected is null)
+                            {
+                                <p>@Completed de @Total · @_period dias</p>
+                            }
+                            else
+                            {
+                                <p>Telas no aplicativo · @Pages.Length</p>
+                            }
                         </details>
                     </aside>
                 }

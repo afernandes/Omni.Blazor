@@ -19060,6 +19060,8 @@ span.omni-citation {
 }
 .omni-layout.omni-atlas > .omni-drawer nav :is(a, button) > span, .omni-layout.omni-atlas > .omni-drawer .atlas-brand > span {
   color: inherit;
+  white-space: normal;
+  text-align: start;
 }
 .omni-layout.omni-atlas > .omni-drawer nav :is(a, button):is(:hover, :focus-visible, [aria-current=page]) {
   background: var(--omni-bg-sunken);
