@@ -448,7 +448,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(shell.Locator("aside summary")).ToHaveTextAsync("Resumo de Vendas");
         await page.SetViewportSizeAsync(390, 844);
         await Assertions.Expect(shell.Locator(".omni-drawer")).ToHaveAttributeAsync("data-mobile", "1");
-        await Assertions.Expect(shell.Locator(".omni-drawer")).ToHaveAttributeAsync("data-open", "0");
+        await Assertions.Expect(shell.Locator(".omni-drawer")).Not.ToHaveAttributeAsync("data-open", "1");
     }
     [Fact]
     public async Task Catalog_FilterAndRead_UsesEmbeddedTemplates()

@@ -128,10 +128,10 @@
                 <summary>Cores de estado</summary>
                 <small>Escolha as cores de referência. A luminosidade do texto é ajustada para o fundo da proposta.</small>
                 <div class="signals">
-                    <label>Sucesso<input type="color" @bind="_success" /></label>
-                    <label>Informação<input type="color" @bind="_info" /></label>
-                    <label>Alerta<input type="color" @bind="_warning" /></label>
-                    <label>Erro<input type="color" @bind="_error" /></label>
+                    <label>Sucesso<input type="color" @bind="_success" @bind:after="Snapshot" /></label>
+                    <label>Informação<input type="color" @bind="_info" @bind:after="Snapshot" /></label>
+                    <label>Alerta<input type="color" @bind="_warning" @bind:after="Snapshot" /></label>
+                    <label>Erro<input type="color" @bind="_error" @bind:after="Snapshot" /></label>
                 </div>
                 <button type="button" class="omni-btn" @onclick="() => { SetSignals(ThemeSignals.Default); Snapshot(); }">Restaurar estados</button>
             </details>
