@@ -1,3 +1,15 @@
+.construction {
+    padding: .75rem 1rem;
+    border: 1px solid var(--omni-line);
+    border-inline-start: .25rem solid var(--omni-accent);
+    border-radius: .4rem;
+    overflow-wrap: anywhere;
+}
+
+.construction strong {
+    display: block;
+    margin-bottom: .25rem;
+}
 .play { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; margin-block: 1rem; }
