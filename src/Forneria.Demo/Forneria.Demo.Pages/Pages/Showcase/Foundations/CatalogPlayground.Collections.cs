@@ -57,6 +57,7 @@ public partial class CatalogPlayground
         or "OmniPickList" or "OmniDataFilter" or "OmniPromptInput" or "OmniMenuBarItem" or "OmniCommandPalette"
         or "OmniSuggestionChips" or "OmniDocumentViewer" or "OmniBottomSheet" or "OmniMenuItem"
         or "OmniToolBar" or "OmniPanelMenu" or "OmniSpreadsheet" or "OmniThinkingBlock"
+        or "OmniStep" or "OmniHotkey" or "OmniGlobalSearch" or "OmniExitPrompt"
         or "OmniStepper" or "OmniCarousel" or "OmniCarouselItem" or "OmniHero" or "OmniOverlay"
         or "OmniTabs" or "OmniPopover" or "OmniSegmentedControl" or "OmniKanban" or "OmniGantt";
 

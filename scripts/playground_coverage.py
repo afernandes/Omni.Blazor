@@ -19,6 +19,8 @@ def verify(component, actual):
     controls = sorted([p["name"], kind] for p in component["parameters"] if (kind := expected_control(p)))
     sensitive = {"OmniSecurityCode": "Value", "OmniPassword": "Value", "OmniPasswordStrength": "Password"}.get(component["name"])
     for pair in controls:
+        if component["name"] == "OmniHotkey" and pair[0] in ("Key", "Combo"):
+            pair[1] = "select-one"
         if component["name"] == "OmniRegexValidator" and pair[0] == "Pattern":
             pair[1] = "select-one"
         if pair[0] == sensitive:
@@ -47,6 +49,7 @@ def verify_specialized(name, editors):
         "OmniMasonry": ["collection", "template"],
         **{control: ["events"] for control in (
             "OmniFab", "OmniFabMenu", "OmniFabMenuItem", "OmniSocialButton", "OmniSplitButton",
+            "OmniStep", "OmniGlobalSearch", "OmniHotkey", "OmniExitPrompt",
             "OmniSignaturePad", "OmniSpeechToText", "OmniSpeechToTextButton",
             "OmniFileUpload", "OmniVirtualKeyboard", "OmniChat", "OmniOptionCard",
             "OmniMenuBar", "OmniPanelMenuSection", "OmniPanelMenuItem", "OmniMenuSeparator",

@@ -1,0 +1,7 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniGlobalSearch Items="@Destinations" Query="@_query" QueryChanged="SearchQueryChanged"
+                  AriaLabel="Pesquisar destinos" Placeholder="Busque atalhos, etapas ou aviso"
+                  ResultSelected="DestinationSelected" NavigateOnSelect="false" />
+<p role="status">@_status</p>

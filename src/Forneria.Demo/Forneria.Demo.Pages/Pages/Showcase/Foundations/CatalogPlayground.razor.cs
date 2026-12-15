@@ -322,6 +322,9 @@ public partial class CatalogPlayground : IDisposable
                 return start + $""" Suggestions="{SuggestionsExpression}" />""";
             if (_name == "OmniDocumentViewer")
                 return start + $""" Source="@(new DocumentSource({JsonSerializer.Serialize(_document.Name)}, DocumentKind.Text, Text: {JsonSerializer.Serialize(_document.Text)}))" />""";
+            if (_name == "OmniGlobalSearch") return start + """ Items="@Destinations" QueryChanged="SearchQueryChanged" ResultSelected="DestinationSelected" />""";
+            if (_name == "OmniExitPrompt") return start + """ When="@(() => _modified)" />""";
+            if (_name == "OmniHotkey") return start + """ OnPressed="ShortcutPressed" />""";
             if (_name == "OmniStepper")
                 return start + """
                      OnComplete="@CompleteOrder">
@@ -527,6 +530,7 @@ public partial class CatalogPlayground : IDisposable
         ResetCapture();
         ResetCollections();
         ResetButtons();
+        ResetNavigation();
         ResetSamples();
         LoadExamples();
         switch (_name)

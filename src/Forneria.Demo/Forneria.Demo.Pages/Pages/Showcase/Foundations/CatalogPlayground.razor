@@ -740,6 +740,41 @@
                     case "OmniDocumentViewer":
                         <OmniDocumentViewer Source="@_document" MaxTextCharacters="@Number("MaxTextCharacters", 1000, 1, 5000)" />
                         break;
+                    case "OmniStep":
+                        <OmniStepper @key="Snippet" ActiveStep="@_orderStep" ActiveStepChanged="OrderStepChanged" Linear="false"
+                                     NextText="Avançar" PrevText="Voltar" CompleteText="Confirmar" OnComplete="CompleteOrder">
+                            <OmniStep Title="Pedido">Confira os produtos</OmniStep>
+                            <OmniStep Title="@Get("Title")" Description="@Get("Description")" Icon="@Get("Icon")"
+                                      Optional="@Flag("Optional")" Disabled="@Disabled">@_content</OmniStep>
+                        </OmniStepper>
+                        break;
+                    case "OmniGlobalSearch":
+                        <OmniGlobalSearch Items="@Destinations" Query="@Get("Query")" QueryChanged="SearchQueryChanged"
+                                          ResultSelected="DestinationSelected" NavigateOnSelect="@Flag("NavigateOnSelect")"
+                                          ShowAllWhenEmpty="@Flag("ShowAllWhenEmpty")" Placeholder="@Get("Placeholder")"
+                                          AriaLabel="@AccessibleLabel" ClearText="@Get("ClearText")" HintText="@Get("HintText")"
+                                          EmptyText="@Get("EmptyText")" LoadingText="@Get("LoadingText")" ErrorText="@Get("ErrorText")"
+                                          Debounce="@Number("Debounce", 150, 0, 2000)" MaxResults="@Number("MaxResults", 3, 1, 50)"
+                                          MinQueryLength="@Number("MinQueryLength", 2, 0, 40)" />
+                        break;
+                    case "OmniHotkey":
+                        <OmniHotkey @key="ShortcutOptions" Combo="@Get("Combo")"
+                                    Key="@Get("Key")" Modifiers="@ShortcutModifiers" Disabled="@Disabled"
+                                    PreventDefault="@Flag("PreventDefault")" StopPropagation="@Flag("StopPropagation")"
+                                    OnPressed="ShortcutPressed" />
+                        <p>Atalho global da prévia · <kbd>@Shortcut</kbd></p>
+                        <p>Combo substitui Key e Modifiers. Troque de componente para liberar o atalho.</p>
+                        <OmniButton Text="@(Disabled ? "Ativar atalho" : "Desativar atalho")"
+                                    OnClick="@(_ => Update("Disabled", Disabled ? "false" : "true"))" />
+                        break;
+                    case "OmniExitPrompt":
+                        <OmniExitPrompt When="@(() => _modified)" UseNativePrompt="@Flag("UseNativePrompt")"
+                                        Title="@Get("Title")" Text="@Get("Text")" ConfirmText="@Get("ConfirmText")"
+                                        CancelText="@Get("CancelText")" />
+                        <p>Simule uma edição para pedir confirmação ao sair da página.</p>
+                        <OmniButton Text="@(_modified ? "Salvar alterações" : "Simular edição")" OnClick="ToggleModified" />
+                        <OmniButton Text="Ir para etapas" OnClick="GoToSteps" />
+                        break;
                     case "OmniStepper":
                         <OmniStepper ActiveStep="@Number("ActiveStep", 0, 0, 1)"
                                      ActiveStepChanged="@(index => Update("ActiveStep", index.ToString(System.Globalization.CultureInfo.InvariantCulture)))"
@@ -1177,6 +1212,21 @@
                             else if (_name == "OmniDataAnnotationValidator" && key == "Text")
                             {
                                 <input readonly value="Mensagem definida no modelo" />
+                            }
+                            else if (_name == "OmniHotkey" && key == "Combo")
+                            {
+                                <select value="@Get(key)" @onchange="e => Set(key, e)">
+                                    <option value="">Usar Key e Modifiers</option>
+                                    <option value="Shift+F7">Shift+F7</option>
+                                    <option value="Alt+Shift+J">Alt+Shift+J</option>
+                                </select>
+                            }
+                            else if (_name == "OmniHotkey" && key == "Key")
+                            {
+                                <select value="@Get(key)" @onchange="e => Set(key, e)">
+                                    <option value="F8">F8</option>
+                                    <option value="F9">F9</option>
+                                </select>
                             }
                             else if (_name == "OmniRegexValidator" && key == "Pattern")
                             {

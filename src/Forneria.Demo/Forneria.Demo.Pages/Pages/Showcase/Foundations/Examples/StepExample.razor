@@ -1,0 +1,10 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniStepper @bind-ActiveStep="_step" Linear="false" OnComplete="CompleteOrder">
+    <OmniStep Title="Pedido">Confira os produtos</OmniStep>
+    <OmniStep Title="Entrega" Description="Endereço e horário" Icon="truck">
+        Confira o endereço de entrega.
+    </OmniStep>
+</OmniStepper>
+<p role="status">@_status</p>

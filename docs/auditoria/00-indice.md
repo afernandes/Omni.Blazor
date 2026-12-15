@@ -69,5 +69,6 @@ Comece pelo [diagnóstico](01-resumo-executivo.md). Para reproduzir os dois prob
 - [120 · Validadores e formulários no Playground](120-validadores.md)
 - [121 · Marketing e itens de carrossel](121-marketing-carrossel.md)
 - [122 · Botões no Playground](122-botoes.md)
+- [123 · Navegação no Playground](123-navegacao.md)
 - [110 a 117 · Playground, memória e acessibilidade](110-117-playground-acessibilidade.md)
 - [98 a 107 · Rotas, prévias e retenção de memória](98-107-rotas-previas-retencao.md)

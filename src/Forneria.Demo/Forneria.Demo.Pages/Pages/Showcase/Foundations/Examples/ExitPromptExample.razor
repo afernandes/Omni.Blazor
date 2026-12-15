@@ -1,0 +1,8 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+<OmniExitPrompt When="@(() => _modified)" Title="Sair da prévia?"
+                Text="Há alterações simuladas. Deseja sair?"
+                ConfirmText="Sair da prévia" CancelText="Continuar editando" />
+<OmniButton Text="@(_modified ? "Salvar alterações" : "Simular edição")" OnClick="ToggleModified" />
+<OmniButton Text="Ir para etapas" OnClick="GoToSteps" />

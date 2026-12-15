@@ -4,6 +4,19 @@ from playground_coverage import verify, verify_specialized
 
 
 class CoverageTests(unittest.TestCase):
+    def test_hotkey_limits_both_shortcut_editors_to_choices(self):
+        fields = ["Key", "Combo"]
+        component = {"name": "OmniHotkey",
+                     "parameters": [{"name": key, "kind": "parameter", "type": "string"} for key in fields]}
+        actual = {"api": [[key, "parameter"] for key in fields],
+                  "controls": [[key, "select-one"] for key in fields]}
+        self.assertEqual(2, verify(component, actual)["editors"])
+        for index in range(len(fields)):
+            actual["controls"][index][1] = "text"
+            with self.assertRaises(ValueError):
+                verify(component, actual)
+            actual["controls"][index][1] = "select-one"
+
     def test_regex_pattern_requires_a_choice(self):
         component = {"name": "OmniRegexValidator",
                      "parameters": [{"name": "Pattern", "kind": "parameter", "type": "string"}]}
@@ -18,7 +31,8 @@ class CoverageTests(unittest.TestCase):
         verify_specialized("OmniMosaic", ["template", "collection"])
         with self.assertRaises(ValueError):
             verify_specialized("OmniMosaic", ["collection"])
-        for name in ("OmniFab", "OmniFabMenu", "OmniFabMenuItem", "OmniSocialButton", "OmniSplitButton",
+        for name in ("OmniStep", "OmniGlobalSearch", "OmniHotkey", "OmniExitPrompt",
+                     "OmniFab", "OmniFabMenu", "OmniFabMenuItem", "OmniSocialButton", "OmniSplitButton",
                      "OmniHero", "OmniCarouselItem", "OmniSignaturePad", "OmniSpeechToText", "OmniSpeechToTextButton",
                      "OmniChat", "OmniFileUpload", "OmniVirtualKeyboard", "OmniOptionCard",
                      "OmniMenuBar", "OmniMenuSeparator", "OmniPanelMenuItem", "OmniPanelMenuSection"):

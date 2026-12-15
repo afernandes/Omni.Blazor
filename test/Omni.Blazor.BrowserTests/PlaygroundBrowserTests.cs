@@ -686,6 +686,176 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Edit_StepPreview_UpdatesHeaderAndPreservesNavigation()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "Step");
+        var preview = panel.Locator(".preview");
+        await panel.Locator("[data-parameter=Title] input").FillAsync("Retirada");
+        await panel.GetByLabel("Conteúdo", new() { Exact = true }).FillAsync("Confira a loja");
+        await panel.Locator("[data-parameter=Disabled] input").CheckAsync();
+        var delivery = preview.Locator(".omni-stepper-compact-dot").Nth(1);
+        await Expect(delivery).ToBeDisabledAsync();
+        await Expect(preview.Locator(".omni-stepper-head")).ToContainTextAsync("Retirada");
+        await panel.Locator("[data-parameter=Disabled] input").UncheckAsync();
+        await Expect(delivery).ToBeEnabledAsync();
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Avançar" }).PressAsync("Enter");
+        await Expect(preview.Locator(".omni-stepper-body")).ToContainTextAsync("Confira a loja");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("Etapa 2 de 2");
+        await preview.GetByRole(AriaRole.Button, new() { Name = "Voltar" }).ClickAsync();
+        await Expect(panel.Locator("output")).ToHaveTextAsync("Etapa 1 de 2");
+    }
+
+    [Fact]
+    public async Task Search_NavigationPreview_CancelsObsoleteQueryAndNavigatesOnlyWhenEnabled()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "GlobalSearch");
+        var preview = panel.Locator(".preview");
+        var search = preview.GetByRole(AriaRole.Combobox);
+        var options = preview.GetByRole(AriaRole.Option);
+        var initial = panel.Page.Url;
+        await search.FillAsync("atalhos");
+        await search.FillAsync("etapas");
+        await Expect(options).ToHaveCountAsync(1);
+        await Expect(options.First).ToContainTextAsync("Etapas do pedido");
+        await Expect(panel.Locator("[data-parameter=Query] input")).ToHaveValueAsync("etapas");
+        await search.PressAsync("Enter");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("Resultado · Etapas do pedido");
+        Assert.Equal(initial, panel.Page.Url);
+        await search.PressAsync("Escape");
+        await Expect(search).ToHaveValueAsync("");
+        await Expect(search).ToBeFocusedAsync();
+        await panel.Locator("[data-parameter=NavigateOnSelect] input").CheckAsync();
+        await search.FillAsync("atalhos");
+        await Expect(options.First).ToContainTextAsync("Atalhos de teclado");
+        await search.PressAsync("Enter");
+        await Expect(panel.Page).ToHaveURLAsync($"{fixture.BaseUrl}/showcase/hotkeys");
+    }
+
+    [Fact]
+    public async Task Press_HotkeyPreview_ReplacesDisablesAndReleasesRegistration()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "Hotkey");
+        var page = panel.Page;
+        var toggle = panel.Locator(".preview button");
+        await toggle.PressAsync("Shift+F8");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("OnPressed · F8");
+        await panel.Locator("[data-parameter=Combo] select").SelectOptionAsync("Shift+F7");
+        await Expect(panel.Locator(".preview kbd")).ToHaveTextAsync("Shift+F7");
+        await toggle.PressAsync("Shift+F7");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("OnPressed · F7");
+        await ExpectShortcutReleasedAsync("F8");
+        await toggle.ClickAsync();
+        await Expect(toggle).ToHaveTextAsync("Ativar atalho");
+        await ExpectShortcutReleasedAsync("F7");
+        await toggle.ClickAsync();
+        await Expect(toggle).ToHaveTextAsync("Desativar atalho");
+        await toggle.PressAsync("Shift+F7");
+        await Expect(panel.Locator("output")).ToHaveTextAsync("OnPressed · F7");
+        await SelectAsync(panel, "Button");
+        await ExpectShortcutReleasedAsync("F7");
+
+        async Task ExpectShortcutReleasedAsync(string key)
+        {
+            await page.WaitForFunctionAsync("""
+                key => document.dispatchEvent(new KeyboardEvent('keydown', {
+                    key, code: key, shiftKey: true, bubbles: true, cancelable: true
+                }))
+                """, key);
+        }
+    }
+
+    [Fact]
+    public async Task Navigate_ExitPromptPreview_CancelsThenConfirmsInternalNavigation()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "ExitPrompt");
+        var page = panel.Page;
+        var initial = page.Url;
+        await panel.Locator("[data-parameter=Title] input").FillAsync("Descartar edição?");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Simular edição" }).ClickAsync();
+        var leave = panel.GetByRole(AriaRole.Button, new() { Name = "Ir para etapas" });
+        await leave.PressAsync("Enter");
+        var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Descartar edição?" });
+        await Expect(dialog).ToBeVisibleAsync();
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Continuar editando" }).ClickAsync();
+        await Expect(dialog).ToHaveCountAsync(0);
+        await Expect(leave).ToBeFocusedAsync();
+        await Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Salvar alterações" })).ToBeVisibleAsync();
+        Assert.Equal(initial, page.Url);
+        await leave.ClickAsync();
+        await Expect(dialog).ToBeVisibleAsync();
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Sair da prévia", Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync($"{fixture.BaseUrl}/showcase/stepper");
+        await Expect(page.Locator("h1").First).ToHaveTextAsync("Stepper");
+    }
+
+    [Fact]
+    public async Task Cancel_NativeExitPromptPreview_KeepsUnsavedStateUntilReset()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "ExitPrompt");
+        var page = panel.Page;
+        var initial = page.Url;
+        await panel.Locator("[data-parameter=UseNativePrompt] input").CheckAsync();
+        await panel.Locator("[data-parameter=Text] input").FillAsync("Descartar pedido?");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Simular edição" }).ClickAsync();
+        var leave = panel.GetByRole(AriaRole.Button, new() { Name = "Ir para etapas" });
+        var handled = new TaskCompletionSource<(string Message, Task Dismissed)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Dismiss(object? sender, IDialog dialog) => handled.TrySetResult((dialog.Message, dialog.DismissAsync()));
+        page.Dialog += Dismiss;
+        try
+        {
+            await leave.ClickAsync();
+            var (message, dismissed) = await handled.Task.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+            await dismissed;
+            Assert.Equal("Descartar pedido?", message);
+            await Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Salvar alterações" })).ToBeVisibleAsync();
+            Assert.Equal(initial, page.Url);
+        }
+        finally
+        {
+            page.Dialog -= Dismiss;
+        }
+
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Restaurar", Exact = true }).ClickAsync();
+        await Expect(panel.GetByRole(AriaRole.Button, new() { Name = "Simular edição" })).ToBeVisibleAsync();
+        await leave.ClickAsync();
+        await Expect(page).ToHaveURLAsync($"{fixture.BaseUrl}/showcase/stepper");
+        await Expect(page.Locator("h1").First).ToHaveTextAsync("Stepper");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Navigate_ExitPromptPreview_ReleasesGuardAfterSaveOrSwitch(bool save)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var panel = await OpenAsync(context);
+        await SelectAsync(panel, "ExitPrompt");
+        await panel.GetByRole(AriaRole.Button, new() { Name = "Simular edição" }).ClickAsync();
+        if (save)
+        {
+            await panel.GetByRole(AriaRole.Button, new() { Name = "Salvar alterações" }).ClickAsync();
+            await panel.GetByRole(AriaRole.Button, new() { Name = "Ir para etapas" }).ClickAsync();
+        }
+        else
+        {
+            await SelectAsync(panel, "Stepper");
+            await panel.GetByRole(AriaRole.Link, new() { Name = "Exemplos e acessibilidade" }).ClickAsync();
+        }
+        await Expect(panel.Page).ToHaveURLAsync($"{fixture.BaseUrl}/showcase/stepper");
+        await Expect(panel.Page.Locator("h1").First).ToHaveTextAsync("Stepper");
+    }
+
+    [Fact]
     public async Task Navigate_OrderStepsAndCarousel_ReflectsKeyboardActionsInEditors()
     {
         await using var context = await fixture.CreateContextAsync();
@@ -1434,6 +1604,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
             "Chat", "OptionCard", "CardBody", "CardGroup", "Hero", "Mosaic", "MosaicCard", "CarouselItem",
             "Fab", "FabMenu", "FabMenuItem", "ScrollToTopButton", "SocialButton", "SplitButton",
+            "Step", "GlobalSearch", "Hotkey", "ExitPrompt",
             "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
             "SignaturePad", "SpeechToText", "SpeechToTextButton",
             "SecurityCode", "MentionInput", "PickList",
@@ -1459,12 +1630,12 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             await SelectAsync(panel, name);
             await Expect(panel.Locator(".preview [class*='omni-']").First).ToBeAttachedAsync();
         }
-        await SelectAsync(panel, "Step");
+        await SelectAsync(panel, "DataImport");
         await Expect(panel.Locator(".preview")).ToContainTextAsync("demonstração do componente");
         var frame = panel.Locator("iframe");
         await Expect(frame).ToHaveCountAsync(0);
         await panel.GetByRole(AriaRole.Button, new() { Name = "Abrir demonstração aqui" }).ClickAsync();
-        await Expect(frame).ToHaveAttributeAsync("title", "Demonstração de OmniStep");
+        await Expect(frame).ToHaveAttributeAsync("title", "Demonstração de OmniDataImport");
         await Expect(panel.FrameLocator("iframe").Locator("h1").First).ToBeVisibleAsync(new() { Timeout = 15000 });
         await SelectAsync(panel, "Button");
         await Expect(frame).ToHaveCountAsync(0);
@@ -1487,6 +1658,7 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
             "FileUpload", "VirtualKeyboard", "RecurrenceEditor",
             "Chat", "OptionCard", "CardBody", "CardGroup", "Hero", "Mosaic", "MosaicCard", "CarouselItem",
             "Fab", "FabMenu", "FabMenuItem", "ScrollToTopButton", "SocialButton", "SplitButton",
+            "Step", "GlobalSearch", "Hotkey", "ExitPrompt",
             "MenuBar", "PanelMenuItem", "PanelMenuSection", "MenuSeparator",
             "SignaturePad", "SpeechToText", "SpeechToTextButton",
             "SecurityCode", "MentionInput", "PickList",
