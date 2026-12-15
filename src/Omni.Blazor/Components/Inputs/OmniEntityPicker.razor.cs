@@ -20,6 +20,8 @@ public partial class OmniEntityPicker<TItem, TKey>
     private TItem? _selectedItem;
     private TItem? _lastSelectedItemParameter;
     private TKey? _lastValue;
+    private (IEnumerable<TItem>? Items, GridDataProvider<TItem>? Provider,
+        EntityPickerResolver<TItem, TKey>? Resolver, Func<TItem, TKey> Key, Func<TKey?, bool>? Empty) _lastSource;
     private Exception? _resolveError;
     private bool _hasSynchronizedValue;
     private bool _resolving;
@@ -196,7 +198,11 @@ public partial class OmniEntityPicker<TItem, TKey>
     {
         bool sameValue = _hasSynchronizedValue
                          && EqualityComparer<TKey?>.Default.Equals(_lastValue, Value);
-        if (sameValue && ReferenceEquals(_lastSelectedItemParameter, SelectedItem)) return;
+        var source = (Items, DataProvider, ResolveItem, KeySelector, EmptyKey);
+        if (sameValue && ReferenceEquals(_lastSelectedItemParameter, SelectedItem) && _lastSource.Equals(source))
+            return;
+
+        _lastSource = source;
         _hasSynchronizedValue = true;
         _lastValue = Value;
         _lastSelectedItemParameter = SelectedItem;
@@ -226,6 +232,7 @@ public partial class OmniEntityPicker<TItem, TKey>
             _selectedItem = null;
             return;
         }
+        _selectedItem = null;
         StartResolve(Value!);
     }
 

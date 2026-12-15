@@ -279,4 +279,89 @@ public class OmniAutoCompleteTests : TestContextBase
         cut.WaitForAssertion(() =>
             Assert.Equal("recuperado", cut.Find(".omni-autocomplete-option").TextContent.Trim()));
     }
+
+    [Fact]
+    public async Task SearchAsync_NewQueryPending_EnterCannotSelectPreviousResult()
+    {
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string? selected = null;
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.ItemsProvider, (request, _) => request.Search == "new"
+                ? new ValueTask<OmniItemsPage<string>>(pending.Task)
+                : ValueTask.FromResult(new OmniItemsPage<string>(["old"], 1)))
+            .Add(c => c.ValueChanged, value => selected = value)
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.TextSelector, item => item));
+        var input = cut.Find("input");
+        await input.InputAsync("old");
+        Assert.Equal("old", cut.Find("[role=option]").TextContent.Trim());
+
+        var search = input.InputAsync("new");
+        cut.WaitForAssertion(() => Assert.Equal("true", input.GetAttribute("aria-busy")));
+        input.KeyDown("Enter");
+        pending.SetResult(new(["new"], 1));
+        await search;
+
+        Assert.Null(selected);
+        Assert.Equal("new", cut.Find("[role=option]").TextContent.Trim());
+        input.KeyDown("Enter");
+        Assert.Equal("new", selected);
+    }
+
+    [Fact]
+    public async Task OnParametersSet_OpenSearchChangesToLocalSource_IgnoresRemoteResult()
+    {
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, token) =>
+            {
+                started.SetResult(token);
+                return new(pending.Task);
+            })
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.TextSelector, item => item));
+        var query = cut.Find("input").InputAsync("item");
+        var previous = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+
+        cut.Render(p => p.Add(c => c.ItemsProvider, (OmniItemsProvider<string>?)null)
+            .Add(c => c.Items, new[] { "local item", "other" }));
+        pending.SetResult(new(["remote item"], 1));
+        await query;
+
+        Assert.True(previous.IsCancellationRequested);
+        Assert.Equal("local item", Assert.Single(cut.FindAll("[role=option]")).TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData("value")]
+    [InlineData("disabled")]
+    [InlineData("readonly")]
+    public async Task OnParametersSet_PendingSearchInvalidated_CancelsAndCloses(string reason)
+    {
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, token) =>
+            {
+                started.SetResult(token);
+                return new(pending.Task);
+            })
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.TextSelector, item => item));
+
+        var query = cut.Find("input").InputAsync("old");
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        cut.Render(p => p
+            .Add(c => c.Disabled, reason == "disabled")
+            .Add(c => c.ReadOnly, reason == "readonly")
+            .Add(c => c.Value, reason == "value" ? "selected" : null));
+        pending.SetResult(new(["old"], 1));
+        await query;
+
+        Assert.True(token.IsCancellationRequested);
+        Assert.Equal("false", cut.Find("input").GetAttribute("aria-expanded"));
+        Assert.Equal("false", cut.Find("input").GetAttribute("aria-busy"));
+        if (reason == "value") Assert.Equal("selected", cut.Find("input").GetAttribute("value"));
+    }
 }

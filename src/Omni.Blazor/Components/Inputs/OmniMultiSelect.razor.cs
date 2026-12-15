@@ -17,6 +17,40 @@ public partial class OmniMultiSelect<TValue>
     private int _disposeState;
     private Exception? _providerError;
 
+    /// <summary>Tracks remote source changes independently of the selected values.</summary>
+    public OmniMultiSelect()
+    {
+        RegisterParameter<bool>("InteractionBlocked")
+            .WithParameter(() => Disabled || ReadOnly)
+            .WithChangeHandler(_ =>
+            {
+                if (_open && (Disabled || ReadOnly))
+                {
+                    _open = false;
+                    CancelProviderRequest();
+                    StateHasChanged();
+                }
+            })
+            .Attach();
+        RegisterParameter<OmniItemsProvider<TValue>?>(nameof(ItemsProvider))
+            .WithParameter(() => ItemsProvider)
+            .WithChangeHandler(_ => RefreshSourceAsync())
+            .Attach();
+    }
+
+    private async Task RefreshSourceAsync()
+    {
+        CancelProviderRequest();
+        _providerError = null;
+        _providerTotalCount = 0;
+        _availableItems.Clear();
+        if (!_open || IsDisposed) return;
+        if (ItemsProvider is not null)
+            await LoadProviderPageAsync(append: false, applyDebounce: false);
+        else
+            StateHasChanged();
+    }
+
     /// <summary>Synchronous options. Mutually exclusive with <see cref="ItemsProvider"/>.</summary>
     [Parameter] public IEnumerable<TValue>? Items { get; set; }
 
@@ -135,8 +169,8 @@ public partial class OmniMultiSelect<TValue>
 
     private async Task OnOpenChangedAsync(bool open)
     {
-        _open = open;
-        if (!open)
+        _open = open && !Disabled && !ReadOnly && !IsDisposed;
+        if (!_open)
         {
             CancelProviderRequest();
             return;
@@ -153,16 +187,17 @@ public partial class OmniMultiSelect<TValue>
             await LoadProviderPageAsync(append: false, applyDebounce: true);
     }
 
-    private Task OnListChangedAsync(IEnumerable<TValue>? next) => SetValueAsync(next ?? []);
+    private Task OnListChangedAsync(IEnumerable<TValue>? next)
+        => Disabled || ReadOnly || IsDisposed ? Task.CompletedTask : SetValueAsync(next ?? []);
 
     private Task RemoveAsync(TValue value)
     {
         var next = Value?.Where(item => !EqualityComparer<TValue>.Default.Equals(item, value)).ToArray()
             ?? [];
-        return SetValueAsync(next);
+        return OnListChangedAsync(next);
     }
 
-    private Task ClearAllAsync() => SetValueAsync([]);
+    private Task ClearAllAsync() => OnListChangedAsync([]);
 
     private Task LoadMoreAsync() => LoadProviderPageAsync(append: true, applyDebounce: false);
 
@@ -181,6 +216,11 @@ public partial class OmniMultiSelect<TValue>
             skip,
             take);
         var version = Interlocked.Increment(ref _providerVersion);
+        if (!append)
+        {
+            _availableItems.Clear();
+            _providerTotalCount = 0;
+        }
         _loading = true;
         _providerError = null;
         StateHasChanged();
@@ -192,7 +232,6 @@ public partial class OmniMultiSelect<TValue>
                 request,
                 applyDebounce ? TimeSpan.FromMilliseconds(Math.Max(0, DebounceMs)) : TimeSpan.Zero);
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
-            if (!append) _availableItems.Clear();
             _availableItems.AddRange(page.Items);
             _providerTotalCount = Math.Min(maxItems, page.TotalCount);
         }

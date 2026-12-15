@@ -340,4 +340,99 @@ public sealed class OmniEntityPickerTests : TestContextBase
             .Add(component => component.KeySelector, produto => produto.Id)
             .Add(component => component.TextSelector, produto => produto.Nome)));
     }
+
+    [Fact]
+    public void OnParametersSet_LocalSourceReplaced_UpdatesEntityWithSameKey()
+    {
+        var cut = RenderLocal(1);
+        var replacement = new Produto(1, "Novo");
+        cut.Render(p => p.Add(c => c.Items, new[] { replacement }));
+        Assert.Same(replacement, cut.Instance.CurrentItem);
+
+        cut.Render(p => p.Add(c => c.Items, Array.Empty<Produto>()));
+        Assert.Null(cut.Instance.CurrentItem);
+    }
+
+    [Fact]
+    public void ResolveAsync_NewKeyPending_DoesNotDisplayPreviousEntity()
+    {
+        var pending = new TaskCompletionSource<Produto?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniEntityPicker<Produto, int>>(p => p
+            .Add(c => c.Items, Produtos.Take(1))
+            .Add(c => c.KeySelector, item => item.Id)
+            .Add(c => c.TextSelector, item => item.Nome)
+            .Add(c => c.ResolveItem, (_, _) => new(pending.Task))
+            .Add(c => c.Value, 1));
+        Assert.Same(Produtos[0], cut.Instance.CurrentItem);
+
+        cut.Render(p => p.Add(c => c.Value, 2));
+        Assert.Equal("true", cut.Find(".omni-entity-picker").GetAttribute("aria-busy"));
+        var during = cut.Instance.CurrentItem;
+        pending.SetResult(Produtos[1]);
+        cut.WaitForAssertion(() => Assert.Same(Produtos[1], cut.Instance.CurrentItem));
+
+        Assert.Null(during);
+        Assert.Equal("false", cut.Find(".omni-entity-picker").GetAttribute("aria-busy"));
+        Assert.Contains("Pão", cut.Find(".omni-entity-picker-trigger").TextContent);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SearchAsync_RemotePagePending_CannotSelectPreviousRow(bool keyboard)
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = new TaskCompletionSource<GridLoadResult<Produto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var selected = 0;
+        ValueTask<GridLoadResult<Produto>> Load(GridState<Produto> state, CancellationToken token)
+        {
+            if (state.Search is null) return ValueTask.FromResult(new GridLoadResult<Produto>([Produtos[0]], 1));
+            started.TrySetResult();
+            return new(pending.Task);
+        }
+        var cut = Render<OmniEntityPicker<Produto, int>>(p => p
+            .Add(c => c.DataProvider, Load)
+            .Add(c => c.KeySelector, item => item.Id)
+            .Add(c => c.TextSelector, item => item.Nome)
+            .Add(c => c.ValueChanged, key => selected = key));
+        cut.Find(".omni-entity-picker-trigger").Click();
+        var search = cut.Find(".omni-entity-picker-panel input.omni-input");
+        Assert.Contains("Café", cut.Find("tbody tr").TextContent);
+
+        await search.InputAsync("Pão");
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        var active = search.GetAttribute("aria-activedescendant");
+        if (keyboard) search.KeyDown("Enter");
+        else cut.FindAll("tbody tr").FirstOrDefault(row => row.TextContent.Contains("Café"))?.Click();
+        pending.SetResult(new([Produtos[1]], 1));
+
+        Assert.Equal(0, selected);
+        Assert.Null(active);
+        cut.WaitForAssertion(() => Assert.Contains("Pão", cut.Find("tbody tr").TextContent));
+        search.KeyDown("Enter");
+        Assert.Equal(2, selected);
+    }
+
+    [Fact]
+    public void OnParametersSet_ResolverReplacedWithSameKey_CancelsOldResolution()
+    {
+        var pending = new TaskCompletionSource<Produto?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken previous = default;
+        var cut = Render<OmniEntityPicker<Produto, int>>(p => p
+            .Add(c => c.Items, Array.Empty<Produto>())
+            .Add(c => c.KeySelector, item => item.Id)
+            .Add(c => c.TextSelector, item => item.Nome)
+            .Add(c => c.ResolveItem, (_, token) =>
+            {
+                previous = token;
+                return new(pending.Task);
+            })
+            .Add(c => c.Value, 1));
+
+        cut.Render(p => p.Add(c => c.ResolveItem, (_, _) => ValueTask.FromResult<Produto?>(Produtos[0])));
+        pending.SetResult(new(1, "Anterior"));
+
+        Assert.True(previous.IsCancellationRequested);
+        Assert.Same(Produtos[0], cut.Instance.CurrentItem);
+    }
 }

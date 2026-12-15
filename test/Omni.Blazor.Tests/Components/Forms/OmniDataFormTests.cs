@@ -1198,4 +1198,41 @@ public class OmniDataFormTests : TestContextBase
     private IRenderedComponent<OmniDataForm<Cadastro>> RenderForm(Cadastro model)
         => Render<OmniDataForm<Cadastro>>(parameters => parameters
             .Add(component => component.Model, model));
+
+    [Fact]
+    public async Task Lookup_DependencyChangesWithOpenMenu_RejectsObsoletePage()
+    {
+        var pending = new TaskCompletionSource<OmniItemsPage<EstadoOpcao>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var schema = DataFormSchema<CadastroLookup>.Create(form => form
+            .AutoGenerateFields(false)
+            .Field(model => model.PaisId)
+            .Field(model => model.EstadoId, field => field.Select<EstadoOpcao>(
+                item => item.Id, item => item.Nome, lookup => lookup
+                    .DependsOn(model => model.PaisId)
+                    .ItemsProvider((request, token) =>
+                    {
+                        if (request.Model.PaisId == 2)
+                            return ValueTask.FromResult(new OmniItemsPage<EstadoOpcao>([new(22, "Bahia")], 1));
+                        started.TrySetResult(token);
+                        return new(pending.Task);
+                    }))));
+        var model = new CadastroLookup { PaisId = 1 };
+        var cut = Render<OmniDataForm<CadastroLookup>>(p => p
+            .Add(c => c.Model, model)
+            .Add(c => c.Schema, schema));
+        var opening = cut.Find(".omni-select-trigger").ClickAsync(new());
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+
+        model.PaisId = 2;
+        await cut.InvokeAsync(() => cut.Instance.CurrentEditContext!.NotifyFieldChanged(
+            new FieldIdentifier(model, nameof(CadastroLookup.PaisId))));
+        pending.SetResult(new([new(11, "Paraná")], 1));
+        await opening;
+
+        Assert.True(token.IsCancellationRequested);
+        cut.WaitForAssertion(() => Assert.Equal("Bahia", cut.Find(".omni-select-option").TextContent.Trim()));
+        cut.Find(".omni-select-option").Click();
+        Assert.Equal(22, model.EstadoId);
+    }
 }

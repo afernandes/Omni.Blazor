@@ -20,7 +20,7 @@
            aria-autocomplete="list"
            aria-controls="@(_open ? $"{_id}-listbox" : null)"
            aria-expanded="@(_open ? "true" : "false")"
-           aria-busy="@_loading"
+           aria-busy="@(_loading ? "true" : "false")"
            @oninput="OnInputAsync"
            @onchange="CommitSearchTextAsync"
            @onfocus="@(_ => OpenAsync())"

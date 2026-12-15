@@ -1360,7 +1360,7 @@
     private string GridUid => $"{Id}-grid";
 
     // The cursor addresses a row that may have just been filtered away.
-    private int CursorInRange => _view.Count == 0 ? -1 : Math.Clamp(_cursor, 0, _view.Count - 1);
+    private int CursorInRange => IsDataLoading || _view.Count == 0 ? -1 : Math.Clamp(_cursor, 0, _view.Count - 1);
 
     private IReadOnlyDictionary<string, object>? SearchComboAttributes
     {
@@ -1386,7 +1386,7 @@
 
     private async Task OnSearchKeyDownAsync(KeyboardEventArgs args)
     {
-        if (!SearchCursorNavigationEnabled || _view.Count == 0) return;
+        if (!SearchCursorNavigationEnabled || IsDataLoading || _view.Count == 0) return;
 
         int cursor = CursorInRange;
         int target = args.Key switch
@@ -1432,7 +1432,7 @@
 
     private async Task HandleRowClick(TItem row)
     {
-        if (_editingRow is not null) return;        // don't trigger row-click while editing
+        if (IsDataLoading || _editingRow is not null) return;
         if (AllowKeyboardNavigation && IsRowSelectable(row)) await SelectSingleRowAsync(row);
         if (OnRowClick.HasDelegate) await OnRowClick.InvokeAsync(row);
     }

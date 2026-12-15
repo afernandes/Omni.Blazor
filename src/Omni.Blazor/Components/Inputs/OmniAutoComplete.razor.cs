@@ -31,8 +31,28 @@ public partial class OmniAutoComplete<TItem>
         _dotnetReference = DotNetObjectReference.Create(this);
         _valueState = RegisterParameter<TItem?>(nameof(Value))
             .WithParameter(() => Value)
-            .WithChangeHandler(SyncSearchTextFromValue)
+            .WithChangeHandler(_ => SyncSearchTextFromValueAsync())
             .Attach();
+        RegisterParameter<bool>("InteractionBlocked")
+            .WithParameter(() => Disabled || ReadOnly)
+            .WithChangeHandler(_ => Disabled || ReadOnly ? CloseAsync() : Task.CompletedTask)
+            .Attach();
+        RegisterParameter<(IEnumerable<TItem>?, OmniItemsProvider<TItem>?, int)>("SearchSource")
+            .WithParameter(() => (Items, ItemsProvider, MinSearchLength))
+            .WithChangeHandler(_ => RefreshSourceAsync())
+            .Attach();
+    }
+
+    private async Task RefreshSourceAsync()
+    {
+        CancelProviderRequest();
+        _providerError = null;
+        _providerTotalCount = 0;
+        _filtered.Clear();
+        _highlightedIndex = 0;
+        if (!_open || IsDisposed) return;
+        await TriggerSearchAsync();
+        if (!IsDisposed) StateHasChanged();
     }
 
     /// <summary>Placeholder text shown in the search input.</summary>
@@ -125,14 +145,16 @@ public partial class OmniAutoComplete<TItem>
 
     private string ResolveText(TItem item) => TextSelector(item);
 
-    private void SyncSearchTextFromValue()
+    private Task SyncSearchTextFromValueAsync()
     {
         _searchText = Value is null ? string.Empty : TextSelector(Value);
         RecomputeCount++;
+        return CloseAsync();
     }
 
     private async Task OnInputAsync(ChangeEventArgs args)
     {
+        if (Disabled || ReadOnly || IsDisposed) return;
         _searchText = args.Value?.ToString() ?? string.Empty;
         _highlightedIndex = 0;
         if (!_open) await OpenAsync();
@@ -187,6 +209,11 @@ public partial class OmniAutoComplete<TItem>
             skip,
             take);
         var version = Interlocked.Increment(ref _providerVersion);
+        if (!append)
+        {
+            _filtered.Clear();
+            _providerTotalCount = 0;
+        }
         _loading = true;
         _providerError = null;
         StateHasChanged();
@@ -199,7 +226,6 @@ public partial class OmniAutoComplete<TItem>
                 applyDebounce ? TimeSpan.FromMilliseconds(Math.Max(0, DebounceMs)) : TimeSpan.Zero);
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
 
-            if (!append) _filtered.Clear();
             _filtered.AddRange(page.Items);
             _providerTotalCount = Math.Min(maxItems, page.TotalCount);
             _highlightedIndex = Math.Clamp(_highlightedIndex, 0, Math.Max(0, _filtered.Count - 1));
@@ -226,6 +252,7 @@ public partial class OmniAutoComplete<TItem>
 
     private async Task SelectAsync(TItem item)
     {
+        if (Disabled || ReadOnly || IsDisposed) return;
         _searchText = TextSelector(item);
         await SetValueAsync(item);
         await CloseAsync();
@@ -233,6 +260,7 @@ public partial class OmniAutoComplete<TItem>
 
     private async Task ClearAsync()
     {
+        if (Disabled || ReadOnly || IsDisposed) return;
         _searchText = string.Empty;
         _filtered.Clear();
         await SetValueAsync(default);
@@ -241,6 +269,7 @@ public partial class OmniAutoComplete<TItem>
 
     private async Task OnKeyDownAsync(KeyboardEventArgs args)
     {
+        if (Disabled || ReadOnly || IsDisposed) return;
         if (!_open && args.Key is "ArrowDown" or "Enter")
         {
             await OpenAsync();
@@ -275,6 +304,7 @@ public partial class OmniAutoComplete<TItem>
     private async Task OpenAsync()
     {
         if (Disabled || ReadOnly || _open || IsDisposed) return;
+        _filtered.Clear();
         _open = true;
         StateHasChanged();
 
