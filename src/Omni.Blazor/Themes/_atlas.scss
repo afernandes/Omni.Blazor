@@ -14,7 +14,7 @@
     width: var(--omni-drawer-w);
     color: var(--omni-fg);
     background: var(--omni-bg-elev);
-    transition: width 300ms ease;
+    transition: width var(--omni-motion-layout) var(--omni-motion-easing);
     padding: 0 10px;
     overflow: hidden;
     border: 0;

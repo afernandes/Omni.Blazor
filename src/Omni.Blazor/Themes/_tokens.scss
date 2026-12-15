@@ -20,6 +20,11 @@
   --omni-control-radius: 8px;
   --omni-control-border: 1px;
   --omni-control-duration: 120ms;
+  --omni-motion-press: 80ms;
+  --omni-motion-enter: 140ms;
+  --omni-motion-panel: 240ms;
+  --omni-motion-layout: 300ms;
+  --omni-motion-easing: cubic-bezier(.4, 0, .2, 1);
   --omni-control-timing: ease;
   --omni-body-size: 14px;
   --omni-heading-size: 18px;

@@ -155,4 +155,17 @@ public sealed class ThemeTokenBrowserTests
             await page.EvaluateAsync("delete document.documentElement.dataset.preset");
             Assert.Equal(baseline, await page.EvaluateAsync<string[]>(read));
         });
+
+    [Fact]
+    public Task Motion_CustomPress_RespectsReducedMotion()
+        => VerifyAsync(async page =>
+        {
+            await page.Locator("main").EvaluateAsync("e => e.style.setProperty('--omni-motion-press','420ms')");
+            var card = page.Locator("section");
+            await card.EvaluateAsync("e => e.classList.add('omni-card-clickable')");
+            const string read = "e => getComputedStyle(e).transitionDuration";
+            Assert.Contains("0.42s", await card.EvaluateAsync<string>(read));
+            await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
+            Assert.DoesNotContain("0.42s", await card.EvaluateAsync<string>(read));
+        });
 }
