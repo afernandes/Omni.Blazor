@@ -100,3 +100,22 @@ output { padding: .75rem; border-radius: .5rem; background: var(--omni-bg-elev);
 .canvas { grid-template-columns: minmax(0, 1fr); }
 .viewport { overflow: auto; border: 1px solid var(--omni-line); border-radius: .75rem; }
 iframe { display: block; max-width: none; margin: auto; border: 0; }
+
+.family {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: .875rem;
+    border-radius: var(--omni-radius);
+    background: var(--omni-bg-sunken);
+}
+.family label { flex: 1 1 12rem; }
+.family small { flex: 2 1 15rem; }
+.family button { max-width: 100%; white-space: normal; }
+.secondary {
+    color: var(--omni-secondary-fg);
+    background: var(--omni-secondary);
+    padding: .375rem .75rem;
+    border-radius: var(--omni-control-radius);
+}

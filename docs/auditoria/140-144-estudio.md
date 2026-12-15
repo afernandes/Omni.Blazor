@@ -2,6 +2,10 @@
 
 O Playground continua pausado. O estúdio está em `/showcase/theme-picker`. O [Layout Builder](layout-builder-atlas.md) tem uma rota própria em `/showcase/layout-builder`.
 
+## Revisão de responsabilidades
+
+A [revisão do Theme Studio e do Layout Builder](layout-builder-atlas.md) substitui as escolhas visuais locais do construtor por herança do tema da aplicação. Metronic 9.6 é uma família opcional. A rodada abaixo registra o estado anterior à revisão.
+
 ## Fluxos entregues
 
 | Lote | Uso | Regressão principal |

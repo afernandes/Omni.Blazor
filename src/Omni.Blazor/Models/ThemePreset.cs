@@ -14,5 +14,7 @@ public enum ThemePreset
     /// <summary>Strong boundaries with high contrast.</summary>
     Farol,
     /// <summary>Roomy controls for touch screens.</summary>
-    Jade
+    Jade,
+    /// <summary>Cool neutral surfaces inspired by the Metronic 9.6 Tailwind demo.</summary>
+    Metronic
 }

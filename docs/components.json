@@ -25562,6 +25562,10 @@
             {
               "name": "Jade",
               "summary": "Roomy controls for touch screens."
+            },
+            {
+              "name": "Metronic",
+              "summary": "Cool neutral surfaces inspired by the Metronic 9.6 Tailwind demo."
             }
           ],
           "default": "Classic",

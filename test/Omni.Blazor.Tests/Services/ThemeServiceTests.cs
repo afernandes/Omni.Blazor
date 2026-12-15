@@ -316,6 +316,7 @@ public class ThemeServiceTests : TestContextBase
     [InlineData(ThemePreset.Grafite, "indigo", "grafite")]
     [InlineData(ThemePreset.Farol, "blue", "farol")]
     [InlineData(ThemePreset.Jade, "emerald", "jade")]
+    [InlineData(ThemePreset.Metronic, "blue", "metronic")]
     [InlineData(ThemePreset.Oceano, "blue", "oceano")]
     [InlineData(ThemePreset.Ambar, "amber", "ambar")]
     public async Task SetPresetAsync_SwitchThenReload_PreservesModeDensityAndIndependentAccent(

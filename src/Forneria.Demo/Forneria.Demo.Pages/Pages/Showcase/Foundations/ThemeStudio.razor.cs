@@ -12,6 +12,53 @@ public partial class ThemeStudio
     [Microsoft.AspNetCore.Components.Inject]
     private Omni.Blazor.Services.FileDownloadService Downloads { get; set; } = default!;
 
+    [Microsoft.AspNetCore.Components.Inject]
+    private Omni.Blazor.Services.ThemeService Theme { get; set; } = default!;
+
+    private string _paletteMode = "light";
+
+    private async Task SelectFamilyAsync(ThemePreset preset)
+    {
+        await Theme.InitializeAsync();
+        await Theme.SetPresetAsync(preset);
+    }
+
+    private void UseMetronic()
+    {
+        _dark = Theme.Dark ? "dark" : "light";
+        var draft = Theme.Dark
+            ? ThemeDefinition.Create("#93c5fd", "#09090b", "#18181b", "#fafafa", 6, 16, "system", 2, 150, 20, 14, 1, 8, "ease")
+            : ThemeDefinition.Create("#2563eb", "#ffffff", "#ffffff", "#18181b", 6, 16, "system", 2, 150, 20, 14, 1, 8, "ease");
+        ApplyRevision(draft);
+    }
+
+    private void Manual() => _paletteMode = "manual";
+
+    private void SetAccent(string? value)
+    {
+        if (ValidColor(value) is not { } color) return;
+        Accent = color;
+        UpdatePalette();
+        Snapshot();
+    }
+
+    private void UpdatePalette()
+    {
+        if (_paletteMode == "manual") return;
+        _dark = _paletteMode;
+        var draft = Definition.Harmonize(_paletteMode == "dark");
+        (Foreground, Surface, Text) = (draft.Foreground, draft.Surface, draft.Text);
+        _status = "";
+    }
+
+    private void Repair()
+    {
+        var draft = Definition.RepairContrast();
+        (Foreground, Text) = (draft.Foreground, draft.Text);
+        Snapshot();
+        _status = "Contraste corrigido sem alterar a cor principal e o fundo.";
+    }
+
     private string _scope = "local";
     private bool _showPreview;
     private string _scenario = "compare";
@@ -58,7 +105,23 @@ public partial class ThemeStudio
         _position = _history.Count - 1;
     }
 
-    protected override void OnInitialized() => Snapshot();
+    protected override void OnInitialized()
+    {
+        Snapshot();
+        Theme.OnChange += ThemeChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        await Theme.InitializeAsync();
+        StateHasChanged();
+    }
+
+    private void ThemeChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Theme.OnChange -= ThemeChanged;
+
     private void Restore(int step)
     {
         if (_position + step < 0 || _position + step >= _history.Count) return;
@@ -69,6 +132,7 @@ public partial class ThemeStudio
 
     private async Task ExportAsync(string format)
     {
+        if (format != "json" && !Definition.HasReadablePairs) return;
         var content = format == "json" ? Json : Css;
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content));
         await Downloads.DownloadAsync($"theme.{format}", stream, format == "json" ? "application/json" : "text/plain");
@@ -140,6 +204,8 @@ public partial class ThemeStudio
 
     private void Reset()
     {
+        _paletteMode = "light";
+        _dark = "light";
         (Heading, Body, Border, Density, Timing) = (18, 14, 1, 8, "ease");
         (Font, Shadow, Motion) = ("system", 8, 150);
         (_size, _state) = (ComponentSize.Md, "ready");
@@ -158,6 +224,7 @@ public partial class ThemeStudio
     {
         _status = "JSON inválido. Use o formato exportado e cores #RRGGBB.";
         if (!ThemeDefinition.TryParse(_input, out var theme)) return;
+        Manual();
         (Accent, Foreground, Surface, Text) = (theme.Accent, theme.Foreground, theme.Surface, theme.Text);
         (Font, Shadow, Motion) = (theme.Font, theme.Shadow, theme.Motion);
         (Heading, Body, Border, Density, Timing) = (theme.Heading, theme.Body, theme.Border, theme.Density, theme.Timing);
@@ -167,5 +234,5 @@ public partial class ThemeStudio
     }
 
     private static string Contrast(double ratio)
-        => $"{ratio:F2}∶1 ({(ratio >= 4.5 ? "AA" : "abaixo de AA")})";
+        => $"{Math.Floor(ratio * 100) / 100:F2}∶1 ({(ratio >= 4.5 ? "AA" : "abaixo de AA")})";
 }

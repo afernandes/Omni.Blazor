@@ -36,6 +36,11 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await input.FillAsync(initial.Replace("#115e59", "#ffffff"));
         await apply.ClickAsync();
         await Assertions.Expect(studio.Locator("output")).ToContainTextAsync("abaixo de AA");
+        await Assertions.Expect(studio.GetByText("Baixar CSS")).ToBeDisabledAsync();
+        await Assertions.Expect(css).ToHaveValueAsync("");
+        await studio.GetByText("Corrigir contraste").ClickAsync();
+        await Assertions.Expect(studio.GetByText("Baixar CSS")).ToBeEnabledAsync();
+        await Assertions.Expect(studio.Locator(".preview").Last.Locator("button")).Not.ToHaveCSSAsync("box-shadow", "none");
         Assert.Contains("--omni-accent: #ffffff", await css.InputValueAsync());
         await studio.GetByRole(AriaRole.Button, new() { Name = "Restaurar padrão" }).ClickAsync();
         await Assertions.Expect(json).ToHaveValueAsync(initial);
@@ -134,6 +139,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
     [InlineData("grafite", "indigo", "rgb(73, 59, 176)", "rgb(187, 181, 255)")]
     [InlineData("farol", "blue", "rgb(0, 51, 153)", "rgb(255, 225, 92)")]
     [InlineData("jade", "emerald", "rgb(0, 103, 72)", "rgb(105, 225, 181)")]
+    [InlineData("metronic", "blue", "rgb(37, 99, 235)", "rgb(147, 197, 253)")]
     [InlineData("oceano", "blue", "rgb(24, 85, 180)", "rgb(145, 189, 255)")]
     [InlineData("ambar", "amber", "rgb(217, 119, 6)", "rgb(255, 184, 76)")]
     public async Task Preset_SelectAndReload_UsesCorrespondingSurfaces(string preset, string accent, string light, string dark)
@@ -275,7 +281,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var shell = page.GetByTestId("layout-builder");
         var drawer = shell.Locator(".omni-drawer");
-        await Assertions.Expect(drawer).ToHaveCSSAsync("width", "265px");
+        await Assertions.Expect(drawer).ToHaveCSSAsync("width", "280px");
         var audit = await shell.RunAxe();
         Assert.True(audit.Violations is null || !audit.Violations.Any(),
             string.Join(Environment.NewLine, audit.Violations?.Select(v => v.Id + " " +
@@ -283,29 +289,31 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.NoPreference });
         await Assertions.Expect(drawer).ToHaveCSSAsync("transition-duration", "0.3s");
         await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
-        await shell.GetByLabel("Azul de referência").CheckAsync();
-        await Assertions.Expect(shell.GetByRole(AriaRole.Status)).ToContainTextAsync("4,5");
-        await shell.GetByLabel("Perfil de 280 px").CheckAsync();
-        await Assertions.Expect(drawer).ToHaveCSSAsync("width", "280px");
+        await Assertions.Expect(shell.GetByText("Azul de referência")).ToHaveCountAsync(0);
+        await shell.GetByLabel("Menu estreito").CheckAsync();
+        await Assertions.Expect(drawer).ToHaveCSSAsync("width", "224px");
         await shell.GetByLabel("Alternar menu").ClickAsync();
-        await Assertions.Expect(drawer).ToHaveCSSAsync("width", "80px");
-        await shell.GetByRole(AriaRole.Checkbox, new() { Name = "Modo escuro" }).CheckAsync();
+        await Assertions.Expect(drawer).ToHaveCSSAsync("width", "64px");
         await shell.GetByLabel("Direita para esquerda").CheckAsync();
         await shell.GetByLabel("Rodapé").UncheckAsync();
         await Assertions.Expect(shell).ToHaveAttributeAsync("dir", "rtl");
         await Assertions.Expect(shell.Locator("footer")).ToHaveCountAsync(0);
         var download = await page.RunAndWaitForDownloadAsync(() => shell.GetByText("Baixar layout Razor").ClickAsync());
-        Assert.Equal("AtlasLayout.razor", download.SuggestedFilename);
+        Assert.Equal("AppLayout.razor", download.SuggestedFilename);
         var code = await File.ReadAllTextAsync((await download.PathAsync())!, TestContext.Current.CancellationToken);
-        Assert.Contains("data-mode=\"dark\"", code);
+        Assert.DoesNotContain("data-mode", code);
+        Assert.DoesNotContain("data-ink", code);
+        Assert.Contains("        <ChildContent>", code);
+        Assert.DoesNotContain("data-skin", code);
+        Assert.Contains("compact", code);
         Assert.Contains("Open=\"false\"", code);
         Assert.DoesNotContain("<footer", code);
         await shell.GetByText("Restaurar layout").ClickAsync();
-        await Assertions.Expect(shell).ToHaveAttributeAsync("data-ink", "accessible");
+        await Assertions.Expect(shell).ToHaveAttributeAsync("data-profile", "standard");
         await shell.GetByRole(AriaRole.Button, new() { Name = "Vendas" }).ClickAsync();
         await Assertions.Expect(shell.Locator(".featured")).ToContainTextAsync("Pedidos entregues");
         await Assertions.Expect(shell).ToHaveAttributeAsync("dir", "ltr");
-        await Assertions.Expect(drawer).ToHaveCSSAsync("width", "265px");
+        await Assertions.Expect(drawer).ToHaveCSSAsync("width", "280px");
         await page.SetViewportSizeAsync(360, 800);
         await Assertions.Expect(drawer).ToHaveCSSAsync("width", "58px");
         Assert.True(await shell.Locator(".omni-main").EvaluateAsync<bool>("e => e.scrollWidth <= e.clientWidth + 1"));
@@ -327,5 +335,65 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await studio.GetByLabel("Nome do tema").FillAsync("Teste");
         await studio.GetByText("Criar tema").ClickAsync();
         Assert.Equal("broken", await page.EvaluateAsync<string>("k => localStorage.getItem(k)", key));
+    }
+
+    [Fact]
+    public async Task Studio_MetronicAndWireframes_KeepAppearanceIndependent()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        await studio.GetByLabel("Tema da aplicação").SelectOptionAsync("Metronic");
+        await studio.GetByText("Editar paleta Metronic 9.6").ClickAsync();
+        await Assertions.Expect(studio.GetByLabel("Valor exato · Accent")).ToHaveValueAsync("#2563eb");
+        await page.WaitForFunctionAsync("() => localStorage.getItem('omni.theme')?.endsWith('|metronic')");
+        await studio.GetByRole(AriaRole.Link, new() { Name = "Layout Builder" }).ClickAsync();
+        var shell = page.GetByTestId("layout-builder");
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-preset", "metronic");
+        await Assertions.Expect(shell.GetByText("Baixar layout Razor")).ToHaveCSSAsync("background-color", "rgb(37, 99, 235)");
+        var selector = shell.GetByRole(AriaRole.Combobox, new() { Name = "Wireframe" });
+        await selector.SelectOptionAsync("top");
+        await Assertions.Expect(shell.Locator(".omni-drawer")).ToHaveCountAsync(0);
+        await shell.GetByText("Integração no aplicativo").ClickAsync();
+        Assert.DoesNotContain("OmniDrawer", await shell.GetByLabel("Código do layout").InputValueAsync());
+        await selector.SelectOptionAsync("mini");
+        await Assertions.Expect(shell.Locator(".omni-drawer")).ToHaveCSSAsync("width", "80px");
+        await shell.GetByText("Prebuilts", new() { Exact = false }).ClickAsync();
+        await Assertions.Expect(shell.GetByLabel("Exemplos funcionais").Locator("a")).ToHaveCountAsync(4);
+        await shell.GetByText("Todos os wireframes").ClickAsync();
+        await page.GetByText("Configurar barra de ações no Layout Builder").ClickAsync();
+        await Assertions.Expect(shell.Locator(".atlas-tools")).ToHaveCountAsync(1);
+        await Assertions.Expect(shell.Locator(".omni-drawer")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-preset", "metronic");
+    }
+
+    [Fact]
+    public async Task Studio_AutomaticAndManualPalettes_PreserveOverrides()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        var mode = studio.GetByLabel("Paleta da proposta");
+        await mode.SelectOptionAsync("dark");
+        var seed = studio.GetByLabel("Valor exato · Accent");
+        await seed.FillAsync("#ffff00");
+        await seed.PressAsync("Tab");
+        await Assertions.Expect(studio.GetByLabel("Valor exato · Foreground")).ToHaveValueAsync("#000000");
+        await Assertions.Expect(studio.Locator("output")).Not.ToContainTextAsync("abaixo de AA");
+        var surface = studio.GetByLabel("Valor exato · Surface");
+        await surface.FillAsync("#333333");
+        await surface.PressAsync("Tab");
+        await Assertions.Expect(mode).ToHaveValueAsync("manual");
+        await seed.FillAsync("#00ffaa");
+        await seed.PressAsync("Tab");
+        await Assertions.Expect(surface).ToHaveValueAsync("#333333");
+        await studio.GetByLabel("Tema da aplicação").SelectOptionAsync("Jade");
+        await page.WaitForFunctionAsync("() => localStorage.getItem('omni.theme')?.endsWith('|jade')");
+        await studio.GetByRole(AriaRole.Link, new() { Name = "Layout Builder" }).ClickAsync();
+        await Assertions.Expect(page.GetByText("Baixar layout Razor")).ToHaveCSSAsync("background-color", "rgb(0, 103, 72)");
     }
 }

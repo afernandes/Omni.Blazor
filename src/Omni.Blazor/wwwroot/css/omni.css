@@ -400,6 +400,50 @@
   --omni-control-border: 2px;
 }
 
+:root[data-preset=metronic] {
+  --omni-bg: #ffffff;
+  --omni-bg-elev: #ffffff;
+  --omni-bg-sunken: #f4f4f5;
+  --omni-fg: #18181b;
+  --omni-fg-muted: #52525b;
+  --omni-fg-soft: #52525b;
+  --omni-line: #e4e4e7;
+  --omni-line-strong: #71717a;
+  --omni-focus: #18181b;
+  --omni-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+  --omni-radius: 12px;
+  --omni-radius-sm: 6px;
+  --omni-radius-lg: 16px;
+  --omni-control-radius: 6px;
+  --omni-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  --omni-control-duration: 150ms;
+  --omni-control-timing: cubic-bezier(.4, 0, .2, 1);
+  --omni-font-ui: ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-preset=metronic][data-accent=blue], :root[data-preset=metronic] [data-omni-swatch=blue] {
+  --omni-accent: #2563eb;
+  --omni-accent-hover: #1f54c8;
+  --omni-accent-fg: #ffffff;
+}
+:root[data-preset=metronic][data-theme=dark] {
+  --omni-bg: #09090b;
+  --omni-bg-elev: #18181b;
+  --omni-bg-sunken: #27272a;
+  --omni-fg: #fafafa;
+  --omni-fg-muted: #a1a1aa;
+  --omni-fg-soft: #a1a1aa;
+  --omni-line: #3f3f46;
+  --omni-line-strong: #a1a1aa;
+  --omni-focus: #fafafa;
+  --omni-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+  --omni-shadow: 0 1px 2px rgb(0 0 0 / 32%);
+}
+:root[data-preset=metronic][data-theme=dark][data-accent=blue], :root[data-preset=metronic][data-theme=dark] [data-omni-swatch=blue] {
+  --omni-accent: #93c5fd;
+  --omni-accent-hover: #bfdbfe;
+  --omni-accent-fg: #09090b;
+}
+
 *,
 *::before,
 *::after {
@@ -18940,57 +18984,24 @@ span.omni-citation {
   }
 }
 .omni-layout.omni-atlas {
-  --omni-bg: #fcfcfc;
-  --omni-bg-elev: #fff;
-  --omni-bg-sunken: #f1f3f8;
-  --omni-fg: #071437;
-  --omni-fg-muted: #53617c;
-  --omni-line: #e9ebf1;
-  --omni-accent: #0865cc;
-  --omni-accent-hover: #064d9f;
-  --omni-accent-fg: #fff;
-  --omni-focus: #2768cc;
-  --omni-font-ui: Inter, Helvetica, Arial, sans-serif;
-  --omni-radius: 8px;
-  --omni-control-radius: 6px;
-  --omni-shadow: 0 3px 4px rgb(0 0 0 / 3%);
-  --omni-control-duration: 150ms;
-  --omni-control-timing: ease-in-out;
-  --omni-drawer-w: 265px;
-  --omni-drawer-w-mini: 75px;
-  --atlas-header: 74px;
-  color-scheme: light;
-  font: 500 13px/1.5 var(--omni-font-ui);
-}
-.omni-layout.omni-atlas[data-profile=wide] {
   --omni-drawer-w: 280px;
   --omni-drawer-w-mini: 80px;
   --atlas-header: 70px;
-  --omni-radius: 12px;
-  --omni-shadow: 0 1px 2px rgb(0 0 0 / 5%);
-  --omni-control-timing: cubic-bezier(.4, 0, .2, 1);
+  font-family: var(--omni-font-ui);
 }
-.omni-layout.omni-atlas[data-mode=dark] {
-  --omni-bg: #101114;
-  --omni-bg-elev: #191b21;
-  --omni-bg-sunken: #242730;
-  --omni-fg: #f5f7ff;
-  --omni-fg-muted: #b0b7cc;
-  --omni-line: #343843;
-  --omni-focus: #94bcff;
-  color-scheme: dark;
-}
-.omni-layout.omni-atlas[data-ink=reference] {
-  --omni-accent: #1b84ff;
+.omni-layout.omni-atlas[data-profile=compact] {
+  --omni-drawer-w: 224px;
+  --omni-drawer-w-mini: 64px;
 }
 .omni-layout.omni-atlas > .omni-drawer {
   width: var(--omni-drawer-w);
-  color: #c1c7d7;
-  background: #0d0e12;
+  color: var(--omni-fg);
+  background: var(--omni-bg-elev);
   transition: width 300ms ease;
   padding: 0 10px;
   overflow: hidden;
   border: 0;
+  border-inline-end: 1px solid var(--omni-line);
   align-items: stretch;
 }
 .omni-layout.omni-atlas > .omni-drawer .omni-drawer-body {
@@ -19008,14 +19019,14 @@ span.omni-citation {
   padding: 0 16px;
   min-height: 42px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--omni-control-radius);
   font: inherit;
   background: transparent;
   color: inherit;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 150ms ease-in-out;
+  transition: background-color var(--omni-control-duration) var(--omni-control-timing);
 }
 .omni-layout.omni-atlas > .omni-drawer nav :is(a, button) > :first-child, .omni-layout.omni-atlas > .omni-drawer .atlas-brand > :first-child {
   flex: none;
@@ -19025,18 +19036,22 @@ span.omni-citation {
   color: inherit;
 }
 .omni-layout.omni-atlas > .omni-drawer nav :is(a, button):is(:hover, :focus-visible, [aria-current=page]) {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
+  background: var(--omni-bg-sunken);
+  color: var(--omni-fg);
+}
+.omni-layout.omni-atlas > .omni-drawer nav [aria-current=page] {
+  box-shadow: inset 0 -3px var(--omni-accent);
+  font-weight: 700;
 }
 .omni-layout.omni-atlas > .omni-drawer .atlas-brand {
   height: var(--atlas-header);
   font-size: 21px;
   font-weight: 700;
-  color: white;
+  color: var(--omni-fg);
 }
 .omni-layout.omni-atlas > .omni-drawer .atlas-brand b {
   height: 22px;
-  border: 5px solid #ff5077;
+  border: 5px solid var(--omni-accent);
   border-radius: 50%;
 }
 .omni-layout.omni-atlas > .omni-drawer.omni-drawer-collapsed {
@@ -19044,18 +19059,6 @@ span.omni-citation {
 }
 .omni-layout.omni-atlas > .omni-drawer.omni-drawer-collapsed :is(a, button) > span:last-child {
   display: none;
-}
-.omni-layout.omni-atlas[data-skin=light] > .omni-drawer {
-  background: white;
-  color: #39445d;
-  border-inline-end: 1px solid #e9ebf1;
-}
-.omni-layout.omni-atlas[data-skin=light] > .omni-drawer .atlas-brand {
-  color: #071437;
-}
-.omni-layout.omni-atlas[data-skin=light] > .omni-drawer nav :is(a, button):is(:hover, :focus-visible, [aria-current=page]) {
-  color: #0957b6;
-  background: #e9f3ff;
 }
 .omni-layout.omni-atlas .atlas-top, .omni-layout.omni-atlas .atlas-tools {
   display: flex;
@@ -19082,7 +19085,7 @@ span.omni-citation {
   background: var(--omni-bg-sunken);
   color: inherit;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--omni-control-radius);
   cursor: pointer;
 }
 .omni-layout.omni-atlas .atlas-top[data-fixed=true] {
@@ -19112,7 +19115,7 @@ span.omni-citation {
 }
 .omni-layout.omni-atlas .atlas-action, .omni-layout.omni-atlas .atlas-secondary {
   min-height: 40px;
-  padding: 8px 16px;
+  padding: var(--omni-density-button-y) var(--omni-density-button-x);
   color: var(--omni-accent-fg);
   background: var(--omni-accent);
   border-radius: var(--omni-control-radius);

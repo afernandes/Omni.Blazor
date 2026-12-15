@@ -124,3 +124,26 @@
   --omni-shadow: none;
   --omni-control-border: 2px;
 }
+
+// Metronic 9.6-inspired neutral surfaces. Preserve independently chosen accents.
+:root[data-preset='metronic'] {
+  @include surfaces(#ffffff, #ffffff, #f4f4f5, #18181b, #52525b, #e4e4e7, #71717a, rgba(0, 0, 0, .05));
+  --omni-radius: 12px;
+  --omni-radius-sm: 6px;
+  --omni-radius-lg: 16px;
+  --omni-control-radius: 6px;
+  --omni-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  --omni-control-duration: 150ms;
+  --omni-control-timing: cubic-bezier(.4, 0, .2, 1);
+  --omni-font-ui: ui-sans-serif, system-ui, sans-serif;
+  &[data-accent='blue'], [data-omni-swatch='blue'] {
+    @include highlight(#2563eb, #1f54c8, #ffffff);
+  }
+  &[data-theme='dark'] {
+    @include surfaces(#09090b, #18181b, #27272a, #fafafa, #a1a1aa, #3f3f46, #a1a1aa, rgba(0, 0, 0, .32));
+    --omni-shadow: 0 1px 2px rgb(0 0 0 / 32%);
+    &[data-accent='blue'], [data-omni-swatch='blue'] {
+      @include highlight(#93c5fd, #bfdbfe, #09090b);
+    }
+  }
+}

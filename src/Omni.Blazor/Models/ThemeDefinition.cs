@@ -110,6 +110,44 @@ public sealed record ThemeDefinition
     public double TextContrast => Contrast(Surface, Text);
     public string Focus => Contrast(Surface, "#000000") > Contrast(Surface, "#ffffff") ? "#000000" : "#ffffff";
 
+    private static string Legible(string background, string preferred) =>
+        Contrast(background, preferred) >= 4.5 ? preferred :
+        Contrast(background, "#000000") > Contrast(background, "#ffffff") ? "#000000" : "#ffffff";
+
+    /// <summary>Keep the chosen accent and geometry. Derive companion tones and readable foregrounds.</summary>
+    public ThemeDefinition Harmonize(bool dark)
+    {
+        var hue = OklchHue.FromHex(Accent);
+        var surface = hue.Tone(dark ? .18 : .985, .012);
+        return this with
+        {
+            Surface = surface,
+            Text = Legible(surface, hue.Tone(dark ? .95 : .23, .035)),
+            Foreground = Legible(Accent, "#ffffff")
+        };
+    }
+
+    /// <summary>Repairs failing text pairs without replacing the accent or surface.</summary>
+    public ThemeDefinition RepairContrast() => this with
+    {
+        Text = Legible(Surface, Text),
+        Foreground = Legible(Accent, Foreground)
+    };
+
+    public string Secondary => OklchHue.FromHex(Accent).Tone(Luminance(Surface) < .18 ? .31 : .91, .045);
+    public string SecondaryText => Legible(Secondary, Text);
+    public double SecondaryContrast => Contrast(Secondary, SecondaryText);
+    public bool NeedsButtonOutline => Contrast(Accent, Surface) < 3 || Contrast(Hover, Surface) < 3;
+    public double FocusContrast => Contrast(Surface, Focus);
+    public bool HasReadablePairs => ButtonContrast >= 4.5 && HoverContrast >= 4.5 &&
+        TextContrast >= 4.5 && SecondaryContrast >= 4.5 && FocusContrast >= 3;
+
+    public IReadOnlyList<string> AccentScale()
+    {
+        var hue = OklchHue.FromHex(Accent);
+        return Enumerable.Range(1, 9).Select(i => hue.Tone(1 - i * .09, .2)).ToArray();
+    }
+
     // Move away from the text luminance. For black/white extremes the
     // alternative direction is allowed only when the resulting pair passes.
     public string Hover
@@ -140,14 +178,8 @@ public sealed record ThemeDefinition
 
     private static double Luminance(string color)
     {
-        static double Channel(byte value)
-        {
-            var fraction = value / 255d;
-            return fraction <= 0.04045 ? fraction / 12.92 : Math.Pow((fraction + 0.055) / 1.055, 2.4);
-        }
-
         var rgb = Convert.FromHexString(color[1..]);
-        return 0.2126 * Channel(rgb[0]) + 0.7152 * Channel(rgb[1]) + 0.0722 * Channel(rgb[2]);
+        return 0.2126 * OklchHue.Linear(rgb[0]) + 0.7152 * OklchHue.Linear(rgb[1]) + 0.0722 * OklchHue.Linear(rgb[2]);
     }
 
     /// <summary>Exports a scoped CSS rule. Use the same class on a container in the consuming application.</summary>
@@ -157,12 +189,18 @@ public sealed record ThemeDefinition
         if (!char.IsAsciiLetter(className[0]) || className.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_'))
             throw new ArgumentException("Expected a simple CSS class name.", nameof(className));
 
+        var outline = NeedsButtonOutline
+            ? $".{className} .omni-btn-primary {{ box-shadow: 0 0 0 1px var(--omni-focus); }}"
+            : string.Empty;
         return $$"""
             .{{className}} {
               --omni-accent: {{Accent}};
               --omni-accent-fg: {{Foreground}};
               --omni-accent-hover: {{Hover}};
               --omni-focus: {{Focus}};
+              --omni-secondary: {{Secondary}};
+              --omni-secondary-fg: {{SecondaryText}};
+              --omni-bg-sunken: {{Secondary}};
               --omni-bg-elev: {{Surface}};
               --omni-fg-muted: {{Text}};
               --omni-bg: {{Surface}};
@@ -189,6 +227,7 @@ public sealed record ThemeDefinition
               transition: background-color var(--omni-control-duration) var(--omni-control-timing), box-shadow var(--omni-control-duration) var(--omni-control-timing);
             }
             .{{className}} > :is(strong, h1, h2, h3, h4, h5, h6) { font-size: var(--omni-heading-size); }
+            {{outline}}
             @media (prefers-reduced-motion: reduce) {
               .{{className}} { transition: none; }
             }

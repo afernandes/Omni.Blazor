@@ -1,50 +1,77 @@
-# Layout Builder e tema Atlas
+# Theme Studio, Wireframes, Layout Builder e Prebuilts
 
-Abra `/showcase/layout-builder` pelo link no [Theme Studio](140-144-estudio.md). O aplicativo da demonstração é a própria prévia. Use **Ver aplicativo** para ocultar a configuração, navegue pelos exemplos e retorne pelo botão **Layout Builder**. Para reaproveitar a estrutura, escolha **Baixar layout Razor**. O arquivo contém um layout interativo com `@Body`, menu e cabeçalho. As métricas de exemplo e o editor ficam fora da exportação.
+## Decisão
 
-## Integração
+Metronic é uma família de aparência selecionável em [Theme Studio](../../src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/ThemeStudio.razor), inspirada na Demo 1 Tailwind 9.6.0. O seletor geral também oferece essa família. A preferência acompanha modo, cor e densidade no serviço de temas e no bootstrap. A aplicação pode alterar a cor de destaque depois de escolher a família.
 
-1. Use a versão de Omni.Blazor que contém `Themes/_atlas.scss` com interatividade Blazor, `AddOmniComponents()` e `OmniTheme`. O CSS da família está no bundle da biblioteca.
-2. Coloque `AtlasLayout.razor` na pasta de layouts, importe o namespace correspondente e use `@layout AtlasLayout` na página de destino. É possível também configurar o layout padrão no roteador.
-3. Substitua a navegação de amostra por links da aplicação. Se precisar da fonte Inter, configure-a no aplicativo. A pilha de fontes prevê Helvetica, Arial e a fonte sem serifa do sistema.
-4. O tema vale somente dentro de `.omni-layout.omni-atlas`. Um overlay renderizado fora da árvore não herda esse escopo. Defina o local do host de overlays conforme o aplicativo e teste o contraste com o conteúdo real.
+O [Layout Builder](../../src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/LayoutBuilder.razor) herda os tokens da aplicação. A classe interna `omni-atlas` permanece por compatibilidade como escopo de regras de layout. O CSS do construtor não redefine tokens da paleta. O código gerado em **AppLayout.razor** não fixa família, modo nem cor. O arquivo contém a estrutura, o ponto de inserção `@Body` e navegação de exemplo. Requer Omni.Blazor com interatividade, AddOmniComponents e OmniTheme.
 
-## O que foi medido
+A proposta de edição é separada da preferência global. **Editar paleta Metronic 9.6** inicia uma cópia das cores principais no modo atual. Ela representa os campos editáveis do contrato ThemeDefinition. O JSON da proposta não representa toda a família SCSS (por exemplo, os raios de cartão e controle independentes). Para usar a família completa no aplicativo, configure `<OmniTheme Preset="ThemePreset.Metronic" />`. A preferência persistida no navegador tem precedência sobre esse valor inicial.
 
-Comparação em Chromium com área de 1440 × 940. Foram inspecionados a [Demo 1 do Metronic 8](https://preview.keenthemes.com/metronic8/demo1/), seu [Layout Builder](https://preview.keenthemes.com/metronic8/demo1/?page=layout-builder) e a Demo 1 HTML fornecida do Metronic Tailwind 9.6.0. Para esta última, os recursos externos foram bloqueados. A fonte de sistema observada depende desse ambiente.
+## Divisão de responsabilidades
 
-| Aspecto | Bootstrap 8 | Tailwind 9.6 local | Atlas |
-|---|---|---|---|
-| Barra lateral aberta | 265 px, escura | 280 px, clara | 265 ou 280 px, cor independente |
-| Recolhimento | 265 para 75 px em 300 ms | 280 para 80 px em 300 ms | 265 para 75 ou 280 para 80 px em 300 ms |
-| Cabeçalho | 74 px | 70 px | mínimo de 74 ou 70 px, quebra para telas estreitas |
-| Cartão | raio 8,125 px, sombra 0 3px 4px a 3% | raio 12 px, sombra 0 1px 2px a 5% | raio 8 ou 12 px e sombras correspondentes |
-| Ação primária | transição de cor, fundo, borda e sombra em 150 ms | cor e sombra em 150 ms | fundo em 150 ms com curva por perfil |
-| Botão com texto branco | #1B84FF, 3,63∶1 | azul da paleta Tailwind | #0865CC, 5,61∶1 por padrão. Azul de referência opcional com aviso |
+| Recurso | Pergunta | Resultado |
+|---|---|---|
+| Theme Studio | Como deve parecer? | Tema global ou proposta local exportável |
+| Wireframes | Como distribuir as regiões? | Exemplo estrutural executável e código de composição |
+| Layout Builder | Que regiões usar e como se comportam? | Shell parametrizado e exportação de layout Razor |
+| Prebuilts | Que tarefa o usuário vai realizar? | Template de uma tela ou exemplo de fluxo, com seu próprio contrato de dados |
 
-No pacote local, `metronic-tailwind-html-demos/src/css/demos/demo1.css` declara dimensões e sincroniza largura, recuo e posição lógica do cabeçalho. `src/css/config.ktui.css` separa superfície, texto e ação principal. O teste com o controle da página `dist/html/demo1/index.html` confirmou a passagem para 80 px. Na v8, a transição de largura é acompanhada pelas margens do conteúdo em 300 ms e pela cor dos links em 200 ms. Em Atlas, a grade existente acompanha a largura do drawer. As regras globais de movimento reduzido continuam valendo. A classe de recolhimento é importante porque o drawer Mini permanece aberto enquanto exibe ícones.
+O [catálogo oficial](https://keenthemes.com/metronic) distingue demos de layout dos aplicativos e conceitos. A referência adotada aqui é o pacote local 9.6.0. Foram encontrados dez demos HTML e sete áreas funcionais em `metronic-tailwind-react-concepts/typescript/vite/src` (IA, calendário, CRM, correio, imobiliário, estoque e tarefas). São referências de organização. O Omni não inclui os arquivos do pacote comercial.
 
-O Layout Builder v8 agrupa opções gerais, estruturas, barra lateral, cabeçalho, barra de ferramentas, painel auxiliar e rodapé. Atlas implementa a primeira seleção de opções, com direção RTL, largura fluida ou limitada, menu, cabeçalho fixo, ações, rodapé e restauração. O modo escuro e o menu claro são independentes. A amostra reutiliza OmniLayout, OmniDrawer, OmniMain e OmniIcon. O arquivo exportado também usa OmniDrawerToggle.
+### Matriz de Wireframes
 
-## Ensaio de movimento
+| Exemplo existente | Relação com o Builder |
+|---|---|
+| 01 · Só cabeçalho | Ponto de partida `?wireframe=top`, sem lateral, ações ou rodapé |
+| 02 · Lateral persistente | Futuro modo persistente, sem botão para recolher |
+| 03 · Lateral responsiva | Futuro modo overlay, com regras de breakpoint, foco e Escape |
+| 04 · Cabeçalho e ações | Ponto de partida `?wireframe=toolbar`, sem menu lateral |
+| 05 · Duas laterais | Futuro painel contextual independente no lado oposto |
+| 06 · Variantes de menu | Ponto de partida `?wireframe=mini`, variante Mini recolhida |
+| 07 · Barras superior e inferior | Futuro slot de comandos inferior, separado do rodapé |
+| 08 · Marketing | Estrutura pública com conteúdo editorial próprio |
+| 09 · Quiosque | Estrutura dedicada, sem navegação administrativa |
+| 10 · Híbrido | Candidato a combinar navegação global e barra contextual |
+| 11 · Estação de PDV | Estrutura de operação especializada, adequada a um Prebuilt de venda |
 
-Em Chromium headless, com janela de 1440 × 940, foram acionados três ciclos de mudança por página, na sequência recolher, expandir, recolher. Cada amostra mede os eventos de início e fim da transição de largura e os intervalos entre callbacks de requestAnimationFrame dentro dessa janela. O tempo entre o clique e o primeiro evento não entra nessa medição.
+Os três links na [galeria](../../src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/WireframesPage.razor) carregam configurações estruturais equivalentes. Não importam o markup inteiro. Mantenha direção, presença do menu, estado inicial, largura, cabeçalho fixo, largura do conteúdo, ações e rodapé. Só habilite controles de menu quando ele estiver presente. Priorize lateral responsiva, painel auxiliar e posição das ações antes de novos ajustes cosméticos.
 
-| Página | Larguras em px | Duração CSS informada pelo evento | Intervalo observado entre eventos | Maior intervalo entre callbacks |
-|---|---|---|---|---|
-| Atlas em Blazor Server local | 265 ↔ 75 | 300 ms | 284 a 299 ms | 17 ms |
-| Demo 1 Tailwind local | 280 ↔ 80 | 300 ms | 300 a 320 ms | 17 ms |
-| Demo 1 Bootstrap pública | 265 ↔ 75 | 300 ms | 325 a 346 ms | 83 ms |
+### Prebuilts
 
-O número de callbacks por transição variou de 17 a 18 no Atlas, de 19 a 20 na v9 e de 8 a 9 na v8. O ensaio é exploratório. As páginas têm conteúdos, gráficos, scripts e origens diferentes. Havia outros testes em execução. Não usar as diferenças como ranking de desempenho nem como orçamento de produção. A próxima medição deve fixar carga, quantidade de linhas e hardware, além de incluir o tempo do clique à primeira resposta em rede real.
+O construtor dá acesso a quatro exemplos da Forneria com layout próprio. Eles não entram automaticamente no arquivo exportado.
 
-## Limite de fidelidade e próximos passos
+| Exemplo | Rota | Layout |
+|---|---|---|
+| Painel | /dashboard | AppShell |
+| Clientes | /cadastros/clientes | CadastrosLayout |
+| Venda | /pdv | AppShellPdv |
+| Cardápio | /cardapio | AppShellPublic |
 
-A equivalência visual exata depende da versão, tipografia instalada, conjunto de ícones, ilustrações, componentes, conteúdo e estados. O código é próprio. O pacote comercial, suas fontes, ilustrações e scripts não foram incorporados. O arquivo LICENSE-REMINDER.txt do pacote sinaliza condições de uso por projeto. Para um aplicativo que precise reutilizar os materiais originais, conferir as condições específicas antes da integração.
+O projeto [Omni.Templates](../../src/Omni.Templates/Omni.Templates/Pages/Templates) já reúne 26 páginas roteáveis. São nove de autenticação, seis de administração, quatro de erro, duas de shell, duas diversas, uma de perfil, uma de painel e uma de marketing. Seu roteador e host são independentes. Não há garantia de que as rotas /templates funcionem no host da Forneria.
 
-Prioridade sugerida para evoluir a partir do shell e dos diretórios locais de conceitos React, das páginas HTML e dos aplicativos da v8:
+O próximo passo recomendado é um catálogo único de metadados com origem, rota, tipo, layouts compatíveis, dependências, dados de exemplo e disponibilidade de código. Começar por painel, tabela de usuários e perfil. Extrair o conteúdo reutilizável da página antes de oferecer “Usar neste layout”. Tratar os exemplos de PDV e quiosque como experiências completas. Diferenciar as ações apenas ilustrativas das operações implementadas.
 
-1. **Layout e efeitos**. Presets de navegação horizontal, painel auxiliar, menu móvel expandido e cabeçalho com elevação ao rolar. Para painéis temporários, priorizar transform e opacidade. Medir no navegador o custo de layout da animação de largura na presença de DataGrid. Validar teclado, Escape, foco, RTL e movimento reduzido.
-2. **Páginas essenciais**. Autenticação, perfil, conta, permissões, listagem e detalhe com estados vazio, carregando e erro. Incluir comparação visual por rota nos dois modos.
-3. **Aplicativos de referência**. Começar por estoque e CRM, aproveitando DataGrid, formulários e validações. Seguir com calendário e tarefas. Depois considerar correio, imobiliário e IA, que precisam de integrações próprias. Painel, Vendas e Clientes atuais são variações da amostra com números simulados.
-4. **Paridade controlada**. Fixar uma versão de referência por aplicativo, comparar capturas nas mesmas dimensões e fontes e validar os estados de foco, hover, seleção, menu e diálogo. Medir duração efetiva e quadros perdidos. As durações declaradas em CSS não comprovam fluidez.
+## Referência de movimento da versão 9.6
+
+Em Chromium headless a 1440 × 940, a Demo 1 local alternou entre 280 e 80 px com cabeçalho de 70 px. A transição de largura durou 300 ms. As três medições entre eventos de início e fim foram de 300 a 320 ms. O botão usa transições de 150 ms. O Builder adota as larguras de 280/80 px e oferece ainda 224/64 px para estruturas compactas. A duração das ações segue o tema. A preferência de movimento reduzido continua soberana. Esses números descrevem o ensaio local e não estabelecem orçamento de desempenho.
+
+## Paleta assistida e contraste
+
+O Omni combina superfícies e estados semânticos em OKLCH com acentos e presets em sRGB. Os formatos têm papéis diferentes. A proposta guarda cores hexadecimais para preservar o contrato de importação e a interoperabilidade com o seletor nativo. A [conversão](../../src/Omni.Blazor/Models/OklchHue.cs) usa a direção do matiz em Oklab, escolhe luminosidade e croma em OKLCH e reduz o croma quando o tom não cabe em sRGB. Sementes acromáticas permanecem neutras. A escala tem nove tons. A referência técnica é [CSS Color 4](https://www.w3.org/TR/css-color-4/).
+
+1. No modo automático, escolha claro ou escuro e altere a cor principal. A semente é preservada. O editor deriva superfície, texto, texto do botão, cor secundária e texto secundário. A tipografia e as medidas permanecem intactas.
+2. Ao alterar diretamente fundo ou textos, o editor passa para manual. Histórico, galeria e importação restauram valores explícitos em modo manual. A secundária e sua cor de texto continuam calculadas. O comando de restauração da cor principal recalcula os tons quando o modo automático está ativo.
+3. A verificação usa a luminância relativa sRGB das cores já convertidas e quantizadas. A comparação é feita antes da formatação. O número exibido para texto é truncado para evitar apresentar 4,499 como aprovação em 4,50.
+4. Para botões e textos comuns, o limite é 4,5∶1. O editor testa texto sobre superfície, botão normal, hover e texto sobre secundária. O indicador de foco sobre a superfície é avaliado a 3∶1. Quando a cor do botão ou o hover não se destaca a 3∶1 do fundo, o CSS exportado inclui um contorno. Ver [WCAG 2.2, contraste mínimo](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) e [contraste não textual](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
+5. Se um par falhar, o Studio permite o rascunho local ou JSON e bloqueia a cópia e o download de CSS/SCSS. Corrigir contraste mantém a semente e o fundo e ajusta o texto necessário. A API de baixo nível ThemeDefinition.ToCss permanece disponível para prévia, inclusive de propostas em edição. Consumidores que exportam por conta própria devem verificar HasReadablePairs.
+6. As cores de sucesso, aviso, perigo e informação conservam sua semântica. Não é recomendável girá-las com a cor da marca. Antes de expor edição dessas cores, incluir testes por estado, função e superfície real.
+
+Este controle não certifica toda a interface. Transparências, imagens, gradientes, estados desabilitados, componentes com overrides e overlays em outro contêiner precisam de inspeção adicional. O axe automatizado complementa as medições de pares, sem substituir a avaliação assistiva humana.
+
+## Verificações da revisão
+
+- 2.836 testes da biblioteca e 64 do manifesto passaram. A regressão de paleta abrange 125 sementes com dois modos (250 combinações), incluindo neutras, saturadas e intermediárias. Exercita correção sem mudar a semente, métodos de contraste, escala, JSON e CSS.
+- Chromium executou 24 casos em cada host. Firefox e WebKit executaram cinco regressões específicas em cada host. Foram 68 execuções aprovadas em Server e WebAssembly. O site WebAssembly usou o caminho base /Omni.Blazor, sem a otimização opcional wasm-tools.
+- A revisão inclui navegação entre Wireframes e Builder, alteração de tema entre rotas, contraste de propostas inválidas, recuperação de CSS, modo manual, teclado, axe, exportação e preferências de movimento.
+- AppLayout.razor foi baixado no Chromium e compilado em um projeto Razor .NET 10 separado com a DLL local. Os exemplos da Forneria são links para seus hosts de página. Não houve homologação dos fluxos de negócio, do conjunto completo de templates ou de tecnologias assistivas.

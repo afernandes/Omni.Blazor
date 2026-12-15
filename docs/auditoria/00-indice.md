@@ -70,7 +70,7 @@ Comece pelo [diagnóstico](01-resumo-executivo.md). Para reproduzir os dois prob
 - [121 · Marketing e itens de carrossel](121-marketing-carrossel.md)
 - [133 a 139 · Aparência e temas](133-139-temas.md)
 - [140 a 144 · Estúdio de temas, prévias e galeria](140-144-estudio.md)
-- [Layout Builder · Atlas e análise das referências](layout-builder-atlas.md)
+- [Theme Studio, Layout Builder, Wireframes e Prebuilts](layout-builder-atlas.md)
 - [132 · Consultas, gravações e recuperação de circuitos](132-resiliencia.md)
 - [131 · Rolagem, reconexão e validação sob carga](131-rolagem-reconexao.md)
 - [130 · Latência de interação e memória do circuito](130-latencia-memoria.md)
