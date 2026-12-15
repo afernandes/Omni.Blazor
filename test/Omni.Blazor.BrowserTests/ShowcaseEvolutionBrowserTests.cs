@@ -48,11 +48,11 @@ public sealed class ShowcaseEvolutionBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var studio = page.GetByTestId("theme-studio");
-        var font = studio.GetByLabel("Tipografia");
+        var font = studio.GetByRole(AriaRole.Combobox, new() { Name = "Tipografia" });
         var json = studio.GetByLabel("JSON do tema");
         await font.SelectOptionAsync("mono");
-        await studio.GetByLabel("Sombra de").PressAsync("ArrowRight");
-        await studio.GetByLabel("Transição de").PressAsync("ArrowRight");
+        await studio.GetByRole(AriaRole.Slider, new() { Name = "Sombra de" }).PressAsync("ArrowRight");
+        await studio.GetByRole(AriaRole.Slider, new() { Name = "Transição de" }).PressAsync("ArrowRight");
         await studio.GetByText("Salvar neste navegador").ClickAsync();
         await Expect(studio.GetByText("Tema salvo neste navegador.")).ToBeVisibleAsync();
         var saved = await json.InputValueAsync();
@@ -64,6 +64,7 @@ public sealed class ShowcaseEvolutionBrowserTests(BrowserFixture fixture)
         await Expect(json).ToHaveValueAsync(saved);
         await studio.GetByText("Remover tema salvo").ClickAsync();
         await Expect(studio.GetByText("Tema salvo removido.")).ToBeVisibleAsync();
+        await studio.GetByText("Código e importação").ClickAsync();
         var input = studio.GetByLabel("Importar JSON");
         await input.FillAsync(saved.Replace("mono", "url(bad)"));
         await studio.GetByText("Aplicar JSON").ClickAsync();

@@ -15,10 +15,12 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var studio = page.GetByTestId("theme-studio");
         await Assertions.Expect(studio.Locator(".palette[role=group][aria-label]")).ToHaveCountAsync(1);
+        await studio.GetByText("Código e importação").ClickAsync();
         var input = studio.GetByLabel("Importar JSON");
         var json = studio.GetByLabel("JSON do tema");
         var css = studio.GetByLabel("CSS do tema");
         var initial = await json.InputValueAsync();
+        await studio.GetByText("Visualizar", new() { Exact = true }).ClickAsync();
         await studio.GetByLabel("Tamanho do botão").SelectOptionAsync("Lg");
         await studio.GetByLabel("Estado do botão").SelectOptionAsync("loading");
         await Assertions.Expect(studio.Locator("button[aria-busy=true]")).ToHaveCountAsync(2);
@@ -77,6 +79,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var studio = page.GetByTestId("theme-studio");
+        await studio.GetByText("Código e importação").ClickAsync();
         await studio.GetByLabel("Importar JSON").FillAsync("""
             {"accent":"#1847b9","foreground":"#ffffff","surface":"#f0fdfa","text":"#134e4a","radius":27,
              "gap":29,"font":"mono","shadow":21,"motion":225,"heading":36,"body":19,"border":3,"density":19,"timing":"linear"}
@@ -114,6 +117,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var studio = page.GetByTestId("theme-studio");
+        await studio.GetByText("Código e importação").ClickAsync();
         var json = await studio.GetByLabel("JSON do tema").InputValueAsync();
         await studio.GetByLabel("Importar JSON").FillAsync(json.Replace("#115e59", "#2563eb"));
         await studio.GetByText("Aplicar JSON").ClickAsync();
@@ -151,5 +155,22 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(button).ToHaveCSSAsync("background-color", dark);
         await trigger.ClickAsync();
         await Assertions.Expect(panel.Locator("select")).ToHaveValueAsync(preset);
+    }
+    [Fact]
+    public async Task Edit_ExactColorAndReset_RestoresPreviousValue()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        var color = studio.GetByLabel("Valor exato · Accent");
+        await color.FillAsync("#112233");
+        await color.PressAsync("Tab");
+        await Assertions.Expect(studio.GetByText("Alterações não salvas")).ToBeVisibleAsync();
+        await studio.GetByLabel("Restaurar Cor principal").ClickAsync();
+        await Assertions.Expect(color).ToHaveValueAsync("#115e59");
+        await studio.GetByText("Versão anterior").ClickAsync();
+        await Assertions.Expect(color).ToHaveValueAsync("#112233");
     }
 }
