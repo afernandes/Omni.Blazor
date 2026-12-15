@@ -210,37 +210,6 @@
 
     protected override void OnParametersSet() => Recompute();
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            if (EnableHotkey)
-            {
-                try { _hotkeyHandle = await Hotkeys.RegisterAsync(HotKey, OnHotkeyAsync, preventDefault: true); }
-                catch { /* SSR / JS gone */ }
-            }
-            if (EnableHistory && !_historyLoaded)
-            {
-                _historyLoaded = true;
-                try { _history = await History.LoadAsync(HistoryKey); Recompute(); StateHasChanged(); }
-                catch { /* best-effort */ }
-            }
-        }
-        if (_refocus)
-        {
-            _refocus = false;
-            try { await _inputRef.FocusAsync(); } catch { }
-        }
-        if (_scrollPending)
-        {
-            _scrollPending = false;
-            try { await JS.InvokeVoidAsync("scrollIntoView", $"#{_id}-item-{_highlightedIndex}", "nearest"); }
-            catch { }
-        }
-    }
-
-    private Task OnHotkeyAsync(KeyboardEventArgs e) => SetOpenAsync(true);
-
     // ---- Pages --------------------------------------------------------------
 
     private bool AtRoot => _pageStack.Count == 0;
@@ -523,20 +492,6 @@
 
     private Task OnOverlayOpenChanged(bool v) => SetOpenAsync(v);
 
-    private async Task SetOpenAsync(bool v)
-    {
-        if (Open == v) return;
-        Open = v;
-        if (v)
-        {
-            _pageStack.Clear();
-            ResetSearchState();
-            Recompute();
-        }
-        if (OpenChanged.HasDelegate) await OpenChanged.InvokeAsync(v);
-        StateHasChanged();
-    }
-
     private void OnClosedReset()
     {
         _pageStack.Clear();
@@ -546,15 +501,4 @@
 
     private string ItemCss(bool active) => CssBuilder.Default("omni-cmdk-item").AddClass("omni-active", active).Build();
     private string RootCss => CssBuilder.Default("omni-cmdk").AddClass(Class).Build();
-
-    public async ValueTask DisposeAsync()
-    {
-        CancelSearch();
-        if (_hotkeyHandle is not null)
-        {
-            try { await _hotkeyHandle.DisposeAsync(); } catch { }
-            _hotkeyHandle = null;
-        }
-        GC.SuppressFinalize(this);
-    }
 }

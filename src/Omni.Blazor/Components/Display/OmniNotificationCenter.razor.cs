@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 using Omni.Blazor.Models;
 using Omni.Blazor.Utilities;
 
@@ -44,6 +45,8 @@ public partial class OmniNotificationCenter
 
     /// <summary>Reports provider and command errors without exposing backend messages in the UI.</summary>
     [Parameter] public EventCallback<Exception> OperationFailed { get; set; }
+
+    [Inject] private ILogger<OmniNotificationCenter> Logger { get; set; } = default!;
 
     private readonly CancellationTokenSource _lifetime = new();
     private CancellationTokenSource? _request;
@@ -96,17 +99,19 @@ public partial class OmniNotificationCenter
 
     private async Task LoadAsync(bool refreshGroups, CancellationToken cancellationToken = default)
     {
-        if (_disposed) return;
+        if (_disposed || cancellationToken.IsCancellationRequested) return;
         using var request = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token, cancellationToken);
         var previous = _request;
         _request = request;
-        previous?.Cancel();
         var token = request.Token;
-        _loading = true;
-        _loadError = false;
-        StateHasChanged();
         try
         {
+            if (previous is not null) CancelSafely(previous);
+            // A cancellation callback may dispose this instance or start a newer load.
+            token.ThrowIfCancellationRequested();
+            _loading = true;
+            _loadError = false;
+            StateHasChanged();
             if (Grouped && refreshGroups)
             {
                 var groups = await GroupsProvider!(token);
@@ -237,12 +242,21 @@ public partial class OmniNotificationCenter
         _ => (item.Icon, null)
     };
 
+    private void CancelSafely(CancellationTokenSource source)
+    {
+        try { source.Cancel(); }
+        catch (AggregateException error)
+        {
+            Logger.LogWarning(error, "A notification provider failed during cancellation.");
+        }
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
-        _lifetime.Cancel();
-        _lifetime.Dispose();
+        try { CancelSafely(_lifetime); }
+        finally { _lifetime.Dispose(); }
     }
 }

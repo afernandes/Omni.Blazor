@@ -47,6 +47,44 @@ public sealed class JsModuleBrowserTests(BrowserFixture fixture)
         Assert.DoesNotContain(loadedModules, path => path.EndsWith("/js/Omni.js", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task SubscribeViewport_AfterLastListenerLeft_ReportsReturnToPreviousWidth()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.SetViewportSizeAsync(1100, 800);
+        await page.GotoAsync($"{fixture.BaseUrl}/test/js-modules");
+        await page.GetByTestId("module-probe-status").WaitForAsync();
+
+        await using var probe = await page.EvaluateHandleAsync(
+            """
+            async () => {
+                const url = new URL('_content/Omni.Blazor/js/modules/omni-responsive.js', document.baseURI);
+                const { invoke } = await import(url.href);
+                return {
+                    subscribe(id) {
+                        const receiver = {
+                            async invokeMethodAsync(method, value) {
+                                document.body.dataset.viewportEvent = id + '-' + value;
+                            }
+                        };
+                        return invoke('subscribeViewport', [id, receiver, 'ChangedAsync']);
+                    },
+                    remove(id) { invoke('unsubscribeViewport', [id]); }
+                };
+            }
+            """);
+        Assert.Equal("lg", await probe.EvaluateAsync<string>("p => p.subscribe('first')"));
+        await page.SetViewportSizeAsync(490, 800);
+        await Assertions.Expect(page.Locator("body")).ToHaveAttributeAsync("data-viewport-event", "first-xs");
+        await probe.EvaluateAsync("p => p.remove('first')");
+        await page.SetViewportSizeAsync(1100, 800);
+        Assert.Equal("lg", await probe.EvaluateAsync<string>("p => p.subscribe('next')"));
+        await page.SetViewportSizeAsync(490, 800);
+        await Assertions.Expect(page.Locator("body")).ToHaveAttributeAsync("data-viewport-event", "next-xs");
+        await probe.EvaluateAsync("p => p.remove('next')");
+    }
+
     private static Task<string[]> GetModuleResourcesAsync(IPage page)
         => page.EvaluateAsync<string[]>(
             """
