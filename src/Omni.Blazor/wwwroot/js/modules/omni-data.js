@@ -381,16 +381,28 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
   const report = error => {
     if (!lifetime.signal.aborted) console.error('Grid interaction failed', error);
   };
-  const measure = () => {
+  let delivery = 0;
+  const measure = (retry = true) => {
     frame = 0;
     const left = Math.round(Math.abs(host.scrollLeft)), width = host.clientWidth;
     if (left === previousLeft && width === previousWidth) return;
     previousLeft = left;
     previousWidth = width;
-    receiver.invokeMethodAsync('GridViewportChanged', generation, left, width).catch(report);
+    const attempt = ++delivery;
+    receiver.invokeMethodAsync('GridViewportChanged', generation, left, width).catch(error => {
+      if (lifetime.signal.aborted || attempt !== delivery) return;
+      // A failed delivery must not suppress the next identical measurement.
+      // Retry once, reading the current geometry instead of replaying stale values.
+      previousLeft = previousWidth = -1;
+      if (retry && host.dataset.windowColumns && !frame) {
+        frame = requestAnimationFrame(() => measure(false));
+      } else if (!retry) {
+        report(error);
+      }
+    });
   };
   const schedule = () => {
-    if (host.dataset.windowColumns && !frame) frame = requestAnimationFrame(measure);
+    if (host.dataset.windowColumns && !frame) frame = requestAnimationFrame(() => measure());
   };
   const observer = new ResizeObserver(schedule);
   observer.observe(host);

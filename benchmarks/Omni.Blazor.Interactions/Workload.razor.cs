@@ -8,11 +8,9 @@ public partial class Workload
 {
     private static readonly int[] Rows = Enumerable.Range(0, 100_000)
         .Select(i => i * 7919 % 100_000).ToArray();
-    private static readonly Func<string?, Task<string?>> Validator = async value =>
-    {
-        await Task.Yield();
-        return value == "bad" ? "Invalid" : null;
-    };
+
+    [Microsoft.AspNetCore.Components.Inject]
+    private ValidationProbe Validation { get; set; } = default!;
 
     private readonly StrongBox<string>[] _fields = Enumerable.Range(0, 63)
         .Select(_ => new StrongBox<string>("")).ToArray();

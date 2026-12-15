@@ -16,11 +16,20 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/{route}");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var host = page.Locator(selector).Locator(".omni-grid-scroller");
-        await host.ScrollIntoViewIfNeededAsync();
+        // Initial markup can precede the viewport observer and the virtual row spacers.
+        await host.EvaluateAsync("e => e.scrollIntoView({ block: 'center', behavior: 'instant' })");
+        await page.WaitForFunctionAsync("""
+            selector => {
+                const host = document.querySelector(selector + ' .omni-grid-scroller');
+                return host && host.style.getPropertyValue('--omni-grid-head-size') &&
+                    host.scrollWidth - host.clientWidth >= 5200 &&
+                    host.scrollHeight - host.clientHeight >= 2600;
+            }
+            """, selector, new() { Timeout = 5000 });
         await Expect(host.Locator("td[aria-colindex='2']").First).ToBeAttachedAsync();
         foreach (var offset in new[] { 0, 5200, 0 })
         {
-            await host.EvaluateAsync("(e, x) => e.scrollTo(x, x / 2)", offset);
+            await host.EvaluateAsync("(e, x) => e.scrollTo({ left: x, top: x / 2, behavior: 'instant' })", offset);
             await Expect(host.Locator(offset == 0 ? "td[aria-colindex='2']" : "td[aria-colindex='51']").First)
                 .ToBeAttachedAsync();
             var firstRow = await host.Locator("thead tr").CountAsync() + 1;

@@ -9,7 +9,7 @@
     </OmniDataGrid>
     <CascadingValue Value="_context" IsFixed="true">
         <div id="typing">
-            <OmniTextBox @ref="_input" ValueExpression="@(() => _value)" Validation="@Validator" />
+            <OmniTextBox @ref="_input" ValueExpression="@(() => _value)" Validation="@Validation.Validator" />
             <OmniValidationMessage TValue="string" For="@(() => _value)" />
         </div>
         @foreach (var field in _fields)
