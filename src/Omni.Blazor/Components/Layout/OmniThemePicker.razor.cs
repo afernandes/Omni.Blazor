@@ -16,6 +16,12 @@ public partial class OmniThemePicker
     /// dropdown. Default true. P3.3 — Layout density toggle.</summary>
     [Parameter] public bool ShowDensity { get; set; } = true;
 
+    /// <summary>Show the built-in family selector. Defaults to true.</summary>
+    [Parameter] public bool ShowPresets { get; set; } = true;
+
+    private Task SelectPresetAsync(ChangeEventArgs args) =>
+        Theme.SetPresetAsync(ThemePresetCatalog.Parse(args.Value as string));
+
     private bool _open;
 
     private string RootCss => CssBuilder.Default("omni-theme-picker-btn")

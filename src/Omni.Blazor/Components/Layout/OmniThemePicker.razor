@@ -27,6 +27,17 @@
     </Trigger>
     <ChildContent>
         <div class="omni-theme-picker-panel">
+            @if (ShowPresets)
+            {
+                <label class="omni-theme-picker-section">
+                    <span class="omni-theme-picker-label">@Texts.Theme</span>
+                    <select class="omni-input omni-theme-picker-presets" value="@ThemePresetCatalog.Key(Theme.Preset)" @onchange="SelectPresetAsync">
+                        <option value="classic">Classic</option>
+                        <option value="oceano">Oceano</option>
+                        <option value="ambar">Âmbar</option>
+                    </select>
+                </label>
+            }
             <div class="omni-theme-picker-section">
                 <div class="omni-theme-picker-label">@Texts.AccentColor</div>
                 <div class="omni-theme-picker-swatches">

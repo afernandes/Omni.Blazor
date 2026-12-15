@@ -25480,7 +25480,6 @@
           "name": "Accent",
           "kind": "parameter",
           "type": "string",
-          "default": "amber",
           "required": false,
           "summary": "Initial accent. 12 cores suportadas: amber (default), emerald, blue, violet, crimson, rose, orange, teal, cyan, indigo, fuchsia, lime. Unknown values fall back to amber."
         },
@@ -25491,6 +25490,71 @@
           "default": "false",
           "required": false,
           "summary": "Start in dark mode. Default false."
+        },
+        {
+          "name": "Density",
+          "kind": "parameter",
+          "type": "LayoutDensity",
+          "enumValues": [
+            {
+              "name": "Compact",
+              "summary": "Compacto — menor padding/altura, mais densidade de informação."
+            },
+            {
+              "name": "Comfortable",
+              "summary": "Confortável — espaçamento padrão."
+            },
+            {
+              "name": "Spacious",
+              "summary": "Espaçoso — maior padding/altura, mais respiro."
+            }
+          ],
+          "default": "Comfortable",
+          "required": false,
+          "summary": "Initial density before a user preference has been stored."
+        },
+        {
+          "name": "Mode",
+          "kind": "parameter",
+          "type": "ThemeMode",
+          "enumValues": [
+            {
+              "name": "Light",
+              "summary": "Tema claro, explicitamente escolhido pelo user."
+            },
+            {
+              "name": "Dark",
+              "summary": "Tema escuro, explicitamente escolhido."
+            },
+            {
+              "name": "System",
+              "summary": "Segue o prefers-color-scheme do SO."
+            }
+          ],
+          "required": false,
+          "summary": "Initial mode. When omitted, the legacy Dark flag and the operating system seed the first paint."
+        },
+        {
+          "name": "Preset",
+          "kind": "parameter",
+          "type": "ThemePreset",
+          "enumValues": [
+            {
+              "name": "Classic",
+              "summary": "Original warm neutral surfaces and amber accent."
+            },
+            {
+              "name": "Oceano",
+              "summary": "Cool blue surfaces for forms and data-heavy screens."
+            },
+            {
+              "name": "Ambar",
+              "summary": "Warm retail surfaces with amber highlights."
+            }
+          ],
+          "default": "Classic",
+          "required": false,
+          "summary": "Initial visual family. Defaults to the original Classic appearance."
         }
       ],
       "showcaseRoute": "/showcase/theme-picker",
@@ -25510,7 +25574,7 @@
           "kind": "parameter",
           "type": "IReadOnlyList<string>",
           "required": false,
-          "summary": "Cores de accent oferecidas. Default: as 5 já suportadas (amber/emerald/blue/violet/crimson)."
+          "summary": "Cores de accent oferecidas. Por padrão, as 12 cores da biblioteca."
         },
         {
           "name": "ShowDensity",
@@ -25519,6 +25583,14 @@
           "default": "true",
           "required": false,
           "summary": "Mostra a seção de densidade (Compacto/Padrão/Espaçoso) no dropdown. Default true. P3.3 — Layout density toggle."
+        },
+        {
+          "name": "ShowPresets",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "true",
+          "required": false,
+          "summary": "Show the built-in family selector. Defaults to true."
         },
         {
           "name": "Title",

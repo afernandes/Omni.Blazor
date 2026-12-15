@@ -12,8 +12,10 @@ public class ThemeService : IAsyncDisposable
     private readonly IOmniResponsiveJsModule _responsiveJs;
     private DotNetObjectReference<ThemeService>? _selfRef;
     private bool _colorSchemeSubscribed;
+    private long _schemeRevision;
     private bool _userPicked;
     private bool _disposed;
+    private Task? _initialization;
 
     public ThemePreset Preset { get; private set; } = ThemePreset.Classic;
     public string Accent { get; private set; } = "amber";
@@ -33,26 +35,33 @@ public class ThemeService : IAsyncDisposable
     /// Restore previously saved theme from localStorage and apply it. Safe to
     /// call multiple times — subsequent calls are no-ops once initialized.
     /// </summary>
-    public async Task InitializeAsync()
+    public Task InitializeAsync()
+        => IsInitialized || _disposed ? Task.CompletedTask : _initialization ??= RestorePreferencesAsync();
+
+    // Blazor can dispatch input while the initial JS reads are still pending.
+    // Finish restoring unrelated preferences before applying the user's edit.
+    private Task PendingRestore => _initialization ?? Task.CompletedTask;
+
+    private async Task RestorePreferencesAsync()
     {
-        if (IsInitialized) return;
 
         try
         {
             var saved = await _coreJs.InvokeAsync<string?>("storageGet", StorageKey);
+            if (_disposed) return;
             if (!string.IsNullOrEmpty(saved))
             {
                 var parts = saved.Split('|');
                 Accent = ThemeAccents.Normalize(parts[0]);
                 var mode = parts.ElementAtOrDefault(1)?.ToLowerInvariant();
                 _userPicked = mode is "1" or "0" or "true" or "false";
-                Dark = _userPicked ? mode is "1" or "true" : await _responsiveJs.InvokeAsync<bool>("prefersColorSchemeDark");
+                if (_userPicked) Dark = mode is "1" or "true";
+                else await FollowSystemAsync();
                 Density = ThemePresetCatalog.Density(parts.ElementAtOrDefault(2));
                 Preset = ThemePresetCatalog.Parse(parts.ElementAtOrDefault(3) ??
                     await _coreJs.InvokeAsync<string?>("getAttr", "html", "data-preset"));
                 await ApplyPresetAsync();
                 await ApplyModeAsync();
-                if (!_userPicked) await SubscribeColorSchemeAsync();
                 await _coreJs.InvokeVoidAsync("setAttr", "html", "data-density",
                     Density == LayoutDensity.Comfortable ? null : Density.ToString().ToLowerInvariant());
             }
@@ -97,7 +106,7 @@ public class ThemeService : IAsyncDisposable
         finally
         {
             IsInitialized = true;
-            OnChange?.Invoke();
+            if (!_disposed) OnChange?.Invoke();
         }
     }
 
@@ -116,6 +125,8 @@ public class ThemeService : IAsyncDisposable
     /// <summary>Selects a family and its default accent while preserving density and mode.</summary>
     public async Task SetPresetAsync(ThemePreset preset)
     {
+        await PendingRestore;
+        if (_disposed) return;
         if (!Enum.IsDefined(preset)) throw new ArgumentOutOfRangeException(nameof(preset));
         Preset = preset;
         Accent = ThemePresetCatalog.Accent(preset);
@@ -134,6 +145,8 @@ public class ThemeService : IAsyncDisposable
 
     public async Task SetAccentAsync(string accent)
     {
+        await PendingRestore;
+        if (_disposed) return;
         Accent = ThemeAccents.Normalize(accent);
         await _coreJs.InvokeVoidAsync("setAttr", "html", "data-accent", Accent);
         await PersistAsync();
@@ -142,6 +155,9 @@ public class ThemeService : IAsyncDisposable
 
     public async Task SetDarkAsync(bool dark)
     {
+        await PendingRestore;
+        if (_disposed) return;
+        _schemeRevision++;
         Dark = dark;
         _userPicked = true;
         await UnsubscribeColorSchemeAsync();
@@ -150,7 +166,11 @@ public class ThemeService : IAsyncDisposable
         OnChange?.Invoke();
     }
 
-    public async Task ToggleDarkAsync() => await SetDarkAsync(!Dark);
+    public async Task ToggleDarkAsync()
+    {
+        await PendingRestore;
+        await SetDarkAsync(!Dark);
+    }
 
     /// <summary>Define a densidade global do layout (Compact, Comfortable,
     /// Spacious). Aplica <c>data-density</c> em <c>&lt;html&gt;</c> e
@@ -158,6 +178,8 @@ public class ThemeService : IAsyncDisposable
     /// (mantém os tokens base). Padrão Salesforce/Material design density.</summary>
     public async Task SetDensityAsync(LayoutDensity density)
     {
+        await PendingRestore;
+        if (_disposed) return;
         if (!Enum.IsDefined(density)) throw new ArgumentOutOfRangeException(nameof(density));
         Density = density;
         var value = density == LayoutDensity.Comfortable ? null : density.ToString().ToLowerInvariant();
@@ -175,15 +197,15 @@ public class ThemeService : IAsyncDisposable
     /// </summary>
     public async Task UseSystemColorSchemeAsync()
     {
+        await PendingRestore;
+        if (_disposed) return;
         try
         {
             _userPicked = false;
-            await PersistAsync();
-            // Read current OS preference and apply.
-            var prefersDark = await _responsiveJs.InvokeAsync<bool>("prefersColorSchemeDark");
-            Dark = prefersDark;
+            await FollowSystemAsync();
+            if (_disposed || _userPicked) return;
             await ApplyModeAsync();
-            await SubscribeColorSchemeAsync();
+            await PersistAsync();
             OnChange?.Invoke();
         }
         catch { /* SSR / no-JS */ }
@@ -200,11 +222,22 @@ public class ThemeService : IAsyncDisposable
     public async Task OnColorSchemeChanged(bool prefersDark)
     {
         if (_userPicked || _disposed) return;
+        _schemeRevision++;
         if (Dark == prefersDark) return;
         Dark = prefersDark;
         try { await _coreJs.InvokeVoidAsync("setAttr", "html", "data-theme", Dark ? "dark" : null); }
         catch { /* JS gone */ }
         OnChange?.Invoke();
+    }
+
+    private async Task FollowSystemAsync()
+    {
+        // Subscribe before reading. A newer change or explicit choice wins over a delayed response.
+        var revision = ++_schemeRevision;
+        await SubscribeColorSchemeAsync();
+        if (_disposed || _userPicked || revision != _schemeRevision) return;
+        var dark = await _responsiveJs.InvokeAsync<bool>("prefersColorSchemeDark");
+        if (!_disposed && !_userPicked && revision == _schemeRevision) Dark = dark;
     }
 
     private async Task SubscribeColorSchemeAsync()
@@ -216,6 +249,7 @@ public class ThemeService : IAsyncDisposable
             await _responsiveJs.InvokeAsync<bool>("subscribeColorScheme",
                 "themeService", _selfRef, nameof(OnColorSchemeChanged));
             _colorSchemeSubscribed = true;
+            if (_disposed || _userPicked) await UnsubscribeColorSchemeAsync();
         }
         catch { /* SSR */ }
     }

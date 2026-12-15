@@ -15,6 +15,7 @@
             de tema ao usuário. Pluga em qualquer slot de <code>OmniAppBar</code> e oferece:
         </p>
         <ul>
+            <li><strong>Famílias visuais</strong> Classic, Oceano e Âmbar. Trocar de família aplica a cor inicial e mantém o modo e a densidade.</li>
             <li><strong>Grid de 12 swatches</strong> de accent (amber/emerald/blue/violet/crimson/rose/orange/teal/cyan/indigo/fuchsia/lime)</li>
             <li><strong>Toggle 3-state</strong> de modo: Claro / Escuro / <em>Sistema</em> (segue <code>prefers-color-scheme</code>)</li>
             <li><strong>Toggle de densidade</strong> Compact / Comfortable / Spacious (P3.3)</li>
@@ -171,6 +172,8 @@
         <ShowcaseApiTable Title="OmniThemePicker — Parâmetros">
             <ShowcaseApiRow Name="Accents" Type="IReadOnlyList<string>" Default="(12 cores)"
                             Description="Lista de accents oferecidos. Default inclui as 12 cores Tailwind-harmonizadas." />
+            <ShowcaseApiRow Name="ShowPresets" Type="bool" Default="true"
+                            Description="Permite alternar entre Classic, Oceano e Âmbar." />
             <ShowcaseApiRow Name="ShowDensity" Type="bool" Default="true"
                             Description="Mostra a seção de densidade (Compact/Comfortable/Spacious)." />
             <ShowcaseApiRow Name="Title" Type="string" Default="Tema"

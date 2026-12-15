@@ -4,5 +4,9 @@ namespace Omni.Blazor.Models;
 public enum ThemePreset
 {
     /// <summary>Original warm neutral surfaces and amber accent.</summary>
-    Classic
+    Classic,
+    /// <summary>Cool blue surfaces for forms and data-heavy screens.</summary>
+    Oceano,
+    /// <summary>Warm retail surfaces with amber highlights.</summary>
+    Ambar
 }

@@ -1,0 +1,59 @@
+// Family surfaces are independent of density. A different accent selection
+// retains the chosen surfaces while using the regular palette for that color.
+@mixin surfaces($canvas, $raised, $sunken, $text, $muted, $line, $strong, $shadow) {
+  --omni-bg: #{$canvas};
+  --omni-bg-elev: #{$raised};
+  --omni-bg-sunken: #{$sunken};
+  --omni-fg: #{$text};
+  --omni-fg-muted: #{$muted};
+  --omni-fg-soft: #{$muted};
+  --omni-line: #{$line};
+  --omni-line-strong: #{$strong};
+  --omni-focus: #{$text};
+  --omni-shadow: 0 4px 16px #{$shadow};
+}
+
+@mixin highlight($accent, $hover, $text) {
+  --omni-accent: #{$accent};
+  --omni-accent-hover: #{$hover};
+  --omni-accent-fg: #{$text};
+}
+
+:root[data-preset='oceano'] {
+  @include surfaces(#f2f5fa, #ffffff, #e3edff, #14243a, #52637b, #c1ccdc, #8296b0, rgba(13, 32, 66, .08));
+  --omni-radius: 8px;
+  --omni-radius-sm: 5px;
+  --omni-radius-lg: 12px;
+  --omni-control-radius: 8px;
+  &[data-accent='blue'], [data-omni-swatch='blue'] {
+    @include highlight(#1855b4, #12418a, #ffffff);
+  }
+  &[data-theme='dark'] {
+    @include surfaces(#0b1322, #142137, #253c60, #eff5ff, #b1c1da, #42536d, #7086a7, rgba(0, 0, 0, .32));
+    &[data-accent='blue'], [data-omni-swatch='blue'] {
+      @include highlight(#91bdff, #b2d2ff, #081d39);
+    }
+  }
+}
+
+:root[data-preset='ambar'] {
+  @include surfaces(#faf6ef, #fffdfa, #fbe8c7, #2c211a, #6d5947, #d8cabc, #a58e74, rgba(87, 52, 16, .09));
+  --omni-radius: 12px;
+  --omni-radius-sm: 8px;
+  --omni-radius-lg: 18px;
+  --omni-control-radius: 12px;
+  &[data-accent='amber'], [data-omni-swatch='amber'] {
+    @include highlight(#d97706, #ef940b, #18181b);
+  }
+  &[data-theme='dark'] {
+    @include surfaces(#191511, #28211c, #49321b, #fff5e8, #dfc9ac, #625242, #9d886d, rgba(0, 0, 0, .36));
+    &[data-accent='amber'], [data-omni-swatch='amber'] {
+      @include highlight(#ffb84c, #ffd58b, #251606);
+    }
+  }
+}
+
+.omni-theme-picker-presets {
+  margin-block-start: .375rem;
+  cursor: pointer;
+}

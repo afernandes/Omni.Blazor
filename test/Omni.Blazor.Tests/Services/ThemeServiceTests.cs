@@ -311,4 +311,61 @@ public class ThemeServiceTests : TestContextBase
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => service.SetPresetAsync((ThemePreset)999));
         Assert.Equal(ThemePreset.Classic, service.Preset);
     }
+
+    [Theory]
+    [InlineData(ThemePreset.Oceano, "blue", "oceano")]
+    [InlineData(ThemePreset.Ambar, "amber", "ambar")]
+    public async Task SetPresetAsync_SwitchThenReload_PreservesModeDensityAndIndependentAccent(
+        ThemePreset preset, string accent, string key)
+    {
+        await using var service = NewService();
+        await service.SetModeAsync(ThemeMode.Dark);
+        await service.SetDensityAsync(LayoutDensity.Spacious);
+        await service.SetPresetAsync(preset);
+        Assert.Equal(accent, service.Accent);
+        await service.SetAccentAsync("teal");
+        var saved = Assert.IsType<string>(JSInterop.Invocations["omniBlazor.storageSet"].Last().Arguments.Last());
+        Assert.Equal($"teal|1|spacious|{key}", saved);
+        JSInterop.Setup<string?>("omniBlazor.storageGet", "omni.theme").SetResult(saved);
+        await using var restored = NewService();
+        await restored.InitializeAsync();
+        Assert.Equal(preset, restored.Preset);
+        Assert.Equal("teal", restored.Accent);
+        Assert.Equal(ThemeMode.Dark, restored.Mode);
+        Assert.Equal(LayoutDensity.Spacious, restored.Density);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UseSystemColorSchemeAsync_DelayedRead_DoesNotOverwriteNewerMode(bool manual)
+    {
+        var read = JSInterop.Setup<bool>("omniBlazor.prefersColorSchemeDark");
+        await using var service = NewService();
+        var applying = service.UseSystemColorSchemeAsync();
+        JSInterop.VerifyInvoke("omniBlazor.subscribeColorScheme");
+        if (manual) await service.SetDarkAsync(true);
+        else await service.OnColorSchemeChanged(true);
+        read.SetResult(false);
+        await applying;
+        Assert.True(service.Dark);
+        Assert.Equal(manual ? ThemeMode.Dark : ThemeMode.System, service.Mode);
+    }
+
+    [Fact]
+    public async Task SetPresetAsync_WhileRestoringPreferences_KeepsLatestChoice()
+    {
+        var read = JSInterop.Setup<string?>("omniBlazor.storageGet", "omni.theme");
+        await using var service = NewService();
+        var startup = service.InitializeAsync();
+        Assert.Same(startup, service.InitializeAsync());
+        var select = service.SetPresetAsync(ThemePreset.Oceano);
+        read.SetResult("amber|1|compact|classic");
+        await Task.WhenAll(startup, select);
+        Assert.Equal(ThemePreset.Oceano, service.Preset);
+        Assert.Equal("blue", service.Accent);
+        Assert.Equal(ThemeMode.Dark, service.Mode);
+        Assert.Equal(LayoutDensity.Compact, service.Density);
+        Assert.Equal("blue|1|compact|oceano", JSInterop.Invocations["omniBlazor.storageSet"].Last().Arguments.Last());
+    }
 }

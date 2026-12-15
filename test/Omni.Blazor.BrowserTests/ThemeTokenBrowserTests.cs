@@ -92,4 +92,50 @@ public sealed class ThemeTokenBrowserTests
                 """);
             Assert.Equal(["6px,5px,7px,12px", "10px,8px,12px,12px", "14px,12px,16px,12px"], sizes);
         });
+
+    [Fact]
+    public Task Presets_FormTextAndValidation_MeetContrastOnCanvasAndRaisedSurfaces()
+        => VerifyAsync(async page =>
+        {
+            var failures = await page.EvaluateAsync<string[]>("""
+                () => {
+                    const root = document.documentElement;
+                    const main = document.querySelector('main');
+                    main.insertAdjacentHTML('beforeend', '<div class="omni-field-error">Error</div><div class="omni-validation-message">Invalid</div>');
+                    const canvas = document.createElement('canvas').getContext('2d');
+                    const lum = color => {
+                        canvas.fillStyle = color;
+                        canvas.fillRect(0, 0, 1, 1);
+                        const rgb = canvas.getImageData(0, 0, 1, 1).data.slice(0, 3);
+                        return rgb.reduce((sum, value, i) => {
+                            const v = value / 255;
+                            return sum + [.2126, .7152, .0722][i] * (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+                        }, 0);
+                    };
+                    const failures = [];
+                    for (const family of ['classic', 'oceano', 'ambar']) {
+                        root.dataset.preset = family;
+                        root.dataset.accent = family === 'oceano' ? 'blue' : 'amber';
+                        for (const mode of ['light','dark']) {
+                            root.dataset.theme = mode;
+                            const tokens = getComputedStyle(root);
+                            const value = key => tokens.getPropertyValue('--omni-' + key).trim();
+                            const check = (fg, bg) => {
+                                const a = lum(fg), b = lum(bg);
+                                if ((Math.max(a,b)+.05)/(Math.min(a,b)+.05) < 4.5)
+                                    failures.push([family,mode,fg,bg].join(' '));
+                            };
+                            for (const bg of ['bg', 'bg-elev']) {
+                                for (const fg of ['fg', 'fg-muted']) check(value(fg), value(bg));
+                                for (const el of main.querySelectorAll('.omni-field-error, .omni-validation-message'))
+                                    check(getComputedStyle(el).color, value(bg));
+                            }
+                            for (const state of ['accent', 'accent-hover']) check(value('accent-fg'), value(state));
+                        }
+                    }
+                    return failures;
+                }
+                """);
+            Assert.Empty(failures);
+        });
 }

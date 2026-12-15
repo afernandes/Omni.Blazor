@@ -2529,7 +2529,7 @@ button.omni-select-load-more:disabled {
 }
 .omni-field-required::after { content: '*'; color: var(--omni-danger); }
 .omni-field-hint  { font-size: 11px; color: var(--omni-fg-soft); }
-.omni-field-error { font-size: 11px; color: var(--omni-danger); }
+.omni-field-error { font-size: 11px; color: var(--omni-danger-text); }
 
 // The message line under a field — hint, error, or the blank placeholder that
 // holds its place — must measure the same in all three states. Otherwise the
@@ -2550,7 +2550,7 @@ button.omni-select-load-more:disabled {
 .omni-field > .omni-field-message-reserve { min-height: 1lh; }
 .omni-validation-message {
   font-size: 11px;
-  color: var(--omni-danger);
+  color: var(--omni-danger-text);
   display: flex; flex-direction: column; gap: 2px;
   margin-top: 2px;
 }

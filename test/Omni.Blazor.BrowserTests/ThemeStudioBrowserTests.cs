@@ -124,4 +124,32 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(studio.Locator("output")).ToContainTextAsync("Ao passar o mouse");
         await Assertions.Expect(studio.Locator("output")).Not.ToContainTextAsync("abaixo de AA");
     }
+
+    [Theory]
+    [InlineData("oceano", "blue", "rgb(24, 85, 180)", "rgb(145, 189, 255)")]
+    [InlineData("ambar", "amber", "rgb(217, 119, 6)", "rgb(255, 184, 76)")]
+    public async Task Preset_SelectAndReload_UsesCorrespondingSurfaces(string preset, string accent, string light, string dark)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trigger = page.Locator(".omni-theme-picker-btn:visible").First;
+        await trigger.ClickAsync();
+        var panel = page.Locator(".omni-theme-picker-panel:visible").First;
+        await panel.Locator("select").SelectOptionAsync(preset);
+        var button = page.GetByTestId("theme-studio").Locator(".preview button").First;
+        await Assertions.Expect(button).ToHaveCSSAsync("background-color", light);
+        await Assertions.Expect(panel.Locator($"[title='{accent}'] span")).ToHaveCSSAsync("background-color", light);
+        await panel.Locator(".omni-theme-picker-mode-btn").Nth(1).ClickAsync();
+        await Assertions.Expect(button).ToHaveCSSAsync("background-color", dark);
+        await page.WaitForFunctionAsync("k => localStorage.getItem('omni.theme')?.endsWith('|1|comfortable|' + k)", preset);
+        await page.ReloadAsync();
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-preset", preset);
+        await Assertions.Expect(button).ToHaveCSSAsync("background-color", dark);
+        await trigger.ClickAsync();
+        await Assertions.Expect(panel.Locator("select")).ToHaveValueAsync(preset);
+    }
 }
