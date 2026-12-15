@@ -85,14 +85,14 @@ public partial class OmniDataGrid<TItem>
         }
     }
 
-    private IEnumerable<TItem> ShapeLocalRows(IEnumerable<TItem> rows)
+    private IEnumerable<TItem> FilterLocalRows(IEnumerable<TItem> rows)
     {
         if (!string.IsNullOrWhiteSpace(_search))
         {
             var query = _search.Trim();
             rows = rows.Where(row => MatchesSearch(row, query));
         }
-        return ApplyMultiSort(ApplyColumnFilters(rows));
+        return ApplyColumnFilters(rows);
     }
 
     private bool MatchesSearch(TItem row, string query)
@@ -108,31 +108,36 @@ public partial class OmniDataGrid<TItem>
 
     private void ApplyInMemory()
     {
-        var rows = ShapeLocalRows(Data ?? Enumerable.Empty<TItem>());
+        var rows = FilterLocalRows(Data ?? Enumerable.Empty<TItem>());
         if (IsGroupMode)
         {
             // Groups must be built over the complete result, before paging.
-            ApplyInMemoryGrouped(rows.ToList());
+            ApplyInMemoryGrouped(ApplyMultiSort(rows).ToList());
             return;
         }
 
         _allGroups = null;
         if (!EffectivePaging)
         {
-            _view = rows.ToList();
+            _view = ApplyMultiSort(rows).ToList();
             _totalCount = _view.Count;
             _pageStart = _totalCount == 0 ? 0 : 1;
             _pageEnd = _totalCount;
             return;
         }
 
-        // Count and slice indexed sources without copying the entire collection.
-        // Materialize lazy filters and sorts once so the count and page agree.
-        var indexed = rows as IList<TItem> ?? rows.ToList();
-        _totalCount = indexed.Count;
+        // Keep OrderBy deferred until after Skip/Take. LINQ can then order just
+        // the requested window. Never enumerate a lazy filter twice for Count.
+        if (!rows.TryGetNonEnumeratedCount(out _totalCount))
+        {
+            var snapshot = rows.ToList();
+            _totalCount = snapshot.Count;
+            rows = snapshot;
+        }
+
         _page = Math.Min(_page, Math.Max(0, TotalPages - 1));
         var offset = _page * PageSize;
-        _view = indexed.Skip(offset).Take(PageSize).ToList();
+        _view = ApplyMultiSort(rows).Skip(offset).Take(PageSize).ToList();
         _pageStart = _totalCount == 0 ? 0 : offset + 1;
         _pageEnd = offset + _view.Count;
     }
@@ -152,7 +157,7 @@ public partial class OmniDataGrid<TItem>
         // between renders or compute totals from the current page alone.
         if (aggregateRows is null)
         {
-            var rows = ShapeLocalRows(Data ?? Enumerable.Empty<TItem>());
+            var rows = ApplyMultiSort(FilterLocalRows(Data ?? Enumerable.Empty<TItem>()));
             aggregateRows = rows is TItem[] or List<TItem> ? (IReadOnlyList<TItem>)rows : rows.ToList();
         }
         return ComputeAggregate(column, aggregateRows);

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Omni.Blazor/Omni.Blazor.csproj" />
+    <PackageReference Include="Microsoft.Playwright" />
+    <None Update="measure.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

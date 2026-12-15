@@ -1,0 +1,20 @@
+@using Microsoft.AspNetCore.Components.Forms
+
+<section id="workload">
+    <OmniHidden />
+    <OmniDataGrid @ref="_grid" TItem="int" Data="@Rows" AllowSearch PageSize="20">
+        <Columns>
+            <OmniDataGridColumn TItem="int" Title="Value" Property="@(value => value)" />
+        </Columns>
+    </OmniDataGrid>
+    <CascadingValue Value="_context" IsFixed="true">
+        <div id="typing">
+            <OmniTextBox @ref="_input" ValueExpression="@(() => _value)" Validation="@Validator" />
+            <OmniValidationMessage TValue="string" For="@(() => _value)" />
+        </div>
+        @foreach (var field in _fields)
+        {
+            <OmniTextBox @key="field" ValueExpression="@(() => field.Value)" />
+        }
+    </CascadingValue>
+</section>
