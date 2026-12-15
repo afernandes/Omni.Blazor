@@ -1045,8 +1045,8 @@
 // ——— Button ———————————————————————————————————————————————————————————
 .omni-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 8px 14px; border-radius: 8px;
-  border: 1px solid var(--omni-line);
+  padding: 8px 14px; border-radius: var(--omni-button-radius, var(--omni-control-radius));
+  border: var(--omni-control-border) solid var(--omni-button-border, var(--omni-line));
   background: var(--omni-bg-elev);
   color: var(--omni-fg);
   font-family: var(--omni-font-ui);
@@ -1054,16 +1054,16 @@
   line-height: 1;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 120ms, border-color 120ms, transform 80ms, color 120ms, box-shadow 120ms;
+  transition: background var(--omni-control-duration) var(--omni-control-timing), border-color var(--omni-control-duration) var(--omni-control-timing), transform 80ms, color var(--omni-control-duration) var(--omni-control-timing), box-shadow var(--omni-control-duration) var(--omni-control-timing);
 }
 .omni-btn:hover:not(:disabled) { background: var(--omni-bg-sunken); border-color: var(--omni-line-strong); }
 .omni-btn:active:not(:disabled) { transform: translateY(1px); }
 .omni-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .omni-btn-primary {
-  background: var(--omni-accent); color: var(--omni-accent-fg); border-color: var(--omni-accent);
+  background: var(--omni-button-primary, var(--omni-accent)); color: var(--omni-button-primary-fg, var(--omni-accent-fg)); border-color: var(--omni-button-primary, var(--omni-accent));
 }
-.omni-btn-primary:hover:not(:disabled) { background: var(--omni-accent-hover); border-color: var(--omni-accent-hover); }
+.omni-btn-primary:hover:not(:disabled) { background: var(--omni-button-primary-hover, var(--omni-accent-hover)); border-color: var(--omni-button-primary-hover, var(--omni-accent-hover)); }
 
 .omni-btn-ghost {
   background: transparent; border-color: transparent;
@@ -1353,9 +1353,9 @@
 .omni-card {
   display: flex;
   flex-direction: column;
-  background: var(--omni-bg-elev);
+  background: var(--omni-card-bg, var(--omni-bg-elev));
   border: 1px solid var(--omni-line);
-  border-radius: var(--omni-radius);
+  border-radius: var(--omni-card-radius, var(--omni-radius));
   overflow: hidden;
 }
 .omni-card-elevated  { box-shadow: var(--omni-shadow); }
@@ -1737,13 +1737,13 @@
 .omni-input {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid var(--omni-line);
-  border-radius: 8px;
-  background: var(--omni-bg-elev);
+  border: var(--omni-control-border) solid var(--omni-input-border, var(--omni-line));
+  border-radius: var(--omni-input-radius, var(--omni-control-radius));
+  background: var(--omni-input-bg, var(--omni-bg-elev));
   color: var(--omni-fg);
   font-family: var(--omni-font-ui); font-size: 14px;
   line-height: 1.4;
-  transition: border-color 120ms, box-shadow 120ms, background 120ms;
+  transition: border-color var(--omni-control-duration) var(--omni-control-timing), box-shadow var(--omni-control-duration) var(--omni-control-timing), background var(--omni-control-duration) var(--omni-control-timing);
 }
 .omni-input::placeholder { color: var(--omni-fg-soft); }
 /* Edge injects its own reveal eye into every input[type=password] and its own
