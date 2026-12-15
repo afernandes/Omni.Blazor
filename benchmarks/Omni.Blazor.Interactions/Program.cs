@@ -4,6 +4,8 @@ using Microsoft.Playwright;
 using Omni.Blazor;
 using Omni.Blazor.Interactions;
 
+bool recovery = args is ["--recovery"];
+if (recovery) args = [];
 int cycles = args.Length == 0 ? 100 : int.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture);
 int pause = args.Length < 2 ? 0 : int.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture);
 ArgumentOutOfRangeException.ThrowIfNegative(pause);
@@ -21,8 +23,10 @@ builder.WebHost.UseStaticWebAssets();
 builder.Services.AddSingleton(counters);
 builder.Services.AddSingleton<CircuitHandler>(counters);
 builder.Services.AddSingleton(validation);
+if (recovery) builder.Services.AddSingleton<RecoveryTrial>();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents(options =>
 {
+    if (recovery) options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromSeconds(8);
     if (reconnect) options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromSeconds(15);
 });
 builder.Services.AddOmniComponents();
@@ -37,6 +41,12 @@ try
 {
     using var playwright = await Playwright.CreateAsync();
     await using var browser = await playwright.Chromium.LaunchAsync();
+    if (recovery)
+    {
+        await app.Services.GetRequiredService<RecoveryTrial>().RunAsync(browser, app.Urls.Single(), counters);
+        return;
+    }
+
     var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "measure.js"));
     var errors = new ConcurrentQueue<string>();
     async Task<string> RunClientAsync()

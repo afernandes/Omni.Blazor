@@ -4,7 +4,7 @@ namespace Omni.Blazor.Models;
 /// Optional persistence contract for providers that can correlate a write with
 /// a subsequent status query. The form uses PersistAsync instead of its CRUD delegates.
 /// </summary>
-public interface ITrackedDataGridFormProvider<TItem, TKey> : IDataGridFormProvider<TItem, TKey>
+public interface IDataGridFormTrackedProvider<TItem, TKey> : IDataGridFormProvider<TItem, TKey>
     where TItem : class
     where TKey : notnull
 {

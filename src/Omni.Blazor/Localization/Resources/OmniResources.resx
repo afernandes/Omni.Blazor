@@ -243,6 +243,9 @@
   <data name="DataGridFormOutcomeUnknown" xml:space="preserve">
     <value>Não foi possível confirmar a alteração. Verifique o resultado no serviço antes de tentar novamente.</value>
   </data>
+  <data name="DataGridFormDraftAvailable" xml:space="preserve">
+    <value>Há uma edição anterior. Reabra o registro correspondente para continuar.</value>
+  </data>
   <data name="DataGridFormUnsavedChangesTitle" xml:space="preserve">
     <value>Descartar alterações?</value>
   </data>

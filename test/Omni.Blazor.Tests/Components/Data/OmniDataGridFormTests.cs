@@ -418,6 +418,8 @@ public sealed class OmniDataGridFormTests : TestContextBase
         cut.WaitForAssertion(() =>
         {
             Assert.Equal(1, provider.DeleteCalls);
+            Assert.DoesNotContain(Guid.Empty, provider.Attempts);
+            Assert.Equal(3, provider.Attempts.Distinct().Count());
             Assert.DoesNotContain("Ana Maria", cut.Find("tbody").TextContent);
         });
     }
@@ -469,7 +471,7 @@ public sealed class OmniDataGridFormTests : TestContextBase
         Assert.Equal(operation, pending.Operation);
         Assert.Contains(pending.Id.ToString(), cut.Find(".omni-data-grid-form-pending").TextContent);
         Assert.Empty(cut.FindAll(button));
-        await cut.Instance.RefreshAsync();
+        await cut.Instance.RefreshAsync(Xunit.TestContext.Current.CancellationToken);
         await cut.Instance.ResolveMutationAsync(Guid.NewGuid(), false);
         Assert.Same(pending, cut.Instance.PendingMutation);
         if (operation == DataGridFormOperation.Edit)
@@ -512,6 +514,134 @@ public sealed class OmniDataGridFormTests : TestContextBase
         cut.Find(".omni-data-grid-form-editor .omni-btn-primary").Click();
         cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".omni-data-grid-form-editor")));
         Assert.Equal(2, attempts);
+    }
+
+    [Fact]
+    public async Task RestoreDraftAsync_RecreatedForm_PreservesDetachedEditsAndDiscardGuard()
+    {
+        var row = new Cliente { Id = 1, Nome = "Ana" };
+        var recovery = new DataGridFormRecovery<Cliente, int>(
+            value => new Cliente { Id = value.Id, Nome = value.Nome }, TimeSpan.FromMinutes(15));
+        var schema = CreateSchema();
+        var rows = new List<Cliente> { row };
+        var first = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Recovery, recovery)
+            .Add(c => c.Schema, schema)
+            .Add(c => c.Items, rows));
+        first.FindAll("tbody button").Single(button => button.TextContent.Contains("Editar")).Click();
+        first.Find("input[name='Nome']").Input("Ana Maria");
+        await first.InvokeAsync(first.Instance.Dispose);
+
+        var second = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Recovery, recovery)
+            .Add(c => c.Schema, schema)
+            .Add(c => c.Items, rows)
+            .Add(c => c.ConfirmDiscardChanges, true));
+        Assert.False(await second.Instance.RestoreDraftAsync(new Cliente { Id = 2 }));
+        Assert.True(recovery.HasDraft);
+        Assert.True(await second.Instance.RestoreDraftAsync(row));
+        Assert.False(recovery.HasDraft);
+        Assert.False(await second.Instance.RestoreDraftAsync(row));
+        Assert.Equal("Ana Maria", second.Find("input[name='Nome']").GetAttribute("value"));
+        Assert.Equal("Ana", row.Nome);
+        second.Find(".omni-data-grid-form-editor-header button").Click();
+        Assert.NotNull(second.Find(".omni-data-grid-form-discard-confirm"));
+    }
+
+    [Fact]
+    public async Task RestoreDraftAsync_RightsRevoked_DoesNotExposeOrConsumeDraft()
+    {
+        var slot = new DataGridFormRecovery<Cliente, int>(
+            row => new Cliente { Id = row.Id, Nome = row.Nome }, TimeSpan.FromMinutes(1));
+        var row = new Cliente { Id = 1, Nome = "Ana" };
+        var rows = new List<Cliente> { row };
+        var first = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Recovery, slot)
+            .Add(c => c.Schema, CreateSchema())
+            .Add(c => c.Items, rows));
+        first.FindAll("tbody button").Single(button => button.TextContent.Contains("Editar")).Click();
+        first.Find("input[name='Nome']").Input("Confidencial");
+        await first.InvokeAsync(first.Instance.Dispose);
+        var second = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Recovery, slot)
+            .Add(c => c.AllowEdit, false)
+            .Add(c => c.Schema, CreateSchema())
+            .Add(c => c.Items, rows));
+        Assert.False(await second.Instance.RestoreDraftAsync(row));
+        Assert.DoesNotContain("Confidencial", second.Markup);
+        Assert.True(slot.HasDraft);
+    }
+
+    [Fact]
+    public void Detach_ExpiredDraft_DropsOrdinaryDraftButKeepsPendingReceipt()
+    {
+        var clock = new RecoveryClock();
+        var slot = new DataGridFormRecovery<Cliente, int>(
+            row => new Cliente { Id = row.Id }, TimeSpan.FromMinutes(1), clock);
+        slot.Attach();
+        Assert.Throws<InvalidOperationException>(slot.Attach);
+        slot.Detach(DataGridFormOperation.Edit, 1, new Cliente { Id = 1 }, null);
+        Assert.True(slot.HasDraft);
+        clock.Advance();
+        Assert.False(slot.HasDraft);
+        var id = Guid.NewGuid();
+        slot.Attach();
+        slot.Detach(DataGridFormOperation.Edit, 1, new Cliente { Id = 1 }, id);
+        clock.Advance();
+        Assert.Equal(id, slot.PendingId);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Dispose_PendingWrite_RequiresReconciliationAndIgnoresLateCallback(bool lateSuccess)
+    {
+        var slot = new DataGridFormRecovery<Cliente, int>(
+            value => new Cliente { Id = value.Id, Nome = value.Nome }, TimeSpan.FromMinutes(1));
+        var response = new TaskCompletionSource<DataGridFormMutationResult<Cliente>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int writes = 0;
+        int oldCallbacks = 0;
+        var provider = new DelegateDataGridFormProvider<Cliente, int>(
+            (_, _) => ValueTask.FromResult(new GridLoadResult<Cliente>([], 0)),
+            (_, token) =>
+            {
+                writes++;
+                started.SetResult(token);
+                return new ValueTask<DataGridFormMutationResult<Cliente>>(response.Task);
+            },
+            (_, _, _) => throw new InvalidOperationException(),
+            (_, _) => throw new InvalidOperationException());
+        var first = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Recovery, slot)
+            .Add(c => c.Schema, CreateSchema())
+            .Add(c => c.Provider, provider)
+            .Add(c => c.OperationFailed, _ => oldCallbacks++)
+            .Add(c => c.OperationCompleted, _ => oldCallbacks++));
+        first.Find(".omni-data-grid-form-create").Click();
+        first.Find("input[name='Nome']").Input("Bruno");
+        var saving = first.Find(".omni-data-grid-form-editor .omni-btn-primary").ClickAsync(new());
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await first.InvokeAsync(first.Instance.Dispose);
+        Assert.True(token.IsCancellationRequested);
+        var id = slot.PendingId;
+        Assert.NotNull(id);
+        var second = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Recovery, slot)
+            .Add(c => c.Schema, CreateSchema())
+            .Add(c => c.Provider, provider));
+        Assert.True(await second.Instance.RestoreDraftAsync());
+        var persisted = new Cliente { Id = 2, Nome = "Bruno" };
+        if (lateSuccess) response.SetResult(DataGridFormMutationResult<Cliente>.Success(persisted));
+        else response.SetException(new HttpRequestException("lost"));
+        await saving.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        Assert.Equal(0, oldCallbacks);
+        Assert.Equal(id, second.Instance.PendingMutation?.Id);
+        Assert.Empty(second.FindAll(".omni-data-grid-form-editor"));
+        await second.Instance.ResolveMutationAsync(id.Value, lateSuccess, persisted);
+        Assert.Equal(!lateSuccess, second.FindAll(".omni-data-grid-form-editor").Count == 1);
+        Assert.Equal(1, writes);
     }
 
     [Fact]
@@ -1009,8 +1139,23 @@ public sealed class OmniDataGridFormTests : TestContextBase
             => ValueTask.FromResult(DataGridFormMutationResult<Cliente>.Deleted());
     }
 
-    private sealed class RecordingProvider(List<Cliente> items) : IDataGridFormProvider<Cliente, int>
+    private sealed class RecordingProvider(List<Cliente> items) : IDataGridFormTrackedProvider<Cliente, int>
     {
+        public List<Guid> Attempts { get; } = [];
+
+        public ValueTask<DataGridFormMutationResult<Cliente>> PersistAsync(
+            DataGridFormMutation<Cliente, int> mutation, CancellationToken cancellationToken)
+        {
+            Attempts.Add(mutation.Id);
+            return mutation.Operation switch
+            {
+                DataGridFormOperation.Create => CreateAsync(mutation.Item, cancellationToken),
+                DataGridFormOperation.Edit => UpdateAsync(mutation.Key, mutation.Item, cancellationToken),
+                DataGridFormOperation.Delete => DeleteAsync(mutation.Key, cancellationToken),
+                _ => throw new ArgumentOutOfRangeException(nameof(mutation))
+            };
+        }
+
         public int CreateCalls { get; private set; }
         public int UpdateCalls { get; private set; }
         public int DeleteCalls { get; private set; }

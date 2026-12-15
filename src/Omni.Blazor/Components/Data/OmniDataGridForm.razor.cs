@@ -312,6 +312,7 @@ public partial class OmniDataGridForm<
             throw new InvalidOperationException(
                 $"OmniDataGridForm received {count} local items; the configured maximum is {MaximumItems}.");
         UpdateSelectionSnapshot(Selection);
+        AttachRecovery();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -364,6 +365,7 @@ public partial class OmniDataGridForm<
             _operationFailure = null;
             if (!applied)
             {
+                if (_draft is not null) _restored = _editorDirty = true;
                 StateHasChanged();
                 return;
             }
@@ -473,7 +475,12 @@ public partial class OmniDataGridForm<
 
     private void OpenCreate()
     {
-        if (!CanCreate || Schema.CreateOptions is not { } options) return;
+        if (_draft is not null || _saving || !CanCreate || Schema.CreateOptions is not { } options) return;
+        if (_attachedRecovery?.Peek() is { } entry)
+        {
+            Restore(entry, null);
+            return;
+        }
         TItem draft = options.Factory()
             ?? throw new InvalidOperationException("DataGridForm create factory returned null.");
         _operationFailure = null;
@@ -484,7 +491,12 @@ public partial class OmniDataGridForm<
 
     private void OpenEdit(TItem item)
     {
-        if (!CanEdit(item) || Schema.EditOptions is not { } options) return;
+        if (_draft is not null || _saving || !CanEdit(item) || Schema.EditOptions is not { } options) return;
+        if (_attachedRecovery?.Peek() is { } entry)
+        {
+            Restore(entry, item);
+            return;
+        }
         TItem draft = options.CloneItem(item)
             ?? throw new InvalidOperationException("DataGridForm edit clone returned null.");
         if (ReferenceEquals(draft, item))
@@ -502,6 +514,7 @@ public partial class OmniDataGridForm<
 
     private bool CanCreate
         => !WriteBlocked && IsCreateVisible
+           && (_attachedRecovery?.Peek() is null or { Operation: DataGridFormOperation.Create })
            && !Disabled
            && !ReadOnly
            && AllowCreate
@@ -519,7 +532,9 @@ public partial class OmniDataGridForm<
            && (options.VisibleWhen?.Invoke() ?? true);
 
     private bool CanDelete(TItem item)
-        => !WriteBlocked && IsDeleteVisible(item)
+        => _draft is null && !WriteBlocked && IsDeleteVisible(item)
+           && (_attachedRecovery?.Peek() is not { } held ||
+               (held.Operation == DataGridFormOperation.Delete && EqualityComparer<TKey>.Default.Equals(held.Key!, ResolveKey(item))))
            && !Disabled
            && !ReadOnly
            && AllowDelete
@@ -538,6 +553,8 @@ public partial class OmniDataGridForm<
 
     private bool CanEdit(TItem item)
         => !WriteBlocked && IsEditVisible(item)
+           && (_attachedRecovery?.Peek() is not { } held ||
+               (held.Operation == DataGridFormOperation.Edit && EqualityComparer<TKey>.Default.Equals(held.Key!, ResolveKey(item))))
            && !Disabled
            && !ReadOnly
            && AllowEdit
@@ -583,6 +600,7 @@ public partial class OmniDataGridForm<
                 Provider is null ? null : _entityMutationProvider,
                 MaximumItems,
                 operation.Token);
+            if (Volatile.Read(ref _disposeState) != 0) return;
             if (!result.Succeeded)
             {
                 await ReportFailureAsync(DataGridFormOperation.Create, draft, default, result);
@@ -621,6 +639,7 @@ public partial class OmniDataGridForm<
 
     private async Task SaveEditAsync(TItem source, TItem draft)
     {
+        if (!CanEdit(source)) return;
         TKey key = ResolveKey(source);
         if (!EqualityComparer<TKey>.Default.Equals(key, ResolveKey(draft)))
         {
@@ -647,6 +666,7 @@ public partial class OmniDataGridForm<
                 Items,
                 Provider is null ? null : _entityMutationProvider,
                 operation.Token);
+            if (Volatile.Read(ref _disposeState) != 0) return;
             if (!result.Succeeded)
             {
                 await ReportFailureAsync(DataGridFormOperation.Edit, draft, key, result);
@@ -685,6 +705,11 @@ public partial class OmniDataGridForm<
     private Task RequestDeleteAsync(TItem item)
     {
         if (!CanDelete(item)) return Task.CompletedTask;
+        if (_attachedRecovery?.Peek() is { } entry)
+        {
+            Restore(entry, item);
+            return Task.CompletedTask;
+        }
         _operationFailure = null;
         _confirmationItem = item;
         _confirmationAction = null;
@@ -693,6 +718,7 @@ public partial class OmniDataGridForm<
 
     private async Task DeleteConfirmedAsync(TItem item)
     {
+        if (!CanDelete(item)) return;
         TKey key = ResolveKey(item);
         if (!TryBeginRowOperation(key, DataGridFormOperation.Delete, null, out CancellationTokenSource operation))
             return;
@@ -709,6 +735,7 @@ public partial class OmniDataGridForm<
                 Provider is null ? null : _entityMutationProvider,
                 MinimumItems,
                 operation.Token);
+            if (Volatile.Read(ref _disposeState) != 0) return;
             if (!result.Succeeded)
             {
                 await ReportFailureAsync(DataGridFormOperation.Delete, item, key, result);
@@ -795,11 +822,11 @@ public partial class OmniDataGridForm<
            && !ShouldPlaceInline(item, action.Placement, action.Priority, GetActionOrderIndex(action));
 
     private bool ShouldRenderDeleteInline(TItem item, DataGridFormDeleteOptions<TItem> options)
-        => !WriteBlocked && IsDeleteVisible(item)
+        => IsDeleteVisible(item)
            && ShouldPlaceInline(item, options.Placement, options.Priority, Schema.Actions.Count + 1);
 
     private bool ShouldRenderDeleteInMenu(TItem item, DataGridFormDeleteOptions<TItem> options)
-        => !WriteBlocked && IsDeleteVisible(item)
+        => IsDeleteVisible(item)
            && !ShouldPlaceInline(item, options.Placement, options.Priority, Schema.Actions.Count + 1);
 
     private bool ShouldRenderReorderInline(TItem item, int offset)
@@ -1288,7 +1315,7 @@ public partial class OmniDataGridForm<
     private Task CancelEditorAsync()
     {
         if (_saving) return Task.CompletedTask;
-        if (ConfirmDiscardChanges && (_editor?.IsModified ?? _editorDirty))
+        if (ConfirmDiscardChanges && (_restored || (_editor?.IsModified ?? _editorDirty)))
         {
             _discardConfirmationOpen = true;
             return Task.CompletedTask;
@@ -1299,7 +1326,7 @@ public partial class OmniDataGridForm<
 
     private Task EditorDirtyChangedAsync(bool dirty)
     {
-        _editorDirty = dirty;
+        _editorDirty = _restored || dirty;
         return Task.CompletedTask;
     }
 
@@ -1328,7 +1355,7 @@ public partial class OmniDataGridForm<
         _editingSource = null;
         _editorOperation = null;
         _editor = null;
-        _editorDirty = false;
+        _restored = _editorDirty = false;
         _discardConfirmationOpen = false;
     }
 
@@ -1543,6 +1570,7 @@ public partial class OmniDataGridForm<
         string? actionId = null,
         int affectedCount = 1)
     {
+        if (Volatile.Read(ref _disposeState) != 0) return;
         if (OperationCompleted.HasDelegate)
             await OperationCompleted.InvokeAsync(
                 new DataGridFormOperationEventArgs<TItem, TKey>(operation, item, key, actionId, affectedCount));
@@ -1579,6 +1607,7 @@ public partial class OmniDataGridForm<
         string? actionId = null,
         int affectedCount = 1)
     {
+        if (Volatile.Read(ref _disposeState) != 0) return;
         string message = result.Message ?? (result.Status switch
         {
             DataGridFormMutationStatus.ValidationFailed => Texts.DataGridFormValidationFailed,
@@ -1609,6 +1638,18 @@ public partial class OmniDataGridForm<
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposeState, 1) != 0) return;
+        try
+        {
+            DetachRecovery();
+        }
+        finally
+        {
+            DisposeOperations();
+        }
+    }
+
+    private void DisposeOperations()
+    {
         _lifetime.Cancel();
         _entityEditor.Dispose();
         _createOperation?.Cancel();
@@ -1670,7 +1711,7 @@ public partial class OmniDataGridForm<
             owner._dispatching = mutation;
             try
             {
-                var result = provider is ITrackedDataGridFormProvider<TItem, TKey> tracked
+                var result = provider is IDataGridFormTrackedProvider<TItem, TKey> tracked
                     ? await tracked.PersistAsync(mutation, token)
                     : operation switch
                     {

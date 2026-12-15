@@ -324,6 +324,9 @@ public class OmniTexts
     /// <summary>DataGridForm write awaiting confirmation from the service.</summary>
     private string _valueForDataGridFormOutcomeUnknown = "Não foi possível confirmar a alteração. Verifique o resultado no serviço antes de tentar novamente.";
     public string DataGridFormOutcomeUnknown { get => Resolve(nameof(DataGridFormOutcomeUnknown), _valueForDataGridFormOutcomeUnknown); set => _valueForDataGridFormOutcomeUnknown = value; }
+    /// <summary>Recovery notice before a saved editor is reopened.</summary>
+    private string _valueForDataGridFormDraftAvailable = "Há uma edição anterior. Reabra o registro correspondente para continuar.";
+    public string DataGridFormDraftAvailable { get => Resolve(nameof(DataGridFormDraftAvailable), _valueForDataGridFormDraftAvailable); set => _valueForDataGridFormDraftAvailable = value; }
     /// <summary>DataGridForm unsaved changes confirmation heading.</summary>
     private string _valueForDataGridFormUnsavedChangesTitle = "Descartar alterações?";
     public string DataGridFormUnsavedChangesTitle { get => Resolve(nameof(DataGridFormUnsavedChangesTitle), _valueForDataGridFormUnsavedChangesTitle); set => _valueForDataGridFormUnsavedChangesTitle = value; }
@@ -1534,6 +1537,7 @@ public class OmniTexts
         DataGridFormNotFound = "This record no longer exists.",
         DataGridFormForbidden = "You do not have permission to complete this operation.",
         DataGridFormRefreshFailed = "The change was saved, but the grid could not be refreshed.",
+        DataGridFormDraftAvailable = "An earlier edit is available. Reopen the corresponding record to continue.",
         DataGridFormOutcomeUnknown = "The change could not be confirmed. Check the result with the service before retrying.",
         DataGridFormUnsavedChangesTitle = "Discard changes?",
         DataGridFormUnsavedChangesMessage = "There are unsaved changes. Do you want to discard them?",

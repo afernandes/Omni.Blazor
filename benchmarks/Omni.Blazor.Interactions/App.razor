@@ -8,7 +8,14 @@
     <OmniTheme />
 </head>
 <body>
-    <Probe @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    @if (Trial is not null)
+    {
+        <RecoveryGrid @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    }
+    else
+    {
+        <Probe @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    }
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 </html>

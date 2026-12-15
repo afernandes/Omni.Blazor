@@ -13,6 +13,21 @@
      style="@Style"
      aria-busy="@HasActiveOperation"
      @attributes="Attributes">
+    @if (_attachedRecovery?.HasDraft == true)
+    {
+        <div class="omni-alert omni-alert-info omni-data-grid-form-recovery" role="status">
+            @if (_attachedRecovery.PendingId is { } receipt)
+            {
+                <span>@Texts.DataGridFormOutcomeUnknown</span>
+                <code>@receipt</code>
+            }
+            else
+            {
+                <span>@Texts.DataGridFormDraftAvailable</span>
+                <OmniButton Text="@Texts.DataGridFormDiscardChanges" OnClick="@(_ => DiscardSavedDraft())" />
+            }
+        </div>
+    }
     @if (PendingMutation is { } pending)
     {
         <div class="omni-alert omni-alert-warning omni-data-grid-form-pending" role="alert">
