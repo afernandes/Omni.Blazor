@@ -95,3 +95,7 @@ output { padding: .75rem; border-radius: .5rem; background: var(--omni-bg-elev);
     .field { grid-template-columns: minmax(0, 1fr) 5rem auto; }
     .actions > * { flex: 1 1 auto; min-width: 0; }
 }
+
+.canvas { grid-template-columns: minmax(0, 1fr); }
+.viewport { overflow: auto; border: 1px solid var(--omni-line); border-radius: .75rem; }
+iframe { display: block; max-width: none; margin: auto; border: 0; }

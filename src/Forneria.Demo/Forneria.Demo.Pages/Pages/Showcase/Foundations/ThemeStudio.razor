@@ -120,34 +120,72 @@
         </div>
         <div class="canvas">
             <div class="actions">
-                <label>Tamanho do botão
-                    <select @bind="_size">
-                        @foreach (var size in Enum.GetValues<ComponentSize>())
-                        {
-                            <option value="@size">@size</option>
-                        }
+                <label>Cenário
+                    <select @bind="_scenario" @bind:after="RefreshPreview">
+                        <option value="compare">Comparação</option>
+                        <option value="app">Aplicativo interativo</option>
                     </select>
                 </label>
-                <label>Estado do botão
-                    <select @bind="_state">
-                        <option value="ready">Disponível</option>
-                        <option value="loading">Carregando</option>
-                        <option value="disabled">Desabilitado</option>
-                    </select>
-                </label>
+                @if (_scenario == "app")
+                {
+                    <label>Prévia
+                        <select @bind="_width">
+                            <option value="360">Celular · 360 px</option>
+                            <option value="768">Tablet · 768 px</option>
+                            <option value="1280">Desktop · 1280 px</option>
+                        </select>
+                    </label>
+                    <label>Ambiente
+                        <select @bind="_dark">
+                            <option value="light">Claro</option>
+                            <option value="dark">Escuro</option>
+                        </select>
+                    </label>
+                }
             </div>
-            <div class="comparison">
-                <div class="preview">
-                    <strong>Tema atual</strong>
-                    <span>Pedido pronto para revisão</span>
-                    <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
+            @if (_scenario == "app")
+            {
+                <button class="omni-btn" type="button" @onclick="RefreshPreview">Atualizar proposta</button>
+                @if (_frameJson != Json)
+                {
+                    <small>Há edições pendentes na prévia do aplicativo.</small>
+                }
+                <div class="viewport" tabindex="0" role="region" aria-label="Área de simulação">
+                    <iframe title="Aplicativo de demonstração" src="@PreviewUrl" width="@_width" height="560"></iframe>
                 </div>
-                <div class="preview @_previewClass">
-                    <strong>Proposta</strong>
-                    <span>Pedido pronto para revisão</span>
-                    <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
+            }
+            else
+            {
+                <div class="actions">
+                    <label>Tamanho do botão
+                        <select @bind="_size">
+                            @foreach (var size in Enum.GetValues<ComponentSize>())
+                            {
+                                <option value="@size">@size</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Estado do botão
+                        <select @bind="_state">
+                            <option value="ready">Disponível</option>
+                            <option value="loading">Carregando</option>
+                            <option value="disabled">Desabilitado</option>
+                        </select>
+                    </label>
                 </div>
-            </div>
+                <div class="comparison">
+                    <div class="preview">
+                        <strong>Tema atual</strong>
+                        <span>Pedido pronto para revisão</span>
+                        <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
+                    </div>
+                    <div class="preview @_previewClass">
+                        <strong>Proposta</strong>
+                        <span>Pedido pronto para revisão</span>
+                        <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
+                    </div>
+                </div>
+            }
             <output aria-live="polite">
                 Contraste do botão @Contrast(Definition.ButtonContrast) · Ao passar o mouse @Contrast(Definition.HoverContrast) · Texto @Contrast(Definition.TextContrast)
             </output>

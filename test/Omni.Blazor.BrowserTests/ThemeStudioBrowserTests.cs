@@ -173,4 +173,28 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await studio.GetByText("Versão anterior").ClickAsync();
         await Assertions.Expect(color).ToHaveValueAsync("#112233");
     }
+    [Fact]
+    public async Task Preview_DeviceSwitchAndCheckout_UsesIndependentViewport()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        await studio.GetByLabel("Cenário").SelectOptionAsync("app");
+        var frame = studio.FrameLocator("iframe");
+        var metrics = frame.Locator(".metrics");
+        await Assertions.Expect(metrics).ToBeVisibleAsync(new() { Timeout = 20000 });
+        Assert.Equal(360, await metrics.EvaluateAsync<int>("e => window.innerWidth"));
+        await frame.GetByText("Revisar").ClickAsync();
+        await Assertions.Expect(frame.GetByRole(AriaRole.Alert)).ToContainTextAsync("Informe o cliente");
+        await frame.GetByLabel("Cliente", new() { Exact = true }).FillAsync("Teste");
+        await frame.GetByText("Adicionar item").ClickAsync();
+        await frame.GetByText("Revisar").ClickAsync();
+        await Assertions.Expect(frame.GetByText("Revisar pedido")).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await studio.GetByLabel("Prévia", new() { Exact = true }).SelectOptionAsync("768");
+        await Assertions.Expect(studio.Locator("iframe")).ToHaveAttributeAsync("width", "768");
+        Assert.Equal(768, await metrics.EvaluateAsync<int>("e => window.innerWidth"));
+    }
 }

@@ -14,6 +14,12 @@ public partial class ThemeStudio
 
     private string _scope = "local";
     private bool _showPreview;
+    private string _scenario = "compare";
+    private int _width = 360;
+    private string _dark = "light";
+    private string _frameJson = ThemeDefinition.Default.ToJson();
+    private string PreviewUrl => $"theme-preview?mode={_dark}&theme={Uri.EscapeDataString(_frameJson)}";
+    private void RefreshPreview() => _frameJson = Json;
     private readonly Dictionary<string, string> _saved = [];
     private string SaveState => _saved.GetValueOrDefault(_scope) == Json ? "Salvo" :
         _position == 0 && !_saved.ContainsKey(_scope) ? "Versão inicial" : "Alterações não salvas";
