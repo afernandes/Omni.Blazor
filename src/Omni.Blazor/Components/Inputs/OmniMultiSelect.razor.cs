@@ -235,9 +235,6 @@ public partial class OmniMultiSelect<TValue>
             _availableItems.AddRange(page.Items);
             _providerTotalCount = Math.Min(maxItems, page.TotalCount);
         }
-        catch (OperationCanceledException)
-        {
-        }
         catch (Exception exception)
         {
             if (version != Volatile.Read(ref _providerVersion) || IsDisposed) return;

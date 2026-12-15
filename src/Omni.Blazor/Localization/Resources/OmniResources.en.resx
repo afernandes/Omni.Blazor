@@ -240,6 +240,12 @@
   <data name="DataGridFormRefreshFailed" xml:space="preserve">
     <value>The change was saved, but the grid could not be refreshed.</value>
   </data>
+  <data name="DataGridFormOutcomeUnknown" xml:space="preserve">
+    <value>The change could not be confirmed. Check the result with the service before retrying.</value>
+  </data>
+  <data name="DataGridFormDraftAvailable" xml:space="preserve">
+    <value>An earlier edit is available. Reopen the corresponding record to continue.</value>
+  </data>
   <data name="DataGridFormUnsavedChangesTitle" xml:space="preserve">
     <value>Discard changes?</value>
   </data>

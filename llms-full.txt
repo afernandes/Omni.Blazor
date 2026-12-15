@@ -505,6 +505,7 @@ Parameters:
 - `PersistViewStateKey`: string — Optional stable local-storage key used to restore generated DataGrid preferences.
 - `Provider`: IDataGridFormProvider<TItem, TKey> — Cancellable server-side source and CRUD persistence provider.
 - `ReadOnly`: bool — Makes data read-only while preserving grid navigation and inspection.
+- `Recovery`: DataGridFormRecovery<TItem, TKey> — Optional host-owned recovery slot for this user, view and source. Keep it stable for the lifetime of this form. Reopen the matching row or call RestoreDraftAsync after verifying access and loading the current source row.
 - `RenderEditorFormElement`: bool — Renders the semantic editor form element. Disable when this component is embedded inside another form to avoid nested HTML forms. Default true.
 - `ReorderActionsPlacement`: DataGridFormActionPlacement {Inline | Menu | Auto} — Optionally overrides generated move-up and move-down action placement.
 - `Schema`: DataGridFormSchema<TItem, TKey> *required* — Immutable form, grid and operation schema.
@@ -521,6 +522,7 @@ Slots:
 - `EmptyTemplate`: RenderFragment — Custom empty-state content.
 - `LoadingTemplate`: RenderFragment — Custom DataGrid loading content.
 - `OperationErrorTemplate`: RenderFragment<DataGridFormOperationFailedEventArgs<TItem, TKey>> (context: DataGridFormOperationFailedEventArgs<TItem, TKey>) — Custom renderer for the latest structured operation failure.
+- `PendingMutationTemplate`: RenderFragment<DataGridFormMutation<TItem, TKey>> (context: DataGridFormMutation<TItem, TKey>) — Content for a write awaiting confirmation. Query the service and call ResolveMutationAsync with the verified outcome.
 - `ToolbarContent`: RenderFragment — Additional content rendered in the DataGrid toolbar.
 
 ### OmniDataImport
@@ -3761,6 +3763,21 @@ _class · source: src/Omni.Blazor/Models/DataGridFormSchema.cs_
 - `DataGridFormGridBuilder<TItem> Texts(string searchPlaceholder, string empty)` — Overrides search and empty-state text.
 - `DataGridFormGridBuilder<TItem> Virtualize(string height, float rowHeight)` — Enables row virtualization with a fixed height.
 
+### DataGridFormMutation<TItem, TKey>
+One attempt to persist a grid change. Use Id as the idempotency key and retain it when checking the outcome. Key is unspecified for creation.
+_class · source: src/Omni.Blazor/Models/DataGridFormMutation.cs_
+- `DataGridFormMutation<TItem, TKey> <Clone>$()`
+- `DataGridFormMutation(Guid Id, DataGridFormOperation Operation, TKey Key, TItem Item)` — One attempt to persist a grid change. Use Id as the idempotency key and retain it when checking the outcome. Key is unspecified for creation.
+- `Void Deconstruct(Guid& Id, DataGridFormOperation& Operation, TKey& Key, TItem& Item)`
+- `bool Equals(DataGridFormMutation<TItem, TKey> other)`
+- `bool Equals(object obj)`
+- `int GetHashCode()`
+- `Guid Id`
+- `TItem Item`
+- `TKey Key`
+- `DataGridFormOperation Operation`
+- `string ToString()`
+
 ### DataGridFormMutationResult<TItem>
 Typed provider mutation result. Expected validation, authorization and optimistic concurrency outcomes do not need exceptions; unexpected failures may retain one.
 _class · source: src/Omni.Blazor/Models/DataGridFormModels.cs_
@@ -3774,6 +3791,7 @@ _class · source: src/Omni.Blazor/Models/DataGridFormModels.cs_
 - `TItem Item` — Authoritative persisted item for successful create or update operations.
 - `string Message` — Human-readable summary safe to present to the user.
 - `static DataGridFormMutationResult<TItem> NotFound(string message)` — Creates a not-found result.
+- `static DataGridFormMutationResult<TItem> OutcomeUnknown(Exception exception)` — Reports a write whose final outcome must be checked with the provider.
 - `DataGridFormMutationStatus Status` — Structured mutation outcome.
 - `bool Succeeded` — Whether persistence completed successfully.
 - `static DataGridFormMutationResult<TItem> Success(TItem item)` — Creates a successful create or update result with its authoritative item.
@@ -3786,6 +3804,7 @@ _enum · source: src/Omni.Blazor/Models/DataGridFormModels.cs_
 - `Failure` — An expected persistence failure occurred.
 - `Forbidden` — The current user is not allowed to perform the operation.
 - `NotFound` — The target item no longer exists.
+- `OutcomeUnknown` — The request may have reached the server. Reconcile before submitting again.
 - `RefreshFailed` — Persistence succeeded, but refreshing the grid failed.
 - `Success` — The persistence operation completed successfully.
 - `ValidationFailed` — The provider rejected one or more domain values.
@@ -4071,6 +4090,11 @@ _interface · source: src/Omni.Blazor/Models/DataGridFormModels.cs_
 - `ValueTask<DataGridFormMutationResult<TItem>> DeleteAsync(TKey key, CancellationToken cancellationToken)` — Deletes one item by its stable key and returns its structured outcome.
 - `ValueTask<GridLoadResult<TItem>> LoadAsync(GridState<TItem> state, CancellationToken cancellationToken)` — Loads one grid window using the DataGrid server-side state.
 - `ValueTask<DataGridFormMutationResult<TItem>> UpdateAsync(TKey key, TItem item, CancellationToken cancellationToken)` — Persists a validated edit and returns its structured outcome.
+
+### IDataGridFormTrackedProvider<TItem, TKey>
+Optional persistence contract for providers that can correlate a write with a subsequent status query. The form uses PersistAsync instead of its CRUD delegates.
+_interface · source: src/Omni.Blazor/Models/IDataGridFormTrackedProvider.cs_
+- `ValueTask<DataGridFormMutationResult<TItem>> PersistAsync(DataGridFormMutation<TItem, TKey> mutation, CancellationToken cancellationToken)` — Dispatch once using the supplied Id. Return OutcomeUnknown when no receipt is available.
 
 ### KanbanCardBuilder<TCard>
 Strongly typed builder for the default Kanban card.

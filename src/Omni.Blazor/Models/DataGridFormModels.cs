@@ -89,7 +89,10 @@ public enum DataGridFormMutationStatus
     Failure,
 
     /// <summary>Persistence succeeded, but refreshing the grid failed.</summary>
-    RefreshFailed
+    RefreshFailed,
+
+    /// <summary>The request may have reached the server. Reconcile before submitting again.</summary>
+    OutcomeUnknown
 }
 
 /// <summary>
@@ -179,6 +182,10 @@ public sealed class DataGridFormMutationResult<TItem> where TItem : class
         string? message = null,
         Exception? exception = null)
         => new(DataGridFormMutationStatus.Failure, null, null, message, null, exception);
+
+    /// <summary>Reports a write whose final outcome must be checked with the provider.</summary>
+    public static DataGridFormMutationResult<TItem> OutcomeUnknown(Exception? exception = null)
+        => new(DataGridFormMutationStatus.OutcomeUnknown, null, null, null, null, exception);
 
     internal static DataGridFormMutationResult<TItem> RefreshFailure(Exception exception)
     {

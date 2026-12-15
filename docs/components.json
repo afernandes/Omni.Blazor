@@ -4051,6 +4051,14 @@
           "summary": "Raised after a handled operation failure."
         },
         {
+          "name": "PendingMutationTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<DataGridFormMutation<TItem, TKey>>",
+          "contextType": "DataGridFormMutation<TItem, TKey>",
+          "required": false,
+          "summary": "Content for a write awaiting confirmation. Query the service and call ResolveMutationAsync with the verified outcome."
+        },
+        {
           "name": "PersistViewStateKey",
           "kind": "parameter",
           "type": "string",
@@ -4070,6 +4078,13 @@
           "type": "bool",
           "required": false,
           "summary": "Makes data read-only while preserving grid navigation and inspection."
+        },
+        {
+          "name": "Recovery",
+          "kind": "parameter",
+          "type": "DataGridFormRecovery<TItem, TKey>",
+          "required": false,
+          "summary": "Optional host-owned recovery slot for this user, view and source. Keep it stable for the lifetime of this form. Reopen the matching row or call RestoreDraftAsync after verifying access and loading the current source row."
         },
         {
           "name": "RenderEditorFormElement",
@@ -30040,6 +30055,71 @@
       ]
     },
     {
+      "name": "DataGridFormMutation<TItem, TKey>",
+      "category": "Data",
+      "kind": "class",
+      "summary": "One attempt to persist a grid change. Use Id as the idempotency key and retain it when checking the outcome. Key is unspecified for creation.",
+      "source": "src/Omni.Blazor/Models/DataGridFormMutation.cs",
+      "members": [
+        {
+          "name": "<Clone>$",
+          "kind": "method",
+          "signature": "DataGridFormMutation<TItem, TKey> <Clone>$()"
+        },
+        {
+          "name": "DataGridFormMutation",
+          "kind": "constructor",
+          "signature": "DataGridFormMutation(Guid Id, DataGridFormOperation Operation, TKey Key, TItem Item)",
+          "summary": "One attempt to persist a grid change. Use Id as the idempotency key and retain it when checking the outcome. Key is unspecified for creation."
+        },
+        {
+          "name": "Deconstruct",
+          "kind": "method",
+          "signature": "Void Deconstruct(Guid& Id, DataGridFormOperation& Operation, TKey& Key, TItem& Item)"
+        },
+        {
+          "name": "Equals",
+          "kind": "method",
+          "signature": "bool Equals(DataGridFormMutation<TItem, TKey> other)"
+        },
+        {
+          "name": "Equals",
+          "kind": "method",
+          "signature": "bool Equals(object obj)"
+        },
+        {
+          "name": "GetHashCode",
+          "kind": "method",
+          "signature": "int GetHashCode()"
+        },
+        {
+          "name": "Id",
+          "kind": "property",
+          "signature": "Guid Id"
+        },
+        {
+          "name": "Item",
+          "kind": "property",
+          "signature": "TItem Item"
+        },
+        {
+          "name": "Key",
+          "kind": "property",
+          "signature": "TKey Key"
+        },
+        {
+          "name": "Operation",
+          "kind": "property",
+          "signature": "DataGridFormOperation Operation"
+        },
+        {
+          "name": "ToString",
+          "kind": "method",
+          "signature": "string ToString()"
+        }
+      ]
+    },
+    {
       "name": "DataGridFormMutationResult<TItem>",
       "category": "Data",
       "kind": "class",
@@ -30107,6 +30187,12 @@
           "summary": "Creates a not-found result."
         },
         {
+          "name": "OutcomeUnknown",
+          "kind": "method",
+          "signature": "static DataGridFormMutationResult<TItem> OutcomeUnknown(Exception exception)",
+          "summary": "Reports a write whose final outcome must be checked with the provider."
+        },
+        {
           "name": "Status",
           "kind": "property",
           "signature": "DataGridFormMutationStatus Status",
@@ -30162,6 +30248,12 @@
           "kind": "enumValue",
           "signature": "NotFound",
           "summary": "The target item no longer exists."
+        },
+        {
+          "name": "OutcomeUnknown",
+          "kind": "enumValue",
+          "signature": "OutcomeUnknown",
+          "summary": "The request may have reached the server. Reconcile before submitting again."
         },
         {
           "name": "RefreshFailed",
@@ -31559,6 +31651,21 @@
           "kind": "method",
           "signature": "ValueTask<DataGridFormMutationResult<TItem>> UpdateAsync(TKey key, TItem item, CancellationToken cancellationToken)",
           "summary": "Persists a validated edit and returns its structured outcome."
+        }
+      ]
+    },
+    {
+      "name": "IDataGridFormTrackedProvider<TItem, TKey>",
+      "category": "Data",
+      "kind": "interface",
+      "summary": "Optional persistence contract for providers that can correlate a write with a subsequent status query. The form uses PersistAsync instead of its CRUD delegates.",
+      "source": "src/Omni.Blazor/Models/IDataGridFormTrackedProvider.cs",
+      "members": [
+        {
+          "name": "PersistAsync",
+          "kind": "method",
+          "signature": "ValueTask<DataGridFormMutationResult<TItem>> PersistAsync(DataGridFormMutation<TItem, TKey> mutation, CancellationToken cancellationToken)",
+          "summary": "Dispatch once using the supplied Id. Return OutcomeUnknown when no receipt is available."
         }
       ]
     },

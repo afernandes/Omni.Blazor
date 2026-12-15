@@ -348,9 +348,6 @@ public partial class OmniSelect<TValue>
             _providerTotalCount = Math.Min(maxItems, page.TotalCount);
             _highlightedIndex = Math.Clamp(_highlightedIndex, 0, Math.Max(0, _items.Count - 1));
         }
-        catch (OperationCanceledException)
-        {
-        }
         catch (Exception exception)
         {
             if (version != Volatile.Read(ref _providerVersion) || IsDisposed) return;

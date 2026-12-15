@@ -155,6 +155,10 @@ public static class OmniTranslationKeys
     public const string DataGridFormForbidden = nameof(OmniTexts.DataGridFormForbidden);
     /// <summary>Translation key for <see cref="OmniTexts.DataGridFormRefreshFailed"/>.</summary>
     public const string DataGridFormRefreshFailed = nameof(OmniTexts.DataGridFormRefreshFailed);
+    /// <summary>Translation key for <see cref="OmniTexts.DataGridFormOutcomeUnknown"/>.</summary>
+    public const string DataGridFormOutcomeUnknown = nameof(OmniTexts.DataGridFormOutcomeUnknown);
+    /// <summary>Translation key for <see cref="OmniTexts.DataGridFormDraftAvailable"/>.</summary>
+    public const string DataGridFormDraftAvailable = nameof(OmniTexts.DataGridFormDraftAvailable);
     /// <summary>Translation key for <see cref="OmniTexts.DataGridFormUnsavedChangesTitle"/>.</summary>
     public const string DataGridFormUnsavedChangesTitle = nameof(OmniTexts.DataGridFormUnsavedChangesTitle);
     /// <summary>Translation key for <see cref="OmniTexts.DataGridFormUnsavedChangesMessage"/>.</summary>
@@ -1025,6 +1029,8 @@ public static class OmniTranslationKeys
         DataGridFormNotFound,
         DataGridFormForbidden,
         DataGridFormRefreshFailed,
+        DataGridFormOutcomeUnknown,
+        DataGridFormDraftAvailable,
         DataGridFormUnsavedChangesTitle,
         DataGridFormUnsavedChangesMessage,
         DataGridFormDiscardChanges,
@@ -1501,6 +1507,8 @@ public static class OmniTranslationKeys
         "DataGridFormNotFound",
         "DataGridFormForbidden",
         "DataGridFormRefreshFailed",
+        "DataGridFormOutcomeUnknown",
+        "DataGridFormDraftAvailable",
         "DataGridFormUnsavedChangesTitle",
         "DataGridFormUnsavedChangesMessage",
         "DataGridFormDiscardChanges",

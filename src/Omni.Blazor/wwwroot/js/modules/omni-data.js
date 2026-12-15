@@ -381,28 +381,43 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
   const report = error => {
     if (!lifetime.signal.aborted) console.error('Grid interaction failed', error);
   };
-  let delivery = 0;
-  const measure = (retry = true) => {
+  let sending = false, changed = false;
+  const measure = async (retry = true) => {
     frame = 0;
+    if (lifetime.signal.aborted || !host.dataset.windowColumns) return;
     const left = Math.round(Math.abs(host.scrollLeft)), width = host.clientWidth;
     if (left === previousLeft && width === previousWidth) return;
     previousLeft = left;
     previousWidth = width;
-    const attempt = ++delivery;
-    receiver.invokeMethodAsync('GridViewportChanged', generation, left, width).catch(error => {
-      if (lifetime.signal.aborted || attempt !== delivery) return;
-      // A failed delivery must not suppress the next identical measurement.
-      // Retry once, reading the current geometry instead of replaying stale values.
+    sending = true;
+    changed = false;
+    try {
+      await receiver.invokeMethodAsync('GridViewportChanged', generation, left, width);
+    } catch (error) {
+      if (lifetime.signal.aborted) return;
       previousLeft = previousWidth = -1;
-      if (retry && host.dataset.windowColumns && !frame) {
-        frame = requestAnimationFrame(() => measure(false));
-      } else if (!retry) {
+      // A new position gets its own attempt. Identical geometry gets only one retry.
+      const moved = left !== Math.round(Math.abs(host.scrollLeft)) || width !== host.clientWidth;
+      changed = false;
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      if (moved || retry) {
+        frame = requestAnimationFrame(() => measure(moved));
+      } else {
         report(error);
       }
-    });
+    } finally {
+      sending = false;
+      if (changed && !frame && !lifetime.signal.aborted) void measure();
+    }
   };
   const schedule = () => {
-    if (host.dataset.windowColumns && !frame) frame = requestAnimationFrame(() => measure());
+    if (!host.dataset.windowColumns || frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (sending) changed = true;
+      else void measure();
+    });
   };
   const observer = new ResizeObserver(schedule);
   observer.observe(host);
