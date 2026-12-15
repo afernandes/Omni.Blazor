@@ -2,7 +2,7 @@
 
 **Retomada da biblioteca a partir do [lote 124](124-paleta.md)**
 
-1. Priorizar falhas que possam executar ações indevidas ou sobrescrever dados. A primeira correção cobre a paleta de comandos. Em seguida, reproduzir trocas de filtro, paginação e descarte durante o carregamento do DataGrid.
+1. Priorizar falhas que possam executar ações indevidas ou sobrescrever dados. A primeira correção cobre a paleta de comandos. O [lote 125](125-datagrid.md) cobre troca de fonte, filtros, paginação, recuperação de erro e descarte no DataGrid.
 2. Verificar formulários e seletores remotos com validações concorrentes, troca de modelo e envio durante uma resposta pendente.
 3. Medir renderizações e alocações dos fluxos críticos antes de otimizar. Manter a homologação assistiva humana em aberto.
 
