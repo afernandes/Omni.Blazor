@@ -140,7 +140,7 @@ public partial class LayoutBuilder
         <OmniLayout Class="omni-atlas" dir="{{Direction}}" data-profile="{{Profile}}">
         {{DrawerMarkup}}
             <OmniMain NoPadding>
-    {{HeaderMarkup}}
+        {{HeaderMarkup}}
             <div class="atlas-content" data-width="{{WidthMode}}">
                     {{(_toolbar ? "<div class='atlas-tools'><a href='./'>Início</a></div>" : "")}}
                     <div class="atlas-workspace">

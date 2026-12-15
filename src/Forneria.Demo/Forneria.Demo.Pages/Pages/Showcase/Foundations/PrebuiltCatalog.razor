@@ -1,0 +1,47 @@
+@page "/prebuilts"
+@layout BuilderLayout
+
+<PageTitle>Prebuilts · Omni</PageTitle>
+<main>
+    <a href="showcase/layout-builder">← Layout Builder</a>
+    <h1>Prebuilts</h1>
+    <p>Explore a Forneria ou consulte o código das páginas do Omni.Templates.</p>
+    <nav aria-label="Aplicações da Forneria">
+        <a href="dashboard">Dashboard</a>
+        <a href="cadastros/clientes">Clientes</a>
+        <a href="pdv">Ponto de venda</a>
+        <a href="cardapio">Cardápio</a>
+    </nav>
+    <h2>Omni.Templates · código de referência</h2>
+    <p>Estes arquivos dependem do layout e dos componentes do projeto Omni.Templates.</p>
+    <div class="filters">
+        <label>Buscar modelo <input class="omni-input" type="search" @bind="_search" @bind:event="oninput" /></label>
+        <label>Categoria
+            <select class="omni-input" @bind="_category">
+                <option value="">Todas</option>
+                @foreach (var group in Templates.Select(item => item.Category).Distinct())
+                {
+                    <option value="@group">@group</option>
+                }
+            </select>
+        </label>
+    </div>
+    @{ var results = Templates.Where(item => Matches(item.Title, item.Category)).ToArray(); }
+    <p role="status">@results.Length modelos encontrados</p>
+    <div class="models">
+        @foreach (var item in results)
+        {
+            <div @key="item">
+                <button type="button" aria-expanded="@(_selected == item ? "true" : "false")"
+                        @onclick="() => Show(item)">
+                    <small>@item.Category</small>@item.Title
+                </button>
+                @if (_selected == item)
+                {
+                    <textarea readonly rows="14" aria-label="Código Razor" value="@_source"></textarea>
+                    <button type="button" @onclick="() => _selected = null">Fechar código</button>
+                }
+            </div>
+        }
+    </div>
+</main>

@@ -450,4 +450,18 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(shell.Locator(".omni-drawer")).ToHaveAttributeAsync("data-mobile", "1");
         await Assertions.Expect(shell.Locator(".omni-drawer")).ToHaveAttributeAsync("data-open", "0");
     }
+    [Fact]
+    public async Task Catalog_FilterAndRead_UsesEmbeddedTemplates()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/prebuilts");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var models = page.Locator(".models > div");
+        await Assertions.Expect(models).ToHaveCountAsync(26);
+        await page.GetByLabel("Buscar modelo").FillAsync("Login");
+        await Assertions.Expect(models).ToHaveCountAsync(1);
+        await models.Locator("button").ClickAsync();
+        Assert.Contains("/templates/auth/login", await page.GetByLabel("Código Razor").InputValueAsync());
+    }
 }
