@@ -443,6 +443,27 @@
   --omni-accent-hover: #bfdbfe;
   --omni-accent-fg: #09090b;
 }
+:root[data-preset=metronic] .omni-card:not(.omni-card-flat), :root[data-preset=metronic] .omni-grid {
+  box-shadow: var(--omni-shadow);
+  border-radius: var(--omni-radius);
+}
+:root[data-preset=metronic] .omni-card-header, :root[data-preset=metronic] .omni-grid-toolbar {
+  border-bottom: 1px solid var(--omni-line);
+}
+:root[data-preset=metronic] .omni-grid-table thead th {
+  background-color: var(--omni-bg-sunken);
+  color: var(--omni-fg);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+}
+:root[data-preset=metronic] .omni-input:disabled {
+  background-color: var(--omni-bg-sunken);
+  color: var(--omni-fg-muted);
+}
+:root[data-preset=metronic] .omni-badge:not(:empty) {
+  font-weight: 600;
+}
 
 *,
 *::before,

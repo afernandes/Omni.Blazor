@@ -138,4 +138,21 @@ public sealed class ThemeTokenBrowserTests
                 """);
             Assert.Empty(failures);
         });
+
+    [Fact]
+    public Task Metronic_SwitchPreset_RestoresCardAndGridStyles()
+        => VerifyAsync(async page =>
+        {
+            await page.Locator("main").EvaluateAsync("""
+                e => e.insertAdjacentHTML('beforeend', '<table class="omni-grid-table"><thead><tr><th>Title</th></tr></thead></table>')
+                """);
+            const string read = "() => ['section','th'].map((s,i) => getComputedStyle(document.querySelector(s))[i ? 'backgroundColor' : 'boxShadow'])";
+            var baseline = await page.EvaluateAsync<string[]>(read);
+            await page.EvaluateAsync("document.documentElement.dataset.preset='metronic'");
+            var active = await page.EvaluateAsync<string[]>(read);
+            Assert.NotEqual("none", active[0]);
+            Assert.Equal("rgb(244, 244, 245)", active[1]);
+            await page.EvaluateAsync("delete document.documentElement.dataset.preset");
+            Assert.Equal(baseline, await page.EvaluateAsync<string[]>(read));
+        });
 }
