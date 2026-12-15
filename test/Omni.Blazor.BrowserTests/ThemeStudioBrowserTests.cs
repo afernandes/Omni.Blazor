@@ -193,8 +193,9 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await frame.GetByText("Revisar").ClickAsync();
         await Assertions.Expect(frame.GetByText("Revisar pedido")).ToBeVisibleAsync();
         await page.Keyboard.PressAsync("Escape");
-        await studio.GetByLabel("Prévia", new() { Exact = true }).SelectOptionAsync("768");
+        await studio.GetByRole(AriaRole.Combobox, new() { Name = "Prévia" }).SelectOptionAsync("768");
         await Assertions.Expect(studio.Locator("iframe")).ToHaveAttributeAsync("width", "768");
+        await page.WaitForFunctionAsync("() => document.querySelector('.viewport iframe')?.contentWindow.innerWidth === 768");
         Assert.Equal(768, await metrics.EvaluateAsync<int>("e => window.innerWidth"));
     }
 }
