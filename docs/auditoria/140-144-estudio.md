@@ -31,3 +31,21 @@ O histórico de edição é limitado a 20 entradas em memória. O salvamento rá
 O relatório de axe cobre a área aberta do editor e o estado inicial do construtor. Teclado, foco, tamanhos, diálogos e preferências foram exercitados em cenários automatizados. A validação ainda requer leitores de tela com usuários, dispositivos físicos e uma revisão das combinações de componentes não exercitadas. A aplicação de exemplo usa dados simulados.
 
 A suíte de regressão de navegador está em [ThemeStudioBrowserTests](../../test/Omni.Blazor.BrowserTests/ThemeStudioBrowserTests.cs), [ThemeTokenBrowserTests](../../test/Omni.Blazor.BrowserTests/ThemeTokenBrowserTests.cs), [BusinessEvolutionBrowserTests](../../test/Omni.Blazor.BrowserTests/BusinessEvolutionBrowserTests.cs) e [ShowcaseEvolutionBrowserTests](../../test/Omni.Blazor.BrowserTests/ShowcaseEvolutionBrowserTests.cs).
+
+## Resultados da rodada local
+
+- Blazor Server e projeto de testes de navegador compilados em Release com zero erros e zero avisos na rodada final.
+- Biblioteca com 2.834 testes aprovados, incluindo descarte de OmniDrawer com circuito desconectado. Manifesto com 64 aprovados. O verificador de literais de localização passou. O verificador de formatação dos arquivos C# alterados retornou 0, com aviso de carregamento do workspace.
+- AtlasLayout.razor baixado pelo navegador compilou em um projeto Razor .NET 10 separado com referência à DLL local, sem erros nem avisos. Isso verifica o contrato de compilação. A integração com rotas, autorização e conteúdo de um aplicativo consumidor continua a cargo do projeto que o adotar.
+- WebAssembly publicado em Release, com trimming e preparação de GitHub Pages em /Omni.Blazor. O SDK informou ausência da otimização opcional wasm-tools. A medição de tamanho otimizado fica fora deste ensaio.
+
+| Host | Chromium | WebKit | Firefox |
+|---|---|---|---|
+| Server | 21/21 | 20/21, depois 21/21 | 21/21 |
+| WebAssembly | 21/21 | 21/21 | 21/21 |
+
+São 126 execuções na matriz de 21 casos, com repetições entre hosts. A revisão final do teste de prévia foi exercitada separadamente nas demais combinações. Os quatro ensaios de tokens executam em páginas de CSS isoladas.
+
+Na primeira rodada de 20 casos em WebAssembly, Chromium e WebKit mediram o editor antes de a navegação lateral liberar a coluna. Uma reprodução no Chromium com viewport de 360 px observou 19 px durante a troca e 292 px após a atualização, com conteúdo e área útil da mesma largura. O teste espera o espaço de edição antes de continuar. No WebKit Server, o botão Revisar apareceu antes de a interação responder em uma execução. A regressão passou a aguardar a inicialização da navegação no iframe. A repetição inclui a mesma validação do campo obrigatório. Não foram aumentados os limites globais.
+
+Na inspeção do construtor foram corrigidos o contraste do cartão de destaque, o nome acessível da marca, a largura recolhida da variante Mini e o descarte do menu após perda do circuito. As regressões verificam cor de referência com aviso, retorno ao padrão, perfil de 280 e 80 px, modo escuro, RTL, rodapé, download Razor, largura móvel e transição de 300 ms.
