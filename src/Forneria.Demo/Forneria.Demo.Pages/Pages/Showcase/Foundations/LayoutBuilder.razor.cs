@@ -1,4 +1,5 @@
 using System.Text;
+using Omni.Blazor.Models;
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Services;
 
@@ -60,23 +61,47 @@ public partial class LayoutBuilder
     private int Completed => Total * Progress / 100;
     private IEnumerable<int> Series => Enumerable.Range(1, 12).Select(i => 20 + (i * _period + Progress) % 74);
 
+    private bool _header = true;
+    private bool _horizontal;
+    private bool _inspector;
+    private DrawerVariant Variant { get; set; } = DrawerVariant.Mini;
+
+    private void EnsureHeader()
+    {
+        if (_sidebar) _header = true;
+    }
+
     private void SelectWireframe()
     {
         var model = _wireframe;
-        if (model is not ("mini" or "toolbar" or "top")) return;
         Reset();
+        if (model is not ("mini" or "toolbar" or "top" or "persistent" or "responsive" or "inspector"
+            or "bottom" or "marketing" or "kiosk" or "hybrid" or "pdv")) return;
+
         _wireframe = model;
-        _sidebar = model == "mini";
-        _expanded = false;
-        _toolbar = model == "toolbar";
-        _footer = false;
+        _sidebar = model is "mini" or "persistent" or "responsive" or "inspector" or "hybrid";
+        _expanded = _sidebar && model != "mini";
+        _toolbar = model is "toolbar" or "pdv";
+        _footer = model is "bottom" or "marketing";
+        _header = model != "kiosk";
+        _fluid = model is "kiosk" or "pdv";
+        _horizontal = model is "marketing" or "hybrid";
+        _inspector = model is "inspector" or "pdv";
+        Variant = model switch
+        {
+            "persistent" => DrawerVariant.Persistent,
+            "responsive" or "hybrid" or "inspector" => DrawerVariant.Responsive,
+            _ => DrawerVariant.Mini
+        };
     }
 
     private void Reset()
     {
         _wireframe = "";
         _expanded = _fixed = _toolbar = _footer = true;
-        _sidebar = true;
+        _header = _sidebar = true;
+        _horizontal = _inspector = false;
+        Variant = DrawerVariant.Mini;
         _compact = _rtl = _fluid = false;
         _period = 7;
     }
@@ -88,7 +113,7 @@ public partial class LayoutBuilder
     }
 
     private string DrawerMarkup => !_sidebar ? "" : $$"""
-            <OmniDrawer Variant="DrawerVariant.Mini" Open="{{Flag(_expanded)}}">
+            <OmniDrawer Variant="DrawerVariant.{{Variant}}" Open="{{Flag(_expanded)}}">
                 <ChildContent>
                     <a class="atlas-brand" href="./" aria-label="Omni · Início"><b aria-hidden="true"></b><span>Omni</span></a>
                     <nav aria-label="Menu">
@@ -98,6 +123,13 @@ public partial class LayoutBuilder
             </OmniDrawer>
         """;
 
+    private string HeaderMarkup => !_header ? "" : $$"""
+            <header class="atlas-top" data-fixed="{{Flag(_fixed)}}">
+                    {{(_sidebar ? "<OmniDrawerToggle Title='Alternar menu' />" : "")}}
+                    <strong>Área de trabalho</strong>
+                </header>
+            """;
+
     private string Markup => $$"""
         @inherits Microsoft.AspNetCore.Components.LayoutComponentBase
         @using Omni.Blazor.Components
@@ -106,11 +138,8 @@ public partial class LayoutBuilder
         <OmniLayout Class="omni-atlas" dir="{{Direction}}" data-profile="{{Profile}}">
         {{DrawerMarkup}}
             <OmniMain NoPadding>
-                <header class="atlas-top" data-fixed="{{Flag(_fixed)}}">
-                    {{(_sidebar ? "<OmniDrawerToggle Title='Alternar menu' />" : "")}}
-                    <strong>Área de trabalho</strong>
-                </header>
-                <div class="atlas-content" data-width="{{WidthMode}}">
+    {{HeaderMarkup}}
+            <div class="atlas-content" data-width="{{WidthMode}}">
                     {{(_toolbar ? "<div class='atlas-tools'><a href='./'>Início</a></div>" : "")}}
                     @Body
                     {{(_footer ? "<footer class='atlas-footer'>Omni.Blazor</footer>" : "")}}

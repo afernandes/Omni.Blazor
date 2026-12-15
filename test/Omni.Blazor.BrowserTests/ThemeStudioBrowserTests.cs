@@ -415,4 +415,23 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await studio.GetByText("Restaurar estados").ClickAsync();
         await Assertions.Expect(success).ToHaveValueAsync("#047857");
     }
+    [Fact]
+    public async Task Wireframes_SelectStructure_UpdatesExport()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/layout-builder");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var shell = page.GetByTestId("layout-builder");
+        var select = shell.GetByLabel("Wireframe", new() { Exact = true });
+        await Assertions.Expect(select.Locator("option")).ToHaveCountAsync(12);
+        await select.SelectOptionAsync("kiosk");
+        await Assertions.Expect(shell.Locator("header")).ToHaveCountAsync(0);
+        await shell.GetByText("Integração no aplicativo").ClickAsync();
+        var code = shell.GetByLabel("Código do layout");
+        Assert.DoesNotContain("<header", await code.InputValueAsync());
+        await select.SelectOptionAsync("persistent");
+        await Assertions.Expect(shell.Locator(".omni-drawer")).ToHaveAttributeAsync("data-variant", "persistent");
+        Assert.Contains("DrawerVariant.Persistent", await code.InputValueAsync());
+    }
 }

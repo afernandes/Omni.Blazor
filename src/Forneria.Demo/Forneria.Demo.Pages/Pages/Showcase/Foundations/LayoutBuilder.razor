@@ -7,7 +7,7 @@
             data-profile="@Profile">
     @if (_sidebar)
     {
-        <OmniDrawer Variant="DrawerVariant.Mini" @bind-Open="_expanded">
+        <OmniDrawer @key="Variant" Variant="@Variant" @bind-Open="_expanded">
             <ChildContent>
                 <a class="atlas-brand" href="showcase/theme-picker" aria-label="Omni · Voltar ao Theme Studio">
                     <b aria-hidden="true"></b><span>Omni</span>
@@ -25,14 +25,17 @@
         </OmniDrawer>
     }
     <OmniMain NoPadding>
-        <header class="atlas-top" data-fixed="@Flag(_fixed)">
+        @if (_header)
+        {
+            <header class="atlas-top" data-fixed="@Flag(_fixed)">
             @if (_sidebar)
             {
                 <button type="button" aria-label="Alternar menu" aria-expanded="@Flag(_expanded)" @onclick="() => _expanded = !_expanded">☰</button>
             }
             <strong>@_section</strong>
             <a href="showcase/theme-picker">Theme Studio</a>
-        </header>
+            </header>
+        }
         <div class="atlas-content" data-width="@WidthMode">
             <div class="heading">
                 <div>
@@ -53,6 +56,14 @@
                             <label>Wireframe
                                 <select @bind="_wireframe" @bind:after="SelectWireframe">
                                     <option value="">Carregar estrutura…</option>
+                                    <option value="persistent">Menu persistente</option>
+                                    <option value="responsive">Menu responsivo</option>
+                                    <option value="inspector">Dois painéis</option>
+                                    <option value="bottom">Barras superior e inferior</option>
+                                    <option value="marketing">Marketing</option>
+                                    <option value="kiosk">Quiosque</option>
+                                    <option value="hybrid">Híbrido</option>
+                                    <option value="pdv">Estação de venda</option>
                                     <option value="mini">Menu lateral compacto</option>
                                     <option value="toolbar">Barra de ações</option>
                                     <option value="top">Só cabeçalho</option>
@@ -62,14 +73,15 @@
                         </fieldset>
                         <fieldset>
                             <legend>Navegação</legend>
-                            <label><input type="checkbox" @bind="_sidebar" /> Menu lateral</label>
+                            <label><input type="checkbox" @bind="_sidebar" @bind:after="EnsureHeader" /> Menu lateral</label>
                             <label><input type="checkbox" disabled="@(!_sidebar)" @bind="_expanded" /> Menu expandido</label>
                             <label><input type="checkbox" disabled="@(!_sidebar)" @bind="_compact" /> Menu estreito (224 px)</label>
                             <label><input type="checkbox" @bind="_rtl" /> Direita para esquerda</label>
                         </fieldset>
                         <fieldset>
                             <legend>Estrutura</legend>
-                            <label><input type="checkbox" @bind="_fixed" /> Cabeçalho fixo</label>
+                            <label><input type="checkbox" @bind="_header" disabled="@_sidebar" /> Exibir cabeçalho</label>
+                            <label><input type="checkbox" disabled="@(!_header)" @bind="_fixed" /> Cabeçalho fixo</label>
                             <label><input type="checkbox" @bind="_fluid" /> Largura fluida</label>
                             <label><input type="checkbox" @bind="_toolbar" /> Barra de ações</label>
                             <label><input type="checkbox" @bind="_footer" /> Rodapé</label>
