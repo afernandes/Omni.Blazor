@@ -277,7 +277,7 @@ public partial class OmniDataGrid<TItem>
             result = window.Page;
             if (EffectivePaging) _page = window.Offset / top;
         }
-        catch (OperationCanceledException) { return null; }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return null; }
         catch (Exception exception)
         {
             if (token.IsCancellationRequested || !IsCurrentLoad(sequence)) return null;

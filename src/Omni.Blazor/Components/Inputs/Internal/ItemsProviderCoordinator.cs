@@ -58,6 +58,12 @@ internal sealed class ItemsProviderCoordinator<TItem> : IDisposable
             var minimumTotal = request.Skip + bounded.Count;
             return new(bounded, Math.Max(minimumTotal, page.TotalCount));
         }
+        catch (OperationCanceledException) when (source.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            // A newer request or disposal ended this operation. Provider timeouts
+            // on an active request must reach the component's error and retry UI.
+            return null;
+        }
         finally
         {
             lock (_sync)
