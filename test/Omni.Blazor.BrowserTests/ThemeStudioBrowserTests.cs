@@ -512,4 +512,24 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(shell.Locator("meter")).ToHaveCountAsync(14);
         await Assertions.Expect(shell.GetByText("430 pedidos")).ToBeVisibleAsync();
     }
+    [Fact]
+    public async Task Sales_InsufficientInventory_PreventsOversellingAndSeparatesCustomers()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/layout-builder?prebuilt=sales");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var shell = page.GetByTestId("layout-builder");
+        var quantity = shell.GetByLabel("Quantidade");
+        var sell = shell.GetByText("Registrar venda");
+        await quantity.FillAsync("9");
+        await quantity.PressAsync("Tab");
+        await Assertions.Expect(sell).ToBeDisabledAsync();
+        await shell.GetByText("Repor 5 unidades").ClickAsync();
+        await sell.ClickAsync();
+        await Assertions.Expect(shell.GetByText("Disponível · 4 unidades")).ToBeVisibleAsync();
+        await Assertions.Expect(shell.Locator("output")).ToContainTextAsync("76,50");
+        await shell.GetByLabel("Cliente da venda").SelectOptionAsync("Bruno");
+        await Assertions.Expect(shell.Locator("output")).ToContainTextAsync("0 vendas");
+    }
 }

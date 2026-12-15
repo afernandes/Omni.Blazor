@@ -1,0 +1,37 @@
+<PrebuiltFrame Title="Estoque, vendas e CRM">
+    <label>Cliente da venda
+        <select @bind="_customer">
+            @foreach (var customer in _customers)
+            {
+                <option value="@customer">@customer</option>
+            }
+        </select>
+    </label>
+    <label>Produto
+        <select @bind="_product">
+            @foreach (var item in _stock.Keys)
+            {
+                <option value="@item">@item · @Money(Prices[item])</option>
+            }
+        </select>
+    </label>
+    <article>
+        <strong>Disponível · @_stock[_product] unidades</strong>
+        <button type="button" class="omni-btn" @onclick="Restock">Repor 5 unidades</button>
+    </article>
+    <label>Quantidade <input type="number" min="1" max="@_stock[_product]" @bind="_quantity" /></label>
+    <article>
+        <strong>Total · @(CanSell ? Money(Total) : "Quantidade indisponível")</strong>
+        <button type="button" class="omni-btn omni-btn-primary" disabled="@(!CanSell)" @onclick="Sell">Registrar venda</button>
+    </article>
+    <h3>Relacionamento · @_customer</h3>
+    <label>Próximo contato <input type="date" @bind="_nextContact[_customer]" /></label>
+    <output>@History.Count() vendas · @Money(History.Sum(sale => sale.Total))</output>
+    @foreach (var sale in History.Reverse())
+    {
+        <article @key="sale.Id">
+            <strong>#@sale.Id · @sale.Product × @sale.Quantity</strong>
+            <span>@Money(sale.Total)</span>
+        </article>
+    }
+</PrebuiltFrame>
