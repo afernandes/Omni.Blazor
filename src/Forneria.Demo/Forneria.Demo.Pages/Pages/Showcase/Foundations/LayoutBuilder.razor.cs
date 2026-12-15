@@ -68,7 +68,8 @@ public partial class LayoutBuilder
 
     private void EnsureHeader()
     {
-        if (_sidebar) _header = true;
+        if (_sidebar || _horizontal) _header = true;
+        if (Variant == DrawerVariant.Persistent) _expanded = true;
     }
 
     private void SelectWireframe()
@@ -125,8 +126,9 @@ public partial class LayoutBuilder
 
     private string HeaderMarkup => !_header ? "" : $$"""
             <header class="atlas-top" data-fixed="{{Flag(_fixed)}}">
-                    {{(_sidebar ? "<OmniDrawerToggle Title='Alternar menu' />" : "")}}
+                    {{(_sidebar && Variant != DrawerVariant.Persistent ? "<OmniDrawerToggle Title='Alternar menu' />" : "")}}
                     <strong>Área de trabalho</strong>
+                {{(_horizontal ? "<nav class='atlas-links' aria-label='Navegação superior'><a href='./'>Início</a></nav>" : "")}}
                 </header>
             """;
 
@@ -141,7 +143,10 @@ public partial class LayoutBuilder
     {{HeaderMarkup}}
             <div class="atlas-content" data-width="{{WidthMode}}">
                     {{(_toolbar ? "<div class='atlas-tools'><a href='./'>Início</a></div>" : "")}}
-                    @Body
+                    <div class="atlas-workspace">
+                    {{(_inspector ? "<aside class='atlas-card'><details open><summary>Painel auxiliar</summary><a href='./'>Início</a></details></aside>" : "")}}
+                    <div>@Body</div>
+                </div>
                     {{(_footer ? "<footer class='atlas-footer'>Omni.Blazor</footer>" : "")}}
                 </div>
             </OmniMain>

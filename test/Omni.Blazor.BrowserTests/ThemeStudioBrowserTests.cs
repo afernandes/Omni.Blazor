@@ -434,4 +434,20 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(shell.Locator(".omni-drawer")).ToHaveAttributeAsync("data-variant", "persistent");
         Assert.Contains("DrawerVariant.Persistent", await code.InputValueAsync());
     }
+    [Fact]
+    public async Task Navigation_HybridAndInspector_FollowsSection()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/layout-builder");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var shell = page.GetByTestId("layout-builder");
+        await shell.GetByLabel("Wireframe", new() { Exact = true }).SelectOptionAsync("hybrid");
+        await shell.GetByLabel("Painel auxiliar").CheckAsync();
+        await shell.Locator(".atlas-links").GetByText("Vendas").ClickAsync();
+        await Assertions.Expect(shell.Locator("aside summary")).ToHaveTextAsync("Resumo de Vendas");
+        await page.SetViewportSizeAsync(390, 844);
+        await Assertions.Expect(shell.Locator(".omni-drawer")).ToHaveAttributeAsync("data-mobile", "1");
+        await Assertions.Expect(shell.Locator(".omni-drawer")).ToHaveAttributeAsync("data-open", "0");
+    }
 }

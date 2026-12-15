@@ -28,12 +28,22 @@
         @if (_header)
         {
             <header class="atlas-top" data-fixed="@Flag(_fixed)">
-            @if (_sidebar)
-            {
-                <button type="button" aria-label="Alternar menu" aria-expanded="@Flag(_expanded)" @onclick="() => _expanded = !_expanded">☰</button>
-            }
-            <strong>@_section</strong>
-            <a href="showcase/theme-picker">Theme Studio</a>
+                @if (_sidebar && Variant != DrawerVariant.Persistent)
+                {
+                    <button type="button" aria-label="Alternar menu" aria-expanded="@Flag(_expanded)" @onclick="() => _expanded = !_expanded">☰</button>
+                }
+                <strong>@_section</strong>
+                @if (_horizontal)
+                {
+                    <nav class="atlas-links" aria-label="Navegação superior">
+                        @foreach (var (label, _) in Sections)
+                        {
+                            <button type="button" aria-current="@(_section == label ? "page" : null)"
+                                    @onclick="() => _section = label">@label</button>
+                        }
+                    </nav>
+                }
+                <a href="showcase/theme-picker">Theme Studio</a>
             </header>
         }
         <div class="atlas-content" data-width="@WidthMode">
@@ -74,13 +84,22 @@
                         <fieldset>
                             <legend>Navegação</legend>
                             <label><input type="checkbox" @bind="_sidebar" @bind:after="EnsureHeader" /> Menu lateral</label>
-                            <label><input type="checkbox" disabled="@(!_sidebar)" @bind="_expanded" /> Menu expandido</label>
+                            <label>Tipo de menu
+                                <select disabled="@(!_sidebar)" @bind="Variant" @bind:after="EnsureHeader">
+                                    <option value="Mini">Compactável</option>
+                                    <option value="Persistent">Persistente</option>
+                                    <option value="Responsive">Responsivo</option>
+                                </select>
+                            </label>
+                            <label><input type="checkbox" @bind="_horizontal" @bind:after="EnsureHeader" /> Navegação superior</label>
+                            <label><input type="checkbox" @bind="_inspector" /> Painel auxiliar</label>
+                            <label><input type="checkbox" disabled="@(!_sidebar || Variant == DrawerVariant.Persistent)" @bind="_expanded" /> Menu expandido</label>
                             <label><input type="checkbox" disabled="@(!_sidebar)" @bind="_compact" /> Menu estreito (224 px)</label>
                             <label><input type="checkbox" @bind="_rtl" /> Direita para esquerda</label>
                         </fieldset>
                         <fieldset>
                             <legend>Estrutura</legend>
-                            <label><input type="checkbox" @bind="_header" disabled="@_sidebar" /> Exibir cabeçalho</label>
+                            <label><input type="checkbox" @bind="_header" disabled="@(_sidebar || _horizontal)" /> Exibir cabeçalho</label>
                             <label><input type="checkbox" disabled="@(!_header)" @bind="_fixed" /> Cabeçalho fixo</label>
                             <label><input type="checkbox" @bind="_fluid" /> Largura fluida</label>
                             <label><input type="checkbox" @bind="_toolbar" /> Barra de ações</label>
@@ -120,6 +139,16 @@
                     </label>
                 </div>
             }
+            <div class="atlas-workspace">
+                @if (_inspector)
+                {
+                    <aside class="atlas-card">
+                        <details open>
+                            <summary>Resumo de @_section</summary>
+                            <p>@Completed de @Total · @_period dias</p>
+                        </details>
+                    </aside>
+                }
             <section class="dashboard" aria-label="Dados de demonstração">
                 <article class="atlas-card featured">
                     <strong>@Completed</strong>
@@ -143,6 +172,7 @@
                     </div>
                 </article>
             </section>
+            </div>
             @if (_footer)
             {
                 <footer class="atlas-footer">Omni.Blazor · Ambiente de demonstração</footer>
