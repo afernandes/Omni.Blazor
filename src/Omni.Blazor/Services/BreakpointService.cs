@@ -21,10 +21,13 @@ namespace Omni.Blazor.Services;
 public sealed class BreakpointService : IAsyncDisposable
 {
     private readonly IOmniResponsiveJsModule _js;
-    private readonly Dictionary<string, Func<Breakpoint, Task>> _subscribers = new();
-    private DotNetObjectReference<BreakpointService>? _selfRef;
+
+    // Access is serialized by the Blazor renderer. Every await may re-enter.
+    private readonly List<BreakpointSubscription> _subscribers = [];
+    private ViewportListener? _listener;
+    private Task? _connecting;
+    private long _revision;
     private Breakpoint _current = Breakpoint.Md;
-    private bool _initialized;
     private bool _disposed;
 
     internal BreakpointService(IOmniResponsiveJsModule js) => _js = js;
@@ -40,38 +43,53 @@ public sealed class BreakpointService : IAsyncDisposable
     /// the current breakpoint (so consumers don't have to deal with an
     /// uninitialized first frame) and on every change thereafter.
     /// </summary>
-    /// <remarks>
-    /// We always call <c>omniBlazor.subscribeViewport</c> here, regardless of
-    /// the cached <see cref="_initialized"/> flag. The JS side is idempotent
-    /// (<c>viewportSubs.set</c> replaces, listener attach is guarded), and
-    /// always re-attaching defends against a race condition during navigation
-    /// between layouts: when an outgoing layout's drawer disposes, it fires
-    /// an async <c>unsubscribeViewport</c> that races with the new layout's
-    /// drawer mounting and calling <c>SubscribeAsync</c>. If we trusted the
-    /// cached flag, the new drawer would skip the JS call and the resize
-    /// listener would stay detached.
-    /// </remarks>
     public async Task<IAsyncDisposable> SubscribeAsync(Func<Breakpoint, Task> handler)
+    {
+        var subscription = Register(handler);
+        await subscription.InitializeAsync();
+        return subscription;
+    }
+
+    // Components retain the handle before yielding to JavaScript or user callbacks.
+    internal BreakpointSubscription Register(Action<Breakpoint> handler)
+        => Register(bp => { handler(bp); return Task.CompletedTask; });
+
+    internal BreakpointSubscription Register(Func<Breakpoint, Task> handler)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(handler);
+        var subscription = new BreakpointSubscription(this, handler);
+        _subscribers.Add(subscription);
+        return subscription;
+    }
 
-        var id = $"bp-{Guid.NewGuid():N}";
-        _subscribers[id] = handler;
-        _selfRef ??= DotNetObjectReference.Create(this);
-
-        try
+    internal async Task InitializeAsync(BreakpointSubscription subscription)
+    {
+        var revision = _revision;
+        if (_listener is null)
         {
-            var bp = await _js.InvokeAsync<string>("subscribeViewport",
-                "service", _selfRef, nameof(OnBreakpointChanged));
-            _current = Parse(bp);
-            _initialized = true;
+            _listener = new ViewportListener(_js, this);
+            _connecting = ConnectAsync(_listener, revision);
         }
-        catch { /* SSR / pre-interactive — keep last known bp */ }
 
-        // Fire the initial value to the new subscriber immediately.
-        try { await handler(_current); } catch { }
-        return new Handle(this, id);
+        if (_connecting is not null) await _connecting;
+        if (!_disposed && revision == _revision)
+            await subscription.NotifyAsync(_current);
+    }
+
+    private async Task ConnectAsync(ViewportListener listener, long revision)
+    {
+        var initial = await listener.ConnectAsync();
+        if (_listener != listener) return;
+        if (initial is null)
+        {
+            _listener = null;
+            await listener.DisposeAsync();
+        }
+        else if (_revision == revision)
+        {
+            _current = Parse(initial);
+        }
     }
 
     /// <summary>Convenience overload taking a synchronous action.</summary>
@@ -81,14 +99,15 @@ public sealed class BreakpointService : IAsyncDisposable
     [JSInvokable]
     public async Task OnBreakpointChanged(string name)
     {
+        if (_disposed) return;
         var bp = Parse(name);
         if (bp == _current) return;
         _current = bp;
-        // Snapshot the handlers — a subscriber may dispose itself inside the callback.
-        var snapshot = _subscribers.Values.ToArray();
-        foreach (var h in snapshot)
+        var revision = ++_revision;
+        foreach (var subscriber in _subscribers.ToArray())
         {
-            try { await h(bp); } catch { }
+            if (_disposed || revision != _revision) break;
+            await subscriber.NotifyAsync(bp);
         }
     }
 
@@ -103,44 +122,26 @@ public sealed class BreakpointService : IAsyncDisposable
         _ => Breakpoint.Md
     };
 
-    private async ValueTask RemoveAsync(string id)
+    internal ValueTask RemoveAsync(BreakpointSubscription subscription)
     {
-        _subscribers.Remove(id);
-        if (_subscribers.Count == 0 && _initialized && !_disposed)
-        {
-            try { await _js.InvokeVoidAsync("unsubscribeViewport", "service"); } catch { }
-            _initialized = false;
-        }
+        if (!_subscribers.Remove(subscription) || _subscribers.Count != 0) return ValueTask.CompletedTask;
+        return DisconnectAsync();
     }
 
-    public async ValueTask DisposeAsync()
+    private ValueTask DisconnectAsync()
     {
-        if (_disposed) return;
+        var listener = _listener;
+        _listener = null;
+        _connecting = null;
+        return listener?.DisposeAsync() ?? ValueTask.CompletedTask;
+    }
+
+    public ValueTask DisposeAsync()
+    {
         _disposed = true;
+        foreach (var subscriber in _subscribers) subscriber.Detach();
         _subscribers.Clear();
-        if (_initialized)
-        {
-            try { await _js.InvokeVoidAsync("unsubscribeViewport", "service"); } catch { }
-            _initialized = false;
-        }
-        _selfRef?.Dispose();
-        _selfRef = null;
-    }
-
-    private sealed class Handle : IAsyncDisposable
-    {
-        private readonly BreakpointService _svc;
-        private readonly string _id;
-        private bool _disposed;
-
-        public Handle(BreakpointService svc, string id) { _svc = svc; _id = id; }
-
-        public async ValueTask DisposeAsync()
-        {
-            if (_disposed) return;
-            _disposed = true;
-            await _svc.RemoveAsync(_id);
-        }
+        return DisconnectAsync();
     }
 }
 
