@@ -6,6 +6,7 @@
 
 @* Single-choice select with bounded local or cancellable server-side options. *@
 
+@{ var selectedText = SelectedText; }
 <div class="@RootCss" style="@Style" data-omni-scid="@_id" @attributes="Attributes">
     <button @ref="_trigger" type="button"
             id="@InputId"
@@ -16,12 +17,12 @@
             aria-controls="@(_open ? $"{_id}-listbox" : null)"
             aria-expanded="@(_open ? "true" : "false")"
             aria-busy="@(_loading ? "true" : "false")"
-            aria-label="@EffectiveAriaLabel"
+            aria-label="@EffectiveAriaLabel(selectedText)"
             @onclick="ToggleAsync"
             @onkeydown="OnKeyDownAsync">
-        @if (SelectedText is not null)
+        @if (selectedText is not null)
         {
-            <span class="omni-select-value">@SelectedText</span>
+            <span class="omni-select-value">@selectedText</span>
         }
         else
         {

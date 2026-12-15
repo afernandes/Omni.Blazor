@@ -402,14 +402,20 @@ public sealed class OmniEntityPickerTests : TestContextBase
         await search.InputAsync("Pão");
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
         var active = search.GetAttribute("aria-activedescendant");
-        if (keyboard) search.KeyDown("Enter");
+        if (keyboard) await search.KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
         else cut.FindAll("tbody tr").FirstOrDefault(row => row.TextContent.Contains("Café"))?.Click();
         pending.SetResult(new([Produtos[1]], 1));
 
         Assert.Equal(0, selected);
         Assert.Null(active);
-        cut.WaitForAssertion(() => Assert.Contains("Pão", cut.Find("tbody tr").TextContent));
-        search.KeyDown("Enter");
+        cut.WaitForAssertion(() =>
+        {
+            var row = cut.Find("tbody tr");
+            Assert.Contains("Pão", row.TextContent);
+            Assert.NotNull(row.Id);
+            Assert.Equal(row.Id, search.GetAttribute("aria-activedescendant"));
+        });
+        await search.KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
         Assert.Equal(2, selected);
     }
 
