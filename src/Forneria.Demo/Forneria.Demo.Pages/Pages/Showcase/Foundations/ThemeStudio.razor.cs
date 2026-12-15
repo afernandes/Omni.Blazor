@@ -195,8 +195,17 @@ public partial class ThemeStudio
     private string _status = "";
 
     private readonly string _previewClass = $"omni-preview-{Guid.NewGuid():N}";
+    private string _success = ThemeSignals.Default.Success;
+    private string _info = ThemeSignals.Default.Info;
+    private string _warning = ThemeSignals.Default.Warning;
+    private string _error = ThemeSignals.Default.Error;
+
+    private void SetSignals(ThemeSignals colors) =>
+        (_success, _info, _warning, _error) = (colors.Success, colors.Info, colors.Warning, colors.Error);
+
     private ThemeDefinition Definition => ThemeDefinition.Create(Accent, Foreground, Surface, Text, Radius, Gap,
-        Font, Shadow, Motion, Heading, Body, Border, Density, Timing);
+        Font, Shadow, Motion, Heading, Body, Border, Density, Timing)
+        .WithSignals(new ThemeSignals(_success, _info, _warning, _error));
     private string Css => Definition.ToCss();
     private string Json => Definition.ToJson();
 
@@ -204,6 +213,7 @@ public partial class ThemeStudio
 
     private void Reset()
     {
+        SetSignals(ThemeSignals.Default);
         _paletteMode = "light";
         _dark = "light";
         (Heading, Body, Border, Density, Timing) = (18, 14, 1, 8, "ease");
@@ -225,6 +235,7 @@ public partial class ThemeStudio
         _status = "JSON inválido. Use o formato exportado e cores #RRGGBB.";
         if (!ThemeDefinition.TryParse(_input, out var theme)) return;
         Manual();
+        SetSignals(theme.Signals);
         (Accent, Foreground, Surface, Text) = (theme.Accent, theme.Foreground, theme.Surface, theme.Text);
         (Font, Shadow, Motion) = (theme.Font, theme.Shadow, theme.Motion);
         (Heading, Body, Border, Density, Timing) = (theme.Heading, theme.Body, theme.Border, theme.Density, theme.Timing);

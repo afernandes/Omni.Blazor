@@ -125,6 +125,17 @@
                 </div>
             </details>
             <details open>
+                <summary>Cores de estado</summary>
+                <small>Escolha as cores de referência. A luminosidade do texto é ajustada para o fundo da proposta.</small>
+                <div class="signals">
+                    <label>Sucesso<input type="color" @bind="_success" /></label>
+                    <label>Informação<input type="color" @bind="_info" /></label>
+                    <label>Alerta<input type="color" @bind="_warning" /></label>
+                    <label>Erro<input type="color" @bind="_error" /></label>
+                </div>
+                <button type="button" class="omni-btn" @onclick="() => { SetSignals(ThemeSignals.Default); Snapshot(); }">Restaurar estados</button>
+            </details>
+            <details open>
                 <summary>Efeitos</summary>
                 <div class="field">
                     <label>Sombra de elevação (px)<input type="range" min="0" max="32" step="1" @bind="Shadow" @bind:event="oninput" /></label>
@@ -208,6 +219,12 @@
                     <div class="preview @_previewClass">
                         <strong>Proposta</strong>
                         <span class="secondary">Cor secundária</span>
+                        <div class="signals" aria-label="Exemplos de estado" role="group">
+                            <span style="color:var(--omni-good-text)">Concluído</span>
+                            <span style="color:var(--omni-info-text)">Informação</span>
+                            <span style="color:var(--omni-warn-text)">Atenção</span>
+                            <span style="color:var(--omni-danger-text)">Falha</span>
+                        </div>
                         <span>Pedido pronto para revisão</span>
                         <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
                     </div>
@@ -215,7 +232,7 @@
             }
             <output aria-live="polite">
                 Contraste do botão @Contrast(Definition.ButtonContrast) · Ao passar o mouse @Contrast(Definition.HoverContrast) · Texto @Contrast(Definition.TextContrast)
-                · Secundária @Contrast(Definition.SecondaryContrast) · Foco sobre fundo @($"{Definition.FocusContrast:F2}∶1")
+                · Pior contraste dos estados @Contrast(Definition.MinimumMessageContrast) · Secundária @Contrast(Definition.SecondaryContrast) · Foco sobre fundo @($"{Definition.FocusContrast:F2}∶1")
             </output>
             @if (Definition.NeedsButtonOutline)
             {

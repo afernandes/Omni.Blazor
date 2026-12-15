@@ -119,3 +119,11 @@ iframe { display: block; max-width: none; margin: auto; border: 0; }
     padding: .375rem .75rem;
     border-radius: var(--omni-control-radius);
 }
+
+.signals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+    width: 100%;
+    gap: .5rem;
+    margin-block: .5rem;
+}

@@ -396,4 +396,23 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await studio.GetByRole(AriaRole.Link, new() { Name = "Layout Builder" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Baixar layout Razor")).ToHaveCSSAsync("background-color", "rgb(0, 103, 72)");
     }
+
+    [Fact]
+    public async Task Signals_ChangeUndoAndReset_PreservesExport()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        var success = studio.GetByLabel("Sucesso", new() { Exact = true });
+        await success.FillAsync("#ffffff");
+        await Assertions.Expect(studio.GetByLabel("JSON do tema")).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("success"));
+        await studio.GetByText("Versão anterior").ClickAsync();
+        await Assertions.Expect(success).ToHaveValueAsync("#047857");
+        await studio.GetByText("Próxima versão").ClickAsync();
+        await Assertions.Expect(success).ToHaveValueAsync("#ffffff");
+        await studio.GetByText("Restaurar estados").ClickAsync();
+        await Assertions.Expect(success).ToHaveValueAsync("#047857");
+    }
 }
