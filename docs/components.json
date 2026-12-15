@@ -25550,6 +25550,22 @@
             {
               "name": "Ambar",
               "summary": "Warm retail surfaces with amber highlights."
+            },
+            {
+              "name": "Grafite",
+              "summary": "Neutral, compact data workspaces."
+            },
+            {
+              "name": "Farol",
+              "summary": "Strong boundaries with high contrast."
+            },
+            {
+              "name": "Jade",
+              "summary": "Roomy controls for touch screens."
+            },
+            {
+              "name": "Metronic",
+              "summary": "Cool neutral surfaces inspired by the Metronic 9.6 Tailwind demo."
             }
           ],
           "default": "Classic",

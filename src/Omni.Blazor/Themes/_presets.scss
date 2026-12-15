@@ -57,3 +57,93 @@
   margin-block-start: .375rem;
   cursor: pointer;
 }
+
+:root[data-preset='grafite'] {
+  @include surfaces(#f4f4f6, #ffffff, #e6e7ef, #181922, #505366, #c6c8d2, #76798a, rgba(10, 20, 25, .08));
+  --omni-radius: 4px;
+  --omni-radius-sm: 2px;
+  --omni-radius-lg: 8px;
+  --omni-control-radius: 4px;
+  &[data-accent='indigo'], [data-omni-swatch='indigo'] {
+    @include highlight(#493bb0, #372990, #ffffff);
+  }
+  &[data-theme='dark'] {
+    @include surfaces(#14151b, #1e2029, #282b37, #f4f4fa, #c2c5d4, #404354, #85899e, rgba(0, 0, 0, .36));
+    &[data-accent='indigo'], [data-omni-swatch='indigo'] {
+      @include highlight(#bbb5ff, #d9d5ff, #1d1740);
+    }
+  }
+}
+
+:root[data-preset='farol'] {
+  @include surfaces(#ffffff, #ffffff, #e4eeff, #000000, #272727, #333333, #000000, rgba(10, 20, 25, .08));
+  --omni-radius: 6px;
+  --omni-radius-sm: 3px;
+  --omni-radius-lg: 10px;
+  --omni-control-radius: 6px;
+  &[data-accent='blue'], [data-omni-swatch='blue'] {
+    @include highlight(#003399, #001952, #ffffff);
+  }
+  &[data-theme='dark'] {
+    @include surfaces(#000000, #090909, #222222, #ffffff, #eeeeee, #dddddd, #ffffff, rgba(0, 0, 0, .36));
+    &[data-accent='blue'], [data-omni-swatch='blue'] {
+      @include highlight(#ffe15c, #fff3ae, #000000);
+    }
+  }
+}
+
+:root[data-preset='jade'] {
+  @include surfaces(#eff8f3, #ffffff, #d7f3e7, #0a3025, #386550, #bbd8c9, #55826f, rgba(10, 20, 25, .08));
+  --omni-radius: 16px;
+  --omni-radius-sm: 8px;
+  --omni-radius-lg: 20px;
+  --omni-control-radius: 16px;
+  &[data-accent='emerald'], [data-omni-swatch='emerald'] {
+    @include highlight(#006748, #004631, #ffffff);
+  }
+  &[data-theme='dark'] {
+    @include surfaces(#081d18, #102b24, #184334, #f1fff7, #acd6c3, #365e50, #7ea896, rgba(0, 0, 0, .36));
+    &[data-accent='emerald'], [data-omni-swatch='emerald'] {
+      @include highlight(#69e1b5, #9af8d6, #072a20);
+    }
+  }
+}
+
+:root[data-preset='grafite']:not([data-density]) {
+  --omni-density-cell-y: 7px;
+  --omni-density-header-y: 6px;
+}
+
+:root[data-preset='jade']:not([data-density]) {
+  --omni-density-button-y: 13px;
+  --omni-density-button-x: 18px;
+  --omni-density-input-pad: 14px 18px;
+}
+
+:root[data-preset='farol'] {
+  --omni-shadow: none;
+  --omni-control-border: 2px;
+}
+
+// Metronic 9.6-inspired neutral surfaces. Preserve independently chosen accents.
+:root[data-preset='metronic'] {
+  @include surfaces(#ffffff, #ffffff, #f4f4f5, #18181b, #52525b, #e4e4e7, #71717a, rgba(0, 0, 0, .05));
+  --omni-radius: 12px;
+  --omni-radius-sm: 6px;
+  --omni-radius-lg: 16px;
+  --omni-control-radius: 6px;
+  --omni-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  --omni-control-duration: 150ms;
+  --omni-control-timing: cubic-bezier(.4, 0, .2, 1);
+  --omni-font-ui: ui-sans-serif, system-ui, sans-serif;
+  &[data-accent='blue'], [data-omni-swatch='blue'] {
+    @include highlight(#2563eb, #1f54c8, #ffffff);
+  }
+  &[data-theme='dark'] {
+    @include surfaces(#09090b, #18181b, #27272a, #fafafa, #a1a1aa, #3f3f46, #a1a1aa, rgba(0, 0, 0, .32));
+    --omni-shadow: 0 1px 2px rgb(0 0 0 / 32%);
+    &[data-accent='blue'], [data-omni-swatch='blue'] {
+      @include highlight(#93c5fd, #bfdbfe, #09090b);
+    }
+  }
+}

@@ -12,8 +12,82 @@ public partial class ThemeStudio
     [Microsoft.AspNetCore.Components.Inject]
     private Omni.Blazor.Services.FileDownloadService Downloads { get; set; } = default!;
 
+    [Microsoft.AspNetCore.Components.Inject]
+    private Omni.Blazor.Services.ThemeService Theme { get; set; } = default!;
+
+    private string _paletteMode = "light";
+
+    private async Task SelectFamilyAsync(ThemePreset preset)
+    {
+        await Theme.InitializeAsync();
+        await Theme.SetPresetAsync(preset);
+    }
+
+    private void UseMetronic()
+    {
+        _dark = Theme.Dark ? "dark" : "light";
+        var draft = Theme.Dark
+            ? ThemeDefinition.Create("#93c5fd", "#09090b", "#18181b", "#fafafa", 6, 16, "system", 2, 150, 20, 14, 1, 8, "ease")
+            : ThemeDefinition.Create("#2563eb", "#ffffff", "#ffffff", "#18181b", 6, 16, "system", 2, 150, 20, 14, 1, 8, "ease");
+        ApplyRevision(draft);
+    }
+
+    private void Manual() => _paletteMode = "manual";
+
+    private void SetAccent(string? value)
+    {
+        if (ValidColor(value) is not { } color) return;
+        Accent = color;
+        UpdatePalette();
+        Snapshot();
+    }
+
+    private void UpdatePalette()
+    {
+        if (_paletteMode == "manual") return;
+        _dark = _paletteMode;
+        var draft = Definition.Harmonize(_paletteMode == "dark");
+        (Foreground, Surface, Text) = (draft.Foreground, draft.Surface, draft.Text);
+        _status = "";
+    }
+
+    private void Repair()
+    {
+        var draft = Definition.RepairContrast();
+        (Foreground, Text) = (draft.Foreground, draft.Text);
+        Snapshot();
+        _status = "Contraste corrigido sem alterar a cor principal e o fundo.";
+    }
+
     private string _scope = "local";
-    private int _width = 1280;
+    private bool _showPreview;
+    private string _scenario = "compare";
+    private int _width = 360;
+    private string _dark = "light";
+    private string _frameJson = ThemeDefinition.Default.ToJson();
+    private string PreviewUrl => $"theme-preview?mode={_dark}&theme={Uri.EscapeDataString(_frameJson)}";
+    private void RefreshPreview() => _frameJson = Json;
+    private readonly Dictionary<string, string> _saved = [];
+    private string SaveState => _saved.GetValueOrDefault(_scope) == Json ? "Salvo" :
+        Definition == ThemeDefinition.Default && !_saved.ContainsKey(_scope) ? "Versão inicial" : "Alterações não salvas";
+
+    private string? ValidColor(object? value)
+    {
+        if (value is string { Length: 7 } color && color[0] == '#' && color.Skip(1).All(char.IsAsciiHexDigit))
+            return color;
+
+        _status = "Use uma cor no formato #RRGGBB.";
+        return null;
+    }
+
+    private int? ValidNumber(object? value, int min, int max, int step)
+    {
+        if (int.TryParse(value?.ToString(), out var number) && number >= min && number <= max && number % step == 0)
+            return number;
+
+        _status = $"Informe um valor de {min} a {max}, em passos de {step}.";
+        return null;
+    }
     private int Heading { get; set; } = 18;
     private int Body { get; set; } = 14;
     private int Border { get; set; } = 1;
@@ -31,7 +105,23 @@ public partial class ThemeStudio
         _position = _history.Count - 1;
     }
 
-    protected override void OnInitialized() => Snapshot();
+    protected override void OnInitialized()
+    {
+        Snapshot();
+        Theme.OnChange += ThemeChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        await Theme.InitializeAsync();
+        StateHasChanged();
+    }
+
+    private void ThemeChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Theme.OnChange -= ThemeChanged;
+
     private void Restore(int step)
     {
         if (_position + step < 0 || _position + step >= _history.Count) return;
@@ -42,6 +132,7 @@ public partial class ThemeStudio
 
     private async Task ExportAsync(string format)
     {
+        if (format != "json" && !Definition.HasReadablePairs) return;
         var content = format == "json" ? Json : Css;
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content));
         await Downloads.DownloadAsync($"theme.{format}", stream, format == "json" ? "application/json" : "text/plain");
@@ -50,24 +141,39 @@ public partial class ThemeStudio
     private string Font { get; set; } = "system";
     private int Shadow { get; set; } = 8;
     private int Motion { get; set; } = 150;
-    private async Task SaveAsync() => _status = (_scope == "local" ? await Storage.SaveAsync(Json) : await Preferences.WriteAsync("theme." + _scope, Json))
-        ? "Tema salvo neste navegador." : "Armazenamento indisponível.";
+    private async Task SaveAsync()
+    {
+        var scope = _scope;
+        var json = Json;
+        var ok = scope == "local" ? await Storage.SaveAsync(json) : await Preferences.WriteAsync("theme." + scope, json);
+        if (ok) _saved[scope] = json;
+        _status = ok ? "Tema salvo neste navegador." : "Armazenamento indisponível.";
+    }
 
     private async Task LoadAsync()
     {
-        var saved = _scope == "local" ? await Storage.LoadAsync() : await Preferences.ReadAsync("theme." + _scope);
+        var scope = _scope;
+        var previous = Json;
+        var saved = scope == "local" ? await Storage.LoadAsync() : await Preferences.ReadAsync("theme." + scope);
+        if (scope != _scope || Json != previous) return;
         if (saved is null)
         {
             _status = "Nenhum tema disponível neste navegador.";
             return;
         }
 
+        if (ThemeDefinition.TryParse(saved, out var parsed)) _saved[scope] = parsed.ToJson();
         _input = saved;
         Import();
     }
 
-    private async Task RemoveAsync() => _status = (_scope == "local" ? await Storage.RemoveAsync() : await Preferences.WriteAsync("theme." + _scope, null))
-        ? "Tema salvo removido." : "Armazenamento indisponível.";
+    private async Task RemoveAsync()
+    {
+        var scope = _scope;
+        var ok = scope == "local" ? await Storage.RemoveAsync() : await Preferences.WriteAsync("theme." + scope, null);
+        if (ok) _saved.Remove(scope);
+        _status = ok ? "Tema salvo removido." : "Armazenamento indisponível.";
+    }
 
     private string Accent { get; set; } = "#115e59";
     private string Foreground { get; set; } = "#ffffff";
@@ -98,17 +204,27 @@ public partial class ThemeStudio
 
     private void Reset()
     {
+        _paletteMode = "light";
+        _dark = "light";
         (Heading, Body, Border, Density, Timing) = (18, 14, 1, 8, "ease");
         (Font, Shadow, Motion) = ("system", 8, 150);
         (_size, _state) = (ComponentSize.Md, "ready");
         (Accent, Foreground, Surface, Text) = ("#115e59", "#ffffff", "#f0fdfa", "#134e4a");
         (Radius, Gap, _input, _status, _confirmed) = (12, 16, "", "Padrão restaurado.", false);
+        Snapshot();
+    }
+
+    private void ApplyRevision(ThemeDefinition revision)
+    {
+        _input = revision.ToJson();
+        Import();
     }
 
     private void Import()
     {
         _status = "JSON inválido. Use o formato exportado e cores #RRGGBB.";
         if (!ThemeDefinition.TryParse(_input, out var theme)) return;
+        Manual();
         (Accent, Foreground, Surface, Text) = (theme.Accent, theme.Foreground, theme.Surface, theme.Text);
         (Font, Shadow, Motion) = (theme.Font, theme.Shadow, theme.Motion);
         (Heading, Body, Border, Density, Timing) = (theme.Heading, theme.Body, theme.Border, theme.Density, theme.Timing);
@@ -118,5 +234,5 @@ public partial class ThemeStudio
     }
 
     private static string Contrast(double ratio)
-        => $"{ratio:F2}∶1 ({(ratio >= 4.5 ? "AA" : "abaixo de AA")})";
+        => $"{Math.Floor(ratio * 100) / 100:F2}∶1 ({(ratio >= 4.5 ? "AA" : "abaixo de AA")})";
 }

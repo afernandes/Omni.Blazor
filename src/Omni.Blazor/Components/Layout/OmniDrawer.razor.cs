@@ -278,6 +278,7 @@ public partial class OmniDrawer
         if (!_jsRegistered) return;
         _jsRegistered = false;
         try { await OverlayJS.InvokeVoidAsync("unregisterPanelMenuFlyout", Id); }
+        catch (JSDisconnectedException) { }
         catch (JSException) { }
         catch (InvalidOperationException) { }
         catch (OperationCanceledException) { }

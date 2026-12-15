@@ -1,92 +1,259 @@
+@implements IDisposable
+
 <style>@((MarkupString)Definition.ToCss(_previewClass))</style>
 <div class="studio" data-testid="theme-studio">
-    <div class="settings">
-        <label>Cor principal <input type="color" @bind="Accent" @bind:event="oninput" /></label>
-        <label>Texto do botão <input type="color" @bind="Foreground" @bind:event="oninput" /></label>
-        <label>Fundo <input type="color" @bind="Surface" @bind:event="oninput" /></label>
-        <label>Texto <input type="color" @bind="Text" @bind:event="oninput" /></label>
-        <label>Raio de @Radius px <input type="range" min="0" max="32" @bind="Radius" @bind:event="oninput" /></label>
-        <label>Espaçamento de @Gap px <input type="range" min="4" max="32" @bind="Gap" @bind:event="oninput" /></label>
-    </div>
-    <div class="settings">
-        <label>Tipografia
-            <select @bind="Font">
-                <option value="system">Sistema</option>
-                <option value="serif">Serifada</option>
-                <option value="mono">Monoespaçada</option>
-            </select>
-        </label>
-        <label>Sombra de @Shadow px<input type="range" min="0" max="32" @bind="Shadow" @bind:event="oninput" /></label>
-        <label>Transição de @Motion ms<input type="range" min="0" max="600" step="25" @bind="Motion" @bind:event="oninput" /></label>
-    </div>
-    <div class="settings">
-        <label>Tamanho do botão
-            <select @bind="_size">
-                @foreach (var size in Enum.GetValues<ComponentSize>())
-                {
-                    <option value="@size">@size</option>
-                }
-            </select>
-        </label>
-        <label>Estado do botão
-            <select @bind="_state">
-                <option value="ready">Disponível</option>
-                <option value="loading">Carregando</option>
-                <option value="disabled">Desabilitado</option>
-            </select>
-        </label>
-    </div>
-    <div class="actions">
-        <label>Título @Heading px<input type="range" min="16" max="40" @bind="Heading" /></label>
-        <label>Corpo @Body px<input type="range" min="12" max="24" @bind="Body" /></label>
-        <label>Borda @Border px<input type="range" min="0" max="4" @bind="Border" /></label>
-        <label>Densidade @Density px<input type="range" min="4" max="20" @bind="Density" /></label>
-        <label>Curva<select @bind="Timing"><option>ease</option><option>linear</option><option>ease-in-out</option></select></label>
-        <label>Prévia<select @bind="_width"><option value="360">Celular</option><option value="768">Tablet</option><option value="1280">Desktop</option></select></label>
-        <label>Perfil de exemplo<select @bind="_scope"><option value="local">Navegador</option><option value="org.demo">Organização</option><option value="org.demo.user">Usuário</option></select></label>
-    </div>
-    <div class="palette" role="group" aria-label="Escala da cor principal">
-        @for (int i = 1; i <= 9; i++)
-        {
-            <span style="@($"background:color-mix(in srgb,{Accent} {i * 10}%,{Surface})")"></span>
-        }
-    </div>
-    <div class="actions">
+    <header class="actions">
+        <a href="showcase/layout-builder">Layout Builder</a>
+        <div class="identity"><strong>Theme Studio</strong><small>@SaveState</small></div>
         <button type="button" class="omni-btn" @onclick="Snapshot">Guardar versão</button>
         <button type="button" class="omni-btn" disabled="@(_position <= 0)" @onclick="() => Restore(-1)">Versão anterior</button>
         <button type="button" class="omni-btn" disabled="@(_position >= _history.Count - 1)" @onclick="() => Restore(1)">Próxima versão</button>
-        @foreach (var format in new[] { "json", "css", "scss" })
+        <button type="button" class="omni-btn omni-btn-primary" @onclick="SaveAsync">Salvar neste navegador</button>
+    </header>
+    <div class="family">
+        <label>Tema da aplicação
+            <select @bind:get="Theme.Preset" @bind:set="SelectFamilyAsync">
+                @foreach (var preset in Enum.GetValues<ThemePreset>())
+                {
+                    <option value="@preset">@(preset == ThemePreset.Ambar ? "Âmbar" : preset.ToString())</option>
+                }
+            </select>
+        </label>
+        <small>A seleção vale para toda a aplicação, incluindo o Layout Builder. A proposta abaixo é independente.</small>
+        @if (Theme.Preset == ThemePreset.Metronic)
         {
-            <button type="button" class="omni-btn" @onclick="() => ExportAsync(format)">Baixar @format.ToUpperInvariant()</button>
+            <button type="button" class="omni-btn" @onclick="UseMetronic">Editar paleta Metronic 9.6</button>
         }
     </div>
-    <div class="comparison" style="@($"max-width:{_width}px")">
-        <div class="preview">
-            <strong>Tema atual</strong>
-            <span>Pedido pronto para revisão</span>
-            <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
+    <span role="status">@_status</span>
+    <div class="switcher" role="group" aria-label="Painel do estúdio">
+        <button aria-pressed="@(!_showPreview ? "true" : "false")" type="button" @onclick="() => _showPreview = false">Editar</button>
+        <button aria-pressed="@(_showPreview ? "true" : "false")" type="button" @onclick="() => _showPreview = true">Visualizar</button>
+    </div>
+    <div class="workspace @(_showPreview ? "view" : "edit")">
+        <div class="inspector" tabindex="0" role="region" aria-label="Propriedades do tema" @onchange="Snapshot">
+            <details open>
+                <summary>Cores</summary>
+                <label>Paleta da proposta
+                    <select @bind="_paletteMode" @bind:after="UpdatePalette">
+                        <option value="light">Automática · clara</option>
+                        <option value="dark">Automática · escura</option>
+                        <option value="manual">Manual</option>
+                    </select>
+                </label>
+                <small>A cor principal gera tons em OKLCH. Editar texto ou fundo ativa o modo manual.</small>
+                <div class="field">
+                    <label>Cor principal<input type="color" @bind="Accent" @bind:event="oninput" @bind:after="UpdatePalette" /></label>
+                    <input aria-label="Valor exato · Accent" type="text" maxlength="7" spellcheck="false"
+                        @bind:get="Accent" @bind:set="(string? value) => { SetAccent(value); }" />
+                    <button type="button" aria-label="Restaurar Cor principal" @onclick='() => { SetAccent("#115e59"); }'>↺</button>
+                </div>
+                <div class="field">
+                    <label>Texto do botão<input type="color" @bind="Foreground" @bind:event="oninput" @bind:after="Manual" /></label>
+                    <input aria-label="Valor exato · Foreground" type="text" maxlength="7" spellcheck="false"
+                        @bind:get="Foreground" @bind:set="(string? value) => { Foreground = ValidColor(value) ?? Foreground; Manual(); Snapshot(); }" />
+                    <button type="button" aria-label="Restaurar Texto do botão" @onclick='() => { Foreground = "#ffffff"; Manual(); Snapshot(); }'>↺</button>
+                </div>
+                <div class="field">
+                    <label>Fundo<input type="color" @bind="Surface" @bind:event="oninput" @bind:after="Manual" /></label>
+                    <input aria-label="Valor exato · Surface" type="text" maxlength="7" spellcheck="false"
+                        @bind:get="Surface" @bind:set="(string? value) => { Surface = ValidColor(value) ?? Surface; Manual(); Snapshot(); }" />
+                    <button type="button" aria-label="Restaurar Fundo" @onclick='() => { Surface = "#f0fdfa"; Manual(); Snapshot(); }'>↺</button>
+                </div>
+                <div class="field">
+                    <label>Texto<input type="color" @bind="Text" @bind:event="oninput" @bind:after="Manual" /></label>
+                    <input aria-label="Valor exato · Text" type="text" maxlength="7" spellcheck="false"
+                        @bind:get="Text" @bind:set="(string? value) => { Text = ValidColor(value) ?? Text; Manual(); Snapshot(); }" />
+                    <button type="button" aria-label="Restaurar Texto" @onclick='() => { Text = "#134e4a"; Manual(); Snapshot(); }'>↺</button>
+                </div>
+                <div class="palette" role="group" aria-label="Escala da cor principal">
+                    @foreach (var tone in Definition.AccentScale())
+                    {
+                        <span title="@tone" style="@($"background:{tone}")"></span>
+                    }
+                </div>
+            </details>
+            <details open>
+                <summary>Tipografia e escala</summary>
+                <div class="field">
+                    <label>Tipografia
+                        <select @bind="Font">
+                            <option value="system">Sistema</option>
+                            <option value="serif">Serifada</option>
+                            <option value="mono">Monoespaçada</option>
+                        </select></label>
+                    <button type="button" aria-label="Restaurar Tipografia" @onclick='() => { Font = "system"; Snapshot(); }'>↺</button>
+                </div>
+                <div class="field">
+                    <label>Título (px)<input type="range" min="16" max="40" step="1" @bind="Heading" @bind:event="oninput" /></label>
+                    <input aria-label="Valor exato · Heading" type="number" min="16" max="40" step="1"
+                        @bind:get="Heading.ToString()" @bind:set="(string? value) => { Heading = ValidNumber(value, 16, 40, 1) ?? Heading; Snapshot(); }" />
+                    <button type="button" aria-label="Restaurar Título (px)" @onclick='() => { Heading = 18; Snapshot(); }'>↺</button>
+                </div>
+                <div class="field">
+                    <label>Corpo (px)<input type="range" min="12" max="24" step="1" @bind="Body" @bind:event="oninput" /></label>
+                    <input aria-label="Valor exato · Body" type="number" min="12" max="24" step="1"
+                        @bind:get="Body.ToString()" @bind:set="(string? value) => { Body = ValidNumber(value, 12, 24, 1) ?? Body; Snapshot(); }" />
+                    <button type="button" aria-label="Restaurar Corpo (px)" @onclick='() => { Body = 14; Snapshot(); }'>↺</button>
+                </div>
+            </details>
+            <details open>
+                <summary>Forma e espaço</summary>
+                <div class="field">
+                    <label>Raio (px)<input type="range" min="0" max="32" step="1" @bind="Radius" @bind:event="oninput" /></label>
+                    <input aria-label="Valor exato · Radius" type="number" min="0" max="32" step="1"
+                        @bind:get="Radius.ToString()" @bind:set="(string? value) => { Radius = ValidNumber(value, 0, 32, 1) ?? Radius; Snapshot(); }" />
+                    <button type="button" aria-label="Restaurar Raio (px)" @onclick='() => { Radius = 12; Snapshot(); }'>↺</button>
+                </div>
+                <div class="field">
+                    <label>Espaçamento (px)<input type="range" min="4" max="32" step="1" @bind="Gap" @bind:event="oninput" /></label>
+                    <input aria-label="Valor exato · Gap" type="number" min="4" max="32" step="1"
+                        @bind:get="Gap.ToString()" @bind:set="(string? value) => { Gap = ValidNumber(value, 4, 32, 1) ?? Gap; Snapshot(); }" />
+                    <button type="button" aria-label="Restaurar Espaçamento (px)" @onclick='() => { Gap = 16; Snapshot(); }'>↺</button>
+                </div>
+                <div class="field">
+                    <label>Borda (px)<input type="range" min="0" max="4" step="1" @bind="Border" @bind:event="oninput" /></label>
+                    <input aria-label="Valor exato · Border" type="number" min="0" max="4" step="1"
+                        @bind:get="Border.ToString()" @bind:set="(string? value) => { Border = ValidNumber(value, 0, 4, 1) ?? Border; Snapshot(); }" />
+                    <button type="button" aria-label="Restaurar Borda (px)" @onclick='() => { Border = 1; Snapshot(); }'>↺</button>
+                </div>
+                <div class="field">
+                    <label>Densidade (px)<input type="range" min="4" max="20" step="1" @bind="Density" @bind:event="oninput" /></label>
+                    <input aria-label="Valor exato · Density" type="number" min="4" max="20" step="1"
+                        @bind:get="Density.ToString()" @bind:set="(string? value) => { Density = ValidNumber(value, 4, 20, 1) ?? Density; Snapshot(); }" />
+                    <button type="button" aria-label="Restaurar Densidade (px)" @onclick='() => { Density = 8; Snapshot(); }'>↺</button>
+                </div>
+            </details>
+            <details open>
+                <summary>Efeitos</summary>
+                <div class="field">
+                    <label>Sombra de elevação (px)<input type="range" min="0" max="32" step="1" @bind="Shadow" @bind:event="oninput" /></label>
+                    <input aria-label="Valor exato · Shadow" type="number" min="0" max="32" step="1"
+                        @bind:get="Shadow.ToString()" @bind:set="(string? value) => { Shadow = ValidNumber(value, 0, 32, 1) ?? Shadow; Snapshot(); }" />
+                    <button type="button" aria-label="Restaurar Sombra de elevação (px)" @onclick='() => { Shadow = 8; Snapshot(); }'>↺</button>
+                </div>
+                <div class="field">
+                    <label>Transição de cor (ms)<input type="range" min="0" max="600" step="25" @bind="Motion" @bind:event="oninput" /></label>
+                    <input aria-label="Valor exato · Motion" type="number" min="0" max="600" step="25"
+                        @bind:get="Motion.ToString()" @bind:set="(string? value) => { Motion = ValidNumber(value, 0, 600, 25) ?? Motion; Snapshot(); }" />
+                    <button type="button" aria-label="Restaurar Transição de cor (ms)" @onclick='() => { Motion = 150; Snapshot(); }'>↺</button>
+                </div>
+                <div class="field">
+                    <label>Curva<select @bind="Timing"><option>ease</option><option>linear</option><option>ease-in-out</option></select></label>
+                    <button type="button" aria-label="Restaurar Curva" @onclick='() => { Timing = "ease"; Snapshot(); }'>↺</button>
+                </div>
+            </details>
         </div>
-        <div class="preview @_previewClass">
-            <strong>Proposta</strong>
-            <span>Pedido pronto para revisão</span>
-            <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
+        <div class="canvas">
+            <div class="actions">
+                <label>Cenário
+                    <select @bind="_scenario" @bind:after="RefreshPreview">
+                        <option value="compare">Comparação</option>
+                        <option value="app">Aplicativo interativo</option>
+                    </select>
+                </label>
+                @if (_scenario == "app")
+                {
+                    <label>Prévia
+                        <select @bind="_width">
+                            <option value="360">Celular · 360 px</option>
+                            <option value="768">Tablet · 768 px</option>
+                            <option value="1280">Desktop · 1280 px</option>
+                        </select>
+                    </label>
+                    <label>Ambiente
+                        <select @bind="_dark">
+                            <option value="light">Claro</option>
+                            <option value="dark">Escuro</option>
+                        </select>
+                    </label>
+                }
+            </div>
+            @if (_scenario == "app")
+            {
+                <button class="omni-btn" type="button" @onclick="RefreshPreview">Atualizar proposta</button>
+                @if (_frameJson != Json)
+                {
+                    <small>Há edições pendentes na prévia do aplicativo.</small>
+                }
+                <div class="viewport" tabindex="0" role="region" aria-label="Área de simulação">
+                    <iframe title="Aplicativo de demonstração" src="@PreviewUrl" width="@_width" height="560"></iframe>
+                </div>
+            }
+            else
+            {
+                <div class="actions">
+                    <label>Tamanho do botão
+                        <select @bind="_size">
+                            @foreach (var size in Enum.GetValues<ComponentSize>())
+                            {
+                                <option value="@size">@size</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Estado do botão
+                        <select @bind="_state">
+                            <option value="ready">Disponível</option>
+                            <option value="loading">Carregando</option>
+                            <option value="disabled">Desabilitado</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="comparison">
+                    <div class="preview">
+                        <strong>Tema atual</strong>
+                        <span>Pedido pronto para revisão</span>
+                        <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
+                    </div>
+                    <div class="preview @_previewClass">
+                        <strong>Proposta</strong>
+                        <span class="secondary">Cor secundária</span>
+                        <span>Pedido pronto para revisão</span>
+                        <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
+                    </div>
+                </div>
+            }
+            <output aria-live="polite">
+                Contraste do botão @Contrast(Definition.ButtonContrast) · Ao passar o mouse @Contrast(Definition.HoverContrast) · Texto @Contrast(Definition.TextContrast)
+                · Secundária @Contrast(Definition.SecondaryContrast) · Foco sobre fundo @($"{Definition.FocusContrast:F2}∶1")
+            </output>
+            @if (Definition.NeedsButtonOutline)
+            {
+                <small>Contorno aplicado ao botão para distingui-lo do fundo em repouso e ao passar o mouse.</small>
+            }
+            @if (!Definition.HasReadablePairs)
+            {
+                <div class="actions">
+                    <span>Contraste insuficiente. O JSON continua disponível como rascunho.</span>
+                    <button class="omni-btn" type="button" @onclick="Repair">Corrigir contraste</button>
+                </div>
+            }
         </div>
     </div>
-    <output aria-live="polite">
-        Contraste do botão @Contrast(Definition.ButtonContrast) · Ao passar o mouse @Contrast(Definition.HoverContrast) · Texto @Contrast(Definition.TextContrast)
-    </output>
-    <div class="comparison">
-        <label>CSS do tema<textarea readonly value="@Css" rows="7"></textarea></label>
-        <label>JSON do tema<textarea readonly value="@Json" rows="7"></textarea></label>
-    </div>
-    <label>Exemplo Razor<textarea readonly value="@Markup" rows="3"></textarea></label>
-    <label>Importar JSON<textarea maxlength="2048" @bind="_input" rows="3"></textarea></label>
+    <ThemeGallery Definition="@Definition" Apply="@ApplyRevision" />
+    <details>
+        <summary>Código e importação</summary>
+        <div class="comparison">
+            <label>CSS do tema<textarea readonly value="@(Definition.HasReadablePairs ? Css : string.Empty)" rows="7"></textarea></label>
+            <label>JSON do tema<textarea readonly value="@Json" rows="7"></textarea></label>
+        </div>
+        <label>Exemplo Razor<textarea readonly value="@Markup" rows="3"></textarea></label>
+        <label>Importar JSON<textarea maxlength="2048" @bind="_input" rows="3"></textarea></label>
+        <div class="actions">
+            <button type="button" class="omni-btn omni-btn-primary" @onclick="Import">Aplicar JSON</button>
+        </div>
+    </details>
     <div class="actions">
-        <button type="button" class="omni-btn omni-btn-primary" @onclick="Import">Aplicar JSON</button>
+        @foreach (var format in new[] { "json", "css", "scss" })
+        {
+            <button type="button" class="omni-btn" disabled="@(format != "json" && !Definition.HasReadablePairs)" @onclick="() => ExportAsync(format)">Baixar @format.ToUpperInvariant()</button>
+        }
+    </div>
+    <div class="actions">
+        <label>Perfil de exemplo<select @bind="_scope"><option value="local">Navegador</option><option value="org.demo">Organização</option><option value="org.demo.user">Usuário</option></select></label>
+        <small>Perfis simulados neste navegador</small>
         <button type="button" class="omni-btn" @onclick="Reset">Restaurar padrão</button>
-        <button type="button" class="omni-btn" @onclick="SaveAsync">Salvar neste navegador</button>
         <button type="button" class="omni-btn" @onclick="LoadAsync">Carregar tema salvo</button>
         <button type="button" class="omni-btn" @onclick="RemoveAsync">Remover tema salvo</button>
-        <span role="status">@_status</span>
     </div>
 </div>

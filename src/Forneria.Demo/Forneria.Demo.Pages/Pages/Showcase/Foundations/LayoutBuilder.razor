@@ -1,0 +1,140 @@
+@page "/showcase/layout-builder"
+@layout BuilderLayout
+
+<PageTitle>Layout Builder · Omni</PageTitle>
+
+<OmniLayout Class="omni-atlas" dir="@Direction" data-testid="layout-builder"
+            data-profile="@Profile">
+    @if (_sidebar)
+    {
+        <OmniDrawer Variant="DrawerVariant.Mini" @bind-Open="_expanded">
+            <ChildContent>
+                <a class="atlas-brand" href="showcase/theme-picker" aria-label="Omni · Voltar ao Theme Studio">
+                    <b aria-hidden="true"></b><span>Omni</span>
+                </a>
+                <nav aria-label="Demonstrações">
+                    @foreach (var (label, icon) in Sections)
+                    {
+                        <button type="button" title="@label" aria-label="@label" aria-current="@(_section == label ? "page" : null)"
+                                @onclick="() => _section = label">
+                            <OmniIcon Name="@icon" /><span>@label</span>
+                        </button>
+                    }
+                </nav>
+            </ChildContent>
+        </OmniDrawer>
+    }
+    <OmniMain NoPadding>
+        <header class="atlas-top" data-fixed="@Flag(_fixed)">
+            @if (_sidebar)
+            {
+                <button type="button" aria-label="Alternar menu" aria-expanded="@Flag(_expanded)" @onclick="() => _expanded = !_expanded">☰</button>
+            }
+            <strong>@_section</strong>
+            <a href="showcase/theme-picker">Theme Studio</a>
+        </header>
+        <div class="atlas-content" data-width="@WidthMode">
+            <div class="heading">
+                <div>
+                    <h1>@(_section == "Painel" ? "Visão geral" : _section)</h1>
+                    <span>Área de trabalho / @_section</span>
+                </div>
+                <button type="button" class="atlas-action" aria-expanded="@Flag(_editing)" @onclick="() => _editing = !_editing">
+                    @(_editing ? "Ver aplicativo" : "Layout Builder")
+                </button>
+            </div>
+            @if (_editing)
+            {
+                <section class="atlas-card settings">
+                    <h2>Layout Builder</h2>
+                    <div class="options">
+                        <fieldset>
+                            <legend>Modelo inicial</legend>
+                            <label>Wireframe
+                                <select @bind="_wireframe" @bind:after="SelectWireframe">
+                                    <option value="">Carregar estrutura…</option>
+                                    <option value="mini">Menu lateral compacto</option>
+                                    <option value="toolbar">Barra de ações</option>
+                                    <option value="top">Só cabeçalho</option>
+                                </select>
+                            </label>
+                            <a href="showcase/wireframes">Todos os wireframes</a>
+                        </fieldset>
+                        <fieldset>
+                            <legend>Navegação</legend>
+                            <label><input type="checkbox" @bind="_sidebar" /> Menu lateral</label>
+                            <label><input type="checkbox" disabled="@(!_sidebar)" @bind="_expanded" /> Menu expandido</label>
+                            <label><input type="checkbox" disabled="@(!_sidebar)" @bind="_compact" /> Menu estreito (224 px)</label>
+                            <label><input type="checkbox" @bind="_rtl" /> Direita para esquerda</label>
+                        </fieldset>
+                        <fieldset>
+                            <legend>Estrutura</legend>
+                            <label><input type="checkbox" @bind="_fixed" /> Cabeçalho fixo</label>
+                            <label><input type="checkbox" @bind="_fluid" /> Largura fluida</label>
+                            <label><input type="checkbox" @bind="_toolbar" /> Barra de ações</label>
+                            <label><input type="checkbox" @bind="_footer" /> Rodapé</label>
+                        </fieldset>
+                    </div>
+                    <div class="actions">
+                        <button type="button" class="atlas-action" @onclick="ExportAsync">Baixar layout Razor</button>
+                        <button type="button" class="atlas-secondary" @onclick="Reset">Restaurar layout</button>
+                    </div>
+                    <details>
+                        <summary>Prebuilts · telas funcionais</summary>
+                        <p>Explore exemplos da Forneria com dados de demonstração e layout próprio.</p>
+                        <nav class="actions" aria-label="Exemplos funcionais">
+                            <a href="dashboard">Dashboard</a>
+                            <a href="cadastros/clientes">Cadastro de clientes</a>
+                            <a href="pdv">Ponto de venda</a>
+                            <a href="cardapio">Cardápio</a>
+                        </nav>
+                    </details>
+                    <details>
+                        <summary>Integração no aplicativo</summary>
+                        <p>Use AppLayout.razor como layout em um projeto interativo com Omni.Blazor, AddOmniComponents() e OmniTheme. Substitua os links de exemplo pelas rotas do aplicativo.</p>
+                        <textarea readonly aria-label="Código do layout" rows="8" value="@Markup"></textarea>
+                    </details>
+                </section>
+            }
+            @if (_toolbar)
+            {
+                <div class="atlas-tools">
+                    <strong>Atividade</strong>
+                    <label>Período
+                        <select @bind="_period">
+                            <option value="7">7 dias</option>
+                            <option value="30">30 dias</option>
+                        </select>
+                    </label>
+                </div>
+            }
+            <section class="dashboard" aria-label="Dados de demonstração">
+                <article class="atlas-card featured">
+                    <strong>@Completed</strong>
+                    <span>@Metric</span>
+                    <progress max="100" value="@Progress" aria-label="Meta do período"></progress>
+                    <span>@Progress% da meta</span>
+                </article>
+                <article class="atlas-card">
+                    <strong>@Total</strong>
+                    <span>@TotalLabel</span>
+                    <div class="ring" style="@($"--progress:{Progress}%")">@Progress%</div>
+                </article>
+                <article class="atlas-card chart">
+                    <h2>@Metric</h2>
+                    <span>Últimos @_period dias · dados simulados</span>
+                    <div class="bars" aria-hidden="true">
+                        @foreach (var point in Series)
+                        {
+                            <i style="@($"height:{point}%")"></i>
+                        }
+                    </div>
+                </article>
+            </section>
+            @if (_footer)
+            {
+                <footer class="atlas-footer">Omni.Blazor · Ambiente de demonstração</footer>
+            }
+        </div>
+    </OmniMain>
+</OmniLayout>

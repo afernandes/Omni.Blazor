@@ -7,6 +7,10 @@ internal static class ThemePresetCatalog
         ThemePreset.Classic => "classic",
         ThemePreset.Oceano => "oceano",
         ThemePreset.Ambar => "ambar",
+        ThemePreset.Grafite => "grafite",
+        ThemePreset.Farol => "farol",
+        ThemePreset.Jade => "jade",
+        ThemePreset.Metronic => "metronic",
         _ => throw new ArgumentOutOfRangeException(nameof(preset))
     };
 
@@ -14,12 +18,20 @@ internal static class ThemePresetCatalog
     {
         "oceano" => ThemePreset.Oceano,
         "ambar" => ThemePreset.Ambar,
+        "grafite" => ThemePreset.Grafite,
+        "farol" => ThemePreset.Farol,
+        "jade" => ThemePreset.Jade,
+        "metronic" => ThemePreset.Metronic,
         _ => ThemePreset.Classic
     };
 
     internal static string Accent(ThemePreset preset) => preset switch
     {
+        ThemePreset.Metronic => "blue",
         ThemePreset.Oceano => "blue",
+        ThemePreset.Grafite => "indigo",
+        ThemePreset.Farol => "blue",
+        ThemePreset.Jade => "emerald",
         _ => "amber"
     };
 

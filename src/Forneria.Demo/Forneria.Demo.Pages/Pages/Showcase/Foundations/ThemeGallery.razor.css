@@ -1,0 +1,9 @@
+details { padding: .75rem; border: 1px solid var(--omni-line); border-radius: .75rem; }
+summary { font-weight: 650; cursor: pointer; line-height: 2rem; }
+fieldset, article, article div { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; min-width: 0; }
+fieldset { border: 0; padding: 0; }
+article { flex-basis: 100%; padding-block: 1rem; border-top: 1px solid var(--omni-line); }
+article div { flex-basis: 100%; }
+strong { margin-right: auto; overflow-wrap: anywhere; }
+strong span { display: inline-block; width: 1rem; height: 1rem; border-radius: 50%; margin-inline-end: .5rem; }
+input { display: block; max-width: 100%; color: inherit; background: inherit; padding: .5rem; border: 1px solid; border-radius: .4rem; }

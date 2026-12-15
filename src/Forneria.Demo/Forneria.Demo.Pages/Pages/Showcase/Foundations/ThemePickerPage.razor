@@ -15,7 +15,7 @@
             de tema ao usuário. Pluga em qualquer slot de <code>OmniAppBar</code> e oferece:
         </p>
         <ul>
-            <li><strong>Famílias visuais</strong> Classic, Oceano e Âmbar. Trocar de família aplica a cor inicial e mantém o modo e a densidade.</li>
+            <li><strong>Famílias visuais</strong> Classic, Oceano, Âmbar, Grafite, Farol, Jade e Metronic. Trocar de família aplica a cor inicial e mantém o modo e a densidade.</li>
             <li><strong>Grid de 12 swatches</strong> de accent (amber/emerald/blue/violet/crimson/rose/orange/teal/cyan/indigo/fuchsia/lime)</li>
             <li><strong>Toggle 3-state</strong> de modo: Claro / Escuro / <em>Sistema</em> (segue <code>prefers-color-scheme</code>)</li>
             <li><strong>Toggle de densidade</strong> Compact / Comfortable / Spacious (P3.3)</li>
@@ -54,7 +54,7 @@
 
     <ChildContent>
         <ShowcaseSection Title="ESTÚDIO DE TEMAS"
-                         Description="Compare uma paleta local com o tema atual. Copie o CSS para um contêiner .brand ou salve o JSON para editar depois. O arquivo SCSS usa a mesma sintaxe CSS. O contraste considera texto, botão normal e botão sob o ponteiro.">
+                         Description="Compare uma paleta local com o tema atual. Copie o CSS para um contêiner .brand ou salve o JSON para editar depois. O arquivo SCSS usa a mesma sintaxe CSS. A verificação inclui texto, botão, hover, secundária e foco sobre o fundo.">
             <ThemeStudio />
         </ShowcaseSection>
         <ShowcaseSection Title="ESTADO ATUAL DO TEMA"
@@ -172,8 +172,10 @@
         <ShowcaseApiTable Title="OmniThemePicker — Parâmetros">
             <ShowcaseApiRow Name="Accents" Type="IReadOnlyList<string>" Default="(12 cores)"
                             Description="Lista de accents oferecidos. Default inclui as 12 cores Tailwind-harmonizadas." />
+            <ShowcaseApiRow Name="PresetText" Type="Func&lt;ThemePreset, string&gt;" ShowDefault="false"
+                            Description="Localiza os nomes das famílias sem alterar as chaves salvas." />
             <ShowcaseApiRow Name="ShowPresets" Type="bool" Default="true"
-                            Description="Permite alternar entre Classic, Oceano e Âmbar." />
+                            Description="Permite alternar entre Classic, Oceano, Âmbar, Grafite, Farol, Jade e Metronic." />
             <ShowcaseApiRow Name="ShowDensity" Type="bool" Default="true"
                             Description="Mostra a seção de densidade (Compact/Comfortable/Spacious)." />
             <ShowcaseApiRow Name="Title" Type="string" Default="Tema"

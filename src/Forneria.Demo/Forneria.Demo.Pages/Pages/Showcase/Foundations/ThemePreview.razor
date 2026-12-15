@@ -1,0 +1,36 @@
+@page "/theme-preview"
+@layout JsModuleProbeLayout
+<style>@((MarkupString)_theme.ToCss("proposal"))</style>
+<div class="environment" data-theme="@(Mode == "dark" ? "dark" : "light")">
+    <section class="proposal">
+        <h1>Visão geral</h1>
+        <details>
+            <summary>Menu</summary>
+            <a href="#pedidos">Pedidos</a>
+            <a href="#caixa">Caixa</a>
+        </details>
+        <div class="metrics">
+            <article>Pedidos <strong>@_orders.Length</strong></article>
+            <article>Itens no caixa <strong>@_count</strong></article>
+        </div>
+        <section id="pedidos">
+            <h2>Pedidos</h2>
+            <OmniDataGrid TItem="string" Data="@_orders" AllowSorting>
+                <Columns>
+                    <OmniDataGridColumn TItem="string" Title="Cliente" Property="@(name => name)" />
+                </Columns>
+            </OmniDataGrid>
+        </section>
+        <section id="caixa">
+            <h2>Caixa</h2>
+            <label>Cliente <input @bind="_name" aria-invalid="@(_error ? "true" : "false")" aria-describedby="feedback" /></label>
+            <div id="feedback" role="alert">@(_error ? "Informe o cliente." : "")</div>
+            <div class="tools">
+                <OmniButton Size="ComponentSize.Lg" OnClick="@Add">Adicionar item</OmniButton>
+                <OmniButton Size="ComponentSize.Lg" Variant="ButtonVariant.Primary" OnClick="@CheckoutAsync">Revisar</OmniButton>
+            </div>
+            <span role="status">@_result</span>
+        </section>
+        <OmniDialogHost />
+    </section>
+</div>

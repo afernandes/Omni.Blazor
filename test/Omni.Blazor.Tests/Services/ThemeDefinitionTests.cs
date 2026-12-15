@@ -55,4 +55,33 @@ public sealed class ThemeDefinitionTests
         Assert.Contains($"--omni-accent-hover: {theme.Hover};", theme.ToCss());
         Assert.Equal("#000000", theme.Focus);
     }
+
+    [Fact]
+    public void Harmonize_SaturatedNeutralAndMidtoneSeeds_ExportsReadablePairsInBothModes()
+    {
+        foreach (var dark in new[] { false, true })
+            foreach (var r in new[] { 0, 32, 119, 192, 255 })
+                foreach (var g in new[] { 0, 64, 119, 192, 255 })
+                    foreach (var b in new[] { 0, 64, 119, 192, 255 })
+                    {
+                        var seed = $"#{r:x2}{g:x2}{b:x2}";
+                        var draft = ThemeDefinition.Create(seed, seed, seed, seed, 12, 16, "mono", 8, 150, 18, 14, 1, 8, "ease");
+                        Assert.False(draft.HasReadablePairs);
+                        var repaired = draft.RepairContrast();
+                        Assert.True(repaired.HasReadablePairs);
+                        Assert.True(repaired.NeedsButtonOutline);
+                        Assert.Contains("box-shadow: 0 0 0 1px var(--omni-focus)", repaired.ToCss());
+                        Assert.Equal(seed, repaired.Surface);
+                        var theme = draft.Harmonize(dark);
+                        Assert.Equal(seed, theme.Accent);
+                        Assert.Equal("mono", theme.Font);
+                        Assert.True(theme.HasReadablePairs);
+                        Assert.True(theme.SecondaryContrast >= 4.5);
+                        Assert.True(theme.FocusContrast >= 3);
+                        Assert.Equal(9, theme.AccentScale().Distinct().Count());
+                        Assert.Contains($"--omni-secondary: {theme.Secondary};", theme.ToCss());
+                        Assert.True(ThemeDefinition.TryParse(theme.ToJson(), out var restored));
+                        Assert.Equal(theme, restored);
+                    }
+    }
 }
