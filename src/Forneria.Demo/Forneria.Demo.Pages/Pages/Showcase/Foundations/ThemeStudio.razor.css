@@ -1,4 +1,4 @@
-.studio, .settings, .comparison, label, .preview {
+.studio, .settings, .comparison, label, .preview:first-child {
     display: grid;
     gap: 1rem;
     min-width: 0;
@@ -26,26 +26,24 @@ input, textarea, select {
 textarea { font: .85rem/1.5 var(--omni-font-mono); resize: vertical; }
 
 .preview {
-    font-family: var(--omni-font-ui);
-    box-shadow: var(--omni-shadow);
-    transition: background-color var(--omni-dur, 150ms), box-shadow var(--omni-dur, 150ms);
-    gap: var(--studio-gap, 16px);
+    display: grid;
+    min-width: 0;
     padding: 1.5rem;
+    align-content: center;
+    justify-items: start;
+    overflow-wrap: anywhere;
+}
+
+.preview:first-child {
     background: var(--omni-bg);
     color: var(--omni-fg);
     border-radius: var(--omni-radius);
     border: 1px solid currentColor;
-    align-content: center;
-    justify-items: start;
+    box-shadow: var(--omni-shadow);
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .preview { transition: none; }
-}
+.preview ::deep .omni-btn { max-width: 100%; }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 
 .palette { display: grid; grid-template-columns: repeat(9, 1fr); height: 2rem; overflow: hidden; border-radius: .5rem; }
-.preview { min-width: 0; overflow-wrap: anywhere; font-size: var(--studio-body, 14px); border-width: var(--studio-border, 1px); transition-timing-function: var(--studio-timing, ease); }
-.preview strong { font-size: var(--studio-heading, 18px); }
-.preview ::deep .omni-btn { padding-block: var(--studio-density, 8px); max-width: 100%; }

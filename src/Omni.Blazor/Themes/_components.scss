@@ -388,6 +388,7 @@
   outline-offset: 2px;
 }
 .omni-theme-picker-swatch-dot {
+  background: var(--omni-accent);
   display: block;
   width: 18px; height: 18px;
   border-radius: 50%;
@@ -1044,8 +1045,8 @@
 // ——— Button ———————————————————————————————————————————————————————————
 .omni-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 8px 14px; border-radius: 8px;
-  border: 1px solid var(--omni-line);
+  padding: var(--omni-control-padding-y, var(--omni-density-button-y)) var(--omni-density-button-x); border-radius: var(--omni-button-radius, var(--omni-control-radius));
+  border: var(--omni-control-border) solid var(--omni-button-border, var(--omni-line));
   background: var(--omni-bg-elev);
   color: var(--omni-fg);
   font-family: var(--omni-font-ui);
@@ -1053,16 +1054,16 @@
   line-height: 1;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 120ms, border-color 120ms, transform 80ms, color 120ms, box-shadow 120ms;
+  transition: background var(--omni-control-duration) var(--omni-control-timing), border-color var(--omni-control-duration) var(--omni-control-timing), transform 80ms, color var(--omni-control-duration) var(--omni-control-timing), box-shadow var(--omni-control-duration) var(--omni-control-timing);
 }
 .omni-btn:hover:not(:disabled) { background: var(--omni-bg-sunken); border-color: var(--omni-line-strong); }
 .omni-btn:active:not(:disabled) { transform: translateY(1px); }
 .omni-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .omni-btn-primary {
-  background: var(--omni-accent); color: var(--omni-accent-fg); border-color: var(--omni-accent);
+  background: var(--omni-button-primary, var(--omni-accent)); color: var(--omni-button-primary-fg, var(--omni-accent-fg)); border-color: var(--omni-button-primary, var(--omni-accent));
 }
-.omni-btn-primary:hover:not(:disabled) { background: var(--omni-accent-hover); border-color: var(--omni-accent-hover); }
+.omni-btn-primary:hover:not(:disabled) { background: var(--omni-button-primary-hover, var(--omni-accent-hover)); border-color: var(--omni-button-primary-hover, var(--omni-accent-hover)); }
 
 .omni-btn-ghost {
   background: transparent; border-color: transparent;
@@ -1086,7 +1087,7 @@
 .omni-btn-link:hover:not(:disabled) { background: var(--omni-accent-soft); }
 
 .omni-btn-sm  { padding: 6px 10px; font-size: 12px; gap: 6px; }
-.omni-btn-md  { padding: 8px 14px; font-size: 13px; }
+.omni-btn-md  { padding: var(--omni-control-padding-y, var(--omni-density-button-y)) var(--omni-density-button-x); font-size: var(--omni-density-button-size); }
 .omni-btn-lg  { padding: 12px 18px; font-size: 14px; }
 .omni-btn-xl  { padding: 16px 22px; font-size: 15px; font-weight: 600; }
 .omni-btn-icon { padding: 8px; width: 36px; height: 36px; }
@@ -1352,9 +1353,9 @@
 .omni-card {
   display: flex;
   flex-direction: column;
-  background: var(--omni-bg-elev);
+  background: var(--omni-card-bg, var(--omni-bg-elev));
   border: 1px solid var(--omni-line);
-  border-radius: var(--omni-radius);
+  border-radius: var(--omni-card-radius, var(--omni-radius));
   overflow: hidden;
 }
 .omni-card-elevated  { box-shadow: var(--omni-shadow); }
@@ -1735,14 +1736,14 @@
 // ——— Inputs / FormField ——————————————————————————————————————————————
 .omni-input {
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--omni-line);
-  border-radius: 8px;
-  background: var(--omni-bg-elev);
+  padding: var(--omni-density-input-pad);
+  border: var(--omni-control-border) solid var(--omni-input-border, var(--omni-line));
+  border-radius: var(--omni-input-radius, var(--omni-control-radius));
+  background: var(--omni-input-bg, var(--omni-bg-elev));
   color: var(--omni-fg);
-  font-family: var(--omni-font-ui); font-size: 14px;
+  font-family: var(--omni-font-ui); font-size: var(--omni-density-font-size);
   line-height: 1.4;
-  transition: border-color 120ms, box-shadow 120ms, background 120ms;
+  transition: border-color var(--omni-control-duration) var(--omni-control-timing), box-shadow var(--omni-control-duration) var(--omni-control-timing), background var(--omni-control-duration) var(--omni-control-timing);
 }
 .omni-input::placeholder { color: var(--omni-fg-soft); }
 /* Edge injects its own reveal eye into every input[type=password] and its own
@@ -2519,7 +2520,7 @@ button.omni-select-load-more:disabled {
 }
 
 // ——— Form field wrapper ——————————————————————————————————————————————
-.omni-field { display: flex; flex-direction: column; gap: 6px; }
+.omni-field { display: flex; flex-direction: column; gap: var(--omni-density-field-gap); }
 .omni-field-row { display: flex; align-items: center; justify-content: space-between; }
 .omni-field-label {
   display: flex; align-items: center; gap: 6px;
@@ -2528,7 +2529,7 @@ button.omni-select-load-more:disabled {
 }
 .omni-field-required::after { content: '*'; color: var(--omni-danger); }
 .omni-field-hint  { font-size: 11px; color: var(--omni-fg-soft); }
-.omni-field-error { font-size: 11px; color: var(--omni-danger); }
+.omni-field-error { font-size: 11px; color: var(--omni-danger-text); }
 
 // The message line under a field — hint, error, or the blank placeholder that
 // holds its place — must measure the same in all three states. Otherwise the
@@ -2549,7 +2550,7 @@ button.omni-select-load-more:disabled {
 .omni-field > .omni-field-message-reserve { min-height: 1lh; }
 .omni-validation-message {
   font-size: 11px;
-  color: var(--omni-danger);
+  color: var(--omni-danger-text);
   display: flex; flex-direction: column; gap: 2px;
   margin-top: 2px;
 }
@@ -3529,7 +3530,7 @@ button.omni-select-load-more:disabled {
   color: var(--omni-fg); font-weight: 600;
   font-family: var(--omni-font-mono);
   background: var(--omni-bg-sunken);
-  padding: 10px 14px;
+  padding: var(--omni-density-header-y) 14px;
   border-bottom: 1px solid var(--omni-line);
   white-space: nowrap;
   user-select: none;
@@ -3595,8 +3596,12 @@ body.omni-grid-resizing * { cursor: col-resize !important; }
 .omni-grid-td-filler { padding: 0; }
 .omni-grid-th-filler { cursor: default; }
 
+// Vertical virtualization relies on a stable row measurement.
+.omni-grid-scroller[data-virtual-rows] > .omni-grid-table {
+  --omni-density-cell-y: 12px;
+}
 .omni-grid-table tbody td {
-  padding: 12px 14px;
+  padding: var(--omni-density-cell-y) 14px;
   border-bottom: 1px solid var(--omni-line);
   vertical-align: middle;
   color: var(--omni-fg);
@@ -5293,7 +5298,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 .omni-row-grid {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  gap: var(--omni-row-gap, 16px);
+  gap: var(--omni-row-gap, var(--omni-density-row-gap));
 }
 
 // min-width: 0 permite que filhos com overflow (texto longo, datagrids)
@@ -12481,4 +12486,17 @@ span.omni-citation { cursor: default; }
 
 .omni-grid-table tbody tr[data-omni-grid-cursor='true'] td {
   background: var(--omni-accent-softer);
+}
+
+// Keep keyboard focus distinguishable from hover, validation and selection.
+:is(.omni-btn, .omni-input, .omni-theme-picker-mode-btn, .omni-theme-picker-swatch-btn):focus-visible {
+  outline: 2px solid var(--omni-focus, var(--omni-fg));
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  :is(.omni-btn, .omni-input, .omni-theme-picker-mode-btn, .omni-theme-picker-swatch-btn):focus-visible {
+    outline-color: Highlight;
+  }
+  .omni-theme-picker-panel [aria-pressed="true"] { border: 2px solid Highlight; }
+  ::selection { background: Highlight; color: HighlightText; }
 }

@@ -1,3 +1,4 @@
+<style>@((MarkupString)Definition.ToCss(_previewClass))</style>
 <div class="studio" data-testid="theme-studio">
     <div class="settings">
         <label>Cor principal <input type="color" @bind="Accent" @bind:event="oninput" /></label>
@@ -65,14 +66,14 @@
             <span>Pedido pronto para revisão</span>
             <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
         </div>
-        <div class="preview" style="@Tokens">
+        <div class="preview @_previewClass">
             <strong>Proposta</strong>
             <span>Pedido pronto para revisão</span>
             <OmniButton Variant="ButtonVariant.Primary" Size="@_size" Disabled="@Disabled" Loading="@Loading" OnClick="@Toggle">@Caption</OmniButton>
         </div>
     </div>
     <output aria-live="polite">
-        Contraste do botão @Contrast(Accent, Foreground) · Texto @Contrast(Surface, Text)
+        Contraste do botão @Contrast(Definition.ButtonContrast) · Ao passar o mouse @Contrast(Definition.HoverContrast) · Texto @Contrast(Definition.TextContrast)
     </output>
     <div class="comparison">
         <label>CSS do tema<textarea readonly value="@Css" rows="7"></textarea></label>

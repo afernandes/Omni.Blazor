@@ -27,17 +27,30 @@
     </Trigger>
     <ChildContent>
         <div class="omni-theme-picker-panel">
+            @if (ShowPresets)
+            {
+                <label class="omni-theme-picker-section">
+                    <span class="omni-theme-picker-label">@Texts.Theme</span>
+                    <select class="omni-input omni-theme-picker-presets" value="@ThemePresetCatalog.Key(Theme.Preset)" @onchange="SelectPresetAsync">
+                        @foreach (var preset in Enum.GetValues<ThemePreset>())
+                        {
+                            <option value="@ThemePresetCatalog.Key(preset)">@PresetLabel(preset)</option>
+                        }
+                    </select>
+                </label>
+            }
             <div class="omni-theme-picker-section">
                 <div class="omni-theme-picker-label">@Texts.AccentColor</div>
                 <div class="omni-theme-picker-swatches">
                     @foreach (var color in Accents)
                     {
-                        <button type="button"
+                        <button @key="color" type="button"
+                                aria-pressed="@(Theme.Accent == color ? "true" : "false")"
                                 class="@(Theme.Accent == color ? "omni-theme-picker-swatch-btn is-active" : "omni-theme-picker-swatch-btn")"
                                 title="@color"
                                 aria-label="@string.Format(FormattingCulture, Texts.AccentColorNamed, color)"
                                 @onclick="@(() => SetAccent(color))">
-                            <span class="omni-theme-picker-swatch-dot" style="@SwatchStyle(color)"></span>
+                            <span class="omni-theme-picker-swatch-dot" data-omni-swatch="@color"></span>
                         </button>
                     }
                 </div>
@@ -46,18 +59,21 @@
                 <div class="omni-theme-picker-label">@Texts.Mode</div>
                 <div class="omni-theme-picker-mode">
                     <button type="button"
+                            aria-pressed="@(Theme.IsUserPicked && !Theme.Dark ? "true" : "false")"
                             class="@(Theme.IsUserPicked && !Theme.Dark ? "omni-theme-picker-mode-btn is-active" : "omni-theme-picker-mode-btn")"
                             @onclick="@(() => SetDark(false))">
                         <OmniIcon Name="sun" Size="ComponentSize.Sm" />
                         <span>@Texts.Light</span>
                     </button>
                     <button type="button"
+                            aria-pressed="@(Theme.IsUserPicked && Theme.Dark ? "true" : "false")"
                             class="@(Theme.IsUserPicked && Theme.Dark ? "omni-theme-picker-mode-btn is-active" : "omni-theme-picker-mode-btn")"
                             @onclick="@(() => SetDark(true))">
                         <OmniIcon Name="moon" Size="ComponentSize.Sm" />
                         <span>@Texts.Dark</span>
                     </button>
                     <button type="button"
+                            aria-pressed="@(!Theme.IsUserPicked ? "true" : "false")"
                             class="@(Theme.IsUserPicked ? "omni-theme-picker-mode-btn" : "omni-theme-picker-mode-btn is-active")"
                             @onclick="UseSystem"
                             title="@Texts.System">
@@ -72,6 +88,7 @@
                     <div class="omni-theme-picker-label">@Texts.Density</div>
                     <div class="omni-theme-picker-mode">
                         <button type="button"
+                                aria-pressed="@(Theme.Density == LayoutDensity.Compact ? "true" : "false")"
                                 class="@(Theme.Density == LayoutDensity.Compact ? "omni-theme-picker-mode-btn is-active" : "omni-theme-picker-mode-btn")"
                                 @onclick="@(() => SetDensity(LayoutDensity.Compact))"
                                 title="@Texts.CompactDensity">
@@ -79,6 +96,7 @@
                             <span>@Texts.CompactDensity</span>
                         </button>
                         <button type="button"
+                                aria-pressed="@(Theme.Density == LayoutDensity.Comfortable ? "true" : "false")"
                                 class="@(Theme.Density == LayoutDensity.Comfortable ? "omni-theme-picker-mode-btn is-active" : "omni-theme-picker-mode-btn")"
                                 @onclick="@(() => SetDensity(LayoutDensity.Comfortable))"
                                 title="@Texts.DefaultDensity">
@@ -86,6 +104,7 @@
                             <span>@Texts.DefaultDensity</span>
                         </button>
                         <button type="button"
+                                aria-pressed="@(Theme.Density == LayoutDensity.Spacious ? "true" : "false")"
                                 class="@(Theme.Density == LayoutDensity.Spacious ? "omni-theme-picker-mode-btn is-active" : "omni-theme-picker-mode-btn")"
                                 @onclick="@(() => SetDensity(LayoutDensity.Spacious))"
                                 title="@Texts.SpaciousDensity">
@@ -98,80 +117,3 @@
         </div>
     </ChildContent>
 </OmniPopover>
-
-@code {
-    /// <summary>Cores de accent oferecidas. Default: as 5 já suportadas (amber/emerald/blue/violet/crimson).</summary>
-    [Parameter] public IReadOnlyList<string> Accents { get; set; } = DefaultAccents;
-
-    /// <summary>Texto acessível do botão (aria-label / tooltip). Default "Tema".</summary>
-    [Parameter] public string? Title { get; set; }
-
-    /// <summary>Mostra a seção de densidade (Compacto/Padrão/Espaçoso) no
-    /// dropdown. Default true. P3.3 — Layout density toggle.</summary>
-    [Parameter] public bool ShowDensity { get; set; } = true;
-
-    private static readonly IReadOnlyList<string> DefaultAccents = new[]
-    {
-        "amber", "emerald", "blue", "violet", "crimson",
-        "rose", "orange", "teal", "cyan", "indigo", "fuchsia", "lime",
-    };
-
-    // Mapa de cores hex de cada accent — usado para pintar o swatch
-    // independente do tema atual (o swatch sempre mostra a cor base).
-    private static readonly IReadOnlyDictionary<string, string> SwatchColors = new Dictionary<string, string>
-    {
-        ["amber"]    = "#f59e0b",
-        ["emerald"]  = "#10b981",
-        ["blue"]     = "#3b82f6",
-        ["violet"]   = "#8b5cf6",
-        ["crimson"]  = "#dc2626",
-        // P2.8 — multi-accent extension (se o user passar Accents com mais cores)
-        ["rose"]     = "#f43f5e",
-        ["orange"]   = "#f97316",
-        ["teal"]     = "#14b8a6",
-        ["cyan"]     = "#06b6d4",
-        ["indigo"]   = "#6366f1",
-        ["fuchsia"]  = "#d946ef",
-        ["lime"]     = "#84cc16",
-    };
-
-    private bool _open;
-
-    private string RootCss => CssBuilder.Default("omni-theme-picker-btn")
-        .AddClass(Class)
-        .Build();
-
-    private static string SwatchStyle(string color)
-        => SwatchColors.TryGetValue(color, out var hex)
-            ? $"background: {hex};"
-            : $"background: var(--omni-accent);";
-
-    protected override void OnInitialized()
-    {
-        Theme.OnChange += OnThemeChange;
-    }
-
-    private void OnThemeChange() => InvokeAsync(StateHasChanged);
-
-    private async Task SetAccent(string accent)
-    {
-        await Theme.SetAccentAsync(accent);
-    }
-
-    private async Task SetDark(bool dark)
-    {
-        await Theme.SetDarkAsync(dark);
-    }
-
-    private async Task UseSystem()
-    {
-        await Theme.UseSystemColorSchemeAsync();
-    }
-
-    private async Task SetDensity(LayoutDensity density)
-    {
-        await Theme.SetDensityAsync(density);
-    }
-
-    public void Dispose() => Theme.OnChange -= OnThemeChange;
-}

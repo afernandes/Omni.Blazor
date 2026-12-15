@@ -71,9 +71,9 @@ public sealed class BusinessEvolutionBrowserTests(BrowserFixture fixture)
         await panel.GetByLabel("Curva").SelectOptionAsync("linear");
         await panel.GetByText("Guardar versão").ClickAsync();
         var css = panel.GetByLabel("CSS do tema");
-        Assert.Contains("--studio-timing: linear", await css.InputValueAsync());
+        Assert.Contains("--omni-control-timing: linear", await css.InputValueAsync());
         await panel.GetByText("Versão anterior").ClickAsync();
-        await Expect(css).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("--studio-timing: ease;"));
+        await Expect(css).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("--omni-control-timing: ease;"));
         var file = await page.RunAndWaitForDownloadAsync(() => panel.GetByText("Baixar SCSS").ClickAsync());
         Assert.Equal("theme.scss", file.SuggestedFilename);
     }

@@ -15,9 +15,19 @@
   --omni-fg-muted:     oklch(0.45 0.012 60);
   --omni-fg-soft:      oklch(0.52 0.012 60);
 
+  // Semantic roles. Resolve component overrides at the point of use
+  // so nested scopes can replace the inherited semantic values.
+  --omni-control-radius: 8px;
+  --omni-control-border: 1px;
+  --omni-control-duration: 120ms;
+  --omni-control-timing: ease;
+  --omni-body-size: 14px;
+  --omni-heading-size: 18px;
+  --omni-content-gap: 16px;
+
   // —— Accent (default amber, swappable via [data-accent]) ——
   --omni-accent:        #d97706;
-  --omni-accent-hover:  #b45309;
+  --omni-accent-hover:  #f59e0b;
   --omni-accent-soft:   color-mix(in oklab, var(--omni-accent) 10%, transparent);
   --omni-accent-softer: color-mix(in oklab, var(--omni-accent) 5%, transparent);
   // Amber needs a dark foreground to keep normal-size text above WCAG AA.
@@ -29,6 +39,7 @@
   --omni-on-good-subtle: #176337;
   --omni-warn:    oklch(0.72 0.14 70);
   --omni-danger:  oklch(0.58 0.20 25);
+  --omni-danger-text: #ad2020;
   --omni-info:    oklch(0.62 0.14 250);
 
   // —— Radii ——
@@ -66,12 +77,18 @@
 
   // —— Density tokens (P3.3) ——
   // Multiplicador global aplicado em padding/gap/font-size. Default
-  // (Comfortable) é 1.0; Compact é 0.75; Spacious é 1.25. Componentes que
+  // (Comfortable) é 1.0; Compact é 0.85; Spacious é 1.15. Componentes que
   // querem responder à densidade usam `calc(X * var(--omni-density-scale))`.
   --omni-density-scale:      1;
+  --omni-density-button-y: 8px;
+  --omni-density-button-x: 14px;
+  --omni-density-button-size: 13px;
+  --omni-density-cell-y: 12px;
+  --omni-density-header-y: 10px;
+  --omni-density-field-gap: 6px;
   --omni-density-row-gap:    16px;
   --omni-density-card-pad:   16px;
-  --omni-density-input-pad:  10px 14px;
+  --omni-density-input-pad:  10px 12px;
   --omni-density-font-size:  14px;
 }
 
@@ -80,6 +97,12 @@
 // usa o default (Comfortable). Layout density toggle via ThemeService.
 :root[data-density='compact'] {
   --omni-density-scale:     0.85;
+  --omni-density-button-y: 5px;
+  --omni-density-button-x: 10px;
+  --omni-density-button-size: 12px;
+  --omni-density-cell-y: 7px;
+  --omni-density-header-y: 6px;
+  --omni-density-field-gap: 4px;
   --omni-density-row-gap:   12px;
   --omni-density-card-pad:  12px;
   --omni-density-input-pad: 6px 10px;
@@ -91,6 +114,12 @@
 }
 :root[data-density='spacious'] {
   --omni-density-scale:     1.15;
+  --omni-density-button-y: 12px;
+  --omni-density-button-x: 18px;
+  --omni-density-button-size: 15px;
+  --omni-density-cell-y: 16px;
+  --omni-density-header-y: 14px;
+  --omni-density-field-gap: 9px;
   --omni-density-row-gap:   24px;
   --omni-density-card-pad:  24px;
   --omni-density-input-pad: 14px 18px;
@@ -105,21 +134,33 @@
 // 2 stops por paleta: --omni-accent (base 600) e --omni-accent-hover (~700).
 // Each palette also owns its accessible foreground; lighter palettes use a
 // dark foreground and a lighter hover stop so both states remain WCAG AA.
-:root[data-accent='amber']   { --omni-accent: #d97706; --omni-accent-hover: #f59e0b; --omni-accent-fg: #18181b; }
-:root[data-accent='emerald'] { --omni-accent: #059669; --omni-accent-hover: #10b981; --omni-accent-fg: #18181b; }
-:root[data-accent='blue']    { --omni-accent: #2563eb; --omni-accent-hover: #1d4ed8; --omni-accent-fg: #ffffff; }
-:root[data-accent='violet']  { --omni-accent: #7c3aed; --omni-accent-hover: #6d28d9; --omni-accent-fg: #ffffff; }
-:root[data-accent='crimson'] { --omni-accent: #dc2626; --omni-accent-hover: #b91c1c; --omni-accent-fg: #ffffff; }
-:root[data-accent='rose']    { --omni-accent: #e11d48; --omni-accent-hover: #be123c; --omni-accent-fg: #ffffff; }
-:root[data-accent='orange']  { --omni-accent: #ea580c; --omni-accent-hover: #f97316; --omni-accent-fg: #18181b; }
-:root[data-accent='teal']    { --omni-accent: #0d9488; --omni-accent-hover: #14b8a6; --omni-accent-fg: #18181b; }
-:root[data-accent='cyan']    { --omni-accent: #0891b2; --omni-accent-hover: #06b6d4; --omni-accent-fg: #18181b; }
-:root[data-accent='indigo']  { --omni-accent: #4f46e5; --omni-accent-hover: #4338ca; --omni-accent-fg: #ffffff; }
-:root[data-accent='fuchsia'] { --omni-accent: #c026d3; --omni-accent-hover: #a21caf; --omni-accent-fg: #ffffff; }
-:root[data-accent='lime']    { --omni-accent: #65a30d; --omni-accent-hover: #84cc16; --omni-accent-fg: #18181b; }
+// Primitive palette, with normal, hover and foreground values.
+$omni-accents: (
+  'amber': (#d97706, #f59e0b, #18181b),
+  'emerald': (#059669, #10b981, #18181b),
+  'blue': (#2563eb, #1d4ed8, #ffffff),
+  'violet': (#7c3aed, #6d28d9, #ffffff),
+  'crimson': (#dc2626, #b91c1c, #ffffff),
+  'rose': (#e11d48, #be123c, #ffffff),
+  'orange': (#ea580c, #f97316, #18181b),
+  'teal': (#0d9488, #14b8a6, #18181b),
+  'cyan': (#0891b2, #06b6d4, #18181b),
+  'indigo': (#4f46e5, #4338ca, #ffffff),
+  'fuchsia': (#c026d3, #a21caf, #ffffff),
+  'lime': (#65a30d, #84cc16, #18181b),
+);
+
+@each $name, $colors in $omni-accents {
+  :root[data-accent='#{$name}'], [data-omni-swatch='#{$name}'] {
+    --omni-accent: #{nth($colors, 1)};
+    --omni-accent-hover: #{nth($colors, 2)};
+    --omni-accent-fg: #{nth($colors, 3)};
+  }
+}
 
 // —— Dark theme ——
 :root[data-theme='dark'] {
+  --omni-danger-text: #ff9a9a;
   --omni-good-subtle: #173424;
   --omni-on-good-subtle: #92e6ad;
   --omni-bg:          oklch(0.17 0.008 60);

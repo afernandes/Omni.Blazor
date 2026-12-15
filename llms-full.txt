@@ -3019,16 +3019,21 @@ Theme bootstrap — drop into the <head> of your App.razor.
 _base: ComponentBase · source: src/Omni.Blazor/Components/Layout/OmniTheme.razor · role: component · showcase: /showcase/theme-picker_
 
 Parameters:
-- `Accent`: string = amber — Initial accent. 12 cores suportadas: amber (default), emerald, blue, violet, crimson, rose, orange, teal, cyan, indigo, fuchsia, lime. Unknown values fall back to amber.
+- `Accent`: string — Initial accent. 12 cores suportadas: amber (default), emerald, blue, violet, crimson, rose, orange, teal, cyan, indigo, fuchsia, lime. Unknown values fall back to amber.
 - `Dark`: bool = false — Start in dark mode. Default false.
+- `Density`: LayoutDensity {Compact | Comfortable | Spacious} = Comfortable — Initial density before a user preference has been stored.
+- `Mode`: ThemeMode {Light | Dark | System} — Initial mode. When omitted, the legacy Dark flag and the operating system seed the first paint.
+- `Preset`: ThemePreset {Classic | Oceano | Ambar} = Classic — Initial visual family. Defaults to the original Classic appearance.
 
 ### OmniThemePicker
 Dropdown pronto para trocar accent + dark/light/system.
 _base: OmniComponent · source: src/Omni.Blazor/Components/Layout/OmniThemePicker.razor · role: component · showcase: /showcase/theme-picker_
 
 Parameters:
-- `Accents`: IReadOnlyList<string> — Cores de accent oferecidas. Default: as 5 já suportadas (amber/emerald/blue/violet/crimson).
+- `Accents`: IReadOnlyList<string> — Cores de accent oferecidas. Por padrão, as 12 cores da biblioteca.
+- `PresetText`: Func<ThemePreset, string> — Optional localized display name for each family. Storage keys remain stable.
 - `ShowDensity`: bool = true — Mostra a seção de densidade (Compacto/Padrão/Espaçoso) no dropdown. Default true. P3.3 — Layout density toggle.
+- `ShowPresets`: bool = true — Show the built-in family selector. Defaults to true.
 - `Title`: string — Texto acessível do botão (aria-label / tooltip). Default "Tema".
 
 ### OmniToolBar
@@ -4553,6 +4558,13 @@ CSS custom properties (set on `:root`, override anywhere). Full list:
 - `--omni-fg`
 - `--omni-fg-muted`
 - `--omni-fg-soft`
+- `--omni-control-radius`
+- `--omni-control-border`
+- `--omni-control-duration`
+- `--omni-control-timing`
+- `--omni-body-size`
+- `--omni-heading-size`
+- `--omni-content-gap`
 - `--omni-accent`
 - `--omni-accent-hover`
 - `--omni-accent-soft`
@@ -4563,6 +4575,7 @@ CSS custom properties (set on `:root`, override anywhere). Full list:
 - `--omni-on-good-subtle`
 - `--omni-warn`
 - `--omni-danger`
+- `--omni-danger-text`
 - `--omni-info`
 - `--omni-radius-sm`
 - `--omni-radius`
@@ -4584,6 +4597,12 @@ CSS custom properties (set on `:root`, override anywhere). Full list:
 - `--omni-backdrop-color`
 - `--omni-backdrop-saturate`
 - `--omni-density-scale`
+- `--omni-density-button-y`
+- `--omni-density-button-x`
+- `--omni-density-button-size`
+- `--omni-density-cell-y`
+- `--omni-density-header-y`
+- `--omni-density-field-gap`
 - `--omni-density-row-gap`
 - `--omni-density-card-pad`
 - `--omni-density-input-pad`

@@ -38,4 +38,118 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(json).ToHaveValueAsync(initial);
         Assert.True(await studio.EvaluateAsync<bool>("e => e.scrollWidth <= e.clientWidth + 1"));
     }
+
+    [Fact]
+    public async Task ThemePicker_SystemAfterCustomization_PreservesAccentAndDensityAcrossReload()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trigger = page.Locator(".omni-theme-picker-btn:visible").First;
+        var panel = page.Locator(".omni-theme-picker-panel:visible").First;
+        await trigger.ClickAsync();
+        await Assertions.Expect(panel.Locator("[aria-pressed]")).ToHaveCountAsync(18);
+        await panel.Locator("[title=blue]").ClickAsync();
+        await Assertions.Expect(panel.Locator("[title=blue]")).ToHaveAttributeAsync("aria-pressed", "true");
+        await Assertions.Expect(panel.Locator("[title=blue] span")).ToHaveCSSAsync("background-color", "rgb(37, 99, 235)");
+        var choices = panel.Locator(".omni-theme-picker-mode-btn");
+        await choices.Nth(3).ClickAsync();
+        await choices.Nth(0).ClickAsync();
+        await choices.Nth(2).ClickAsync();
+        await page.WaitForFunctionAsync("() => localStorage.getItem('omni.theme')?.startsWith('blue|system|compact')");
+        await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Dark });
+        var root = page.Locator("html");
+        await Assertions.Expect(root).ToHaveAttributeAsync("data-theme", "dark");
+        await page.ReloadAsync();
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Assertions.Expect(root).ToHaveAttributeAsync("data-accent", "blue");
+        await Assertions.Expect(root).ToHaveAttributeAsync("data-density", "compact");
+        await Assertions.Expect(root).ToHaveAttributeAsync("data-theme", "dark");
+    }
+
+    [Fact]
+    public async Task Export_AdvancedTheme_MatchesProposalOutsideStudio()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        await studio.GetByLabel("Importar JSON").FillAsync("""
+            {"accent":"#1847b9","foreground":"#ffffff","surface":"#f0fdfa","text":"#134e4a","radius":27,
+             "gap":29,"font":"mono","shadow":21,"motion":225,"heading":36,"body":19,"border":3,"density":19,"timing":"linear"}
+            """);
+        await studio.GetByText("Aplicar JSON").ClickAsync();
+        var proposal = studio.Locator(".preview").Last;
+        await Assertions.Expect(proposal.Locator("strong")).ToHaveCSSAsync("font-size", "36px");
+        await Assertions.Expect(proposal.Locator("button")).ToHaveCSSAsync("padding-top", "19px");
+        var css = await studio.GetByLabel("CSS do tema").InputValueAsync();
+        await page.AddStyleTagAsync(new() { Content = css });
+        var styles = await proposal.EvaluateAsync<string[]>("""
+            e => {
+                const copy = e.cloneNode(true);
+                copy.className = "brand";
+                copy.removeAttribute("style");
+                document.body.append(copy);
+                const read = node => JSON.stringify([node, node.querySelector('strong'), node.querySelector('button')].map(el => {
+                    const s = getComputedStyle(el);
+                    return [s.fontSize, s.fontFamily, s.color, s.backgroundColor, s.borderWidth, s.borderRadius,
+                        s.boxShadow, s.gap, el.tagName === 'BUTTON' ? s.paddingTop : ''];
+                }));
+                const result = [read(e), read(copy)];
+                copy.remove();
+                return result;
+            }
+            """);
+        Assert.Equal(styles[0], styles[1]);
+    }
+
+    [Fact]
+    public async Task Import_BlueOnWhite_UsesAccessibleHover()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        var json = await studio.GetByLabel("JSON do tema").InputValueAsync();
+        await studio.GetByLabel("Importar JSON").FillAsync(json.Replace("#115e59", "#2563eb"));
+        await studio.GetByText("Aplicar JSON").ClickAsync();
+        var button = studio.Locator(".preview").Last.Locator("button");
+        await Assertions.Expect(button).ToHaveCSSAsync("background-color", "rgb(37, 99, 235)");
+        await button.HoverAsync();
+        await Assertions.Expect(button).ToHaveCSSAsync("background-color", "rgb(31, 84, 200)");
+        await Assertions.Expect(studio.Locator("output")).ToContainTextAsync("Ao passar o mouse");
+        await Assertions.Expect(studio.Locator("output")).Not.ToContainTextAsync("abaixo de AA");
+    }
+
+    [Theory]
+    [InlineData("oceano", "blue", "rgb(24, 85, 180)", "rgb(145, 189, 255)")]
+    [InlineData("ambar", "amber", "rgb(217, 119, 6)", "rgb(255, 184, 76)")]
+    public async Task Preset_SelectAndReload_UsesCorrespondingSurfaces(string preset, string accent, string light, string dark)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.EmulateMediaAsync(new() { ColorScheme = ColorScheme.Light });
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trigger = page.Locator(".omni-theme-picker-btn:visible").First;
+        await trigger.ClickAsync();
+        var panel = page.Locator(".omni-theme-picker-panel:visible").First;
+        await panel.Locator("select").SelectOptionAsync(preset);
+        var button = page.GetByTestId("theme-studio").Locator(".preview button").First;
+        await Assertions.Expect(button).ToHaveCSSAsync("background-color", light);
+        await Assertions.Expect(panel.Locator($"[title='{accent}'] span")).ToHaveCSSAsync("background-color", light);
+        await panel.Locator(".omni-theme-picker-mode-btn").Nth(1).ClickAsync();
+        await Assertions.Expect(button).ToHaveCSSAsync("background-color", dark);
+        await page.WaitForFunctionAsync("k => localStorage.getItem('omni.theme')?.endsWith('|1|comfortable|' + k)", preset);
+        await page.ReloadAsync();
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("data-preset", preset);
+        await Assertions.Expect(button).ToHaveCSSAsync("background-color", dark);
+        await trigger.ClickAsync();
+        await Assertions.Expect(panel.Locator("select")).ToHaveValueAsync(preset);
+    }
 }

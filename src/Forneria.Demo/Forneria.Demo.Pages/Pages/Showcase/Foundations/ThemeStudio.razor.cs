@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Omni.Blazor.Models;
 
 namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
@@ -51,13 +50,6 @@ public partial class ThemeStudio
     private string Font { get; set; } = "system";
     private int Shadow { get; set; } = 8;
     private int Motion { get; set; } = 150;
-    private string Typeface => Font switch
-    {
-        "serif" => "Georgia, serif",
-        "mono" => "ui-monospace, monospace",
-        _ => "system-ui, sans-serif"
-    };
-
     private async Task SaveAsync() => _status = (_scope == "local" ? await Storage.SaveAsync(Json) : await Preferences.WriteAsync("theme." + _scope, Json))
         ? "Tema salvo neste navegador." : "Armazenamento indisponível.";
 
@@ -96,22 +88,11 @@ public partial class ThemeStudio
     private string _input = "";
     private string _status = "";
 
-    private string Tokens => $"--omni-accent: {Accent}; --omni-accent-fg: {Foreground}; " +
-        $"--omni-bg: {Surface}; --omni-fg: {Text}; --omni-radius: {Radius}px; --studio-gap: {Gap}px; " +
-        $"--omni-font-ui: {Typeface}; --omni-shadow: 0 {Shadow / 3}px {Shadow}px rgb(0 0 0 / 18%); --omni-dur: {Motion}ms; " +
-        $"--studio-heading: {Heading}px; --studio-body: {Body}px; --studio-border: {Border}px; --studio-density: {Density}px; --studio-timing: {Timing}; " +
-        "--omni-accent-hover: color-mix(in srgb, var(--omni-accent) 90%, var(--omni-accent-fg));";
-    private string Css => ".brand {\n  " + Tokens.Replace("; ", ";\n  ") + "\n}";
-    private string Extra => (Heading, Body, Border, Density, Timing) == (18, 14, 1, 8, "ease") ? "" :
-        $", \"heading\": {Heading}, \"body\": {Body}, \"border\": {Border}, \"density\": {Density}, \"timing\": \"{Timing}\"";
-    private string Json => $$"""
-        {
-          "accent": "{{Accent}}", "foreground": "{{Foreground}}",
-          "surface": "{{Surface}}", "text": "{{Text}}",
-          "radius": {{Radius}}, "gap": {{Gap}},
-          "font": "{{Font}}", "shadow": {{Shadow}}, "motion": {{Motion}}{{Extra}}
-        }
-        """;
+    private readonly string _previewClass = $"omni-preview-{Guid.NewGuid():N}";
+    private ThemeDefinition Definition => ThemeDefinition.Create(Accent, Foreground, Surface, Text, Radius, Gap,
+        Font, Shadow, Motion, Heading, Body, Border, Density, Timing);
+    private string Css => Definition.ToCss();
+    private string Json => Definition.ToJson();
 
     private void Toggle() => _confirmed = !_confirmed;
 
@@ -127,87 +108,15 @@ public partial class ThemeStudio
     private void Import()
     {
         _status = "JSON inválido. Use o formato exportado e cores #RRGGBB.";
-        if (_input.Length > 2048) return;
-        try
-        {
-            using var doc = JsonDocument.Parse(_input);
-            var root = doc.RootElement;
-            if (root.ValueKind != JsonValueKind.Object) return;
-            int fields = root.EnumerateObject().Count();
-            if (fields is not (6 or 9 or 14)) return;
-            int heading = 18, body = 14, border = 1, density = 8;
-            string timing = "ease";
-            bool Read(string name, int min, int max, out int value)
-            {
-                value = 0;
-                return root.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.Number &&
-                    property.TryGetInt32(out value) && value >= min && value <= max;
-            }
-            if (fields == 14)
-            {
-                if (!Read("heading", 16, 40, out heading) || !Read("body", 12, 24, out body) ||
-                    !Read("border", 0, 4, out border) || !Read("density", 4, 20, out density) ||
-                    !root.TryGetProperty("timing", out var curve) || curve.ValueKind != JsonValueKind.String ||
-                    curve.GetString() is not ("ease" or "linear" or "ease-in-out")) return;
-                timing = curve.GetString()!;
-            }
-            string font = "system";
-            int shadow = 8;
-            int motion = 150;
-            if (fields >= 9)
-            {
-                if (!root.TryGetProperty("font", out var face) || face.ValueKind != JsonValueKind.String ||
-                    face.GetString() is not ("system" or "serif" or "mono") ||
-                    !root.TryGetProperty("shadow", out var shade) || shade.ValueKind != JsonValueKind.Number ||
-                    !shade.TryGetInt32(out shadow) || shadow is < 0 or > 32 ||
-                    !root.TryGetProperty("motion", out var time) || time.ValueKind != JsonValueKind.Number ||
-                    !time.TryGetInt32(out motion) || motion is < 0 or > 600 || motion % 25 != 0) return;
-                font = face.GetString()!;
-            }
-            var colors = new List<string>();
-            foreach (var key in new[] { "accent", "foreground", "surface", "text" })
-            {
-                if (!root.TryGetProperty(key, out var entry) || entry.ValueKind != JsonValueKind.String ||
-                    entry.GetString() is not { Length: 7 } value || value[0] != '#' ||
-                    !value.Skip(1).All(char.IsAsciiHexDigit)) return;
-                colors.Add(value);
-            }
-
-            if (!root.TryGetProperty("radius", out var radius) || radius.ValueKind != JsonValueKind.Number ||
-                !radius.TryGetInt32(out var r) || r is < 0 or > 32 ||
-                !root.TryGetProperty("gap", out var gap) || gap.ValueKind != JsonValueKind.Number ||
-                !gap.TryGetInt32(out var g) || g is < 4 or > 32) return;
-
-            (Accent, Foreground, Surface, Text) = (colors[0], colors[1], colors[2], colors[3]);
-            (Font, Shadow, Motion) = (font, shadow, motion);
-            (Heading, Body, Border, Density, Timing) = (heading, body, border, density, timing);
-            (Radius, Gap) = (r, g);
-            Snapshot();
-            _status = "Tema aplicado à proposta.";
-        }
-        catch (JsonException)
-        {
-            // Preserve the current preview and the validation message.
-        }
+        if (!ThemeDefinition.TryParse(_input, out var theme)) return;
+        (Accent, Foreground, Surface, Text) = (theme.Accent, theme.Foreground, theme.Surface, theme.Text);
+        (Font, Shadow, Motion) = (theme.Font, theme.Shadow, theme.Motion);
+        (Heading, Body, Border, Density, Timing) = (theme.Heading, theme.Body, theme.Border, theme.Density, theme.Timing);
+        (Radius, Gap) = (theme.Radius, theme.Gap);
+        Snapshot();
+        _status = "Tema aplicado à proposta.";
     }
 
-    private static string Contrast(string background, string foreground)
-    {
-        static double Channel(byte value)
-        {
-            var fraction = value / 255d;
-            return fraction <= 0.04045 ? fraction / 12.92 : Math.Pow((fraction + 0.055) / 1.055, 2.4);
-        }
-
-        static double Luminance(string color)
-        {
-            var rgb = Convert.FromHexString(color[1..]);
-            return 0.2126 * Channel(rgb[0]) + 0.7152 * Channel(rgb[1]) + 0.0722 * Channel(rgb[2]);
-        }
-
-        var a = Luminance(background);
-        var b = Luminance(foreground);
-        var ratio = (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
-        return $"{ratio:F2}∶1 ({(ratio >= 4.5 ? "AA" : "abaixo de AA")})";
-    }
+    private static string Contrast(double ratio)
+        => $"{ratio:F2}∶1 ({(ratio >= 4.5 ? "AA" : "abaixo de AA")})";
 }

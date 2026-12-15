@@ -151,6 +151,7 @@
         <div @ref="_scroller" tabindex="0" class="omni-grid-scroller"
              data-edit-cells="@(CanEditCells ? "yes" : null)"
              data-pinned-rows="@(FrozenRows > 0 && !Virtualize ? FrozenRows : null)"
+             data-virtual-rows="@(Virtualize ? "yes" : null)"
              data-window-columns="@(VirtualizeColumns ? "yes" : null)"
              data-range-anchor-row="@_range?.AnchorRow" data-range-anchor-column="@_range?.AnchorColumn"
              data-range-end-row="@_range?.Row" data-range-end-column="@_range?.Column"
