@@ -16,7 +16,7 @@
   --omni-heading-size: 18px;
   --omni-content-gap: 16px;
   --omni-accent: #d97706;
-  --omni-accent-hover: #b45309;
+  --omni-accent-hover: #f59e0b;
   --omni-accent-soft: color-mix(in oklab, var(--omni-accent) 10%, transparent);
   --omni-accent-softer: color-mix(in oklab, var(--omni-accent) 5%, transparent);
   --omni-accent-fg: #18181b;
@@ -468,8 +468,8 @@ progress {
 }
 
 ::selection {
-  background: var(--omni-accent-soft);
-  color: var(--omni-accent-hover);
+  background: var(--omni-accent);
+  color: var(--omni-accent-fg);
 }
 
 ::-webkit-scrollbar {
@@ -488,7 +488,8 @@ progress {
 }
 
 :focus-visible {
-  outline: none;
+  outline: 2px solid var(--omni-focus, var(--omni-fg));
+  outline-offset: 2px;
   box-shadow: 0 0 0 3px var(--omni-accent-soft);
 }
 
@@ -18679,6 +18680,24 @@ span.omni-citation {
 
 .omni-grid-table tbody tr[data-omni-grid-cursor=true] td {
   background: var(--omni-accent-softer);
+}
+
+:is(.omni-btn, .omni-input, .omni-theme-picker-mode-btn, .omni-theme-picker-swatch-btn):focus-visible {
+  outline: 2px solid var(--omni-focus, var(--omni-fg));
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  :is(.omni-btn, .omni-input, .omni-theme-picker-mode-btn, .omni-theme-picker-swatch-btn):focus-visible {
+    outline-color: Highlight;
+  }
+  .omni-theme-picker-panel [aria-pressed=true] {
+    border: 2px solid Highlight;
+  }
+  ::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 /*# sourceMappingURL=omni.css.map */

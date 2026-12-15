@@ -104,6 +104,52 @@ public sealed record ThemeDefinition
         _ => "system-ui, sans-serif"
     };
 
+    /// <summary>Contrast of normal-size text on the primary button.</summary>
+    public double ButtonContrast => Contrast(Accent, Foreground);
+    public double HoverContrast => Contrast(Hover, Foreground);
+    public double TextContrast => Contrast(Surface, Text);
+    public string Focus => Contrast(Surface, "#000000") > Contrast(Surface, "#ffffff") ? "#000000" : "#ffffff";
+
+    // Move away from the text luminance. For black/white extremes the
+    // alternative direction is allowed only when the resulting pair passes.
+    public string Hover
+    {
+        get
+        {
+            var rgb = Convert.FromHexString(Accent[1..]);
+            bool lighten = Luminance(Accent) > Luminance(Foreground);
+            for (int i = 0; i < 2; i++)
+            {
+                var target = lighten ? 255 : 0;
+                var mixed = rgb.Select(channel => (byte)((channel * 85 + target * 15 + 50) / 100)).ToArray();
+                var candidate = "#" + Convert.ToHexStringLower(mixed);
+                if (!candidate.Equals(Accent, StringComparison.OrdinalIgnoreCase) && Contrast(candidate, Foreground) >= 4.5)
+                    return candidate;
+                lighten = !lighten;
+            }
+            return Accent;
+        }
+    }
+
+    private static double Contrast(string background, string foreground)
+    {
+        var a = Luminance(background);
+        var b = Luminance(foreground);
+        return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+    }
+
+    private static double Luminance(string color)
+    {
+        static double Channel(byte value)
+        {
+            var fraction = value / 255d;
+            return fraction <= 0.04045 ? fraction / 12.92 : Math.Pow((fraction + 0.055) / 1.055, 2.4);
+        }
+
+        var rgb = Convert.FromHexString(color[1..]);
+        return 0.2126 * Channel(rgb[0]) + 0.7152 * Channel(rgb[1]) + 0.0722 * Channel(rgb[2]);
+    }
+
     /// <summary>Exports a scoped CSS rule. Use the same class on a container in the consuming application.</summary>
     public string ToCss(string className = "brand")
     {
@@ -115,7 +161,10 @@ public sealed record ThemeDefinition
             .{{className}} {
               --omni-accent: {{Accent}};
               --omni-accent-fg: {{Foreground}};
-              --omni-accent-hover: color-mix(in srgb, var(--omni-accent) 90%, var(--omni-accent-fg));
+              --omni-accent-hover: {{Hover}};
+              --omni-focus: {{Focus}};
+              --omni-bg-elev: {{Surface}};
+              --omni-fg-muted: {{Text}};
               --omni-bg: {{Surface}};
               --omni-fg: {{Text}};
               --omni-radius: {{Radius}}px;

@@ -12483,3 +12483,16 @@ span.omni-citation { cursor: default; }
 .omni-grid-table tbody tr[data-omni-grid-cursor='true'] td {
   background: var(--omni-accent-softer);
 }
+
+// Keep keyboard focus distinguishable from hover, validation and selection.
+:is(.omni-btn, .omni-input, .omni-theme-picker-mode-btn, .omni-theme-picker-swatch-btn):focus-visible {
+  outline: 2px solid var(--omni-focus, var(--omni-fg));
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  :is(.omni-btn, .omni-input, .omni-theme-picker-mode-btn, .omni-theme-picker-swatch-btn):focus-visible {
+    outline-color: Highlight;
+  }
+  .omni-theme-picker-panel [aria-pressed="true"] { border: 2px solid Highlight; }
+  ::selection { background: Highlight; color: HighlightText; }
+}

@@ -27,7 +27,7 @@
 
   // —— Accent (default amber, swappable via [data-accent]) ——
   --omni-accent:        #d97706;
-  --omni-accent-hover:  #b45309;
+  --omni-accent-hover:  #f59e0b;
   --omni-accent-soft:   color-mix(in oklab, var(--omni-accent) 10%, transparent);
   --omni-accent-softer: color-mix(in oklab, var(--omni-accent) 5%, transparent);
   // Amber needs a dark foreground to keep normal-size text above WCAG AA.

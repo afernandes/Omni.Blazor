@@ -117,23 +117,6 @@ public partial class ThemeStudio
         _status = "Tema aplicado à proposta.";
     }
 
-    private static string Contrast(string background, string foreground)
-    {
-        static double Channel(byte value)
-        {
-            var fraction = value / 255d;
-            return fraction <= 0.04045 ? fraction / 12.92 : Math.Pow((fraction + 0.055) / 1.055, 2.4);
-        }
-
-        static double Luminance(string color)
-        {
-            var rgb = Convert.FromHexString(color[1..]);
-            return 0.2126 * Channel(rgb[0]) + 0.7152 * Channel(rgb[1]) + 0.0722 * Channel(rgb[2]);
-        }
-
-        var a = Luminance(background);
-        var b = Luminance(foreground);
-        var ratio = (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
-        return $"{ratio:F2}∶1 ({(ratio >= 4.5 ? "AA" : "abaixo de AA")})";
-    }
+    private static string Contrast(double ratio)
+        => $"{ratio:F2}∶1 ({(ratio >= 4.5 ? "AA" : "abaixo de AA")})";
 }

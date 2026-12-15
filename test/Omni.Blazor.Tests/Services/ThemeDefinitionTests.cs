@@ -39,4 +39,20 @@ public sealed class ThemeDefinitionTests
         Assert.False(ThemeDefinition.TryParse(Legacy.Replace("16", "null"), out _));
         Assert.Throws<ArgumentException>(() => ThemeDefinition.Default.ToCss("a{}"));
     }
+
+    [Theory]
+    [InlineData("#2563eb", "#ffffff")]
+    [InlineData("#d97706", "#18181b")]
+    [InlineData("#000000", "#ffffff")]
+    [InlineData("#FFFFFF", "#000000")]
+    public void Hover_ValidPrimary_KeepsContrastAndChangesColor(string accent, string foreground)
+    {
+        var theme = ThemeDefinition.Create(accent, foreground, "#ffffff", "#111111",
+            8, 16, "system", 8, 150, 18, 14, 1, 8, "ease");
+        Assert.True(theme.ButtonContrast >= 4.5);
+        Assert.True(theme.HoverContrast >= 4.5);
+        Assert.NotEqual(accent.ToLowerInvariant(), theme.Hover);
+        Assert.Contains($"--omni-accent-hover: {theme.Hover};", theme.ToCss());
+        Assert.Equal("#000000", theme.Focus);
+    }
 }

@@ -36,4 +36,38 @@ public sealed class ThemeTokenBrowserTests
             await Assertions.Expect(button).ToHaveCSSAsync("background-color", "rgb(17, 34, 51)");
             await Assertions.Expect(page.Locator("#outside")).ToHaveCSSAsync("background-color", "rgb(37, 99, 235)");
         });
+
+    [Fact]
+    public Task Tokens_AllAccents_MaintainButtonContrastAndKeyboardFocus()
+        => VerifyAsync(async page =>
+        {
+            var failures = await page.EvaluateAsync<string[]>("""
+                () => {
+                    const h = document.documentElement, button = document.querySelector('button');
+                    button.style.transition = 'none';
+                    const lum = color => color.match(/[0-9.]+/g).slice(0,3).reduce((sum,value,i) => {
+                        const v = value / 255;
+                        return sum + [.2126,.7152,.0722][i] * (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+                    },0);
+                    const failures = [];
+                    for (const mode of ['light','dark']) {
+                        h.dataset.theme = mode;
+                        for (const color of 'amber emerald blue violet crimson rose orange teal cyan indigo fuchsia lime'.split(' ')) {
+                            h.dataset.accent = color;
+                            for (const state of ['--omni-accent','--omni-accent-hover']) {
+                                button.style.backgroundColor = 'var(' + state + ')';
+                                const style = getComputedStyle(button), a = lum(style.color), b = lum(style.backgroundColor);
+                                if ((Math.max(a,b)+.05)/(Math.min(a,b)+.05) < 4.5) failures.push(mode + color + state);
+                            }
+                        }
+                    }
+                    return failures;
+                }
+                """);
+            Assert.Empty(failures);
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(page.Locator("main button")).ToHaveCSSAsync("outline-style", "solid");
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(page.Locator("input")).ToHaveCSSAsync("outline-width", "2px");
+        });
 }

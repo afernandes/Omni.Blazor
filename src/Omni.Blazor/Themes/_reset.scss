@@ -237,8 +237,8 @@ progress { vertical-align: baseline; }
 
 // —— Selection & scrollbar (look & feel Omni) —————————————————————————————
 ::selection {
-  background: var(--omni-accent-soft);
-  color: var(--omni-accent-hover);
+  background: var(--omni-accent);
+  color: var(--omni-accent-fg);
 }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -251,6 +251,7 @@ progress { vertical-align: baseline; }
 
 // —— Focus ring unificado ——————————————————————————————————————————————————
 :focus-visible {
-  outline: none;
+  outline: 2px solid var(--omni-focus, var(--omni-fg));
+  outline-offset: 2px;
   box-shadow: 0 0 0 3px var(--omni-accent-soft);
 }

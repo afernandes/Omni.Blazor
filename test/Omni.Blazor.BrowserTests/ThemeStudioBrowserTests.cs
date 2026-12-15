@@ -105,4 +105,23 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
             """);
         Assert.Equal(styles[0], styles[1]);
     }
+
+    [Fact]
+    public async Task Import_BlueOnWhite_UsesAccessibleHover()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        var json = await studio.GetByLabel("JSON do tema").InputValueAsync();
+        await studio.GetByLabel("Importar JSON").FillAsync(json.Replace("#115e59", "#2563eb"));
+        await studio.GetByText("Aplicar JSON").ClickAsync();
+        var button = studio.Locator(".preview").Last.Locator("button");
+        await Assertions.Expect(button).ToHaveCSSAsync("background-color", "rgb(37, 99, 235)");
+        await button.HoverAsync();
+        await Assertions.Expect(button).ToHaveCSSAsync("background-color", "rgb(31, 84, 200)");
+        await Assertions.Expect(studio.Locator("output")).ToContainTextAsync("Ao passar o mouse");
+        await Assertions.Expect(studio.Locator("output")).Not.ToContainTextAsync("abaixo de AA");
+    }
 }
