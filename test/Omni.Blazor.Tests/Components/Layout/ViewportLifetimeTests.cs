@@ -139,6 +139,18 @@ public class ViewportLifetimeTests : TestContextBase
     }
 
     [Fact]
+    public async Task DisposeAsync_DisconnectedFlyout_ReleasesDrawerOnce()
+    {
+        JSInterop.SetupVoid("omniBlazor.registerPanelMenuFlyout", _ => true).SetVoidResult();
+        JSInterop.SetupVoid("omniBlazor.unregisterPanelMenuFlyout", _ => true)
+            .SetException(new JSDisconnectedException("offline"));
+        var cut = Render<OmniDrawer>();
+        await cut.Instance.DisposeAsync();
+        await cut.Instance.DisposeAsync();
+        JSInterop.VerifyInvoke("omniBlazor.unregisterPanelMenuFlyout");
+    }
+
+    [Fact]
     public async Task DisposeAsync_PendingFlyoutRegistration_UnregistersOnce()
     {
         var pending = JSInterop.SetupVoid("omniBlazor.registerPanelMenuFlyout", _ => true);
