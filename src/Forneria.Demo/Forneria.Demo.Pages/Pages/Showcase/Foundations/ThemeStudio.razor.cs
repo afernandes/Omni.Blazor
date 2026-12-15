@@ -145,6 +145,12 @@ public partial class ThemeStudio
         Snapshot();
     }
 
+    private void ApplyRevision(ThemeDefinition revision)
+    {
+        _input = revision.ToJson();
+        Import();
+    }
+
     private void Import()
     {
         _status = "JSON inválido. Use o formato exportado e cores #RRGGBB.";

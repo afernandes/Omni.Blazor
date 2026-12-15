@@ -201,4 +201,33 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await page.WaitForFunctionAsync("() => document.querySelector('.viewport iframe')?.contentWindow.innerWidth === 768");
         Assert.Equal(768, await metrics.EvaluateAsync<int>("e => window.innerWidth"));
     }
+    [Fact]
+    public async Task Gallery_DuplicateReloadRestoreAndDelete_PreservesOriginal()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        await studio.GetByText("Galeria local").ClickAsync();
+        await studio.GetByLabel("Nome do tema").FillAsync("Teste");
+        await studio.GetByText("Criar tema").ClickAsync();
+        var color = studio.GetByLabel("Valor exato · Accent");
+        await color.FillAsync("#112233");
+        await color.PressAsync("Tab");
+        await studio.GetByText("Salvar nova versão").ClickAsync();
+        await studio.GetByText("Restaurar 1 atrás").WaitForAsync();
+        await studio.GetByText("Duplicar").ClickAsync();
+        await Assertions.Expect(studio.GetByText("Teste cópia 1")).ToBeVisibleAsync();
+        await page.ReloadAsync();
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await studio.GetByText("Galeria local").ClickAsync();
+        await studio.GetByText("Abrir última").First.ClickAsync();
+        await Assertions.Expect(color).ToHaveValueAsync("#112233");
+        await studio.GetByText("Restaurar 1 atrás").ClickAsync();
+        await Assertions.Expect(color).ToHaveValueAsync("#115e59");
+        await studio.GetByText("Excluir").Last.ClickAsync();
+        await studio.GetByText("Confirmar exclusão").ClickAsync();
+        await Assertions.Expect(studio.Locator("article")).ToHaveCountAsync(1);
+    }
 }

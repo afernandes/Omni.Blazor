@@ -1,0 +1,33 @@
+<details>
+    <summary>Galeria local · @_themes.Count de 8 temas</summary>
+    <p>Salve a proposta com um nome. Cada tema mantém as cinco versões mais recentes neste navegador.</p>
+    <fieldset disabled="@_busy">
+        <label>Nome do tema <input maxlength="32" @bind="_name" /></label>
+        <button type="button" class="omni-btn" @onclick="CreateAsync">Criar tema</button>
+        <button type="button" class="omni-btn" @onclick="ReloadAsync">Recarregar galeria</button>
+        @foreach (var (name, revisions) in _themes)
+        {
+            <article @key="name">
+                <strong><span style="@($"background:{revisions[0].Accent}")"></span>@name</strong>
+                <button type="button" class="omni-btn" @onclick="() => SaveAsync(name, Definition)">Salvar nova versão</button>
+                <button type="button" class="omni-btn" @onclick="() => DuplicateAsync(name)">Duplicar</button>
+                <button type="button" class="omni-btn" @onclick="() => _removing = name">Excluir</button>
+                @if (_removing == name)
+                {
+                    <button type="button" class="omni-btn" @onclick="() => SaveAsync(name, null)">Confirmar exclusão</button>
+                    <button type="button" class="omni-btn" @onclick="() => _removing = null">Cancelar</button>
+                }
+                <div>
+                    @for (var i = 0; i < revisions.Count; i++)
+                    {
+                        var revision = revisions[i];
+                        <button class="omni-btn" type="button" @onclick="() => Apply.InvokeAsync(revision)">
+                            @(i == 0 ? "Abrir última" : $"Restaurar {i} atrás")
+                        </button>
+                    }
+                </div>
+            </article>
+        }
+    </fieldset>
+    <span role="status">@_message</span>
+</details>
