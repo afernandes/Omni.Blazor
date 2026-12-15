@@ -54,6 +54,7 @@ public partial class OmniDataGridForm<
     private bool _saving;
     private DataGridFormMutation<TItem, TKey>? _dispatching;
     private bool WriteBlocked => PendingMutation is not null || _dispatching is not null;
+    private bool CustomActionsBlocked => WriteBlocked || _attachedRecovery?.PendingId is not null;
     private bool _confirmationBusy;
     private bool _bulkConfirmationBusy;
     private bool _editorDirty;
@@ -799,7 +800,7 @@ public partial class OmniDataGridForm<
            && (action.VisibleWhen?.Invoke(item) ?? true);
 
     private bool CanExecuteRowAction(TItem item, DataGridFormAction<TItem, TKey> action)
-        => IsRowActionVisible(item, action)
+        => !CustomActionsBlocked && IsRowActionVisible(item, action)
            && IsAuthorized(action.AuthorizationPolicy)
            && !Disabled
            && !ReadOnly
@@ -1073,7 +1074,7 @@ public partial class OmniDataGridForm<
            && (action.VisibleWhen?.Invoke(_selectionSnapshot) ?? true);
 
     private bool CanExecuteBulkAction(DataGridFormBulkAction<TItem, TKey> action)
-        => IsBulkActionVisible(action)
+        => !CustomActionsBlocked && IsBulkActionVisible(action)
            && IsAuthorized(action.AuthorizationPolicy)
            && !Disabled
            && !ReadOnly
@@ -1141,7 +1142,7 @@ public partial class OmniDataGridForm<
     }
 
     private bool IsBulkActionsMenuDisabled
-        => Disabled
+        => CustomActionsBlocked || Disabled
            || ReadOnly
            || _selectionSnapshot.Count == 0
            || _createBusy
@@ -1457,7 +1458,7 @@ public partial class OmniDataGridForm<
 
     private bool CanMove(TItem item, int offset)
     {
-        if (Disabled || ReadOnly || _bulkOperation is not null || !AllowReorder || Items is not { IsReadOnly: false } items)
+        if (CustomActionsBlocked || Disabled || ReadOnly || _bulkOperation is not null || !AllowReorder || Items is not { IsReadOnly: false } items)
             return false;
         int index = FindUniqueIndex(items, ResolveKey(item));
         int target = index + offset;
@@ -1587,15 +1588,15 @@ public partial class OmniDataGridForm<
         DataGridFormMutationResult<TItem> legacyResult = PendingMutation?.Operation == operation
             ? DataGridFormMutationResult<TItem>.OutcomeUnknown(result.Exception)
             : result.Status switch
-        {
-            EntityMutationStatus.ValidationFailed => DataGridFormMutationResult<TItem>.ValidationFailed(
-                result.Errors.Count == 0 ? [result.Message ?? Texts.DataGridFormValidationFailed] : result.Errors,
-                result.Message),
-            EntityMutationStatus.Conflict => DataGridFormMutationResult<TItem>.Conflict(result.CurrentItem, result.Message),
-            EntityMutationStatus.NotFound => DataGridFormMutationResult<TItem>.NotFound(result.Message),
-            EntityMutationStatus.Forbidden => DataGridFormMutationResult<TItem>.Forbidden(result.Message),
-            _ => DataGridFormMutationResult<TItem>.Failure(result.Message, result.Exception)
-        };
+            {
+                EntityMutationStatus.ValidationFailed => DataGridFormMutationResult<TItem>.ValidationFailed(
+                    result.Errors.Count == 0 ? [result.Message ?? Texts.DataGridFormValidationFailed] : result.Errors,
+                    result.Message),
+                EntityMutationStatus.Conflict => DataGridFormMutationResult<TItem>.Conflict(result.CurrentItem, result.Message),
+                EntityMutationStatus.NotFound => DataGridFormMutationResult<TItem>.NotFound(result.Message),
+                EntityMutationStatus.Forbidden => DataGridFormMutationResult<TItem>.Forbidden(result.Message),
+                _ => DataGridFormMutationResult<TItem>.Failure(result.Message, result.Exception)
+            };
         await ReportFailureAsync(operation, item, key, legacyResult, actionId, affectedCount);
     }
 

@@ -573,6 +573,40 @@ public sealed class OmniDataGridFormTests : TestContextBase
     }
 
     [Fact]
+    public async Task RestoreDraftAsync_UnconfirmedEdit_BlocksCustomWritesUntilResolved()
+    {
+        var row = new Cliente { Id = 1, Nome = "Ana" };
+        var slot = new DataGridFormRecovery<Cliente, int>(
+            value => new Cliente { Id = value.Id, Nome = value.Nome }, TimeSpan.FromMinutes(1));
+        var id = Guid.NewGuid();
+        slot.Attach();
+        slot.Detach(DataGridFormOperation.Edit, row.Id, row, id);
+        var schema = DataGridFormSchema<Cliente, int>.Create(crud => crud
+            .Key(value => value.Id)
+            .Form(FormSchema)
+            .Grid(grid => grid.AutoColumnsFromForm(false).Column(value => value.Nome))
+            .Edit(edit => edit.Clone(value => new Cliente { Id = value.Id, Nome = value.Nome }))
+            .Action("Alternar", "refresh-cw", (_, _) => ValueTask.CompletedTask, action => action.Id("alternar"))
+            .BulkAction("Ativar", "check", (_, _) => ValueTask.CompletedTask, action => action.Id("ativar")));
+        var cut = Render<OmniDataGridForm<Cliente, int>>(parameters => parameters
+            .Add(component => component.Schema, schema)
+            .Add(component => component.Recovery, slot)
+            .Add(component => component.Provider, new RecordingProvider([row])));
+        cut.WaitForElement("tbody input[type='checkbox']").Change(true);
+
+        bool Disabled(string text) => cut.FindAll("button").Single(button =>
+            button.TextContent.Contains(text)).HasAttribute("disabled");
+
+        Assert.True(Disabled("Alternar"));
+        Assert.True(Disabled("Ativar"));
+        Assert.True(await cut.Instance.RestoreDraftAsync(row));
+        Assert.True(Disabled("Alternar"));
+        Assert.True(Disabled("Ativar"));
+        await cut.Instance.ResolveMutationAsync(id, true, row);
+        Assert.False(Disabled("Alternar"));
+    }
+
+    [Fact]
     public void Detach_ExpiredDraft_DropsOrdinaryDraftButKeepsPendingReceipt()
     {
         var clock = new RecoveryClock();
