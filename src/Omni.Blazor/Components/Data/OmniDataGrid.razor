@@ -947,53 +947,6 @@
         await NotifyViewStateChangedAsync();
     }
 
-    private void ScheduleDebouncedApply()
-    {
-        var next = new CancellationTokenSource();
-        var previous = Interlocked.Exchange(ref _searchDebounceCts, next);
-        CancelSafely(previous);
-        ObserveTask(ApplyAfterDebounceAsync(next), "OmniDataGrid.SearchDebounce");
-    }
-
-    private async Task ApplyAfterDebounceAsync(CancellationTokenSource debounceCts)
-    {
-        var token = debounceCts.Token;
-        try
-        {
-            await Task.Delay(DebounceMs, token);
-            token.ThrowIfCancellationRequested();
-            await InvokeAsync(() => ApplyAndRenderAsync());
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-            // Superseded search or component disposal.
-        }
-        catch (ObjectDisposedException) when (Volatile.Read(ref _disposeState) != 0)
-        {
-            // Renderer and component lifetime ended while the debounce resumed.
-        }
-        catch (InvalidOperationException) when (Volatile.Read(ref _disposeState) != 0)
-        {
-            // Renderer and component lifetime ended while the debounce resumed.
-        }
-        catch (Exception exception)
-        {
-            try
-            {
-                await DispatchExceptionAsync(exception);
-            }
-            catch when (Volatile.Read(ref _disposeState) != 0)
-            {
-                // The renderer was released while reporting the original failure.
-            }
-        }
-        finally
-        {
-            Interlocked.CompareExchange(ref _searchDebounceCts, null, debounceCts);
-            debounceCts.Dispose();
-        }
-    }
-
     private async Task OnPrevPageAsync()
     {
         if (_page == 0) return;
@@ -1053,50 +1006,6 @@
     {
         _hasShape = false;
         return ApplyAndRenderAsync();
-    }
-
-    private async Task ApplyAndRenderAsync(bool propagateLoadFailure = false)
-    {
-        // External loading needs only column registration and a cheap render.
-        // Do not enumerate/filter/group application data until it is ready.
-        if (Loading && DataProvider is null)
-        {
-            _hasShape = false;
-            StateHasChanged();
-            return;
-        }
-        SynchronizeKeyboardRowIndex();
-        if (_hasShape && CurrentShapeStamp() is { } atual && atual == _lastShape) return;
-        ShapeApplyCount++;
-
-        if (DataProvider is not null)
-        {
-            await ApplyServerSideAsync(propagateLoadFailure);
-        }
-        else
-        {
-            ApplyInMemory();
-        }
-
-        if (IsHierarchyMode)
-        {
-            await PrepareHierarchyAsync();
-        }
-        else
-        {
-            await DisableHierarchyAsync();
-        }
-
-        BuildGroups();
-        RecomputeFrozenStyles();
-        SynchronizeKeyboardRowIndex();
-        StateHasChanged();
-
-        // Carimba DEPOIS do pipeline completo: se algo lançar no meio, o carimbo velho
-        // não fica fingindo que o estado atual foi aplicado.
-        var aplicado = CurrentShapeStamp();
-        _hasShape = aplicado is not null;
-        if (aplicado is { } carimbo) _lastShape = carimbo;
     }
 
     private void ApplyInMemory()
@@ -1165,87 +1074,6 @@
             _pageStart = groups.Count == 0 ? 0 : 1;
             _pageEnd = groups.Count;
             _view = list;
-        }
-    }
-
-    private async Task ApplyServerSideAsync(bool propagateFailure = false)
-    {
-        if (EffectivePaging) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(PageSize);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxUnpagedItems);
-        // Cancel previous in-flight load — só o último request vale.
-        var currentCts = new CancellationTokenSource();
-        var previousCts = Interlocked.Exchange(ref _loadCts, currentCts);
-        CancelSafely(previousCts);
-        var token = currentCts.Token;
-        var seq = Interlocked.Increment(ref _loadSeq);
-
-        var sorts = _sorts
-            .Where(s => s.Dir != SortDirection.None)
-            .Select(s => new SortDescriptor(s.Col.ResolvedPropertyName, s.Dir))
-            .ToList();
-
-        var skip = EffectivePaging ? _page * PageSize : 0;
-        var top  = EffectivePaging ? PageSize : MaxUnpagedItems;
-
-        var state = new GridState<TItem>(
-            Skip: skip,
-            Top: top,
-            Search: string.IsNullOrWhiteSpace(_search) ? null : _search!.Trim(),
-            Sort: sorts,
-            Filters: _filters.Values.ToList(),
-            GroupBy: Array.Empty<string>());
-
-        _loading = true;
-        _loadError = null;
-        DataLimitReached = false;
-        StateHasChanged();
-        GridLoadResult<TItem>? result = null;
-        try
-        {
-            var window = await LoadWindowAsync(DataProvider!, state, EffectivePaging, token);
-            if (token.IsCancellationRequested || seq != Volatile.Read(ref _loadSeq)) return;
-            result = window.Page;
-            if (EffectivePaging) _page = window.Offset / top;
-        }
-        catch (OperationCanceledException) { return; }
-        catch (Exception exception)
-        {
-            if (token.IsCancellationRequested || seq != Volatile.Read(ref _loadSeq)) return;
-            _loadError = Texts.SearchFailed;
-            _view = new();
-            _totalCount = 0;
-            await DataLoadFailed.InvokeAsync(exception);
-            if (propagateFailure) throw;
-            return;
-        }
-        finally
-        {
-            if (seq == Volatile.Read(ref _loadSeq)) _loading = false;
-            Interlocked.CompareExchange(ref _loadCts, null, currentCts);
-            currentCts.Dispose();
-        }
-
-        // Server-side: só existe a janela devolvida pelo provider, então não há árvore
-        // completa para paginar — o agrupamento vale para a página, e quem quiser grupos
-        // fechados devolve GridLoadResult.Groups já calculados no servidor.
-        _allGroups = null;
-
-        if (result is null) { _view = new(); _totalCount = 0; _serverAggregates = null; return; }
-        _view = result.Items.Take(top).ToList();
-        DataLimitReached = !EffectivePaging && result.TotalCount > MaxUnpagedItems;
-        _totalCount = Count ?? result.TotalCount;
-        _serverAggregates = result.Aggregates;
-        if (EffectivePaging)
-        {
-            // Don't reset _page here — server controls pagination.
-            _page = Math.Min(_page, Math.Max(0, TotalPages - 1));
-            _pageStart = _totalCount == 0 ? 0 : _page * PageSize + 1;
-            _pageEnd = Math.Min(_totalCount, _page * PageSize + _view.Count);
-        }
-        else
-        {
-            _pageStart = _view.Count == 0 ? 0 : 1;
-            _pageEnd = _view.Count;
         }
     }
 
