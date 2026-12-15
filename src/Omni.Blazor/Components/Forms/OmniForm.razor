@@ -174,6 +174,7 @@ else if (_ctx is not null)
     /// <summary>Clear validation messages without touching IsTouched.</summary>
     public void ResetValidation()
     {
+        CancelPendingValidation();
         _syncStore?.Clear();
         _asyncStore?.Clear();
         _ctx?.NotifyValidationStateChanged();
@@ -243,6 +244,12 @@ else if (_ctx is not null)
         _asyncStore?.Clear();
         previous?.NotifyValidationStateChanged();
 
+        if (!ReferenceEquals(previous?.Model, next.Model))
+        {
+            _typedSnapshot = null;
+            _propertySnapshot = null;
+        }
+
         _ctx = next;
         _syncStore = new ValidationMessageStore(next);
         _asyncStore = new ValidationMessageStore(next);
@@ -280,6 +287,9 @@ else if (_ctx is not null)
 
     private void OnFieldChangedCustom(object? sender, FieldChangedEventArgs e)
     {
+        if (!ReferenceEquals(sender, _ctx) || IsDisposed) return;
+        CancelPendingValidation();
+        if (IsExplicitFieldValidation(e.FieldIdentifier)) return;
         if (Validation is null
             && ValidationAsync is null
             && ValidationAsyncWithCancellation is null)
@@ -405,8 +415,6 @@ else if (_ctx is not null)
         if (Interlocked.Exchange(ref _disposeState, 1) != 0)
             return ValueTask.CompletedTask;
 
-        var debounce = Interlocked.Exchange(ref _debounceCts, null);
-        CancelSafely(debounce);
         CancelPendingValidation();
         UnwireFrom(_ctx);
         _syncStore?.Clear();
