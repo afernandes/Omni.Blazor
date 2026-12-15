@@ -92,6 +92,8 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture)
 
         await scope.GetByRole(AriaRole.Button, new() { Name = "Adicionar", Exact = true }).ClickAsync();
         ILocator editor = scope.GetByRole(AriaRole.Dialog, new() { Name = "Novo cliente" });
+        await Assertions.Expect(editor).ToBeVisibleAsync();
+        await Assertions.Expect(editor.Locator(":focus")).ToHaveCountAsync(1);
         AssertNoAxeViolations(await editor.RunAxe());
         await editor.GetByRole(AriaRole.Button, new() { Name = "Cancelar", Exact = true }).ClickAsync();
 
@@ -119,7 +121,7 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture)
             await page.EvaluateAsync<string>("document.activeElement?.querySelector('.omni-menu-item-label')?.textContent.trim()"));
         await page.Keyboard.PressAsync("Escape");
         await actionsMenu.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
-        Assert.True(await moreActions.EvaluateAsync<bool>("button => document.activeElement === button"));
+        await Assertions.Expect(moreActions).ToBeFocusedAsync();
         Assert.Equal("false", await moreActions.GetAttributeAsync("aria-expanded"));
 
         await moreActions.ClickAsync();

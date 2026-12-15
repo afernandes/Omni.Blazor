@@ -424,7 +424,10 @@ ns.viewportHeight = function () {
     ns.contextMenuClose(key, false);
 
     const active = document.activeElement;
-    const opener = anchored && active && active !== document.body && !root.contains(active) ? active : null;
+    // Pointer activation in WebKit can leave focus on the body or another control.
+    // Capture the actual trigger before closing removes its aria-controls attribute.
+    const trigger = anchored ? contextMenuOpener({ key }) : null;
+    const opener = trigger || (anchored && active && active !== document.body && !root.contains(active) ? active : null);
     if (opener) opener.setAttribute('aria-expanded', 'true');
     root.style.visibility = 'hidden';
     root.style.display = 'block';
@@ -473,6 +476,7 @@ ns.viewportHeight = function () {
       } else if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
+        if (anchored) entry.opener = contextMenuOpener({ key }) || entry.opener;
         invoke('OnEsc');
       } else if (event.key === 'Tab') {
         invoke('OnTab');
