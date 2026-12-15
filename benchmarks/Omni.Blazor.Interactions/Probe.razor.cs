@@ -2,8 +2,13 @@ using System.Text.Json;
 
 namespace Omni.Blazor.Interactions;
 
-public partial class Probe
+public partial class Probe : IDisposable
 {
+    [Microsoft.AspNetCore.Components.Inject]
+    private CircuitCounters Counters { get; set; } = default!;
+
+    void IDisposable.Dispose() => Counters.RecordDisposal();
+
     private readonly List<WeakReference> _references = [];
     private Workload? _workload;
     private bool _mounted;

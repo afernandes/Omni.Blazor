@@ -68,6 +68,7 @@ Comece pelo [diagnóstico](01-resumo-executivo.md). Para reproduzir os dois prob
 - [119 · Assinatura e reconhecimento de voz](119-assinatura-e-voz.md)
 - [120 · Validadores e formulários no Playground](120-validadores.md)
 - [121 · Marketing e itens de carrossel](121-marketing-carrossel.md)
+- [131 · Rolagem, reconexão e validação sob carga](131-rolagem-reconexao.md)
 - [130 · Latência de interação e memória do circuito](130-latencia-memoria.md)
 - [129 · Desempenho de grade, seleção e validação](129-desempenho.md)
 - [128 · Descarte de componentes e operações pendentes](128-ciclo-de-vida.md)
