@@ -13,31 +13,31 @@
         <button aria-pressed="@(_showPreview ? "true" : "false")" type="button" @onclick="() => _showPreview = true">Visualizar</button>
     </div>
     <div class="workspace @(_showPreview ? "view" : "edit")">
-        <div class="inspector" @onchange="Snapshot">
+        <div class="inspector" tabindex="0" role="region" aria-label="Propriedades do tema" @onchange="Snapshot">
             <details open>
                 <summary>Cores</summary>
                 <div class="field">
                     <label>Cor principal<input type="color" @bind="Accent" @bind:event="oninput" /></label>
                     <input aria-label="Valor exato · Accent" type="text" maxlength="7" spellcheck="false"
-                    @bind:get="Accent" @bind:set="(string? value) => { Accent = ValidColor(value) ?? Accent; Snapshot(); }" />
+                        @bind:get="Accent" @bind:set="(string? value) => { Accent = ValidColor(value) ?? Accent; Snapshot(); }" />
                     <button type="button" aria-label="Restaurar Cor principal" @onclick='() => { Accent = "#115e59"; Snapshot(); }'>↺</button>
                 </div>
                 <div class="field">
                     <label>Texto do botão<input type="color" @bind="Foreground" @bind:event="oninput" /></label>
                     <input aria-label="Valor exato · Foreground" type="text" maxlength="7" spellcheck="false"
-                    @bind:get="Foreground" @bind:set="(string? value) => { Foreground = ValidColor(value) ?? Foreground; Snapshot(); }" />
+                        @bind:get="Foreground" @bind:set="(string? value) => { Foreground = ValidColor(value) ?? Foreground; Snapshot(); }" />
                     <button type="button" aria-label="Restaurar Texto do botão" @onclick='() => { Foreground = "#ffffff"; Snapshot(); }'>↺</button>
                 </div>
                 <div class="field">
                     <label>Fundo<input type="color" @bind="Surface" @bind:event="oninput" /></label>
                     <input aria-label="Valor exato · Surface" type="text" maxlength="7" spellcheck="false"
-                    @bind:get="Surface" @bind:set="(string? value) => { Surface = ValidColor(value) ?? Surface; Snapshot(); }" />
+                        @bind:get="Surface" @bind:set="(string? value) => { Surface = ValidColor(value) ?? Surface; Snapshot(); }" />
                     <button type="button" aria-label="Restaurar Fundo" @onclick='() => { Surface = "#f0fdfa"; Snapshot(); }'>↺</button>
                 </div>
                 <div class="field">
                     <label>Texto<input type="color" @bind="Text" @bind:event="oninput" /></label>
                     <input aria-label="Valor exato · Text" type="text" maxlength="7" spellcheck="false"
-                    @bind:get="Text" @bind:set="(string? value) => { Text = ValidColor(value) ?? Text; Snapshot(); }" />
+                        @bind:get="Text" @bind:set="(string? value) => { Text = ValidColor(value) ?? Text; Snapshot(); }" />
                     <button type="button" aria-label="Restaurar Texto" @onclick='() => { Text = "#134e4a"; Snapshot(); }'>↺</button>
                 </div>
                 <div class="palette" role="group" aria-label="Escala da cor principal">
@@ -61,13 +61,13 @@
                 <div class="field">
                     <label>Título (px)<input type="range" min="16" max="40" step="1" @bind="Heading" @bind:event="oninput" /></label>
                     <input aria-label="Valor exato · Heading" type="number" min="16" max="40" step="1"
-                    @bind:get="Heading.ToString()" @bind:set="(string? value) => { Heading = ValidNumber(value, 16, 40, 1) ?? Heading; Snapshot(); }" />
+                        @bind:get="Heading.ToString()" @bind:set="(string? value) => { Heading = ValidNumber(value, 16, 40, 1) ?? Heading; Snapshot(); }" />
                     <button type="button" aria-label="Restaurar Título (px)" @onclick='() => { Heading = 18; Snapshot(); }'>↺</button>
                 </div>
                 <div class="field">
                     <label>Corpo (px)<input type="range" min="12" max="24" step="1" @bind="Body" @bind:event="oninput" /></label>
                     <input aria-label="Valor exato · Body" type="number" min="12" max="24" step="1"
-                    @bind:get="Body.ToString()" @bind:set="(string? value) => { Body = ValidNumber(value, 12, 24, 1) ?? Body; Snapshot(); }" />
+                        @bind:get="Body.ToString()" @bind:set="(string? value) => { Body = ValidNumber(value, 12, 24, 1) ?? Body; Snapshot(); }" />
                     <button type="button" aria-label="Restaurar Corpo (px)" @onclick='() => { Body = 14; Snapshot(); }'>↺</button>
                 </div>
             </details>
@@ -76,25 +76,25 @@
                 <div class="field">
                     <label>Raio (px)<input type="range" min="0" max="32" step="1" @bind="Radius" @bind:event="oninput" /></label>
                     <input aria-label="Valor exato · Radius" type="number" min="0" max="32" step="1"
-                    @bind:get="Radius.ToString()" @bind:set="(string? value) => { Radius = ValidNumber(value, 0, 32, 1) ?? Radius; Snapshot(); }" />
+                        @bind:get="Radius.ToString()" @bind:set="(string? value) => { Radius = ValidNumber(value, 0, 32, 1) ?? Radius; Snapshot(); }" />
                     <button type="button" aria-label="Restaurar Raio (px)" @onclick='() => { Radius = 12; Snapshot(); }'>↺</button>
                 </div>
                 <div class="field">
                     <label>Espaçamento (px)<input type="range" min="4" max="32" step="1" @bind="Gap" @bind:event="oninput" /></label>
                     <input aria-label="Valor exato · Gap" type="number" min="4" max="32" step="1"
-                    @bind:get="Gap.ToString()" @bind:set="(string? value) => { Gap = ValidNumber(value, 4, 32, 1) ?? Gap; Snapshot(); }" />
+                        @bind:get="Gap.ToString()" @bind:set="(string? value) => { Gap = ValidNumber(value, 4, 32, 1) ?? Gap; Snapshot(); }" />
                     <button type="button" aria-label="Restaurar Espaçamento (px)" @onclick='() => { Gap = 16; Snapshot(); }'>↺</button>
                 </div>
                 <div class="field">
                     <label>Borda (px)<input type="range" min="0" max="4" step="1" @bind="Border" @bind:event="oninput" /></label>
                     <input aria-label="Valor exato · Border" type="number" min="0" max="4" step="1"
-                    @bind:get="Border.ToString()" @bind:set="(string? value) => { Border = ValidNumber(value, 0, 4, 1) ?? Border; Snapshot(); }" />
+                        @bind:get="Border.ToString()" @bind:set="(string? value) => { Border = ValidNumber(value, 0, 4, 1) ?? Border; Snapshot(); }" />
                     <button type="button" aria-label="Restaurar Borda (px)" @onclick='() => { Border = 1; Snapshot(); }'>↺</button>
                 </div>
                 <div class="field">
                     <label>Densidade (px)<input type="range" min="4" max="20" step="1" @bind="Density" @bind:event="oninput" /></label>
                     <input aria-label="Valor exato · Density" type="number" min="4" max="20" step="1"
-                    @bind:get="Density.ToString()" @bind:set="(string? value) => { Density = ValidNumber(value, 4, 20, 1) ?? Density; Snapshot(); }" />
+                        @bind:get="Density.ToString()" @bind:set="(string? value) => { Density = ValidNumber(value, 4, 20, 1) ?? Density; Snapshot(); }" />
                     <button type="button" aria-label="Restaurar Densidade (px)" @onclick='() => { Density = 8; Snapshot(); }'>↺</button>
                 </div>
             </details>
@@ -103,13 +103,13 @@
                 <div class="field">
                     <label>Sombra de elevação (px)<input type="range" min="0" max="32" step="1" @bind="Shadow" @bind:event="oninput" /></label>
                     <input aria-label="Valor exato · Shadow" type="number" min="0" max="32" step="1"
-                    @bind:get="Shadow.ToString()" @bind:set="(string? value) => { Shadow = ValidNumber(value, 0, 32, 1) ?? Shadow; Snapshot(); }" />
+                        @bind:get="Shadow.ToString()" @bind:set="(string? value) => { Shadow = ValidNumber(value, 0, 32, 1) ?? Shadow; Snapshot(); }" />
                     <button type="button" aria-label="Restaurar Sombra de elevação (px)" @onclick='() => { Shadow = 8; Snapshot(); }'>↺</button>
                 </div>
                 <div class="field">
                     <label>Transição de cor (ms)<input type="range" min="0" max="600" step="25" @bind="Motion" @bind:event="oninput" /></label>
                     <input aria-label="Valor exato · Motion" type="number" min="0" max="600" step="25"
-                    @bind:get="Motion.ToString()" @bind:set="(string? value) => { Motion = ValidNumber(value, 0, 600, 25) ?? Motion; Snapshot(); }" />
+                        @bind:get="Motion.ToString()" @bind:set="(string? value) => { Motion = ValidNumber(value, 0, 600, 25) ?? Motion; Snapshot(); }" />
                     <button type="button" aria-label="Restaurar Transição de cor (ms)" @onclick='() => { Motion = 150; Snapshot(); }'>↺</button>
                 </div>
                 <div class="field">

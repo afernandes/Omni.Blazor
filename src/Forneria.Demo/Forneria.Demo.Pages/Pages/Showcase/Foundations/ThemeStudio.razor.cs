@@ -22,7 +22,7 @@ public partial class ThemeStudio
     private void RefreshPreview() => _frameJson = Json;
     private readonly Dictionary<string, string> _saved = [];
     private string SaveState => _saved.GetValueOrDefault(_scope) == Json ? "Salvo" :
-        _position == 0 && !_saved.ContainsKey(_scope) ? "Versão inicial" : "Alterações não salvas";
+        Definition == ThemeDefinition.Default && !_saved.ContainsKey(_scope) ? "Versão inicial" : "Alterações não salvas";
 
     private string? ValidColor(object? value)
     {
@@ -88,14 +88,17 @@ public partial class ThemeStudio
 
     private async Task LoadAsync()
     {
-        var saved = _scope == "local" ? await Storage.LoadAsync() : await Preferences.ReadAsync("theme." + _scope);
+        var scope = _scope;
+        var previous = Json;
+        var saved = scope == "local" ? await Storage.LoadAsync() : await Preferences.ReadAsync("theme." + scope);
+        if (scope != _scope || Json != previous) return;
         if (saved is null)
         {
             _status = "Nenhum tema disponível neste navegador.";
             return;
         }
 
-        if (ThemeDefinition.TryParse(saved, out var parsed)) _saved[_scope] = parsed.ToJson();
+        if (ThemeDefinition.TryParse(saved, out var parsed)) _saved[scope] = parsed.ToJson();
         _input = saved;
         Import();
     }

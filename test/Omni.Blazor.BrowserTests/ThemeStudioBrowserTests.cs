@@ -1,3 +1,4 @@
+using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
 
 namespace Omni.Blazor.BrowserTests;
@@ -229,5 +230,30 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await studio.GetByText("Excluir").Last.ClickAsync();
         await studio.GetByText("Confirmar exclusão").ClickAsync();
         await Assertions.Expect(studio.Locator("article")).ToHaveCountAsync(1);
+    }
+    [Fact]
+    public async Task Studio_KeyboardReducedMotionAndNarrowLayout_RemainsAccessible()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
+        await studio.GetByText("Galeria local").ClickAsync();
+        await studio.GetByText("Código e importação").ClickAsync();
+        var result = await studio.RunAxe();
+        Assert.True(result.Violations is null || !result.Violations.Any(),
+            string.Join(Environment.NewLine, result.Violations?.Select(v => v.Id + " " +
+                string.Join(", ", v.Nodes.Select(n => n.Html))) ?? []));
+        await page.SetViewportSizeAsync(360, 800);
+        await studio.GetByText("Visualizar", new() { Exact = true }).PressAsync("Enter");
+        var proposal = studio.Locator(".preview").Last;
+        await Assertions.Expect(proposal).ToBeVisibleAsync();
+        Assert.True(await proposal.EvaluateAsync<bool>(
+            "e => getComputedStyle(e).transitionDuration.split(',').every(t => parseFloat(t) <= 0.00001)"));
+        Assert.True(await studio.EvaluateAsync<bool>("e => e.scrollWidth <= e.clientWidth + 1"));
+        await studio.GetByText("Editar", new() { Exact = true }).PressAsync("Space");
+        await Assertions.Expect(proposal).ToBeHiddenAsync();
     }
 }
