@@ -532,4 +532,23 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await shell.GetByLabel("Cliente da venda").SelectOptionAsync("Bruno");
         await Assertions.Expect(shell.Locator("output")).ToContainTextAsync("0 vendas");
     }
+    [Fact]
+    public async Task Planner_Postpone_MovesTaskAndReopensIt()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/layout-builder?prebuilt=planner");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var shell = page.GetByTestId("layout-builder");
+        var date = shell.GetByLabel("Data da agenda");
+        await date.FillAsync("2026-12-15");
+        await shell.GetByLabel("Nova tarefa").FillAsync("Revisar estoque");
+        await shell.GetByText("Agendar tarefa").ClickAsync();
+        await shell.GetByLabel("Concluir Revisar estoque").CheckAsync();
+        await Assertions.Expect(shell.Locator("output")).ToContainTextAsync("1 de 1");
+        await shell.GetByText("Adiar um dia").ClickAsync();
+        await Assertions.Expect(shell.Locator("output")).ToContainTextAsync("0 de 0");
+        await shell.GetByText("16/12 · 1").ClickAsync();
+        await Assertions.Expect(shell.GetByLabel("Concluir Revisar estoque")).Not.ToBeCheckedAsync();
+    }
 }

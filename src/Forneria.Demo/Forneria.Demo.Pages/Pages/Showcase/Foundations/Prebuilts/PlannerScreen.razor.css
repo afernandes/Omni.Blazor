@@ -1,0 +1,3 @@
+nav { display: flex; flex-wrap: wrap; gap: 6px; }
+[aria-pressed=true] { background: var(--omni-accent); color: var(--omni-accent-fg); }
+article:has(:checked) strong { text-decoration: line-through; }
