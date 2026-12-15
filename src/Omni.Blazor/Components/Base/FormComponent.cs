@@ -456,11 +456,18 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
         }
     }
 
+    // Components that only display a validity flag can skip notifications
+    // that do not change that flag. Other inputs may render full messages.
+    private protected virtual bool ShouldRenderValidation() => true;
+
     private async Task RenderAfterValidationAsync()
     {
         try
         {
-            await InvokeAsync(StateHasChanged);
+            await InvokeAsync(() =>
+            {
+                if (!IsDisposed && ShouldRenderValidation()) StateHasChanged();
+            });
         }
         catch (ObjectDisposedException) when (IsDisposed)
         {

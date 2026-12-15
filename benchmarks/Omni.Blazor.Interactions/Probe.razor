@@ -1,0 +1,11 @@
+<main id="ready">
+    <button id="toggle" @onclick="Toggle">Toggle workload</button>
+    <button id="settle" @onclick="Settle" disabled="@_mounted">Settle</button>
+    <output id="settled">@_settled</output>
+    <button id="collect" @onclick="Collect" disabled="@_mounted">Sample heap</button>
+    <output id="sample">@_sample</output>
+    @if (_mounted)
+    {
+        <Workload @ref="_workload" />
+    }
+</main>
