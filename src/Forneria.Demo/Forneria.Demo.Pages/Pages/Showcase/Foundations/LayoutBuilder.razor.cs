@@ -14,10 +14,14 @@ public partial class LayoutBuilder
 
     [Inject] private ThemeService Theme { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "wireframe")] private string? InitialWireframe { get; set; }
+    [SupplyParameterFromQuery(Name = "prebuilt")] private string? InitialScreen { get; set; }
+    private string _screenId = "";
+    private Prebuilts.Screen? Selected => Prebuilts.Screen.Find(_screenId);
     private string _wireframe = "";
 
     protected override void OnInitialized()
     {
+        _screenId = Prebuilts.Screen.Find(InitialScreen)?.Id ?? "";
         _wireframe = InitialWireframe ?? "";
         SelectWireframe();
     }

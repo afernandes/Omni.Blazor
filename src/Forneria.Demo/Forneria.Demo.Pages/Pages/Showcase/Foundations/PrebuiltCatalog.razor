@@ -12,6 +12,13 @@
         <a href="pdv">Ponto de venda</a>
         <a href="cardapio">Cardápio</a>
     </nav>
+    <h2>Telas para o Layout Builder</h2>
+    <nav aria-label="Compor aplicativo">
+        @foreach (var screen in Prebuilts.Screen.All)
+        {
+            <a href="@($"showcase/layout-builder?prebuilt={screen.Id}")">@screen.Title</a>
+        }
+    </nav>
     <h2>Omni.Templates · código de referência</h2>
     <p>Estes arquivos dependem do layout e dos componentes do projeto Omni.Templates.</p>
     <div class="filters">

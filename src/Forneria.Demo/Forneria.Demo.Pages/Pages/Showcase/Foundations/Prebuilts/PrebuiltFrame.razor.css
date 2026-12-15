@@ -1,0 +1,34 @@
+.workspace {
+    display: grid;
+    gap: 16px;
+    padding: clamp(14px, 3vw, 28px);
+    border: 1px solid var(--omni-line);
+    border-radius: var(--omni-radius);
+    background: var(--omni-bg-elev);
+    color: var(--omni-fg);
+    box-shadow: var(--omni-shadow);
+    overflow-wrap: anywhere;
+    grid-template-columns: minmax(0, 1fr);
+}
+h2, p { margin: 0; }
+p { color: var(--omni-fg-muted); }
+.workspace ::deep label { display: grid; gap: 6px; min-width: 0; }
+.workspace ::deep :is(select, input:not([type=checkbox])) {
+    min-width: 0;
+    width: 100%;
+    padding: 10px;
+    background: var(--omni-bg);
+    border: 1px solid var(--omni-line-strong);
+    color: inherit;
+    border-radius: var(--omni-control-radius);
+}
+.workspace ::deep article {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 12px;
+    border-top: 1px solid var(--omni-line);
+}
+.workspace ::deep article strong { margin-inline-end: auto; }
+.workspace ::deep button { justify-self: start; min-height: 40px; white-space: normal; }

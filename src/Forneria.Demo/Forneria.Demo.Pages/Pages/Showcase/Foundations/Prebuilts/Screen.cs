@@ -1,0 +1,15 @@
+using System.Diagnostics.CodeAnalysis;
+
+namespace Forneria.Demo.Pages.Pages.Showcase.Foundations.Prebuilts;
+
+internal sealed record Screen(string Id, string Title,
+    [property: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type Component)
+{
+    public static readonly Screen[] All =
+    [
+        new("account", "Acesso e perfil", typeof(AccountScreen)),
+    ];
+
+    public static Screen? Find(string? id) => Array.Find(All, screen => screen.Id == id);
+}

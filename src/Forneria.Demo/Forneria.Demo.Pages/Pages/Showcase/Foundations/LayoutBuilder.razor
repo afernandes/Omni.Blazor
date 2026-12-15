@@ -79,6 +79,15 @@
                                     <option value="top">Só cabeçalho</option>
                                 </select>
                             </label>
+                            <label>Tela do aplicativo
+                                <select @bind="_screenId">
+                                    <option value="">Visão geral</option>
+                                    @foreach (var screen in Prebuilts.Screen.All)
+                                    {
+                                        <option value="@screen.Id">@screen.Title</option>
+                                    }
+                                </select>
+                            </label>
                             <a href="showcase/wireframes">Todos os wireframes</a>
                         </fieldset>
                         <fieldset>
@@ -150,29 +159,36 @@
                         </details>
                     </aside>
                 }
-            <section class="dashboard" aria-label="Dados de demonstração">
-                <article class="atlas-card featured">
-                    <strong>@Completed</strong>
-                    <span>@Metric</span>
-                    <progress max="100" value="@Progress" aria-label="Meta do período"></progress>
-                    <span>@Progress% da meta</span>
-                </article>
-                <article class="atlas-card">
-                    <strong>@Total</strong>
-                    <span>@TotalLabel</span>
-                    <div class="ring" style="@($"--progress:{Progress}%")">@Progress%</div>
-                </article>
-                <article class="atlas-card chart">
-                    <h2>@Metric</h2>
-                    <span>Últimos @_period dias · dados simulados</span>
-                    <div class="bars" aria-hidden="true">
-                        @foreach (var point in Series)
-                        {
-                            <i style="@($"height:{point}%")"></i>
-                        }
-                    </div>
-                </article>
-            </section>
+                @if (Selected is { } screenItem)
+                {
+                    <DynamicComponent @key="screenItem.Id" Type="@screenItem.Component" />
+                }
+                else
+                {
+                    <section class="dashboard" aria-label="Dados de demonstração">
+                        <article class="atlas-card featured">
+                            <strong>@Completed</strong>
+                            <span>@Metric</span>
+                            <progress max="100" value="@Progress" aria-label="Meta do período"></progress>
+                            <span>@Progress% da meta</span>
+                        </article>
+                        <article class="atlas-card">
+                            <strong>@Total</strong>
+                            <span>@TotalLabel</span>
+                            <div class="ring" style="@($"--progress:{Progress}%")">@Progress%</div>
+                        </article>
+                        <article class="atlas-card chart">
+                            <h2>@Metric</h2>
+                            <span>Últimos @_period dias · dados simulados</span>
+                            <div class="bars" aria-hidden="true">
+                                @foreach (var point in Series)
+                                {
+                                    <i style="@($"height:{point}%")"></i>
+                                }
+                            </div>
+                        </article>
+                    </section>
+                }
             </div>
             @if (_footer)
             {

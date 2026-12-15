@@ -423,7 +423,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/layout-builder");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var shell = page.GetByTestId("layout-builder");
-        var select = shell.GetByLabel("Wireframe", new() { Exact = true });
+        var select = shell.GetByRole(AriaRole.Combobox, new() { Name = "Wireframe" });
         await Assertions.Expect(select.Locator("option")).ToHaveCountAsync(12);
         await select.SelectOptionAsync("kiosk");
         await Assertions.Expect(shell.Locator("header")).ToHaveCountAsync(0);
@@ -442,7 +442,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/layout-builder");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var shell = page.GetByTestId("layout-builder");
-        await shell.GetByLabel("Wireframe", new() { Exact = true }).SelectOptionAsync("hybrid");
+        await shell.GetByRole(AriaRole.Combobox, new() { Name = "Wireframe" }).SelectOptionAsync("hybrid");
         await shell.GetByLabel("Painel auxiliar").CheckAsync();
         await shell.Locator(".atlas-links").GetByText("Vendas").ClickAsync();
         await Assertions.Expect(shell.Locator("aside summary")).ToHaveTextAsync("Resumo de Vendas");
@@ -463,5 +463,23 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(models).ToHaveCountAsync(1);
         await models.Locator("button").ClickAsync();
         Assert.Contains("/templates/auth/login", await page.GetByLabel("Código Razor").InputValueAsync());
+    }
+    [Fact]
+    public async Task Account_DemoSession_ValidatesAndEditsProfile()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/layout-builder?prebuilt=account");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var shell = page.GetByTestId("layout-builder");
+        await shell.GetByText("Acessar conta de teste").ClickAsync();
+        await Assertions.Expect(shell.Locator("output")).ToHaveTextAsync("Confira os dados de teste.");
+        await shell.GetByLabel("Código de teste").FillAsync("246810");
+        await shell.GetByText("Acessar conta de teste").ClickAsync();
+        await shell.GetByLabel("Nome de exibição").FillAsync("Lia");
+        await shell.GetByText("Salvar perfil").ClickAsync();
+        await Assertions.Expect(shell.GetByText("Olá, Lia")).ToBeVisibleAsync();
+        await shell.GetByText("Sair da conta").ClickAsync();
+        await Assertions.Expect(shell.GetByLabel("Código de teste")).ToHaveValueAsync("");
     }
 }

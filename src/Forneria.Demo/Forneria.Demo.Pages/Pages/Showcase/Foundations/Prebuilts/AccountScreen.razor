@@ -1,0 +1,19 @@
+<PrebuiltFrame Title="Acesso e perfil">
+    @if (!_signedIn)
+    {
+        <p>Conta de teste · ana@example.test · código 246810. Não informe dados reais.</p>
+        <label>E-mail de teste <input type="email" @bind="_email" /></label>
+        <label>Código de teste <input inputmode="numeric" maxlength="6" @bind="_code" /></label>
+        <button type="button" class="omni-btn omni-btn-primary" @onclick="SignIn">Acessar conta de teste</button>
+    }
+    else
+    {
+        <strong>Olá, @_name</strong>
+        <label>Nome de exibição <input maxlength="60" @bind="_draft" /></label>
+        <article>
+            <button type="button" class="omni-btn omni-btn-primary" @onclick="Save">Salvar perfil</button>
+            <button type="button" class="omni-btn" @onclick="SignOut">Sair da conta</button>
+        </article>
+    }
+    <output>@_message</output>
+</PrebuiltFrame>
