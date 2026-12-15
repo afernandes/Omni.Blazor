@@ -68,6 +68,7 @@ Comece pelo [diagnóstico](01-resumo-executivo.md). Para reproduzir os dois prob
 - [119 · Assinatura e reconhecimento de voz](119-assinatura-e-voz.md)
 - [120 · Validadores e formulários no Playground](120-validadores.md)
 - [121 · Marketing e itens de carrossel](121-marketing-carrossel.md)
+- [124 · Confiabilidade da paleta de comandos](124-paleta.md)
 - [122 · Botões no Playground](122-botoes.md)
 - [110 a 117 · Playground, memória e acessibilidade](110-117-playground-acessibilidade.md)
 - [98 a 107 · Rotas, prévias e retenção de memória](98-107-rotas-previas-retencao.md)

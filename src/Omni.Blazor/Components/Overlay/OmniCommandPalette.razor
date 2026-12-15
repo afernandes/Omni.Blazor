@@ -271,7 +271,7 @@
 
     private void ResetSearchState()
     {
-        _debounceCts?.Cancel();   // abandon any in-flight async search so stale results can't land
+        CancelSearch();
         _query = "";
         _highlightedIndex = 0;
         _dynamic.Clear();
@@ -478,58 +478,6 @@
 
     // ---- Input / keyboard ---------------------------------------------------
 
-    private void OnInput(ChangeEventArgs e)
-    {
-        _query = e.Value?.ToString() ?? "";
-        _highlightedIndex = 0;
-        Recompute();
-        if (CommandSource is not null)
-            ObserveTask(TriggerSearchAsync(), "OmniCommandPalette.Search");
-    }
-
-    private async Task TriggerSearchAsync()
-    {
-        var previous = _debounceCts;
-        var cts = new CancellationTokenSource();
-        _debounceCts = cts;
-        if (previous is not null) { previous.Cancel(); previous.Dispose(); }
-        var token = cts.Token;
-        var q = _query;
-
-        // Empty query / sub-page / no source: drop dynamic results and clear the spinner.
-        if (CommandSource is null || !AtRoot || string.IsNullOrWhiteSpace(q))
-        {
-            if (_dynamic.Count > 0 || _loading)
-            {
-                _dynamic = new(); _dynamicSet = new(); _loading = false;
-                await InvokeAsync(() => { Recompute(); StateHasChanged(); });
-            }
-            return;
-        }
-
-        try
-        {
-            await Task.Delay(SearchDebounce, token);
-            await InvokeAsync(() => { _loading = true; StateHasChanged(); });
-            var results = await CommandSource(q);
-            if (token.IsCancellationRequested) return;
-            _dynamic = (results ?? Enumerable.Empty<OmniCommand>()).Where(c => c is not null).ToList();
-            _dynamicSet = new HashSet<OmniCommand>(_dynamic);
-        }
-        catch (OperationCanceledException) { }
-        catch { _dynamic = new(); _dynamicSet = new(); }
-        finally
-        {
-            // Only the current (un-superseded) search owns the UI — so a cancelled
-            // search always clears its own spinner and never leaves it stuck.
-            if (ReferenceEquals(_debounceCts, cts))
-            {
-                try { await InvokeAsync(() => { _loading = false; Recompute(); StateHasChanged(); }); }
-                catch { /* component disposed mid-search */ }
-            }
-        }
-    }
-
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
         switch (e.Key)
@@ -601,8 +549,7 @@
 
     public async ValueTask DisposeAsync()
     {
-        _debounceCts?.Cancel();
-        _debounceCts?.Dispose();
+        CancelSearch();
         if (_hotkeyHandle is not null)
         {
             try { await _hotkeyHandle.DisposeAsync(); } catch { }
