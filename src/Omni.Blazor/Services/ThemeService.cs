@@ -15,6 +15,7 @@ public class ThemeService : IAsyncDisposable
     private bool _userPicked;
     private bool _disposed;
 
+    public ThemePreset Preset { get; private set; } = ThemePreset.Classic;
     public string Accent { get; private set; } = "amber";
     public bool Dark { get; private set; }
     public LayoutDensity Density { get; private set; } = LayoutDensity.Comfortable;
@@ -46,15 +47,12 @@ public class ThemeService : IAsyncDisposable
                 var mode = parts.ElementAtOrDefault(1)?.ToLowerInvariant();
                 _userPicked = mode is "1" or "0" or "true" or "false";
                 Dark = _userPicked ? mode is "1" or "true" : await _responsiveJs.InvokeAsync<bool>("prefersColorSchemeDark");
-                Density = parts.ElementAtOrDefault(2)?.ToLowerInvariant() switch
-                {
-                    "compact" => LayoutDensity.Compact,
-                    "spacious" => LayoutDensity.Spacious,
-                    _ => LayoutDensity.Comfortable
-                };
+                Density = ThemePresetCatalog.Density(parts.ElementAtOrDefault(2));
+                Preset = ThemePresetCatalog.Parse(parts.ElementAtOrDefault(3) ??
+                    await _coreJs.InvokeAsync<string?>("getAttr", "html", "data-preset"));
+                await ApplyPresetAsync();
+                await ApplyModeAsync();
                 if (!_userPicked) await SubscribeColorSchemeAsync();
-                await _coreJs.InvokeVoidAsync("setAttr", "html", "data-accent", Accent);
-                await _coreJs.InvokeVoidAsync("setAttr", "html", "data-theme", Dark ? "dark" : null);
                 await _coreJs.InvokeVoidAsync("setAttr", "html", "data-density",
                     Density == LayoutDensity.Comfortable ? null : Density.ToString().ToLowerInvariant());
             }
@@ -66,7 +64,11 @@ public class ThemeService : IAsyncDisposable
                 // back from DOM keeps the service in sync with the initial paint.
                 var domAccent = await _coreJs.InvokeAsync<string?>("getAttr", "html", "data-accent");
                 var domTheme = await _coreJs.InvokeAsync<string?>("getAttr", "html", "data-theme");
-                if (!string.IsNullOrEmpty(domAccent)) Accent = domAccent;
+                Preset = ThemePresetCatalog.Parse(await _coreJs.InvokeAsync<string?>("getAttr", "html", "data-preset"));
+                Density = ThemePresetCatalog.Density(await _coreJs.InvokeAsync<string?>("getAttr", "html", "data-density"));
+                var domMode = await _coreJs.InvokeAsync<string?>("getAttr", "html", "data-theme-mode");
+                _userPicked = domMode is "light" or "dark";
+                Accent = ThemeAccents.Normalize(domAccent ?? ThemePresetCatalog.Accent(Preset));
                 Dark = domTheme == "dark";
 
                 // Defensive: a host without the <head> bootstrap (a static
@@ -85,7 +87,7 @@ public class ThemeService : IAsyncDisposable
                 // system theme until the user makes a manual choice (which will
                 // unsubscribe below). The handler fires when the user toggles
                 // dark/light in Settings while the app is running.
-                await SubscribeColorSchemeAsync();
+                if (!_userPicked) await SubscribeColorSchemeAsync();
             }
         }
         catch
@@ -99,6 +101,37 @@ public class ThemeService : IAsyncDisposable
         }
     }
 
+    private async Task ApplyPresetAsync()
+    {
+        await _coreJs.InvokeVoidAsync("setAttr", "html", "data-preset", ThemePresetCatalog.Key(Preset));
+        await _coreJs.InvokeVoidAsync("setAttr", "html", "data-accent", Accent);
+    }
+
+    private async Task ApplyModeAsync()
+    {
+        await _coreJs.InvokeVoidAsync("setAttr", "html", "data-theme-mode", Mode.ToString().ToLowerInvariant());
+        await _coreJs.InvokeVoidAsync("setAttr", "html", "data-theme", Dark ? "dark" : null);
+    }
+
+    /// <summary>Selects a family and its default accent while preserving density and mode.</summary>
+    public async Task SetPresetAsync(ThemePreset preset)
+    {
+        if (!Enum.IsDefined(preset)) throw new ArgumentOutOfRangeException(nameof(preset));
+        Preset = preset;
+        Accent = ThemePresetCatalog.Accent(preset);
+        await ApplyPresetAsync();
+        await PersistAsync();
+        OnChange?.Invoke();
+    }
+
+    public Task SetModeAsync(ThemeMode mode) => mode switch
+    {
+        ThemeMode.System => UseSystemColorSchemeAsync(),
+        ThemeMode.Light => SetDarkAsync(false),
+        ThemeMode.Dark => SetDarkAsync(true),
+        _ => throw new ArgumentOutOfRangeException(nameof(mode))
+    };
+
     public async Task SetAccentAsync(string accent)
     {
         Accent = ThemeAccents.Normalize(accent);
@@ -111,8 +144,8 @@ public class ThemeService : IAsyncDisposable
     {
         Dark = dark;
         _userPicked = true;
-        await UnsubscribeColorSchemeAsync(); // Once user picks, stop following the OS.
-        await _coreJs.InvokeVoidAsync("setAttr", "html", "data-theme", dark ? "dark" : null);
+        await UnsubscribeColorSchemeAsync();
+        await ApplyModeAsync();
         await PersistAsync();
         OnChange?.Invoke();
     }
@@ -149,7 +182,7 @@ public class ThemeService : IAsyncDisposable
             // Read current OS preference and apply.
             var prefersDark = await _responsiveJs.InvokeAsync<bool>("prefersColorSchemeDark");
             Dark = prefersDark;
-            await _coreJs.InvokeVoidAsync("setAttr", "html", "data-theme", Dark ? "dark" : null);
+            await ApplyModeAsync();
             await SubscribeColorSchemeAsync();
             OnChange?.Invoke();
         }
@@ -199,11 +232,11 @@ public class ThemeService : IAsyncDisposable
     {
         try
         {
-            // Format: accent|0/1/system|density.
+            // Format: accent|0/1/system|density|preset.
             // Migration-safe: leituras antigas (2 partes) caem no default
             // Density=Comfortable; gravações novas (3 partes) são lidas
             // corretamente pelo Parse no InitializeAsync.
-            var value = $"{Accent}|{(_userPicked ? Dark ? "1" : "0" : "system")}|{Density.ToString().ToLowerInvariant()}";
+            var value = $"{Accent}|{(_userPicked ? Dark ? "1" : "0" : "system")}|{Density.ToString().ToLowerInvariant()}|{ThemePresetCatalog.Key(Preset)}";
             await _coreJs.InvokeVoidAsync("storageSet", StorageKey, value);
         }
         catch

@@ -21,7 +21,7 @@
         </ul>
         <p>
             Todas as escolhas persistem em <code>localStorage</code> chave <code>omni.theme</code>
-            no formato <code>accent|0/1/system|density</code>. Format migration-safe: leituras antigas
+            no formato <code>accent|0/1/system|density|preset</code>. Format migration-safe: leituras antigas
             (2 partes, sem density) caem no default <code>Comfortable</code>.
         </p>
         <div class="omni-alert omni-alert-info" style="margin-top: 12px;">
@@ -177,8 +177,12 @@
                             Description="aria-label e tooltip do botão." />
         </ShowcaseApiTable>
         <ShowcaseApiTable Title="ThemeService — métodos relevantes">
+            <ShowcaseApiRow Name="SetPresetAsync(ThemePreset)" Type="Task" ShowDefault="false"
+                            Description="Seleciona uma família com sua cor inicial, mantendo modo e densidade." />
+            <ShowcaseApiRow Name="SetModeAsync(ThemeMode)" Type="Task" ShowDefault="false"
+                            Description="Escolhe modo claro, escuro ou automático sem perder as demais preferências." />
             <ShowcaseApiRow Name="SetAccentAsync(string)" Type="Task" ShowDefault="false"
-                            Description="Troca o accent e persiste. Auto-disable do system-follow." />
+                            Description="Altera a cor sem interromper o acompanhamento do sistema." />
             <ShowcaseApiRow Name="SetDarkAsync(bool)" Type="Task" ShowDefault="false"
                             Description="Troca dark e persiste." />
             <ShowcaseApiRow Name="SetDensityAsync(LayoutDensity)" Type="Task" ShowDefault="false"

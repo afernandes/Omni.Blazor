@@ -289,6 +289,26 @@ public class ThemeServiceTests : TestContextBase
         await service.SetDarkAsync(false);
         await service.UseSystemColorSchemeAsync();
         Assert.Equal(ThemeMode.System, service.Mode);
-        Assert.Equal("blue|system|compact", JSInterop.Invocations["omniBlazor.storageSet"].Last().Arguments.Last());
+        Assert.Equal("blue|system|compact|classic", JSInterop.Invocations["omniBlazor.storageSet"].Last().Arguments.Last());
+    }
+
+    [Fact]
+    public async Task InitializeAsync_SeededAppearance_AdoptsModeAndDensity()
+    {
+        JSInterop.Setup<string?>("omniBlazor.getAttr", "html", "data-theme-mode").SetResult("light");
+        JSInterop.Setup<string?>("omniBlazor.getAttr", "html", "data-accent").SetResult("blue");
+        JSInterop.Setup<string?>("omniBlazor.getAttr", "html", "data-density").SetResult("compact");
+        await using var service = NewService();
+        await service.InitializeAsync();
+        await service.OnColorSchemeChanged(true);
+        Assert.Equal(ThemeMode.Light, service.Mode);
+        Assert.False(service.Dark);
+        await service.SetPresetAsync(ThemePreset.Classic);
+        Assert.Equal(LayoutDensity.Compact, service.Density);
+        Assert.Equal("amber", service.Accent);
+        await service.SetModeAsync(ThemeMode.Dark);
+        Assert.True(service.Dark);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => service.SetPresetAsync((ThemePreset)999));
+        Assert.Equal(ThemePreset.Classic, service.Preset);
     }
 }

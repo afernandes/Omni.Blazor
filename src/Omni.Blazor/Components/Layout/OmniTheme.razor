@@ -12,20 +12,28 @@
         var h = document.documentElement;
         var accent = '@SafeAccent';
         var dark = @(Dark ? "true" : "false");
-        var follow = true;
+        var preset = '@ThemePresetCatalog.Key(Preset)';
+        var density = '@InitialDensity';
+        var mode = '@InitialMode';
+        var legacyDark = dark && @(Mode is null ? "true" : "false");
         try {
             var saved = window.localStorage.getItem('omni.theme');
             if (saved) {
                 var parts = saved.split('|');
-                if ('@AccentList'.split(',').includes(parts[0])) accent = parts[0];
-                var mode = (parts[1] || '').toLowerCase();
-                follow = !['0', '1', 'false', 'true'].includes(mode);
-                dark = mode === '1' || mode === 'true';
-                var density = (parts[2] || '').toLowerCase();
-                if (density === 'compact' || density === 'spacious') h.setAttribute('data-density', density);
+                accent = '@AccentList'.split(',').includes(parts[0]) ? parts[0] : 'amber';
+                mode = (parts[1] || '').toLowerCase();
+                density = (parts[2] || 'comfortable').toLowerCase();
+                if (parts[3]) preset = '@PresetList'.split(',').includes(parts[3]) ? parts[3] : 'classic';
+                legacyDark = false;
             }
         } catch (e) { /* Storage may be blocked. */ }
-        if (follow && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) dark = true;
+        var follow = !['0', '1', 'false', 'true'].includes(mode);
+        dark = follow ? legacyDark || !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+                      : mode === '1' || mode === 'true';
+        h.setAttribute('data-preset', preset);
+        h.setAttribute('data-theme-mode', follow ? 'system' : dark ? 'dark' : 'light');
+        if (density === 'compact' || density === 'spacious') h.setAttribute('data-density', density);
+        else h.removeAttribute('data-density');
         h.setAttribute('data-accent', accent);
         if (dark) h.setAttribute('data-theme', 'dark');
         else h.removeAttribute('data-theme');
