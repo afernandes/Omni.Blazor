@@ -167,11 +167,12 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture)
     private static Task<string> ClipboardAsync(ILocator host, string? content) =>
         host.EvaluateAsync<string>("""
             (host, text) => {
-                const data = new DataTransfer();
-                if (text !== null) data.setData('text/plain', text);
-                host.dispatchEvent(new ClipboardEvent(text === null ? 'copy' : 'paste',
-                    { clipboardData: data, bubbles: true, cancelable: true }));
-                return data.getData('text/plain');
+                // Firefox gives the event its own store even when passed a DataTransfer.
+                const event = new ClipboardEvent(text === null ? 'copy' : 'paste',
+                    { clipboardData: new DataTransfer(), bubbles: true, cancelable: true });
+                if (text !== null) event.clipboardData.setData('text/plain', text);
+                host.dispatchEvent(event);
+                return event.clipboardData.getData('text/plain');
             }
             """, content);
 }

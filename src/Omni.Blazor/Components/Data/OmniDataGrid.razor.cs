@@ -14,6 +14,211 @@ namespace Omni.Blazor.Components;
 /// </summary>
 public partial class OmniDataGrid<TItem>
 {
+    // Invalidate before cancellation. A provider may synchronously request another
+    // refresh from its cancellation callback, in which case that refresh wins.
+    private int InvalidateRemoteLoad()
+    {
+        var sequence = Interlocked.Increment(ref _loadSeq);
+        _loading = false;
+        _loadError = null;
+        DataLimitReached = false;
+        CancelSafely(Interlocked.Exchange(ref _loadCts, null));
+        return sequence;
+    }
+
+    private bool IsCurrentLoad(int sequence)
+        => Volatile.Read(ref _disposeState) == 0 && sequence == Volatile.Read(ref _loadSeq);
+
+    private void ScheduleDebouncedApply()
+    {
+        if (Volatile.Read(ref _disposeState) != 0) return;
+        var next = new CancellationTokenSource();
+        CancelSafely(Interlocked.Exchange(ref _searchDebounceCts, next));
+        var sequence = InvalidateRemoteLoad();
+        if (IsCurrentLoad(sequence)) _loading = true;
+        ObserveTask(ApplyAfterDebounceAsync(next), "OmniDataGrid.SearchDebounce");
+    }
+
+    private async Task ApplyAfterDebounceAsync(CancellationTokenSource debounceCts)
+    {
+        var token = debounceCts.Token;
+        try
+        {
+            await Task.Delay(DebounceMs, token);
+            token.ThrowIfCancellationRequested();
+            await InvokeAsync(() =>
+            {
+                // An explicit refresh or a source change can consume the pending filter.
+                if (Interlocked.CompareExchange(ref _searchDebounceCts, null, debounceCts) != debounceCts)
+                    return Task.CompletedTask;
+
+                return ApplyAndRenderAsync();
+            });
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Superseded search or component disposal.
+        }
+        catch (ObjectDisposedException) when (Volatile.Read(ref _disposeState) != 0)
+        {
+            // Renderer and component lifetime ended while the debounce resumed.
+        }
+        catch (InvalidOperationException) when (Volatile.Read(ref _disposeState) != 0)
+        {
+            // Renderer and component lifetime ended while the debounce resumed.
+        }
+        catch (Exception exception)
+        {
+            try
+            {
+                await DispatchExceptionAsync(exception);
+            }
+            catch when (Volatile.Read(ref _disposeState) != 0)
+            {
+                // The renderer was released while reporting the original failure.
+            }
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _searchDebounceCts, null, debounceCts);
+            debounceCts.Dispose();
+        }
+    }
+
+    private async Task ApplyAndRenderAsync(bool propagateLoadFailure = false)
+    {
+        if (Volatile.Read(ref _disposeState) != 0) return;
+        CancelSafely(Interlocked.Exchange(ref _searchDebounceCts, null));
+        var sequence = InvalidateRemoteLoad();
+        if (!IsCurrentLoad(sequence)) return;
+
+        // External loading needs only column registration and a cheap render.
+        // Do not enumerate/filter/group application data until it is ready.
+        if (Loading && DataProvider is null)
+        {
+            _hasShape = false;
+            StateHasChanged();
+            return;
+        }
+        SynchronizeKeyboardRowIndex();
+        if (_hasShape && CurrentShapeStamp() is { } atual && atual == _lastShape) return;
+        ShapeApplyCount++;
+        Exception? loadFailure = null;
+
+        if (DataProvider is not null)
+        {
+            loadFailure = await ApplyServerSideAsync(sequence);
+            if (!IsCurrentLoad(sequence)) return;
+        }
+        else
+        {
+            ApplyInMemory();
+        }
+
+        if (IsHierarchyMode)
+        {
+            await PrepareHierarchyAsync();
+        }
+        else
+        {
+            await DisableHierarchyAsync();
+        }
+
+        if (!IsCurrentLoad(sequence)) return;
+        BuildGroups();
+        RecomputeFrozenStyles();
+        SynchronizeKeyboardRowIndex();
+        StateHasChanged();
+
+        // RefreshAsync reports the original error only after rendering the retry action.
+        if (propagateLoadFailure && loadFailure is not null)
+            ExceptionDispatchInfo.Throw(loadFailure);
+
+        // Carimba DEPOIS do pipeline completo: se algo lançar no meio, o carimbo velho
+        // não fica fingindo que o estado atual foi aplicado.
+        var aplicado = CurrentShapeStamp();
+        _hasShape = aplicado is not null;
+        if (aplicado is { } carimbo) _lastShape = carimbo;
+    }
+
+    private async Task<Exception?> ApplyServerSideAsync(int sequence)
+    {
+        if (EffectivePaging) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(PageSize);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxUnpagedItems);
+        var sorts = _sorts
+            .Where(s => s.Dir != SortDirection.None)
+            .Select(s => new SortDescriptor(s.Col.ResolvedPropertyName, s.Dir))
+            .ToList();
+
+        var skip = EffectivePaging ? _page * PageSize : 0;
+        var top = EffectivePaging ? PageSize : MaxUnpagedItems;
+
+        var state = new GridState<TItem>(
+            Skip: skip,
+            Top: top,
+            Search: string.IsNullOrWhiteSpace(_search) ? null : _search!.Trim(),
+            Sort: sorts,
+            Filters: _filters.Values.ToList(),
+            GroupBy: Array.Empty<string>());
+
+        var currentCts = new CancellationTokenSource();
+        _loadCts = currentCts;
+        var token = currentCts.Token;
+        _loading = true;
+        StateHasChanged();
+        GridLoadResult<TItem>? result = null;
+        try
+        {
+            var window = await LoadWindowAsync(DataProvider!, state, EffectivePaging, token);
+            if (token.IsCancellationRequested || !IsCurrentLoad(sequence)) return null;
+            result = window.Page;
+            if (EffectivePaging) _page = window.Offset / top;
+        }
+        catch (OperationCanceledException) { return null; }
+        catch (Exception exception)
+        {
+            if (token.IsCancellationRequested || !IsCurrentLoad(sequence)) return null;
+            _loadError = Texts.SearchFailed;
+            _serverAggregates = null;
+            _allGroups = null;
+            _view = new();
+            _totalCount = 0;
+            await DataLoadFailed.InvokeAsync(exception);
+            return exception;
+        }
+        finally
+        {
+            if (IsCurrentLoad(sequence)) _loading = false;
+            Interlocked.CompareExchange(ref _loadCts, null, currentCts);
+            currentCts.Dispose();
+        }
+
+        // Server-side: só existe a janela devolvida pelo provider, então não há árvore
+        // completa para paginar — o agrupamento vale para a página, e quem quiser grupos
+        // fechados devolve GridLoadResult.Groups já calculados no servidor.
+        _allGroups = null;
+
+        if (result is null) { _view = new(); _totalCount = 0; _serverAggregates = null; return null; }
+        _view = result.Items.Take(top).ToList();
+        DataLimitReached = !EffectivePaging && result.TotalCount > MaxUnpagedItems;
+        _totalCount = Count ?? result.TotalCount;
+        _serverAggregates = result.Aggregates;
+        if (EffectivePaging)
+        {
+            // Don't reset _page here — server controls pagination.
+            _page = Math.Min(_page, Math.Max(0, TotalPages - 1));
+            _pageStart = _totalCount == 0 ? 0 : _page * PageSize + 1;
+            _pageEnd = Math.Min(_totalCount, _page * PageSize + _view.Count);
+        }
+        else
+        {
+            _pageStart = _view.Count == 0 ? 0 : 1;
+            _pageEnd = _view.Count;
+        }
+
+        return null;
+    }
+
     private async ValueTask<(GridLoadResult<TItem>? Page, int Offset)> LoadWindowAsync(
         GridDataProvider<TItem> provider, GridState<TItem> request, bool paged, CancellationToken token)
     {
