@@ -70,4 +70,26 @@ public sealed class ThemeTokenBrowserTests
             await page.Keyboard.PressAsync("Tab");
             await Assertions.Expect(page.Locator("input")).ToHaveCSSAsync("outline-width", "2px");
         });
+
+    [Fact]
+    public Task Density_ThreeSizes_ChangesControlsAndKeepsVirtualRowsStable()
+        => VerifyAsync(async page =>
+        {
+            var sizes = await page.EvaluateAsync<string[]>("""
+                () => {
+                    document.body.insertAdjacentHTML('beforeend',
+                        '<div class="omni-grid-scroller"><table class="omni-grid-table"><tbody><tr><td>X</td></tr></tbody></table></div>');
+                    const scroller = document.querySelector('.omni-grid-scroller');
+                    const top = s => getComputedStyle(document.querySelector(s)).paddingTop;
+                    return ['compact','comfortable','spacious'].map(density => {
+                        document.documentElement.dataset.density = density;
+                        delete scroller.dataset.virtualRows;
+                        const cell = top('td');
+                        scroller.dataset.virtualRows = 'yes';
+                        return [top('input'), top('button'), cell, top('td')].join(',');
+                    });
+                }
+                """);
+            Assert.Equal(["6px,5px,7px,12px", "10px,8px,12px,12px", "14px,12px,16px,12px"], sizes);
+        });
 }

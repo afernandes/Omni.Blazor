@@ -76,12 +76,18 @@
 
   // —— Density tokens (P3.3) ——
   // Multiplicador global aplicado em padding/gap/font-size. Default
-  // (Comfortable) é 1.0; Compact é 0.75; Spacious é 1.25. Componentes que
+  // (Comfortable) é 1.0; Compact é 0.85; Spacious é 1.15. Componentes que
   // querem responder à densidade usam `calc(X * var(--omni-density-scale))`.
   --omni-density-scale:      1;
+  --omni-density-button-y: 8px;
+  --omni-density-button-x: 14px;
+  --omni-density-button-size: 13px;
+  --omni-density-cell-y: 12px;
+  --omni-density-header-y: 10px;
+  --omni-density-field-gap: 6px;
   --omni-density-row-gap:    16px;
   --omni-density-card-pad:   16px;
-  --omni-density-input-pad:  10px 14px;
+  --omni-density-input-pad:  10px 12px;
   --omni-density-font-size:  14px;
 }
 
@@ -90,6 +96,12 @@
 // usa o default (Comfortable). Layout density toggle via ThemeService.
 :root[data-density='compact'] {
   --omni-density-scale:     0.85;
+  --omni-density-button-y: 5px;
+  --omni-density-button-x: 10px;
+  --omni-density-button-size: 12px;
+  --omni-density-cell-y: 7px;
+  --omni-density-header-y: 6px;
+  --omni-density-field-gap: 4px;
   --omni-density-row-gap:   12px;
   --omni-density-card-pad:  12px;
   --omni-density-input-pad: 6px 10px;
@@ -101,6 +113,12 @@
 }
 :root[data-density='spacious'] {
   --omni-density-scale:     1.15;
+  --omni-density-button-y: 12px;
+  --omni-density-button-x: 18px;
+  --omni-density-button-size: 15px;
+  --omni-density-cell-y: 16px;
+  --omni-density-header-y: 14px;
+  --omni-density-field-gap: 9px;
   --omni-density-row-gap:   24px;
   --omni-density-card-pad:  24px;
   --omni-density-input-pad: 14px 18px;

@@ -46,14 +46,26 @@
   --omni-backdrop-blur: 4px;
   --omni-backdrop-saturate: 120%;
   --omni-density-scale: 1;
+  --omni-density-button-y: 8px;
+  --omni-density-button-x: 14px;
+  --omni-density-button-size: 13px;
+  --omni-density-cell-y: 12px;
+  --omni-density-header-y: 10px;
+  --omni-density-field-gap: 6px;
   --omni-density-row-gap: 16px;
   --omni-density-card-pad: 16px;
-  --omni-density-input-pad: 10px 14px;
+  --omni-density-input-pad: 10px 12px;
   --omni-density-font-size: 14px;
 }
 
 :root[data-density=compact] {
   --omni-density-scale: 0.85;
+  --omni-density-button-y: 5px;
+  --omni-density-button-x: 10px;
+  --omni-density-button-size: 12px;
+  --omni-density-cell-y: 7px;
+  --omni-density-header-y: 6px;
+  --omni-density-field-gap: 4px;
   --omni-density-row-gap: 12px;
   --omni-density-card-pad: 12px;
   --omni-density-input-pad: 6px 10px;
@@ -66,6 +78,12 @@
 
 :root[data-density=spacious] {
   --omni-density-scale: 1.15;
+  --omni-density-button-y: 12px;
+  --omni-density-button-x: 18px;
+  --omni-density-button-size: 15px;
+  --omni-density-cell-y: 16px;
+  --omni-density-header-y: 14px;
+  --omni-density-field-gap: 9px;
   --omni-density-row-gap: 24px;
   --omni-density-card-pad: 24px;
   --omni-density-input-pad: 14px 18px;
@@ -2149,7 +2167,7 @@ progress {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 8px 14px;
+  padding: var(--omni-control-padding-y, var(--omni-density-button-y)) var(--omni-density-button-x);
   border-radius: var(--omni-button-radius, var(--omni-control-radius));
   border: var(--omni-control-border) solid var(--omni-button-border, var(--omni-line));
   background: var(--omni-bg-elev);
@@ -2229,8 +2247,8 @@ progress {
 }
 
 .omni-btn-md {
-  padding: var(--omni-control-padding-y, 8px) 14px;
-  font-size: 13px;
+  padding: var(--omni-control-padding-y, var(--omni-density-button-y)) var(--omni-density-button-x);
+  font-size: var(--omni-density-button-size);
 }
 
 .omni-btn-lg {
@@ -3363,13 +3381,13 @@ progress {
 }
 .omni-input {
   width: 100%;
-  padding: 10px 12px;
+  padding: var(--omni-density-input-pad);
   border: var(--omni-control-border) solid var(--omni-input-border, var(--omni-line));
   border-radius: var(--omni-input-radius, var(--omni-control-radius));
   background: var(--omni-input-bg, var(--omni-bg-elev));
   color: var(--omni-fg);
   font-family: var(--omni-font-ui);
-  font-size: 14px;
+  font-size: var(--omni-density-font-size);
   line-height: 1.4;
   transition: border-color var(--omni-control-duration) var(--omni-control-timing), box-shadow var(--omni-control-duration) var(--omni-control-timing), background var(--omni-control-duration) var(--omni-control-timing);
 }
@@ -4500,7 +4518,7 @@ button.omni-select-load-more:disabled {
 .omni-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--omni-density-field-gap);
 }
 
 .omni-field-row {
@@ -6229,7 +6247,7 @@ button.omni-select-load-more:disabled {
   font-weight: 600;
   font-family: var(--omni-font-mono);
   background: var(--omni-bg-sunken);
-  padding: 10px 14px;
+  padding: var(--omni-density-header-y) 14px;
   border-bottom: 1px solid var(--omni-line);
   white-space: nowrap;
   user-select: none;
@@ -6325,8 +6343,12 @@ body.omni-grid-resizing * {
   cursor: default;
 }
 
+.omni-grid-scroller[data-virtual-rows] > .omni-grid-table {
+  --omni-density-cell-y: 12px;
+}
+
 .omni-grid-table tbody td {
-  padding: 12px 14px;
+  padding: var(--omni-density-cell-y) 14px;
   border-bottom: 1px solid var(--omni-line);
   vertical-align: middle;
   color: var(--omni-fg);
@@ -8829,7 +8851,7 @@ button.omni-upload-file-remove:hover {
 .omni-row-grid {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  gap: var(--omni-row-gap, 16px);
+  gap: var(--omni-row-gap, var(--omni-density-row-gap));
 }
 
 .omni-col {

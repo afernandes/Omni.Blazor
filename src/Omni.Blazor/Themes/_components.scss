@@ -1045,7 +1045,7 @@
 // ——— Button ———————————————————————————————————————————————————————————
 .omni-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 8px 14px; border-radius: var(--omni-button-radius, var(--omni-control-radius));
+  padding: var(--omni-control-padding-y, var(--omni-density-button-y)) var(--omni-density-button-x); border-radius: var(--omni-button-radius, var(--omni-control-radius));
   border: var(--omni-control-border) solid var(--omni-button-border, var(--omni-line));
   background: var(--omni-bg-elev);
   color: var(--omni-fg);
@@ -1087,7 +1087,7 @@
 .omni-btn-link:hover:not(:disabled) { background: var(--omni-accent-soft); }
 
 .omni-btn-sm  { padding: 6px 10px; font-size: 12px; gap: 6px; }
-.omni-btn-md  { padding: var(--omni-control-padding-y, 8px) 14px; font-size: 13px; }
+.omni-btn-md  { padding: var(--omni-control-padding-y, var(--omni-density-button-y)) var(--omni-density-button-x); font-size: var(--omni-density-button-size); }
 .omni-btn-lg  { padding: 12px 18px; font-size: 14px; }
 .omni-btn-xl  { padding: 16px 22px; font-size: 15px; font-weight: 600; }
 .omni-btn-icon { padding: 8px; width: 36px; height: 36px; }
@@ -1736,12 +1736,12 @@
 // ——— Inputs / FormField ——————————————————————————————————————————————
 .omni-input {
   width: 100%;
-  padding: 10px 12px;
+  padding: var(--omni-density-input-pad);
   border: var(--omni-control-border) solid var(--omni-input-border, var(--omni-line));
   border-radius: var(--omni-input-radius, var(--omni-control-radius));
   background: var(--omni-input-bg, var(--omni-bg-elev));
   color: var(--omni-fg);
-  font-family: var(--omni-font-ui); font-size: 14px;
+  font-family: var(--omni-font-ui); font-size: var(--omni-density-font-size);
   line-height: 1.4;
   transition: border-color var(--omni-control-duration) var(--omni-control-timing), box-shadow var(--omni-control-duration) var(--omni-control-timing), background var(--omni-control-duration) var(--omni-control-timing);
 }
@@ -2520,7 +2520,7 @@ button.omni-select-load-more:disabled {
 }
 
 // ——— Form field wrapper ——————————————————————————————————————————————
-.omni-field { display: flex; flex-direction: column; gap: 6px; }
+.omni-field { display: flex; flex-direction: column; gap: var(--omni-density-field-gap); }
 .omni-field-row { display: flex; align-items: center; justify-content: space-between; }
 .omni-field-label {
   display: flex; align-items: center; gap: 6px;
@@ -3530,7 +3530,7 @@ button.omni-select-load-more:disabled {
   color: var(--omni-fg); font-weight: 600;
   font-family: var(--omni-font-mono);
   background: var(--omni-bg-sunken);
-  padding: 10px 14px;
+  padding: var(--omni-density-header-y) 14px;
   border-bottom: 1px solid var(--omni-line);
   white-space: nowrap;
   user-select: none;
@@ -3596,8 +3596,12 @@ body.omni-grid-resizing * { cursor: col-resize !important; }
 .omni-grid-td-filler { padding: 0; }
 .omni-grid-th-filler { cursor: default; }
 
+// Vertical virtualization relies on a stable row measurement.
+.omni-grid-scroller[data-virtual-rows] > .omni-grid-table {
+  --omni-density-cell-y: 12px;
+}
 .omni-grid-table tbody td {
-  padding: 12px 14px;
+  padding: var(--omni-density-cell-y) 14px;
   border-bottom: 1px solid var(--omni-line);
   vertical-align: middle;
   color: var(--omni-fg);
@@ -5294,7 +5298,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 .omni-row-grid {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  gap: var(--omni-row-gap, 16px);
+  gap: var(--omni-row-gap, var(--omni-density-row-gap));
 }
 
 // min-width: 0 permite que filhos com overflow (texto longo, datagrids)
