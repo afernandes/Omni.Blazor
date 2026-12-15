@@ -19106,7 +19106,7 @@ span.omni-citation {
   padding: 8px clamp(14px, 3vw, 32px);
   background: var(--omni-bg);
 }
-.omni-layout.omni-atlas .atlas-top button {
+.omni-layout.omni-atlas .atlas-top > button {
   width: 40px;
   height: 40px;
   font-size: 20px;
@@ -19129,6 +19129,49 @@ span.omni-citation {
 }
 .omni-layout.omni-atlas .atlas-links [aria-current=page] {
   box-shadow: inset 0 -3px var(--omni-accent);
+}
+.omni-layout.omni-atlas .atlas-top .atlas-links {
+  min-width: 0;
+}
+.omni-layout.omni-atlas .atlas-top .atlas-links :is(button, a) {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: var(--omni-control-radius);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.omni-layout.omni-atlas .atlas-top .atlas-links :is(button, a):is(:hover, :focus-visible, [aria-current=page]) {
+  background: var(--omni-bg-sunken);
+}
+@media (max-width: 900px) {
+  .omni-layout.omni-atlas .atlas-top .atlas-links {
+    flex-basis: 100%;
+    order: 1;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .omni-layout.omni-atlas .atlas-top .atlas-links :is(button, a) {
+    flex: none;
+  }
+}
+.omni-layout.omni-atlas .atlas-bottom {
+  position: sticky;
+  bottom: 0;
+  margin-top: 16px;
+  justify-content: center;
+  padding-block: 10px max(10px, env(safe-area-inset-bottom));
+  background: var(--omni-bg-elev);
+  border-top: 1px solid var(--omni-line);
+}
+.omni-layout.omni-atlas .atlas-bottom a {
+  padding: 10px;
+  color: inherit;
 }
 .omni-layout.omni-atlas .atlas-workspace {
   display: grid;

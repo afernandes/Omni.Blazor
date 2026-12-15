@@ -85,6 +85,7 @@ public partial class LayoutBuilder
     private IEnumerable<int> Series => Enumerable.Range(1, 12).Select(i => 20 + (i * _period + Progress) % 74);
 
     private bool _header = true;
+    private bool _bottom;
     private bool _horizontal;
     private bool _inspector;
     private DrawerVariant Variant { get; set; } = DrawerVariant.Mini;
@@ -106,7 +107,8 @@ public partial class LayoutBuilder
         _sidebar = model is "mini" or "persistent" or "responsive" or "inspector" or "hybrid";
         _expanded = _sidebar && model != "mini";
         _toolbar = model is "toolbar" or "pdv";
-        _footer = model is "bottom" or "marketing";
+        _bottom = model == "bottom";
+        _footer = model == "marketing";
         _header = model != "kiosk";
         _fluid = model is "kiosk" or "pdv";
         _horizontal = model is "marketing" or "hybrid";
@@ -124,7 +126,7 @@ public partial class LayoutBuilder
         _wireframe = "";
         _expanded = _fixed = _toolbar = _footer = true;
         _header = _sidebar = true;
-        _horizontal = _inspector = false;
+        _bottom = _horizontal = _inspector = false;
         Variant = DrawerVariant.Mini;
         _compact = _rtl = _fluid = false;
         _period = 7;
@@ -140,7 +142,7 @@ public partial class LayoutBuilder
     private ThemeDefinition? _custom;
     private string _notice = "";
     private bool _includeAll;
-    private bool HasNavigation => _sidebar || _horizontal;
+    private bool HasNavigation => _sidebar || _horizontal || _bottom;
     private string LayoutClass => _custom is null ? "omni-atlas" : "omni-atlas atlas-brand-theme";
 
     private async Task SwitchBrandAsync()
@@ -179,10 +181,10 @@ public partial class LayoutBuilder
                 ? """<a href="./" aria-label="Painel"><OmniIcon Name="layout-dashboard" /><span>Painel</span></a>"""
                 : "<a href='./'>Início</a>";
 
-        return string.Join(Environment.NewLine, Pages.Select(page =>
+        return string.Join(Environment.NewLine + "                ", Pages.Select(page =>
         {
             var path = page == Selected ? "./" : page.Id;
-            var icon = icons ? "<OmniIcon Name='layout-dashboard' />" : "";
+            var icon = icons ? $"<OmniIcon Name='{Menu.First(entry => entry.Label == page.Title).Icon}' />" : "";
             return $"<a href='{path}' aria-label='{page.Title}'>{icon}<span>{page.Title}</span></a>";
         }));
     }
@@ -221,6 +223,7 @@ public partial class LayoutBuilder
                         {{(_inspector ? "<aside class='atlas-card'><details open><summary>Painel auxiliar</summary><a href='./'>Início</a></details></aside>" : "")}}
                         <div>@Body</div>
                     </div>
+                    {{(_bottom ? "<nav class='atlas-links atlas-bottom' aria-label='Navegação inferior'>" + Links(false) + "</nav>" : "")}}
                     {{(_footer ? "<footer class='atlas-footer'>Omni.Blazor</footer>" : "")}}
                 </div>
             </OmniMain>

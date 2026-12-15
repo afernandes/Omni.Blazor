@@ -4561,6 +4561,11 @@ CSS custom properties (set on `:root`, override anywhere). Full list:
 - `--omni-control-radius`
 - `--omni-control-border`
 - `--omni-control-duration`
+- `--omni-motion-press`
+- `--omni-motion-enter`
+- `--omni-motion-panel`
+- `--omni-motion-layout`
+- `--omni-motion-easing`
 - `--omni-control-timing`
 - `--omni-body-size`
 - `--omni-heading-size`

@@ -406,7 +406,8 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var studio = page.GetByTestId("theme-studio");
         var success = studio.GetByLabel("Sucesso", new() { Exact = true });
-        await success.FillAsync("#ffffff");
+        await success.EvaluateAsync("el => el.value = '#ffffff'");
+        await success.DispatchEventAsync("change");
         await Assertions.Expect(studio.GetByLabel("JSON do tema")).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("success"));
         await studio.GetByText("Versão anterior").ClickAsync();
         await Assertions.Expect(success).ToHaveValueAsync("#047857");
@@ -433,6 +434,11 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await select.SelectOptionAsync("persistent");
         await Assertions.Expect(shell.Locator(".omni-drawer")).ToHaveAttributeAsync("data-variant", "persistent");
         Assert.Contains("DrawerVariant.Persistent", await code.InputValueAsync());
+        await select.SelectOptionAsync("bottom");
+        await shell.Locator(".atlas-bottom").GetByText("Clientes").ClickAsync();
+        await Assertions.Expect(shell.Locator("h1")).ToHaveTextAsync("Clientes");
+        Assert.Contains("atlas-bottom", await code.InputValueAsync());
+        Assert.DoesNotContain("<footer", await code.InputValueAsync());
     }
     [Fact]
     public async Task Navigation_HybridAndInspector_FollowsSection()
@@ -459,6 +465,9 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var models = page.Locator(".models > div");
         await Assertions.Expect(models).ToHaveCountAsync(26);
+        await Assertions.Expect(page.GetByLabel("Compor aplicativo").Locator("a")).ToHaveCountAsync(5);
+        await page.GetByRole(AriaRole.Combobox, new() { Name = "Categoria" }).SelectOptionAsync("Autenticação");
+        await Assertions.Expect(models).ToHaveCountAsync(9);
         await page.GetByLabel("Buscar modelo").FillAsync("Login");
         await Assertions.Expect(models).ToHaveCountAsync(1);
         await models.Locator("button").ClickAsync();
@@ -493,6 +502,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         var first = shell.Locator("article").Filter(new() { HasText = "Ana Costa" });
         await Assertions.Expect(first.GetByText("Suspender")).ToBeDisabledAsync();
         await shell.GetByLabel("Buscar pessoa").FillAsync("Bia");
+        await Assertions.Expect(shell.Locator("article")).ToHaveCountAsync(1);
         await shell.GetByText("Tornar administrador").ClickAsync();
         await shell.GetByLabel("Buscar pessoa").FillAsync("");
         await first.GetByText("Suspender").ClickAsync();
@@ -560,6 +570,11 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var shell = page.GetByTestId("layout-builder");
         await shell.GetByLabel("Incluir as cinco telas").CheckAsync();
+        await shell.GetByLabel("Navegação superior").CheckAsync();
+        var links = shell.Locator(".atlas-top .atlas-links button");
+        await Assertions.Expect(links).ToHaveCountAsync(5);
+        foreach (var link in await links.AllAsync())
+            Assert.True(await link.EvaluateAsync<bool>("el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight"));
         await shell.Locator(".omni-drawer").GetByText("Agenda de tarefas").ClickAsync();
         await Assertions.Expect(shell.GetByLabel("Data da agenda")).ToBeVisibleAsync();
         await shell.Locator(".omni-drawer").GetByText("Indicadores de pedidos").ClickAsync();
@@ -571,5 +586,62 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         Assert.Equal(5, zip.Entries.Count(entry => entry.Name.StartsWith("Page_", StringComparison.Ordinal)));
         using var reader = new StreamReader(zip.GetEntry("AppLayout.razor")!.Open());
         Assert.Contains("href='planner'", await reader.ReadToEndAsync(TestContext.Current.CancellationToken));
+    }
+    [Fact]
+    public async Task Prebuilts_MobileAndKeyboard_ChecksAccessibilityAndWidth()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/layout-builder");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var shell = page.GetByTestId("layout-builder");
+        await page.SetViewportSizeAsync(390, 844);
+        foreach (var id in new[] { "metrics", "sales", "users", "planner", "account" })
+        {
+            await shell.GetByRole(AriaRole.Combobox, new() { Name = "Tela do aplicativo" }).SelectOptionAsync(id);
+            await Assertions.Expect(shell.Locator(".workspace h2")).ToHaveTextAsync(id switch
+            {
+                "metrics" => "Indicadores de pedidos",
+                "sales" => "Estoque, vendas e CRM",
+                "users" => "Administração de usuários",
+                "planner" => "Agenda de tarefas",
+                _ => "Acesso e perfil"
+            });
+            await shell.GetByText("Ver aplicativo").ClickAsync();
+            await Assertions.Expect(shell.Locator(".settings")).ToHaveCountAsync(0);
+            var workspace = shell.Locator(".workspace");
+            await workspace.Locator("input,select,button").First.FocusAsync();
+            await page.Keyboard.PressAsync("Shift+Tab");
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(workspace.Locator("input,select,button").First).ToBeFocusedAsync();
+            var audit = await workspace.RunAxe();
+            Assert.True(audit.Violations is null || !audit.Violations.Any(),
+                id + " " + string.Join(Environment.NewLine, audit.Violations?.Select(v => v.Id + " " +
+                    string.Join(", ", v.Nodes.Select(n => n.Html))) ?? []));
+            await shell.GetByRole(AriaRole.Button, new() { Name = "Layout Builder" }).ClickAsync();
+        }
+    }
+    [Fact]
+    public async Task Application_SavedBrand_UsesValidatedProposalAndCanRevert()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        await studio.GetByText("Salvar neste navegador").ClickAsync();
+        await page.WaitForFunctionAsync("() => !!localStorage.getItem('omni.theme.studio.v1')");
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/layout-builder?prebuilt=sales");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var shell = page.GetByTestId("layout-builder");
+        await shell.GetByText("Usar proposta local salva").ClickAsync();
+        await Assertions.Expect(page.Locator(".atlas-brand-theme")).ToHaveCountAsync(1);
+        var download = await page.RunAndWaitForDownloadAsync(() => shell.GetByText("Baixar aplicativo ZIP").ClickAsync());
+        using var zip = System.IO.Compression.ZipFile.OpenRead((await download.PathAsync())!);
+        Assert.NotNull(zip.GetEntry("wwwroot/brand.css"));
+        Assert.NotNull(zip.GetEntry("theme.json"));
+        Assert.Null(zip.GetEntry("PlannerScreen.razor"));
+        await shell.GetByText("Voltar ao tema global").ClickAsync();
+        await Assertions.Expect(page.Locator(".atlas-brand-theme")).ToHaveCountAsync(0);
     }
 }

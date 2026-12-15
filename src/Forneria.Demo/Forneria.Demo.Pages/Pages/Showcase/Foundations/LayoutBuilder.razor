@@ -54,8 +54,11 @@
         <div class="atlas-content" data-width="@WidthMode">
             <div class="heading">
                 <div>
-                    <h1>@(Current == "Painel" ? "Visão geral" : Current)</h1>
-                    <span>@(Selected is null ? $"Área de trabalho / {Current}" : "Prévia do aplicativo")</span>
+                    <h1>@(Selected is not null ? "Prévia do aplicativo" : Current == "Painel" ? "Visão geral" : Current)</h1>
+                    @if (Selected is null)
+                    {
+                        <span>Área de trabalho / @Current</span>
+                    }
                 </div>
                 <button type="button" class="atlas-action" aria-expanded="@Flag(_editing)" @onclick="() => _editing = !_editing">
                     @(_editing ? "Ver aplicativo" : "Layout Builder")
@@ -106,6 +109,7 @@
                                 </select>
                             </label>
                             <label><input type="checkbox" @bind="_horizontal" @bind:after="EnsureHeader" /> Navegação superior</label>
+                            <label><input type="checkbox" @bind="_bottom" /> Navegação inferior</label>
                             <label><input type="checkbox" @bind="_inspector" /> Painel auxiliar</label>
                             <label><input type="checkbox" disabled="@(!_sidebar || Variant == DrawerVariant.Persistent)" @bind="_expanded" /> Menu expandido</label>
                             <label><input type="checkbox" disabled="@(!_sidebar)" @bind="_compact" /> Menu estreito (224 px)</label>
@@ -222,6 +226,16 @@
                     </section>
                 }
             </div>
+            @if (_bottom)
+            {
+                <nav class="atlas-links atlas-bottom" aria-label="Navegação inferior">
+                    @foreach (var (label, _) in Menu)
+                    {
+                        <button type="button" class="atlas-secondary" aria-current="@(Current == label ? "page" : null)"
+                                @onclick="() => Navigate(label)">@label</button>
+                    }
+                </nav>
+            }
             @if (_footer)
             {
                 <footer class="atlas-footer">Omni.Blazor · Ambiente de demonstração</footer>

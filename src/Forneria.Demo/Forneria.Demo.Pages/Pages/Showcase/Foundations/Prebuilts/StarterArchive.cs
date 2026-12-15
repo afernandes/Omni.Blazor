@@ -77,7 +77,7 @@ internal static class StarterArchive
                 {{(custom is null ? "" : "<link rel='stylesheet' href='brand.css' />")}}
             </head>
             <body>
-                <Routes @rendermode="InteractiveServer" />
+                <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
                 <script src="_framework/blazor.web.js"></script>
             </body>
             </html>
