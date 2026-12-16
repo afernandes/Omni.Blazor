@@ -81,6 +81,73 @@ public class OmniPivotGridTests : TestContextBase
             extra?.Invoke(p);
         });
 
+    [Fact]
+    public void Aggregate_EqualDecimalsGroupedByScale_PreservesEachOccurrence()
+    {
+        RenderFragment rows = builder =>
+        {
+            builder.OpenComponent<OmniPivotRow<decimal>>(0);
+            builder.AddAttribute(1, "Value", (Func<decimal, object?>)(value => value.Scale));
+            builder.CloseComponent();
+        };
+        RenderFragment values = builder =>
+        {
+            builder.OpenComponent<OmniPivotValue<decimal>>(0);
+            builder.AddAttribute(1, "Value", (Func<decimal, object?>)(value => value));
+            builder.AddAttribute(2, "FormatString", "{0:0}");
+            builder.CloseComponent();
+        };
+        var cut = Render<OmniPivotGrid<decimal>>(p => p
+            .Add(g => g.Data, new[] { 1.0m, 1.00m, 1.00m })
+            .Add(g => g.Rows, rows)
+            .Add(g => g.Values, values));
+        var body = cut.FindAll("tbody.omni-pivot-body tr");
+        Assert.Equal(2, body.Count);
+        Assert.Equal("1", CellText(body[0].QuerySelector("td.omni-pivot-value")!));
+        Assert.Equal("2", CellText(body[1].QuerySelector("td.omni-pivot-value")!));
+    }
+
+    [Fact]
+    public void ToggleRow_PathsWithSeparators_CollapsesOnlyRequestedBranch()
+    {
+        Sale[] sales =
+        [
+            new("A|B", "C", 2024, 1m, 1), new("A|B", "C", 2025, 2m, 1),
+            new("A", "B|C", 2024, 3m, 1), new("A", "B|C", 2025, 4m, 1)
+        ];
+        var cut = RenderPivot(PivotRows("Category", "Region", "Year"), PivotCols(),
+            PivotVals(("Amount", AggregateFunction.Sum)), data: sales);
+
+        var group = cut.FindAll(".omni-pivot-row-head").Single(c => CellText(c) == "C");
+        group.QuerySelector("button")!.Click();
+
+        Assert.Equal(3, cut.FindAll("tbody.omni-pivot-body tr").Count);
+        Assert.Single(cut.FindAll("button[aria-expanded=false]"));
+    }
+
+    [Fact]
+    public void Aggregate_ManyRowsWithTotals_ProjectsEachMeasureOnce()
+    {
+        var calls = 0;
+        var sales = Enumerable.Range(0, 10000)
+            .Select(i => new Sale($"Group {i % 20}", "East", 2024 + i % 3, 0.01m, 1)).ToArray();
+        RenderFragment measures = builder =>
+        {
+            builder.OpenComponent<OmniPivotValue<Sale>>(0);
+            builder.AddAttribute(1, "Value", (Func<Sale, object?>)(sale =>
+            {
+                calls++;
+                return sale.Amount;
+            }));
+            builder.AddAttribute(2, "FormatString", "{0:0}");
+            builder.CloseComponent();
+        };
+        var cut = RenderPivot(PivotRows("Category"), PivotCols("Year"), measures,
+            p => p.Add(g => g.ShowColumnTotals, true).Add(g => g.ShowRowTotals, true), sales);
+        Assert.Equal(sales.Length, calls);
+        Assert.Contains("100", cut.Find("tfoot").TextContent);
+    }
+
     private static string CellText(IElement el) => el.TextContent.Trim();
 
     // ─── Cross-cutting ────────────────────────────────────────────────────

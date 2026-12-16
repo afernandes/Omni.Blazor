@@ -138,10 +138,11 @@ public partial class OmniPivotGrid<TItem>
         }
 
         // Build trees.
-        var rowTree = BuildLevel(data, _rows.Cast<OmniPivotFieldBase<TItem>>().ToList(), 0, "", null);
+        var indices = Enumerable.Range(0, data.Count).ToList();
+        var rowTree = BuildLevel(data, indices, _rows.Cast<OmniPivotFieldBase<TItem>>().ToList(), 0, "", null);
         var colTree = _cols.Count == 0
             ? new List<PivotNode<TItem>>()
-            : BuildLevel(data, _cols.Cast<OmniPivotFieldBase<TItem>>().ToList(), 0, "", null);
+            : BuildLevel(data, indices, _cols.Cast<OmniPivotFieldBase<TItem>>().ToList(), 0, "", null);
 
         // Visible (frontier) leaves.
         var rowLeaves = new List<PivotNode<TItem>>();
@@ -150,7 +151,7 @@ public partial class OmniPivotGrid<TItem>
         _visibleColLeaves = new();
         if (_cols.Count == 0)
         {
-            _visibleColLeaves.Add(new PivotNode<TItem> { Items = data.ToList(), PathKey = "" }); // single virtual column
+            _visibleColLeaves.Add(new PivotNode<TItem> { Indices = indices, PathKey = "" }); // single virtual column
         }
         else
         {
@@ -171,56 +172,67 @@ public partial class OmniPivotGrid<TItem>
             return;
         }
 
-        // Map each data item to its column-leaf index (the frontier leaves
-        // partition the data). Reference identity keys — works for class items.
-        var itemCol = new Dictionary<object, int>(typeof(TItem).IsValueType ? EqualityComparer<object>.Default : ReferenceEqualityComparer.Instance);
+        // Resolve both axes before aggregation so column and grand totals follow
+        // source order even if groups sort differently (floating-point sums).
+        // Position belongs to the occurrence, even when distinct items compare equal.
+        var positions = new (int Row, int Column)[data.Count];
+        for (int ri = 0; ri < R; ri++)
+            foreach (var index in rowLeaves[ri].Indices)
+                positions[index].Row = ri;
         for (int ci = 0; ci < C; ci++)
-            foreach (var it in _visibleColLeaves[ci].Items)
-                if (it is not null) itemCol[it] = ci;
+            foreach (var index in _visibleColLeaves[ci].Indices)
+                positions[index].Column = ci;
 
+        PivotAccumulator[] Measures()
+        {
+            var result = new PivotAccumulator[V];
+            for (int vi = 0; vi < V; vi++) result[vi] = new PivotAccumulator(_values[vi].Aggregate);
+            return result;
+        }
+
+        // Project the measure just once per item, including when all totals are shown.
         var cell = new PivotAccumulator[R][][];
         var rowTotal = new PivotAccumulator[R][];
+        var columnTotal = new PivotAccumulator[C][];
+        var grandTotal = ShowColumnTotals ? Measures() : null;
+        if (ShowColumnTotals)
+            for (int ci = 0; ci < C; ci++) columnTotal[ci] = Measures();
+
         for (int ri = 0; ri < R; ri++)
         {
             cell[ri] = new PivotAccumulator[C][];
-            for (int ci = 0; ci < C; ci++) { cell[ri][ci] = new PivotAccumulator[V]; for (int vi = 0; vi < V; vi++) cell[ri][ci][vi] = new PivotAccumulator(_values[vi].Aggregate); }
-            rowTotal[ri] = new PivotAccumulator[V];
-            for (int vi = 0; vi < V; vi++) rowTotal[ri][vi] = new PivotAccumulator(_values[vi].Aggregate);
+            for (int ci = 0; ci < C; ci++) cell[ri][ci] = Measures();
+            rowTotal[ri] = Measures();
         }
 
-        for (int ri = 0; ri < R; ri++)
+        for (int index = 0; index < data.Count; index++)
         {
-            foreach (var it in rowLeaves[ri].Items)
+            var item = data[index];
+            var (ri, ci) = positions[index];
+            for (int vi = 0; vi < V; vi++)
             {
-                var ci = it is not null && itemCol.TryGetValue(it, out var x) ? x : -1;
-                for (int vi = 0; vi < V; vi++)
+                var val = _values[vi].GetValue(item);
+                if (ci >= 0)
                 {
-                    var val = _values[vi].GetValue(it);
-                    if (ci >= 0) cell[ri][ci][vi].Add(val);
-                    rowTotal[ri][vi].Add(val);
+                    cell[ri][ci][vi].Add(val);
+                    if (ShowColumnTotals) columnTotal[ci][vi].Add(val);
                 }
+                rowTotal[ri][vi].Add(val);
+                grandTotal?[vi].Add(val);
             }
         }
 
-        // Column totals + grand (only needed when shown).
         _colTotals = new object?[C][];
         _grand = new object?[V];
-        if (ShowColumnTotals)
+        if (grandTotal is not null)
         {
             for (int ci = 0; ci < C; ci++)
             {
-                var accs = new PivotAccumulator[V];
-                for (int vi = 0; vi < V; vi++) accs[vi] = new PivotAccumulator(_values[vi].Aggregate);
-                foreach (var it in _visibleColLeaves[ci].Items)
-                    for (int vi = 0; vi < V; vi++) accs[vi].Add(_values[vi].GetValue(it));
                 _colTotals[ci] = new object?[V];
-                for (int vi = 0; vi < V; vi++) _colTotals[ci][vi] = accs[vi].Finalize(_values[vi].Aggregate);
+                for (int vi = 0; vi < V; vi++)
+                    _colTotals[ci][vi] = columnTotal[ci][vi].Finalize(_values[vi].Aggregate);
             }
-            var grandAcc = new PivotAccumulator[V];
-            for (int vi = 0; vi < V; vi++) grandAcc[vi] = new PivotAccumulator(_values[vi].Aggregate);
-            foreach (var it in data)
-                for (int vi = 0; vi < V; vi++) grandAcc[vi].Add(_values[vi].GetValue(it));
-            for (int vi = 0; vi < V; vi++) _grand[vi] = grandAcc[vi].Finalize(_values[vi].Aggregate);
+            for (int vi = 0; vi < V; vi++) _grand[vi] = grandTotal[vi].Finalize(_values[vi].Aggregate);
         }
 
         // ── Body rows (row headers with rowspan merging) ──
@@ -264,19 +276,22 @@ public partial class OmniPivotGrid<TItem>
         }
     }
 
-    private List<PivotNode<TItem>> BuildLevel(IReadOnlyList<TItem> items, IReadOnlyList<OmniPivotFieldBase<TItem>> fields, int level, string parentKey, PivotNode<TItem>? parent)
+    private List<PivotNode<TItem>> BuildLevel(
+        IReadOnlyList<TItem> data, IReadOnlyList<int> indices,
+        IReadOnlyList<OmniPivotFieldBase<TItem>> fields, int level, string parentKey, PivotNode<TItem>? parent)
     {
         var nodes = new List<PivotNode<TItem>>();
         if (level >= fields.Count) return nodes;
         var field = fields[level];
-        var groups = items.GroupBy(field.GetValue).OrderBy(g => g.Key, PivotKeyComparer.Instance).ToList();
+        var groups = indices.GroupBy(index => field.GetValue(data[index])).OrderBy(g => g.Key, PivotKeyComparer.Instance).ToList();
         foreach (var g in groups)
         {
-            var groupItems = g.ToList();
-            var keyStr = g.Key?.ToString() ?? "∅";
-            var pathKey = parentKey.Length == 0 ? keyStr : parentKey + "|" + keyStr;
-            var node = new PivotNode<TItem> { Key = g.Key, Field = field, Level = level, Items = groupItems, PathKey = pathKey, Parent = parent };
-            node.Children = BuildLevel(groupItems, fields, level + 1, pathKey, node);
+            var groupIndices = g.ToList();
+            // Length framing keeps separators, empty strings and null distinct.
+            var segment = g.Key?.ToString();
+            var pathKey = segment is null ? parentKey + "-:" : $"{parentKey}{segment.Length}:{segment}";
+            var node = new PivotNode<TItem> { Key = g.Key, Field = field, Level = level, Indices = groupIndices, PathKey = pathKey, Parent = parent };
+            node.Children = BuildLevel(data, groupIndices, fields, level + 1, pathKey, node);
             nodes.Add(node);
         }
         return nodes;
