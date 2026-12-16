@@ -3959,10 +3959,10 @@ button.omni-input-clear:hover {
   display: inline-flex;
   align-items: stretch;
   width: 100%;
-  border: 1px solid var(--omni-line);
-  border-radius: 8px;
-  background: var(--omni-bg-elev);
-  transition: border-color 120ms, box-shadow 120ms;
+  border: var(--omni-control-border) solid var(--omni-input-border, var(--omni-line));
+  border-radius: var(--omni-input-radius, var(--omni-control-radius));
+  background: var(--omni-input-bg, var(--omni-bg-elev));
+  transition: border-color var(--omni-control-duration), box-shadow var(--omni-control-duration);
   overflow: hidden;
 }
 
@@ -3991,14 +3991,14 @@ button.omni-input-clear:hover {
 .omni-numeric-input {
   flex: 1;
   min-width: 0;
-  padding: 10px 12px;
+  padding: var(--omni-density-input-pad);
   border: 0;
   outline: none;
   background: transparent;
   color: var(--omni-fg);
   font: inherit;
   font-family: var(--omni-font-mono);
-  font-size: 14px;
+  font-size: var(--omni-density-font-size);
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -4021,20 +4021,19 @@ button.omni-input-clear:hover {
   font-family: var(--omni-font-mono);
   font-size: 12px;
   background: var(--omni-bg-sunken);
-  border-right: 1px solid var(--omni-line);
+  border-inline-end: 1px solid var(--omni-line);
   flex: 0 0 auto;
   user-select: none;
 }
 
 .omni-numeric-suffix {
-  border-right: 0;
-  border-left: 1px solid var(--omni-line);
+  border-inline-end: 0;
+  border-inline-start: 1px solid var(--omni-line);
 }
 
 .omni-numeric-spinner {
   display: flex;
-  flex-direction: column;
-  border-left: 1px solid var(--omni-line);
+  border-inline-start: 1px solid var(--omni-line);
   flex: 0 0 auto;
 }
 
@@ -4042,7 +4041,7 @@ button.omni-input-clear:hover {
   flex: 1;
   min-height: 24px;
   width: 28px;
-  background: var(--omni-bg-elev);
+  background: var(--omni-input-bg, var(--omni-bg-elev));
   border: 0;
   cursor: pointer;
   color: var(--omni-fg-muted);
@@ -4053,7 +4052,7 @@ button.omni-input-clear:hover {
 }
 
 .omni-numeric-spinner button:first-child {
-  border-bottom: 1px solid var(--omni-line);
+  border-inline-end: 1px solid var(--omni-line);
 }
 
 .omni-numeric-spinner button:hover:not(:disabled) {
