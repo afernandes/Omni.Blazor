@@ -44,6 +44,7 @@ internal sealed class ViewportListener(IOmniResponsiveJsModule js, BreakpointSer
             _connected = false;
             await js.InvokeVoidAsync("unsubscribeViewport", _key);
         }
+        catch (JSDisconnectedException) { }
         catch (JSException) { }
         catch (InvalidOperationException) { }
         catch (OperationCanceledException) { }

@@ -18,7 +18,7 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
             .Filter(new() { HasTextString = "SELECT — PROVIDER PAGINADO" });
         await sectionTitle.WaitForAsync();
 
-        await page.GetByRole(AriaRole.Combobox, new() { Name = "Categoria remota..." }).ClickAsync();
+        await page.GetByRole(AriaRole.Combobox, new() { Name = "Categoria remota", Exact = true }).ClickAsync();
 
         ILocator option = page.Locator("button.omni-select-option").First;
         ILocator loadMore = page.Locator("button.omni-select-load-more");

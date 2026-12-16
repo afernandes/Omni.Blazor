@@ -1072,7 +1072,7 @@
 .omni-btn-ghost:hover:not(:disabled) { background: var(--omni-bg-sunken); color: var(--omni-fg); border-color: transparent; }
 
 .omni-btn-danger {
-  background: transparent; color: var(--omni-danger);
+  background: transparent; color: var(--omni-danger-text);
   border-color: var(--omni-line);
 }
 .omni-btn-danger:hover:not(:disabled) {

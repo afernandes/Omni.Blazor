@@ -25,7 +25,7 @@
     <ChildContent>
         <ShowcaseSection Title="SPLIT BUTTON — Salvar com variações"
                          Description="Botão primário à esquerda + chevron à direita. MenuAlignEnd=true alinha a borda direita do popover com a borda direita do chevron — visual mais limpo, popover fica ancorado embaixo do conjunto inteiro (primário + chevron)."
-                         Code="@(@"<OmniSplitButton Text=""Salvar"" Icon=""save""
+                         Code="@(@"<OmniSplitButton Text=""Salvar"" MenuAriaLabel=""Mais opções de Salvar"" Icon=""save""
                   Variant=""ButtonVariant.Primary""
                   MenuAlignEnd=""true""
                   OnClick=""OnSave"">
@@ -36,7 +36,7 @@
 </OmniSplitButton>")">
             <OmniStack Gap="14">
                 <div class="omni-row omni-row-gap-12 omni-row-wrap" style="align-items:center;">
-                    <OmniSplitButton Text="Salvar" Icon="save" Variant="ButtonVariant.Primary"
+                    <OmniSplitButton Text="Salvar" MenuAriaLabel="Mais opções de Salvar" Icon="save" Variant="ButtonVariant.Primary"
                                       MenuAlignEnd="true"
                                       OnClick="@(_ => { _action = "Salvar (primário)"; return Task.CompletedTask; })">
                         <OmniMenuItem Text="Salvar e imprimir" Icon="printer"
@@ -48,7 +48,7 @@
                                        OnClick="@(_ => { _action = "Salvar como rascunho"; return Task.CompletedTask; })" />
                     </OmniSplitButton>
 
-                    <OmniSplitButton Text="Exportar" Icon="download" Variant="ButtonVariant.Default"
+                    <OmniSplitButton Text="Exportar" MenuAriaLabel="Mais opções de Exportar" Icon="download" Variant="ButtonVariant.Default"
                                       MenuAlignEnd="true"
                                       OnClick="@(_ => { _action = "Exportar (padrão PDF)"; return Task.CompletedTask; })">
                         <OmniMenuItem Text="Exportar PDF" Icon="file"
@@ -59,7 +59,7 @@
                                        OnClick="@(_ => { _action = "Exportar CSV"; return Task.CompletedTask; })" />
                     </OmniSplitButton>
 
-                    <OmniSplitButton Text="Excluir" Icon="trash" Variant="ButtonVariant.Danger"
+                    <OmniSplitButton Text="Excluir" MenuAriaLabel="Mais opções de Excluir" Icon="trash" Variant="ButtonVariant.Danger"
                                       MenuAlignEnd="true"
                                       OnClick="@(_ => { _action = "Excluir (com confirmação)"; return Task.CompletedTask; })">
                         <OmniMenuItem Text="Excluir sem confirmar" IsDanger
@@ -85,7 +85,7 @@
             <OmniStack Direction="StackDirection.Row" Gap="40" Wrap="true" AlignItems="StackAlign.Start">
                 <div>
                     <p class="omni-muted omni-mono" style="font-size:10px;margin:0 0 6px;">MenuAlignEnd=false (default)</p>
-                    <OmniSplitButton Text="Imprimir" Icon="printer" Variant="ButtonVariant.Primary">
+                    <OmniSplitButton Text="Imprimir" Icon="printer" Variant="ButtonVariant.Primary" MenuAriaLabel="Mais opções de Imprimir à esquerda">
                         <OmniMenuItem Text="Imprimir tudo" Icon="printer" />
                         <OmniMenuItem Text="Imprimir página atual" Icon="file" />
                         <OmniMenuItem Text="Pré-visualizar" Icon="eye" />
@@ -93,7 +93,7 @@
                 </div>
                 <div>
                     <p class="omni-muted omni-mono" style="font-size:10px;margin:0 0 6px;">MenuAlignEnd=true</p>
-                    <OmniSplitButton Text="Imprimir" Icon="printer" Variant="ButtonVariant.Primary" MenuAlignEnd="true">
+                    <OmniSplitButton Text="Imprimir" Icon="printer" Variant="ButtonVariant.Primary" MenuAriaLabel="Mais opções de Imprimir à direita" MenuAlignEnd="true">
                         <OmniMenuItem Text="Imprimir tudo" Icon="printer" />
                         <OmniMenuItem Text="Imprimir página atual" Icon="file" />
                         <OmniMenuItem Text="Pré-visualizar" Icon="eye" />
@@ -110,7 +110,7 @@
             <OmniStack Direction="StackDirection.Row" Gap="12" AlignItems="StackAlign.Center" Wrap="true">
                 @foreach (var s in new[] { ComponentSize.Sm, ComponentSize.Md, ComponentSize.Lg, ComponentSize.Xl })
                 {
-                    <OmniSplitButton Text="@s.ToString()" Size="@s" Variant="ButtonVariant.Primary">
+                    <OmniSplitButton Text="@s.ToString()" MenuAriaLabel="@($"Mais opções de {s}")" Size="@s" Variant="ButtonVariant.Primary">
                         <OmniMenuItem Text="Opção 1" />
                         <OmniMenuItem Text="Opção 2" />
                     </OmniSplitButton>

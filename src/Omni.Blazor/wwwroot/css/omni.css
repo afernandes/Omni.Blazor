@@ -2508,7 +2508,7 @@ progress {
 
 .omni-btn-danger {
   background: transparent;
-  color: var(--omni-danger);
+  color: var(--omni-danger-text);
   border-color: var(--omni-line);
 }
 

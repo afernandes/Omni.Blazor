@@ -36,7 +36,7 @@
                  Class="omni-split-btn-primary" />
 
     @* Chevron + popover dropdown (sem arrow/balão; alinhado à borda do botão) *@
-    <OmniPopover Position="@MenuPosition"
+    <OmniPopover @bind-Open="_menuOpen" Position="@MenuPosition"
                   ShowArrow="false"
                   AlignEnd="@MenuAlignEnd"
                   Offset="4">
@@ -47,6 +47,8 @@
                          Size="@Size"
                          Disabled="@(Disabled || Loading)"
                          Class="omni-split-btn-chevron"
+                         aria-haspopup="menu"
+                         aria-expanded="@(_menuOpen ? "true" : "false")"
                          aria-label="@(MenuAriaLabel ?? Texts.MoreOptions)" />
         </Trigger>
         <ChildContent>

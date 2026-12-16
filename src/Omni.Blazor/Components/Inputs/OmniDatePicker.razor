@@ -52,7 +52,7 @@ else
        e um aria-expanded ausente não significa "fechado" — significa que o
        controle não abre nada, o que quebra o papel de combobox. *@
     <div @ref="_anchorRef" @onkeydown="HandlePopupKeyAsync" class="@RootCss" style="@Style" data-omni-dpid="@_id" @attributes="Attributes">
-        <input class="omni-input omni-datepicker-input"
+        <input @ref="_dateInput" class="omni-input omni-datepicker-input"
                id="@InputId"
                role="combobox"
                type="text"
@@ -66,7 +66,7 @@ else
                aria-controls="@(_open ? PopoverId : null)"
                @oninput="OnInput"
                @onblur="OnBlur"
-               @onfocus="@(_ => Open())" />
+               @onfocus="HandleInputFocus" @onclick="Open" />
         @if (Clearable && !Disabled && !ReadOnly && HasValue)
         {
             <button type="button"
@@ -101,6 +101,7 @@ else
                  role="dialog"
                  aria-label="@Texts.OpenCalendar"
                  aria-modal="false"
+                 @onkeydown="HandleDialogKeyAsync"
                  @onclick:stopPropagation>
                 @if (!IsTimeOnlyMode)
                 {
@@ -114,8 +115,7 @@ else
                                     FirstDayOfWeek="@FirstDayOfWeek"
                                     AutoFocus="false"
                                     Footer="@CombinedFooter"
-                                    OnDateSelected="OnDateSelected"
-                                    OnEscape="CloseAsync" />
+                                    OnDateSelected="OnDateSelected" />
                 }
                 else
                 {
@@ -399,6 +399,7 @@ else
 
     private Task OnBlur(FocusEventArgs _)
     {
+        _restoringInputFocus = false;
         _textValue = FormatValue(Value);
         return Task.CompletedTask;
     }

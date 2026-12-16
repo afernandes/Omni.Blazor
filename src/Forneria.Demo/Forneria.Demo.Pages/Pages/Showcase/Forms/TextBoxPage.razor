@@ -47,9 +47,18 @@
 <OmniTextBox @bind-Value=""v2"" Placeholder=""Buscar..."" LeadingIcon=""search"" />
 <OmniTextBox @bind-Value=""v3"" Placeholder=""user@example.com"" TrailingIcon=""mail"" />")">
             <div class="omni-grid-3">
-                <OmniTextBox @bind-Value="v1" Placeholder="Digite algo..." />
-                <OmniTextBox @bind-Value="v2" Placeholder="Buscar..." LeadingIcon="search" />
-                <OmniTextBox @bind-Value="v3" Placeholder="user@example.com" TrailingIcon="mail" />
+                <div>
+                    <label for="text-v1" class="omni-field-label">Texto livre</label>
+                    <OmniTextBox InputId="text-v1" @bind-Value="v1" Placeholder="Digite algo..." />
+                </div>
+                <div>
+                    <label for="text-v2" class="omni-field-label">Busca</label>
+                    <OmniTextBox InputId="text-v2" @bind-Value="v2" Placeholder="Buscar..." LeadingIcon="search" />
+                </div>
+                <div>
+                    <label for="text-v3" class="omni-field-label">E-mail</label>
+                    <OmniTextBox InputId="text-v3" @bind-Value="v3" Placeholder="user@example.com" TrailingIcon="mail" />
+                </div>
             </div>
         </ShowcaseSection>
 
@@ -59,9 +68,18 @@
 <OmniTextBox @bind-Value=""v5"" Size=""ComponentSize.Md"" Placeholder=""Medium (md, padrão)"" />
 <OmniTextBox @bind-Value=""v6"" Size=""ComponentSize.Lg"" Placeholder=""Large (lg)"" />")">
             <div class="omni-stack omni-stack-8">
-                <OmniTextBox @bind-Value="v4" Size="ComponentSize.Sm" Placeholder="Small (sm)" />
-                <OmniTextBox @bind-Value="v5" Size="ComponentSize.Md" Placeholder="Medium (md, padrão)" />
-                <OmniTextBox @bind-Value="v6" Size="ComponentSize.Lg" Placeholder="Large (lg)" />
+                <div>
+                    <label for="text-v4" class="omni-field-label">Campo pequeno</label>
+                    <OmniTextBox InputId="text-v4" @bind-Value="v4" Size="ComponentSize.Sm" Placeholder="Small (sm)" />
+                </div>
+                <div>
+                    <label for="text-v5" class="omni-field-label">Campo médio</label>
+                    <OmniTextBox InputId="text-v5" @bind-Value="v5" Size="ComponentSize.Md" Placeholder="Medium (md, padrão)" />
+                </div>
+                <div>
+                    <label for="text-v6" class="omni-field-label">Campo grande</label>
+                    <OmniTextBox InputId="text-v6" @bind-Value="v6" Size="ComponentSize.Lg" Placeholder="Large (lg)" />
+                </div>
             </div>
         </ShowcaseSection>
 
@@ -71,8 +89,14 @@
 <OmniTextBox @bind-Value=""v8"" Placeholder=""Máx 60 caracteres""
               MaxLength=""60"" ShowCharCount Clearable />")">
             <div class="omni-grid-2">
-                <OmniTextBox @bind-Value="v7" Placeholder="Limpa com X" Clearable />
-                <OmniTextBox @bind-Value="v8" Placeholder="Máx 60 caracteres" MaxLength="60" ShowCharCount Clearable />
+                <div>
+                    <label for="text-v7" class="omni-field-label">Texto com limpeza</label>
+                    <OmniTextBox InputId="text-v7" @bind-Value="v7" Placeholder="Limpa com X" Clearable />
+                </div>
+                <div>
+                    <label for="text-v8" class="omni-field-label">Texto com contador</label>
+                    <OmniTextBox InputId="text-v8" @bind-Value="v8" Placeholder="Máx 60 caracteres" MaxLength="60" ShowCharCount Clearable />
+                </div>
             </div>
         </ShowcaseSection>
 
