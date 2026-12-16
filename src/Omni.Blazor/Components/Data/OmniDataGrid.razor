@@ -172,12 +172,12 @@
                     @LoadingTemplate
                 </div>
             }
-            <table class="@TableCss" style="@_windowStyle"
+            <table class="@TableCss" style="@TableStyle"
                    aria-colcount="@(HasWindow || RangeEnabled ? TotalColCount : null)"
                    id="@(SearchCursorNavigationEnabled ? GridUid : null)"
                    role="@(IsHierarchyMode ? "treegrid" : FlatKeyboardNavigationEnabled || SearchCursorNavigationEnabled || HasWindow || RangeEnabled ? "grid" : null)"
                    aria-label="@(IsHierarchyMode ? EffectiveHierarchyAriaLabel : AriaLabel)"
-                   aria-rowcount="@(IndexedRows ? _view.Count + HeaderRows + (ShowAggregateRow && _columns.Any(c => c.Aggregate.HasValue) ? 1 : 0) : IsHierarchyMode ? HierarchyRows.Count : FlatKeyboardNavigationEnabled ? _view.Count : null)">
+                   aria-rowcount="@AccessibleRowCount">
                 <colgroup>
                     @if (AllowMultiSelection) { <col style="width:36px" /> }
                     @if (DetailTemplate is not null) { <col style="width:36px" /> }
@@ -232,6 +232,7 @@
                             }
                             var hi = slot.Index;
                             <th @key="c" id="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
+                                aria-sort="@PrimarySortDirection(c)"
                                 @onclick="@(e => OnHeaderClickAsync(c, e))">
                                 @if (AllowGrouping && c.Groupable)
                                 {
@@ -245,17 +246,23 @@
                                           @onpointerdown:stopPropagation="true"
                                           @onpointerdown="@(() => StartGroupDragAsync(c))"></span>
                                 }
-                                @c.Title
-                                @if (c.Sortable && AllowSorting)
+                                @if (c.Sortable && AllowSorting && !string.IsNullOrWhiteSpace(c.ResolvedPropertyName))
                                 {
-                                    <span class="omni-grid-th-sort-ico">
-                                        <OmniIcon Name="@SortIcon(c)" Size="ComponentSize.Sm" />
-                                    </span>
+                                    <button type="button" class="omni-grid-sort-button">
+                                        @(string.IsNullOrWhiteSpace(c.Title) ? c.ResolvedPropertyName : c.Title)
+                                        <span class="omni-grid-th-sort-ico" aria-hidden="true">
+                                            <OmniIcon Name="@SortIcon(c)" Size="ComponentSize.Sm" />
+                                        </span>
+                                    </button>
                                     var sortIdx = GetSortIndex(c);
                                     if (sortIdx is not null && _sorts.Count > 1)
                                     {
                                         <span class="omni-grid-th-sort-idx">@(sortIdx + 1)</span>
                                     }
+                                }
+                                else
+                                {
+                                    @c.Title
                                 }
                                 @if (AllowColumnResize && c.Resizable)
                                 {
@@ -395,7 +402,7 @@
                         }
                     }
                 </tbody>
-                @if (ShowAggregateRow && _columns.Any(c => c.Aggregate.HasValue))
+                @if (HasAggregateFooter)
                 {
                     IReadOnlyList<TItem>? aggregateRows = null;
                     <tfoot>

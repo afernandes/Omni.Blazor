@@ -6558,6 +6558,28 @@ button.omni-select-load-more:disabled {
   cursor: pointer;
 }
 
+.omni-grid-sort-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  white-space: inherit;
+  cursor: inherit;
+}
+
+.omni-grid-th-sort:has(.omni-grid-sort-button:focus-visible) {
+  outline: 2px solid var(--omni-focus);
+  outline-offset: -3px;
+}
+
+@supports selector(:has(*)) {
+  .omni-grid-sort-button:focus-visible {
+    outline: none;
+  }
+}
 .omni-grid-th-sort:hover {
   color: var(--omni-fg);
 }

@@ -39,6 +39,44 @@ public class OmniDataGridTests : TestContextBase
     };
 
     [Fact]
+    public void Sort_Disabled_DoesNotExposeInactiveHeaderButtons()
+    {
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, Sample)
+            .Add(c => c.Columns, ColumnsFragment())
+            .Add(c => c.AllowSorting, false));
+
+        Assert.Empty(cut.FindAll("thead button, th[aria-sort]"));
+        Assert.Contains("Name", cut.Find("th").TextContent);
+    }
+
+    [Fact]
+    public void RowCount_EmptyGrid_IncludesHeaderAndEmptyMessage()
+    {
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.AllowKeyboardNavigation, true)
+            .Add(c => c.Data, Array.Empty<Person>())
+            .Add(c => c.Columns, ColumnsFragment()));
+
+        Assert.Equal("2", cut.Find("table").GetAttribute("aria-rowcount"));
+        Assert.Single(cut.FindAll(".omni-grid-empty"));
+    }
+
+    [Fact]
+    public async Task Resize_AutomaticWidths_ReserveSpaceUntilLastColumnIsSized()
+    {
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, Sample)
+            .Add(c => c.Columns, ColumnsFragment())
+            .Add(c => c.AllowColumnResize, true));
+
+        await cut.InvokeAsync(() => cut.Instance.OnColumnResized(0, 220));
+        Assert.Contains("220px + 16rem", cut.Find("table").GetAttribute("style"));
+        await cut.InvokeAsync(() => cut.Instance.OnColumnResized(1, 130));
+        Assert.Null(cut.Find("table").GetAttribute("style"));
+    }
+
+    [Fact]
     public void Renders_root_div_with_base_class()
     {
         var cut = Render<OmniDataGrid<Person>>(p => p
