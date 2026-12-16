@@ -1,7 +1,7 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
-using System.Text.Json;
 
 namespace Omni.Blazor.BrowserTests;
 
