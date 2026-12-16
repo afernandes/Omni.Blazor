@@ -43,6 +43,7 @@ public sealed class CardapioBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync();
         var page = await OpenAsync(context);
         await page.GetByLabel("Buscar no cardápio").FillAsync("calabresa");
+        await Expect(page.Locator(".omni-cd-itemrow")).ToHaveCountAsync(1);
         await page.Locator(".omni-cd-itemrow").PressAsync("Enter");
         await page.Locator(".omni-cd-size-card").First.PressAsync("Space");
         var next = page.Locator(".omni-cd-bottombar .omni-cd-btn");
@@ -50,6 +51,7 @@ public sealed class CardapioBrowserTests(BrowserFixture fixture)
         await Expect(page.Locator(".omni-cd-flavor-on")).ToContainTextAsync("Calabresa");
         var filter = page.GetByLabel("Buscar sabor");
         await filter.FillAsync(" brocolis ");
+        await Expect(page.Locator(".omni-cd-flavor")).ToHaveCountAsync(1);
         await Expect(page.Locator(".omni-cd-flavor")).ToContainTextAsync("Brócolis");
         await filter.FillAsync("");
         await page.Locator(".omni-cd-flavor").Filter(new() { HasText = "4 Queijos" }).ClickAsync();
