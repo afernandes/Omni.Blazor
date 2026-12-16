@@ -1475,7 +1475,7 @@
 .omni-card-toned.omni-card-outline { border-color: var(--omni-card-tone); }
 .omni-card-toned.omni-card-outline .omni-card-header,
 .omni-card-toned.omni-card-outline .omni-card-footer { border-color: var(--omni-card-tone); }
-.omni-card-toned.omni-card-outline .omni-card-title  { color: var(--omni-card-tone); }
+.omni-card-toned.omni-card-outline .omni-card-title { color: color-mix(in oklab, var(--omni-card-tone) 55%, var(--omni-fg)); }
 
 // —— Card group —— see the canonical OmniCardGroup block further below
 // (orientation-aware + container-query responsive). The old viewport-based

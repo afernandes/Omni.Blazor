@@ -3214,7 +3214,7 @@ progress {
 }
 
 .omni-card-toned.omni-card-outline .omni-card-title {
-  color: var(--omni-card-tone);
+  color: color-mix(in oklab, var(--omni-card-tone) 55%, var(--omni-fg));
 }
 
 .omni-list {
