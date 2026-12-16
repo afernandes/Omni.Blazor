@@ -298,11 +298,11 @@ jobs:
           - host: server
             project: src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj
             engine: firefox
-            filter: FullyQualifiedName~AuditEvolutionBrowserTests|FullyQualifiedName~ShowcaseAccessibilityBrowserTests|FullyQualifiedName~AuditLifecycleBrowserTests|FullyQualifiedName~InclusiveInteractionBrowserTests|FullyQualifiedName~GridViewportDeliveryTests|FullyQualifiedName~GridWindowBrowserTests.Scroll_BothAxes
+            filter: FullyQualifiedName~AuditEvolutionBrowserTests|FullyQualifiedName~ShowcaseAccessibilityBrowserTests|FullyQualifiedName~AuditLifecycleBrowserTests|FullyQualifiedName~InclusiveInteractionBrowserTests|FullyQualifiedName~GridViewportDeliveryTests|FullyQualifiedName~GridWindowBrowserTests.Scroll_BothAxes|FullyQualifiedName~ControlGeometryBrowserTests|FullyQualifiedName~OptionPanelBrowserTests|FullyQualifiedName~CalendarInteractionBrowserTests|FullyQualifiedName~OverlayInteractionBrowserTests|FullyQualifiedName~ThemeMatrixBrowserTests|FullyQualifiedName~DataFormBrowserTests.Labels|FullyQualifiedName~FundamentalControlsBrowserTests
           - host: server
             project: src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj
             engine: webkit
-            filter: FullyQualifiedName~AuditEvolutionBrowserTests|FullyQualifiedName~ShowcaseAccessibilityBrowserTests|FullyQualifiedName~AuditLifecycleBrowserTests|FullyQualifiedName~InclusiveInteractionBrowserTests|FullyQualifiedName~GridViewportDeliveryTests|FullyQualifiedName~GridWindowBrowserTests.Scroll_BothAxes
+            filter: FullyQualifiedName~AuditEvolutionBrowserTests|FullyQualifiedName~ShowcaseAccessibilityBrowserTests|FullyQualifiedName~AuditLifecycleBrowserTests|FullyQualifiedName~InclusiveInteractionBrowserTests|FullyQualifiedName~GridViewportDeliveryTests|FullyQualifiedName~GridWindowBrowserTests.Scroll_BothAxes|FullyQualifiedName~ControlGeometryBrowserTests|FullyQualifiedName~OptionPanelBrowserTests|FullyQualifiedName~CalendarInteractionBrowserTests|FullyQualifiedName~OverlayInteractionBrowserTests|FullyQualifiedName~ThemeMatrixBrowserTests|FullyQualifiedName~DataFormBrowserTests.Labels|FullyQualifiedName~FundamentalControlsBrowserTests
 
     steps:
       - name: Checkout
@@ -341,6 +341,25 @@ jobs:
           --configuration Release --no-build
           --filter "${{ matrix.filter }}"
           --logger "trx;LogFileName=browser.trx" --results-directory ./artifacts/browser-results
+
+      - name: Audit catalog text and placeholder contrast
+        if: matrix.host == 'server' && matrix.engine == 'chromium'
+        shell: bash
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+        run: |
+          set -eu
+          python3 -m pip install playwright==1.66.0
+          python3 -m playwright install chromium
+          origin=http://127.0.0.1:53975
+          (
+            cd src/Forneria.Demo/Forneria.Demo
+            exec dotnet bin/Release/net10.0/Forneria.Demo.dll --urls "$origin"
+          ) > "$RUNNER_TEMP/contrast-host.log" 2>&1 &
+          host=$!
+          trap 'kill "$host" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS "$origin" -o /dev/null
+          python3 scripts/audit_component_states.py "$origin" artifacts/browser-results/contrast.json
 
       - name: Preserve browser results
         if: always()

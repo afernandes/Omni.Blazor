@@ -25,12 +25,13 @@
 *@
 
 <span @ref="_wrapRef" class="@RootCss" style="@Style" data-omni-ppid="@_id" @attributes="Attributes">
-    <span class="omni-popover-trigger" @onclick="ToggleAsync" @onkeydown="HandleTriggerKeyAsync">
+    <span id="@(_id + "-trigger")" class="omni-popover-trigger" @onclick="ToggleAsync" @onkeydown="HandleTriggerKeyAsync">
         @Trigger
     </span>
     @if (_open)
     {
-        <div class="@PopoverCss" style="@PopoverInlineStyle" role="dialog" aria-modal="true" @onclick:stopPropagation>
+        <div class="@PopoverCss" style="@PopoverInlineStyle" role="dialog" aria-modal="false" aria-labelledby="@(_id + "-trigger")"
+             @onkeydown="HandlePanelKeyAsync" @onclick:stopPropagation>
             @ChildContent
         </div>
     }
@@ -160,7 +161,7 @@
     public Task OnClickOutsideAsync() => CloseAsync();
 
     [JSInvokable]
-    public Task OnEscAsync() => CloseAsync();
+    public Task OnEscAsync() => CloseFromKeyboardAsync();
 
     private async Task CloseAsync()
     {

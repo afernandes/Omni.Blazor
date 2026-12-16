@@ -107,7 +107,7 @@
                          Code='@("<OmniSwipeArea LiveTransform=\"SwipeAreaLiveTransform.X\"\n                OnSwipeEnd=\"@HandleEnd\">\n    <div>arrasta — JS atualiza CSS var direto</div>\n</OmniSwipeArea>")'>
             <OmniSwipeArea LiveTransform="SwipeAreaLiveTransform.X"
                             OnSwipeEnd="@(e => { _liveLast = e.SwipeDelta ?? 0; StateHasChanged(); return Task.CompletedTask; })"
-                            Style="width:100%;height:140px;background:var(--omni-bg-sunken);border:1px dashed var(--omni-good);border-radius:8px;display:grid;place-items:center;cursor:grab;overflow:hidden;padding:16px 22px;color:var(--omni-good);font-weight:600;">
+                            Style="width:100%;height:140px;background:var(--omni-bg-sunken);border:1px dashed var(--omni-good);border-radius:8px;display:grid;place-items:center;cursor:grab;overflow:hidden;padding:16px 22px;color:color-mix(in oklab,var(--omni-good) 45%,var(--omni-fg));font-weight:600;">
                 JS route · último delta = @($"{_liveLast:F0}px")
             </OmniSwipeArea>
             <p class="omni-muted omni-mono" style="font-size:10px;margin-top:6px;">Drag = JS atualiza transform via CSS var. Soltar = volta suavemente. Delta total chega no C# UMA vez via OnSwipeEnd.</p>
@@ -191,7 +191,7 @@ void HandleDrawerSwipe(SwipeEventArgs e) {
                             PreventDefault="true"
                             Style="width:100%;height:200px;background:var(--omni-accent-soft);border:1px dashed var(--omni-accent);border-radius:8px;display:grid;place-items:center;cursor:grab;">
                 <div style="text-align:center;">
-                    <p class="omni-mono" style="font-size:11px;margin:0 0 8px;color:var(--omni-accent);">PREVENT DEFAULT ATIVO</p>
+                    <p class="omni-mono" style="font-size:11px;margin:0 0 8px;color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));">PREVENT DEFAULT ATIVO</p>
                     <p style="font-size:18px;margin:0;font-family:var(--omni-font-mono);">@_verticalDir</p>
                     <p class="omni-muted" style="font-size:12px;margin:8px 0 0;">Arraste vertical aqui — em mobile a página NÃO scrolla.</p>
                 </div>

@@ -140,8 +140,8 @@
   text-transform: uppercase; letter-spacing: 0.04em;
   margin-bottom: 8px;
 }
-.omni-doc-usage-do   .omni-doc-usage-head { color: oklch(0.55 0.13 150); }
-.omni-doc-usage-dont .omni-doc-usage-head { color: oklch(0.55 0.16 25); }
+.omni-doc-usage-do   .omni-doc-usage-head { color: color-mix(in oklab, var(--omni-good) 45%, var(--omni-fg)); }
+.omni-doc-usage-dont .omni-doc-usage-head { color: var(--omni-danger-text); }
 .omni-doc-usage-do   { border-left: 3px solid oklch(0.65 0.14 150); }
 .omni-doc-usage-dont { border-left: 3px solid oklch(0.65 0.17 25); }
 .omni-doc-usage-body { font-size: 13px; color: var(--omni-fg-muted); line-height: 1.5; }

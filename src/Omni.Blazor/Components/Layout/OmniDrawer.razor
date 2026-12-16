@@ -27,6 +27,10 @@
     <CascadingValue Name="DrawerCollapsed" Value="@IsCollapsed">
         <aside id="@Id"
                class="@RootCss"
+               inert="@(IsOverlayMode && !IsOpen)"
+               role="@(IsOverlayMode && IsOpen ? "dialog" : null)"
+               aria-modal="@(IsOverlayMode && IsOpen ? "true" : null)"
+               aria-label="@(IsOverlayMode && IsOpen ? Texts.Menu : null)"
                data-anchor="@AnchorAttr"
                data-variant="@VariantAttr"
                data-open="@(IsOpen ? "1" : null)"

@@ -24,6 +24,11 @@ public partial class OmniDatePicker<TValue>
     {
         if (!_open || args.Key != "Escape") return;
 
+        await CloseAndFocusAsync();
+    }
+
+    private async Task CloseAndFocusAsync()
+    {
         await CloseAsync();
         if (_open || Disabled || Inline) return;
         _restoringInputFocus = true;

@@ -425,7 +425,7 @@
         border-radius: 12px;
         align-items: flex-start;
     }
-    .fab-callout > .omni-icon { color: var(--omni-accent); flex-shrink: 0; margin-top: 2px; }
+    .fab-callout > .omni-icon { color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg)); flex-shrink: 0; margin-top: 2px; }
     .fab-callout strong { display: block; font-size: 14px; margin-bottom: 4px; }
     .fab-callout p { margin: 0; font-size: 13px; color: var(--omni-fg-soft); line-height: 1.5; }
 
@@ -450,7 +450,7 @@
         font: 12px var(--omni-font-mono);
         color: var(--omni-fg-soft);
     }
-    .fab-controlled-state strong { color: var(--omni-accent); }
+    .fab-controlled-state strong { color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg)); }
 </style>
 
 @code {

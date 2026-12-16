@@ -164,4 +164,20 @@ public class OmniDrawerTests : TestContextBase
         Assert.Equal("drawer", aside.GetAttribute("data-testid"));
         Assert.Equal("Sidebar", aside.GetAttribute("aria-label"));
     }
+
+    [Fact]
+    public void Drawer_TemporaryMode_OnlyOpenContentIsInteractive()
+    {
+        var cut = Render<OmniDrawer>(p => p
+            .Add(c => c.Variant, DrawerVariant.Temporary)
+            .Add(c => c.Open, false)
+            .AddChildContent("<button>Item</button>"));
+        Assert.True(cut.Find("aside").HasAttribute("inert"));
+        cut.Render(p => p.Add(c => c.Open, true));
+        var panel = cut.Find("aside");
+        Assert.False(panel.HasAttribute("inert"));
+        Assert.Equal("dialog", panel.GetAttribute("role"));
+        Assert.Equal("true", panel.GetAttribute("aria-modal"));
+        Assert.False(string.IsNullOrWhiteSpace(panel.GetAttribute("aria-label")));
+    }
 }

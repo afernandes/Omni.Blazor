@@ -23,11 +23,12 @@ public class OmniTooltipHostTests : TestContextBase
         var tip = Services.GetRequiredService<TooltipService>();
         var cut = Render<OmniTooltipHost>();
 
-        tip.Open(50, 60, "Hello");
+        tip.Open(50.5, 60, "Hello");
         await cut.InvokeAsync(() => { });
 
         var div = cut.Find(".omni-tooltip");
         Assert.Contains("Hello", div.TextContent);
-        Assert.Contains("left:50px", div.GetAttribute("style") ?? "");
+        Assert.Equal("tooltip", div.GetAttribute("role"));
+        Assert.Contains("--omni-tip-x:50.5px", div.GetAttribute("style") ?? "");
     }
 }

@@ -563,9 +563,9 @@
         letter-spacing: 0.08em;
         margin-top: 8px;
     }
-    .stt-browser-ok      .stt-browser-status { color: var(--omni-good); }
-    .stt-browser-partial .stt-browser-status { color: var(--omni-warn); }
-    .stt-browser-none    .stt-browser-status { color: var(--omni-danger); }
+    .stt-browser-ok      .stt-browser-status { color: color-mix(in oklab, var(--omni-good) 40%, var(--omni-fg)); }
+    .stt-browser-partial .stt-browser-status { color: color-mix(in oklab, var(--omni-warn) 40%, var(--omni-fg)); }
+    .stt-browser-none    .stt-browser-status { color: color-mix(in oklab, var(--omni-danger) 40%, var(--omni-fg)); }
     .stt-browser-detail { font-size: 11px; color: var(--omni-fg-soft); margin-top: 4px; line-height: 1.4; }
 
     /* ─── DEMO 1: anotação de pedido ────────────────────────────────── */

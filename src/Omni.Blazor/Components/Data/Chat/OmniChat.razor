@@ -86,7 +86,7 @@
                             <div class="omni-chat-meta">
                                 @if (!mine && ShowUserNames && user is not null)
                                 {
-                                    <span class="omni-chat-name" style="@(user.Color is null ? null : $"color:{user.Color}")">@user.Name</span>
+                                    <span class="omni-chat-name" style="@(user.Color is null ? null : $"color:color-mix(in oklab, {user.Color} 40%, var(--omni-fg))")">@user.Name</span>
                                 }
                                 <span class="omni-chat-time">@timestamp.ToString(TimestampFormat, Culture)</span>
                             </div>

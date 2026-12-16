@@ -152,32 +152,8 @@ public sealed class FundamentalControlsBrowserTests(BrowserFixture fixture)
         var button = page.Locator(".omni-section-demo").First.Locator(".omni-btn-danger:not(.omni-btn-icon)");
         await button.ScrollIntoViewIfNeededAsync();
         await page.Mouse.MoveAsync(1, 1);
-        Assert.True(await ContrastAsync(button) >= 4.5);
+        Assert.True(await RenderedContrast.MeasureAsync(button) >= 4.5);
         await button.HoverAsync();
-        Assert.True(await ContrastAsync(button) >= 4.5);
+        Assert.True(await RenderedContrast.MeasureAsync(button) >= 4.5);
     }
-
-    // Composite the solid backgrounds of these demos in paint order, including the translucent hover color.
-    private static Task<double> ContrastAsync(ILocator button) => button.EvaluateAsync<double>("""
-        element => {
-            const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-            function paint(color) {
-                context.fillStyle = color;
-                context.fillRect(0, 0, 1, 1);
-                const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
-                const linear = channel => {
-                    const value = channel / 255;
-                    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-                };
-                return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-            }
-            const layers = [];
-            for (let node = element; node; node = node.parentElement)
-                layers.unshift(getComputedStyle(node).backgroundColor);
-            let background = paint('white');
-            for (const layer of layers) background = paint(layer);
-            const text = paint(getComputedStyle(element).color);
-            return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05);
-        }
-        """);
 }

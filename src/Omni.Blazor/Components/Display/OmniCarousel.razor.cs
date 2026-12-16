@@ -329,12 +329,14 @@ public partial class OmniCarousel
     {
         if (handle is null) return;
         try { await handle.InvokeVoidAsync("dispose"); }
+        catch (JSDisconnectedException) { }
         catch (JSException) { }
         catch (InvalidOperationException) { }
         catch (OperationCanceledException) { }
         finally
         {
             try { await handle.DisposeAsync(); }
+            catch (JSDisconnectedException) { }
             catch (JSException) { }
             catch (InvalidOperationException) { }
             catch (OperationCanceledException) { }

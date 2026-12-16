@@ -21,6 +21,8 @@ on:
       - 'docs/auditoria/evidencias/evolucao/*-122.json'
       - 'scripts/contrast_samples.py'
       - 'scripts/visual_tests/**'
+      - 'scripts/audit_component_states.py'
+      - 'scripts/component_contrast.js'
       - 'scripts/visual_regression.py'
       - 'scripts/overlay_retention.py'
       - 'scripts/test_overlay_retention.py'

@@ -106,7 +106,7 @@ a {
   color: inherit;
   text-decoration: none;
 }
-a:hover { color: var(--omni-accent); }
+a:where(:hover) { color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg)); }
 a:not([href]):not([class]) {
   &, &:hover { color: inherit; text-decoration: none; }
 }

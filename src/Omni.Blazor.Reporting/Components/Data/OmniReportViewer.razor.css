@@ -5,3 +5,5 @@ input { min-width: 0; padding: .5rem; color: inherit; background: var(--omni-bg)
 nav { flex-direction: column; align-self: start; }
 [aria-current] { outline: 2px solid var(--omni-accent); }
 article { background: var(--omni-bg-elev); margin: 1rem; padding: 1rem; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.omni-report-viewer input::placeholder { color: var(--omni-fg-muted); }

@@ -5,6 +5,7 @@ namespace Omni.Blazor.Tests;
 internal sealed class TrackedJsHandle : IJSObjectReference
 {
     private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public bool Disconnected { get; init; }
     public List<string> Calls { get; } = [];
     public Task Released => _released.Task;
 
@@ -14,6 +15,7 @@ internal sealed class TrackedJsHandle : IJSObjectReference
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
     {
         Calls.Add(identifier);
+        if (Disconnected) throw new JSDisconnectedException("Circuit disconnected");
         return ValueTask.FromResult(default(TValue)!);
     }
 
@@ -21,6 +23,7 @@ internal sealed class TrackedJsHandle : IJSObjectReference
     {
         Calls.Add(nameof(DisposeAsync));
         _released.TrySetResult();
+        if (Disconnected) throw new JSDisconnectedException("Circuit disconnected");
         return ValueTask.CompletedTask;
     }
 }

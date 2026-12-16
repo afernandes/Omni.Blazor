@@ -39,9 +39,11 @@
                 {
                     <div class="omni-time-ampm" role="group" aria-label="@($"{AmDesignator}/{PmDesignator}")">
                         <button type="button"
+                                aria-pressed="@(IsAm ? "true" : "false")"
                                 class="@(IsAm ? "omni-time-ampm-btn omni-active" : "omni-time-ampm-btn")"
                                 @onclick="@(_ => SetAmPmAsync(true))">@AmDesignator</button>
                         <button type="button"
+                                aria-pressed="@(!IsAm ? "true" : "false")"
                                 class="@(!IsAm ? "omni-time-ampm-btn omni-active" : "omni-time-ampm-btn")"
                                 @onclick="@(_ => SetAmPmAsync(false))">@PmDesignator</button>
                     </div>

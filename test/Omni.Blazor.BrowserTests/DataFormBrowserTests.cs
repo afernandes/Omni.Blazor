@@ -30,6 +30,7 @@ public sealed class DataFormBrowserTests(BrowserFixture fixture)
         await form.GetByRole(AriaRole.Button, new() { Name = "Salvar cliente" }).ClickAsync();
         ILocator summaryLink = form.Locator(".omni-data-form-validation-link").First;
         await summaryLink.WaitForAsync();
+        await Assertions.Expect(form.Locator("input[name='Nome']")).ToHaveAttributeAsync("aria-invalid", "true");
         await summaryLink.ClickAsync();
         await page.WaitForFunctionAsync(
             "expected => document.activeElement?.id === expected",

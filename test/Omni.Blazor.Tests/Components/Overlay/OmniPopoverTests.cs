@@ -7,6 +7,32 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 /// </summary>
 public class OmniPopoverTests : TestContextBase
 {
+    [Fact]
+    public async Task OpenAsync_EscapeInsidePanelBeforeRegistration_ClosesOnce()
+    {
+        var pending = JSInterop.SetupVoid("omniBlazor.registerClickOutside", _ => true);
+        var states = new List<bool>();
+        var cut = Render<OmniPopover>(p => p
+            .Add(c => c.Trigger, Probe())
+            .Add(c => c.OpenChanged, states.Add)
+            .AddChildContent("<button>Item</button>"));
+
+        var opening = cut.Find(".omni-popover-trigger").ClickAsync(new());
+        try
+        {
+            cut.WaitForElement(".omni-popover").KeyDown("Escape");
+            await cut.InvokeAsync(cut.Instance.OnEscAsync);
+        }
+        finally
+        {
+            pending.SetVoidResult();
+            await opening;
+        }
+
+        Assert.Equal(new[] { true, false }, states);
+        Assert.Empty(cut.FindAll(".omni-popover"));
+    }
+
     private static RenderFragment Probe(string label = "trigger") => builder =>
     {
         builder.OpenElement(0, "span");
@@ -114,7 +140,7 @@ public class OmniPopoverTests : TestContextBase
     }
 
     [Fact]
-    public void Open_panel_is_an_aria_modal_dialog()
+    public void Popover_Open_LabelsNonModalDialogWithTrigger()
     {
         var cut = Render<OmniPopover>(p => p
             .Add(c => c.Trigger, Probe())
@@ -124,7 +150,8 @@ public class OmniPopoverTests : TestContextBase
 
         var panel = cut.Find(".omni-popover");
         Assert.Equal("dialog", panel.GetAttribute("role"));
-        Assert.Equal("true", panel.GetAttribute("aria-modal"));
+        Assert.Equal("false", panel.GetAttribute("aria-modal"));
+        Assert.Equal(cut.Find(".omni-popover-trigger").Id, panel.GetAttribute("aria-labelledby"));
     }
 
     [Fact]
