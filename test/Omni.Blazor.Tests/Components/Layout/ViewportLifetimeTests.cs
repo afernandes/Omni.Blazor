@@ -9,6 +9,23 @@ public class ViewportLifetimeTests : TestContextBase
     private const string Unsubscribe = "omniBlazor.unsubscribeViewport";
 
     [Fact]
+    public async Task DisposeAsync_DisconnectedCircuit_ReleasesReceiverOnce()
+    {
+        JSInterop.Setup<string>(Subscribe, _ => true).SetResult("md");
+        JSInterop.SetupVoid(Unsubscribe, _ => true).SetException(new JSDisconnectedException("Disconnected"));
+        var service = Services.GetRequiredService<BreakpointService>();
+        var subscription = await service.SubscribeAsync(_ => { });
+        var reference = Assert.IsType<DotNetObjectReference<ViewportListener>>(
+            JSInterop.VerifyInvoke(Subscribe).Arguments[1]);
+
+        await subscription.DisposeAsync();
+        await subscription.DisposeAsync();
+
+        JSInterop.VerifyInvoke(Unsubscribe);
+        Assert.Throws<ObjectDisposedException>(() => reference.Value);
+    }
+
+    [Fact]
     public async Task DisposeAsync_ListenerDisconnecting_IgnoresResizeUntilReferenceIsReleased()
     {
         JSInterop.Setup<string>(Subscribe, _ => true).SetResult("md");

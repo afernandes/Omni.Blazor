@@ -10,7 +10,7 @@
 }
 
 <ShowcasePage Title="Select & AutoComplete"
-              Subtitle="Escolha de uma opção — select nativo para listas curtas, autocomplete para listas grandes.">
+              Subtitle="Seleção em lista local ou paginada e preenchimento automático com busca.">
 
     <Overview>
         <p>
@@ -46,12 +46,12 @@
     <ChildContent>
         <ShowcaseSection Title="SELECT"
                          Description="Combobox acessível com fonte local ou provider paginado."
-                         Code="@(@"<OmniSelect TValue=""string"" @bind-Value=""cat""
+                         Code="@(@"<OmniSelect TValue=""string"" AriaLabel=""Categoria"" @bind-Value=""cat""
              Items=""@categorias"" Placeholder=""Selecione..."" />
-<OmniSelect TValue=""int"" @bind-Value=""ano"" Items=""@anos"" Placeholder=""Ano"" />")">
+<OmniSelect TValue=""int"" AriaLabel=""Ano"" @bind-Value=""ano"" Items=""@anos"" Placeholder=""Ano"" />")">
             <div class="omni-grid-2">
-                <OmniSelect TValue="string" @bind-Value="cat" Items="@categorias" Placeholder="Selecione..." />
-                <OmniSelect TValue="int" @bind-Value="ano" Items="@anos" Placeholder="Ano" />
+                <OmniSelect TValue="string" AriaLabel="Categoria" @bind-Value="cat" Items="@categorias" Placeholder="Selecione..." />
+                <OmniSelect TValue="int" AriaLabel="Ano" @bind-Value="ano" Items="@anos" Placeholder="Ano" />
             </div>
             <p class="omni-muted omni-mono" style="font-size: 11px; margin-top: 12px;">
                 VALOR ATUAL → @(cat ?? "—") | @ano
@@ -64,12 +64,12 @@
             ItemsProvider=""LoadSelectAsync""
             ProviderPageSize=""4""
             MaxProviderItems=""12""
-            @bind-Value=""remoteCategory"" />")">
+            AriaLabel=""Categoria remota"" @bind-Value=""remoteCategory"" />")">
             <OmniSelect TValue="string"
                         ItemsProvider="LoadSelectAsync"
                         ProviderPageSize="4"
                         MaxProviderItems="12"
-                        @bind-Value="remoteCategory"
+                        AriaLabel="Categoria remota" @bind-Value="remoteCategory"
                         Placeholder="Categoria remota..." />
             <p class="omni-muted omni-mono" style="font-size: 11px; margin-top: 12px;">
                 VALOR ATUAL → @(remoteCategory ?? "—")

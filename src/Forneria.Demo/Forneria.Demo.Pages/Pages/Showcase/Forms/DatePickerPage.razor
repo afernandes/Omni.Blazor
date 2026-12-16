@@ -47,16 +47,16 @@
 <OmniDatePicker TValue=""DateTime?"" @bind-Value=""d2"" />")">
             <div class="omni-grid-3">
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">DateOnly?</label>
-                    <OmniDatePicker TValue="DateOnly?" @bind-Value="d1" />
+                    <label for="date-d1" class="omni-field-label">DateOnly?</label>
+                    <OmniDatePicker InputId="date-d1" TValue="DateOnly?" @bind-Value="d1" />
                 </div>
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">DateTime?</label>
-                    <OmniDatePicker TValue="DateTime?" @bind-Value="d2" />
+                    <label for="date-d2" class="omni-field-label">DateTime?</label>
+                    <OmniDatePicker InputId="date-d2" TValue="DateTime?" @bind-Value="d2" />
                 </div>
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">Com valor inicial</label>
-                    <OmniDatePicker TValue="DateOnly?" @bind-Value="d3" />
+                    <label for="date-d3" class="omni-field-label">Com valor inicial</label>
+                    <OmniDatePicker InputId="date-d3" TValue="DateOnly?" @bind-Value="d3" />
                 </div>
             </div>
             <p class="omni-muted omni-mono" style="font-size: 11px; margin-top: 12px;">
@@ -72,14 +72,14 @@
 <OmniDatePicker TValue=""DateOnly?"" @bind-Value=""d5"" DisableWeekends />")">
             <div class="omni-grid-2">
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">Mín = hoje, Máx = daqui 30 dias</label>
-                    <OmniDatePicker TValue="DateOnly?" @bind-Value="d4"
+                    <label for="date-d4" class="omni-field-label">Mín = hoje, Máx = daqui 30 dias</label>
+                    <OmniDatePicker InputId="date-d4" TValue="DateOnly?" @bind-Value="d4"
                                       MinDate="@DateOnly.FromDateTime(DateTime.Today)"
                                       MaxDate="@DateOnly.FromDateTime(DateTime.Today.AddDays(30))" />
                 </div>
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">Apenas dias de semana</label>
-                    <OmniDatePicker TValue="DateOnly?" @bind-Value="d5" DisableWeekends />
+                    <label for="date-d5" class="omni-field-label">Apenas dias de semana</label>
+                    <OmniDatePicker InputId="date-d5" TValue="DateOnly?" @bind-Value="d5" DisableWeekends />
                 </div>
             </div>
         </ShowcaseSection>
@@ -90,13 +90,13 @@
 <OmniDatePicker TValue=""DateOnly?"" @bind-Value=""d7"" DateRender=""OnAgendaRender"" />")">
             <div class="omni-grid-2">
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">Feriados destacados</label>
-                    <OmniDatePicker TValue="DateOnly?" @bind-Value="d6"
+                    <label for="date-d6" class="omni-field-label">Feriados destacados</label>
+                    <OmniDatePicker InputId="date-d6" TValue="DateOnly?" @bind-Value="d6"
                                       DateRender="OnHolidayRender" />
                 </div>
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">Agenda — dias com reunião</label>
-                    <OmniDatePicker TValue="DateOnly?" @bind-Value="d7"
+                    <label for="date-d7" class="omni-field-label">Agenda — dias com reunião</label>
+                    <OmniDatePicker InputId="date-d7" TValue="DateOnly?" @bind-Value="d7"
                                       DateRender="OnAgendaRender" />
                 </div>
             </div>
@@ -111,7 +111,8 @@
         <OmniButton Text=""Hoje"" Variant=""ButtonVariant.Ghost"" Size=""ComponentSize.Sm"" />
     </Footer>
 </OmniDatePicker>")">
-            <OmniDatePicker TValue="DateOnly?" @bind-Value="d8"
+            <label for="date-d8" class="omni-field-label">Data com semana ISO</label>
+            <OmniDatePicker InputId="date-d8" TValue="DateOnly?" @bind-Value="d8"
                               ShowWeekNumbers="true"
                               FirstDayOfWeek="DayOfWeek.Monday"
                               InitialViewDate="@DateOnly.FromDateTime(DateTime.Today)">
@@ -145,12 +146,12 @@
                  ShowTime=""true"" ShowSeconds=""true"" HourFormat=""12"" />")">
             <div class="omni-grid-2">
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">Agendamento (24h)</label>
-                    <OmniDatePicker TValue="DateTime?" @bind-Value="dtSchedule" ShowTime="true" />
+                    <label for="date-dtSchedule" class="omni-field-label">Agendamento (24h)</label>
+                    <OmniDatePicker InputId="date-dtSchedule" TValue="DateTime?" @bind-Value="dtSchedule" ShowTime="true" />
                 </div>
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">Reserva (12h + AM/PM + segundos)</label>
-                    <OmniDatePicker TValue="DateTime?" @bind-Value="dtBooking"
+                    <label for="date-dtBooking" class="omni-field-label">Reserva (12h + AM/PM + segundos)</label>
+                    <OmniDatePicker InputId="date-dtBooking" TValue="DateTime?" @bind-Value="dtBooking"
                                       ShowTime="true" ShowSeconds="true" HourFormat="12"
                                       DateFormat="dd/MM/yyyy hh:mm:ss tt" />
                 </div>
@@ -167,12 +168,12 @@
 <OmniDatePicker TValue=""TimeOnly?"" @bind-Value=""tReminder"" ShowSeconds=""true"" />")">
             <div class="omni-grid-2">
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">Horário de abertura</label>
-                    <OmniDatePicker TValue="TimeOnly?" @bind-Value="tOpen" />
+                    <label for="date-tOpen" class="omni-field-label">Horário de abertura</label>
+                    <OmniDatePicker InputId="date-tOpen" TValue="TimeOnly?" @bind-Value="tOpen" />
                 </div>
                 <div class="omni-stack omni-stack-4">
-                    <label class="omni-field-label">Lembrete (com segundos)</label>
-                    <OmniDatePicker TValue="TimeOnly?" @bind-Value="tReminder" ShowSeconds="true" />
+                    <label for="date-tReminder" class="omni-field-label">Lembrete (com segundos)</label>
+                    <OmniDatePicker InputId="date-tReminder" TValue="TimeOnly?" @bind-Value="tReminder" ShowSeconds="true" />
                 </div>
             </div>
         </ShowcaseSection>
@@ -182,7 +183,8 @@
                          Code="@(@"<OmniDatePicker TValue=""DateOnly?"" @bind-Value=""dParsed""
                  Placeholder=""Digite 'hoje', 'amanhã', 'D+7' ou dd/MM/yyyy""
                  ParseInput=""ParseSmart"" />")">
-            <OmniDatePicker TValue="DateOnly?" @bind-Value="dParsed"
+            <label for="date-dParsed" class="omni-field-label">Data por expressão</label>
+            <OmniDatePicker InputId="date-dParsed" TValue="DateOnly?" @bind-Value="dParsed"
                               Placeholder="Digite 'hoje', 'amanhã', 'D+7' ou dd/MM/yyyy"
                               ParseInput="ParseSmart" />
             <div class="omni-meta" style="margin-top:8px;">Parsed: <strong>@(dParsed?.ToString("dd/MM/yyyy") ?? "—")</strong></div>
