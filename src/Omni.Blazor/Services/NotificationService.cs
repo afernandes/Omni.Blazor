@@ -10,8 +10,9 @@ namespace Omni.Blazor.Services;
 public class NotificationService : IDisposable
 {
     private readonly object _sync = new();
-    private readonly List<NotificationMessage> _messages = new();
-    private readonly List<ExpirationRegistration> _expirations = new();
+    private readonly List<NotificationEntry> _entries = [];
+    private NotificationEntry[] _visible = [];
+    internal IReadOnlyList<NotificationEntry> Entries => Volatile.Read(ref _visible);
     private readonly ILogger<NotificationService>? _logger;
     private NotificationMessage[] _snapshot = [];
     private int _position = (int)NotificationPosition.TopRight;
@@ -58,39 +59,21 @@ public class NotificationService : IDisposable
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        CancellationTokenSource? expirationSource = null;
-        if (message.Duration > 0)
+        var duration = message.Duration;
+        if (!double.IsFinite(duration) || duration > uint.MaxValue - 1)
+            throw new ArgumentOutOfRangeException(nameof(message), duration, "Invalid notification duration.");
+
+        NotificationEntry entry;
+        lock (_sync)
         {
-            expirationSource = new CancellationTokenSource();
+            ThrowIfDisposed();
+            entry = new NotificationEntry(message, duration);
+            _entries.Add(entry);
+            PublishSnapshot();
         }
 
-        try
-        {
-            lock (_sync)
-            {
-                ThrowIfDisposed();
-                _messages.Add(message);
-
-                if (expirationSource is not null)
-                {
-                    _expirations.Add(new ExpirationRegistration(message, expirationSource));
-                }
-
-                PublishSnapshot();
-            }
-        }
-        catch
-        {
-            expirationSource?.Dispose();
-            throw;
-        }
-
-        if (expirationSource is not null)
-        {
-            TaskObserver.Observe(
-                ExpireAsync(message, expirationSource),
-                operation: "NotificationService.Expire");
-        }
+        if (entry.Expiration is { } expiration)
+            TaskObserver.Observe(ExpireAsync(entry, expiration), operation: "NotificationService.Expire");
 
         OnChange?.Invoke();
     }
@@ -142,21 +125,22 @@ public class NotificationService : IDisposable
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        CancellationTokenSource? expirationSource;
+        RemoveCore(message, null);
+    }
+
+    internal void Dismiss(NotificationEntry entry) => RemoveCore(entry.Message, entry);
+
+    private void RemoveCore(NotificationMessage message, NotificationEntry? occurrence)
+    {
         lock (_sync)
         {
             ThrowIfDisposed();
-            if (!RemoveMessage(message))
-            {
-                return;
-            }
-
-            expirationSource = RemoveExpiration(message);
+            occurrence ??= _entries.Find(entry => ReferenceEquals(entry.Message, message));
+            if (occurrence is null || !_entries.Remove(occurrence)) return;
             PublishSnapshot();
         }
 
-        CancelSafely(expirationSource);
-
+        CancelSafely(occurrence.Expiration);
         try
         {
             message.OnClose?.Invoke(message);
@@ -176,7 +160,6 @@ public class NotificationService : IDisposable
         lock (_sync)
         {
             ThrowIfDisposed();
-            _messages.Clear();
             expirationSources = DrainExpirations();
             PublishSnapshot();
         }
@@ -196,7 +179,6 @@ public class NotificationService : IDisposable
         CancellationTokenSource[] expirationSources;
         lock (_sync)
         {
-            _messages.Clear();
             expirationSources = DrainExpirations();
             PublishSnapshot();
             OnChange = null;
@@ -207,21 +189,19 @@ public class NotificationService : IDisposable
     }
 
     private async Task ExpireAsync(
-        NotificationMessage message,
+        NotificationEntry entry,
         CancellationTokenSource expirationSource)
     {
         try
         {
             await Task.Delay(
-                TimeSpan.FromMilliseconds(message.Duration),
+                TimeSpan.FromMilliseconds(entry.Duration),
                 expirationSource.Token).ConfigureAwait(false);
 
             var removed = false;
             lock (_sync)
             {
-                if (_disposeState == 0
-                    && RemoveExpiration(expirationSource)
-                    && RemoveMessage(message))
+                if (_disposeState == 0 && _entries.Remove(entry))
                 {
                     PublishSnapshot();
                     removed = true;
@@ -232,7 +212,7 @@ public class NotificationService : IDisposable
             {
                 try
                 {
-                    message.OnClose?.Invoke(message);
+                    entry.Message.OnClose?.Invoke(entry.Message);
                 }
                 finally
                 {
@@ -253,63 +233,10 @@ public class NotificationService : IDisposable
         }
     }
 
-    private bool RemoveMessage(NotificationMessage message)
-    {
-        for (var index = 0; index < _messages.Count; index++)
-        {
-            if (ReferenceEquals(_messages[index], message))
-            {
-                _messages.RemoveAt(index);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private CancellationTokenSource? RemoveExpiration(NotificationMessage message)
-    {
-        for (var index = 0; index < _expirations.Count; index++)
-        {
-            var registration = _expirations[index];
-            if (ReferenceEquals(registration.Message, message))
-            {
-                _expirations.RemoveAt(index);
-                return registration.Source;
-            }
-        }
-
-        return null;
-    }
-
-    private bool RemoveExpiration(CancellationTokenSource source)
-    {
-        for (var index = 0; index < _expirations.Count; index++)
-        {
-            if (ReferenceEquals(_expirations[index].Source, source))
-            {
-                _expirations.RemoveAt(index);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private CancellationTokenSource[] DrainExpirations()
     {
-        if (_expirations.Count == 0)
-        {
-            return [];
-        }
-
-        var sources = new CancellationTokenSource[_expirations.Count];
-        for (var index = 0; index < _expirations.Count; index++)
-        {
-            sources[index] = _expirations[index].Source;
-        }
-
-        _expirations.Clear();
+        var sources = _entries.Select(entry => entry.Expiration).OfType<CancellationTokenSource>().ToArray();
+        _entries.Clear();
         return sources;
     }
 
@@ -335,11 +262,11 @@ public class NotificationService : IDisposable
         }
     }
 
-    private void PublishSnapshot() => Volatile.Write(ref _snapshot, [.. _messages]);
+    private void PublishSnapshot()
+    {
+        Volatile.Write(ref _visible, [.. _entries]);
+        Volatile.Write(ref _snapshot, _entries.Select(entry => entry.Message).ToArray());
+    }
 
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposeState != 0, this);
-
-    private sealed record ExpirationRegistration(
-        NotificationMessage Message,
-        CancellationTokenSource Source);
 }

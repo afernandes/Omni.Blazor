@@ -7,6 +7,15 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 public class OmniMenuTests : TestContextBase
 {
     [Fact]
+    public async Task DisposeAsync_BeforeInteractiveRender_DoesNotRequireJavaScript()
+    {
+        var menu = new OmniMenu();
+        await menu.DisposeAsync();
+        await menu.DisposeAsync();
+        Assert.Empty(JSInterop.Invocations);
+    }
+
+    [Fact]
     public void Renders_div_with_menu_class_and_role()
     {
         var cut = Render<OmniMenu>(p => p.AddChildContent("<span>x</span>"));

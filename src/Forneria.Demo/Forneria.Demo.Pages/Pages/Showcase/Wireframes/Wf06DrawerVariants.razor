@@ -11,23 +11,13 @@
         <OmniDrawerToggle />
         <OmniBrand Name="Variantes" Tenant="Persistent · Mini · Temporary · Responsive" />
         <div class="omni-header-spacer"></div>
-        <div class="omni-segmented" role="tablist" style="display:inline-flex; gap:4px;">
-            @foreach (var v in _variants)
-            {
-                <OmniButton Variant="ButtonVariant.Ghost"
-                        Class="@($"wf-var-btn{(_current == v ? " is-active" : "")}")"
-                        aria-pressed="@(_current == v ? "true" : "false")"
-                        OnClick="@(() => _current = v)">
-                    @v.ToString()
-                </OmniButton>
-            }
-        </div>
         <OmniKbd Text="WF-6" />
     </OmniAppBar>
 
     @* ExpandOnHover=true só pra Mini (Persistent/Responsive não fazem sentido).
        Sem isso, Mini fica sempre icon-only — user precisaria clicar pra ver labels. *@
     <OmniDrawer Variant="_current"
+                 @bind-Open="_open"
                  Breakpoint="Breakpoint.Md"
                  ExpandOnHover="@(_current == DrawerVariant.Mini)">
         <OmniPanelMenuSection Label="Demo">
@@ -41,32 +31,44 @@
 
     <OmniMain>
         <div class="wf-demo-content">
-            <h1>Drawer Variants — clique nos botões acima</h1>
+            <h1>Variantes do Drawer</h1>
+            <div class="wf-variants" role="group" aria-label="Variante do Drawer">
+                @foreach (var variant in _variants)
+                {
+                    <OmniButton @key="variant"
+                                Class="wf-var-btn"
+                                Variant="@(_current == variant ? ButtonVariant.Primary : ButtonVariant.Default)"
+                                aria-pressed="@(_current == variant ? "true" : "false")"
+                                OnClick="@(() => SelectVariant(variant))">
+                        @variant.ToString()
+                    </OmniButton>
+                }
+            </div>
             <p class="omni-muted">
-                As 4 variantes da mesma instância de <code>OmniDrawer</code>, alternadas em
-                runtime. Repare como cada uma afeta o grid de forma diferente:
+                Selecione uma variante para ver como o <code>OmniDrawer</code> altera o espaço
+                disponível para o conteúdo.
             </p>
             <div class="omni-row-grid" style="--omni-row-gap: 16px; margin-top: 16px;">
                 <div class="omni-col omni-col-12 omni-col-md-6 omni-col-lg-3">
-                    <OmniCard Title="Persistent">
+                    <OmniCard HeadingLevel="2" Title="Persistent">
                         Sempre visível. Empurra o Main para a direita. Ideal para desktops
                         com espaço sobrando.
                     </OmniCard>
                 </div>
                 <div class="omni-col omni-col-12 omni-col-md-6 omni-col-lg-3">
-                    <OmniCard Title="Mini">
+                    <OmniCard HeadingLevel="2" Title="Mini">
                         Icon-only por default. <strong>Passe o mouse</strong> sobre o drawer —
                         ele se expande temporariamente sem empurrar nada.
                     </OmniCard>
                 </div>
                 <div class="omni-col omni-col-12 omni-col-md-6 omni-col-lg-3">
-                    <OmniCard Title="Temporary">
-                        Fechado por default. Clique no hamburger para abrir como overlay
-                        com backdrop clicável.
+                    <OmniCard HeadingLevel="2" Title="Temporary">
+                        Começa fechado. Use o botão de menu para abrir o painel sobre o conteúdo
+                        e clique fora para fechá-lo.
                     </OmniCard>
                 </div>
                 <div class="omni-col omni-col-12 omni-col-md-6 omni-col-lg-3">
-                    <OmniCard Title="Responsive">
+                    <OmniCard HeadingLevel="2" Title="Responsive">
                         Persistent acima de <code>Breakpoint</code>, Temporary abaixo.
                         Redimensione a janela para ver a transição automática.
                     </OmniCard>
@@ -75,35 +77,3 @@
         </div>
     </OmniMain>
 </OmniLayout>
-
-<style>
-    .wf-var-btn {
-        padding: 6px 12px;
-        font-size: 12px;
-        font-weight: 500;
-        border: 1px solid var(--omni-line);
-        border-radius: 6px;
-        background: var(--omni-bg);
-        color: var(--omni-fg-muted);
-        cursor: pointer;
-        transition: all 120ms ease;
-    }
-    .wf-var-btn:hover { background: var(--omni-bg-sunken); color: var(--omni-fg); }
-    .wf-var-btn.is-active {
-        background: var(--omni-accent);
-        color: #fff;
-        border-color: var(--omni-accent);
-    }
-</style>
-
-@code {
-    private static readonly DrawerVariant[] _variants =
-    {
-        DrawerVariant.Persistent,
-        DrawerVariant.Mini,
-        DrawerVariant.Temporary,
-        DrawerVariant.Responsive,
-    };
-
-    private DrawerVariant _current = DrawerVariant.Persistent;
-}

@@ -1,5 +1,7 @@
 @namespace Omni.Blazor.Components
 @inherits OmniComponentWithChildren
+@implements IAsyncDisposable
+@inject IOmniOverlayJsModule Overlay
 @using Omni.Blazor.Utilities
 
 @*
@@ -22,7 +24,7 @@
         </OmniPopover>
 *@
 
-<div class="@RootCss" style="@Style" role="menu" @attributes="Attributes">
+<div @ref="_root" class="@RootCss" style="@Style" role="menu" @attributes="Attributes">
     @ChildContent
 </div>
 

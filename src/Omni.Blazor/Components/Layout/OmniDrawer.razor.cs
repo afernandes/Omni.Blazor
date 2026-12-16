@@ -123,7 +123,7 @@ public partial class OmniDrawer
         }
     }
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         // Auto-registra no Layout para que DrawerToggle em outros slots
         // (AppBar) consiga encontrar este drawer via cascade do layout.
@@ -133,38 +133,53 @@ public partial class OmniDrawer
             _registeredLayout = true;
         }
 
-        // Hook navigation events for auto-close (only when overlay variant
-        // could ever be active — Persistent/Mini won't ever close).
-        if (AutoCloseOnNavigate && Variant != DrawerVariant.Persistent && Variant != DrawerVariant.Mini)
+        RegisterParameter<(DrawerVariant, Breakpoint, bool)>(nameof(Variant))
+            .WithParameter(() => (Variant, Breakpoint, AutoCloseOnNavigate))
+            .WithChangeHandler(_ => UpdateSubscriptionsAsync())
+            .Attach();
+    }
+
+    private async Task UpdateSubscriptionsAsync()
+    {
+        if (_disposed) return;
+        var watchNavigation = AutoCloseOnNavigate && Variant is DrawerVariant.Temporary or DrawerVariant.Responsive;
+        if (watchNavigation != _navHooked)
         {
-            Nav.LocationChanged += OnLocationChanged;
-            _navHooked = true;
+            if (watchNavigation) Nav.LocationChanged += OnLocationChanged;
+            else Nav.LocationChanged -= OnLocationChanged;
+            _navHooked = watchNavigation;
         }
 
-        // Assina mudanças de viewport para a variante Responsive.
-        if (Variant == DrawerVariant.Responsive)
+        if (Variant != DrawerVariant.Responsive)
         {
-            _bpSub = Breakpoints.Register(bp =>
-            {
-                var wasMobile = _isMobileViewport;
-                var nowMobile = bp < Breakpoint;
-                _isMobileViewport = nowMobile;
-                if (wasMobile != nowMobile)
-                {
-                    // Mobile → desktop: abre o drawer (default visível no grid).
-                    // Desktop → mobile: fecha o drawer (default oculto, hamburger abre).
-                    var newOpen = !nowMobile;
-                    if (newOpen != Open)
-                    {
-                        Open = newOpen;
-                        if (OpenChanged.HasDelegate)
-                            ObserveTask(OpenChanged.InvokeAsync(Open), "OmniDrawer.OpenChanged");
-                    }
-                }
-                StateHasChanged();
-            });
+            var previous = _bpSub;
+            _bpSub = null;
+            _isMobileViewport = false;
+            if (previous is not null) await previous.DisposeAsync();
+        }
+        else if (_bpSub is null)
+        {
+            _bpSub = Breakpoints.Register(ApplyBreakpointAsync);
             await _bpSub.InitializeAsync();
         }
+        else
+        {
+            await ApplyBreakpointAsync(Breakpoints.Current);
+        }
+    }
+
+    private async Task ApplyBreakpointAsync(Breakpoint value)
+    {
+        if (_disposed || Variant != DrawerVariant.Responsive) return;
+        var mobile = value < Breakpoint;
+        if (_isMobileViewport == mobile) return;
+        _isMobileViewport = mobile;
+        if (Open == mobile)
+        {
+            Open = !mobile;
+            await OpenChanged.InvokeAsync(Open);
+        }
+        if (!_disposed) StateHasChanged();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -235,7 +250,7 @@ public partial class OmniDrawer
     /// menu item that navigates.</summary>
     private void OnLocationChanged(object? _, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
     {
-        if (IsOverlayMode && Open)
+        if (!_disposed && AutoCloseOnNavigate && IsOverlayMode && Open)
         {
             ObserveTask(InvokeAsync(CloseAsync), "OmniDrawer.CloseOnNavigation");
         }

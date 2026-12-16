@@ -7742,6 +7742,7 @@ button.omni-pagination-btn.omni-active {
 }
 
 .omni-popover {
+  transition-property: none;
   position: absolute;
   z-index: var(--omni-z-overlay);
   background: var(--omni-bg-elev);

@@ -7,6 +7,186 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task Escape_NestedPopoversInDialog_ClosesOnlyInnermostLayer()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var calls = await page.EvaluateAsync<string[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const host = document.createElement('div');
+                host.innerHTML = '<section id="outer-panel"><div id="inner-panel"><button>Action</button></div></section>';
+                document.body.append(host);
+                const calls = [];
+                const dotnet = { invokeMethodAsync: async name => { calls.push(name); } };
+                const layers = ['outer-panel', 'inner-panel'];
+                function release(id) {
+                    invoke('unregisterEsc', [id]);
+                    invoke('unregisterClickOutside', [id]);
+                }
+                try {
+                    invoke('setupOverlay', ['modal', host, { dotnet, method: 'dialog' }]);
+                    for (const id of layers) {
+                        invoke('registerClickOutside', [id, '#' + id, dotnet]);
+                        invoke('registerEsc', [id, dotnet, id]);
+                    }
+                    function escape() {
+                        host.querySelector('button').dispatchEvent(new KeyboardEvent('keydown',
+                            { key: 'Escape', cancelable: true, bubbles: true }));
+                    }
+                    escape();
+                    release('inner-panel');
+                    escape();
+                    release('outer-panel');
+                    escape();
+                    return calls;
+                } finally {
+                    for (const id of layers) release(id);
+                    invoke('teardownOverlay', ['modal']);
+                    host.remove();
+                }
+            }
+            """);
+        Assert.Equal(new[] { "inner-panel", "outer-panel", "dialog" }, calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Dialog_StackedOverlays_RestoreSurvivingOpener(bool parentFirst)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var focus = await page.EvaluateAsync<string[]>("""
+            async parentFirst => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const host = document.createElement('div');
+                host.innerHTML = '<button id="opener">Open</button><div role="dialog"><input id="parent"></div>' +
+                    '<div role="dialog"><input id="child"><button id="last">Done</button></div>';
+                document.body.append(host);
+                const [opener, parent, child] = host.children;
+                const result = [];
+                try {
+                    opener.focus();
+                    invoke('setupOverlay', ['first', parent]);
+                    result.push(document.activeElement.id);
+                    invoke('setupOverlay', ['second', child]);
+                    result.push(document.activeElement.id);
+                    child.lastChild.focus();
+                    invoke('teardownOverlay', [parentFirst ? 'first' : 'second']);
+                    (parentFirst ? parent : child).remove();
+                    result.push(document.activeElement.id);
+                    invoke('teardownOverlay', [parentFirst ? 'second' : 'first']);
+                    result.push(document.activeElement.id);
+                    return result;
+                } finally {
+                    invoke('teardownOverlay', ['second']);
+                    invoke('teardownOverlay', ['first']);
+                    host.remove();
+                }
+            }
+            """, parentFirst);
+        Assert.Equal(new[] { "parent", "child", parentFirst ? "last" : "parent", "opener" }, focus);
+    }
+
+    [Fact]
+    public async Task Popover_NestedClippingContainers_StaysInsideIntersectionAndRecoversOnResize()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(page.Locator(".omni-popover-wrap").First).ToHaveCSSAsync("position", "relative");
+        var results = await page.EvaluateAsync<bool[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const outer = document.createElement('div');
+                outer.style.cssText = 'transition-property:none;position:fixed;top:20px;left:20px;width:180px;height:140px;overflow:hidden';
+                outer.innerHTML = '<div style="overflow:auto;width:600px;height:500px">' +
+                    '<div style="position:relative;width:40px;margin:60px 0 0 110px;height:24px">' +
+                    '<div class="omni-popover omni-popover-bottom" style="width:300px;animation:none">' +
+                    '<div style="height:220px">Content</div></div></div></div>';
+                document.body.append(outer);
+                try {
+                    const panel = outer.querySelector('.omni-popover');
+                    invoke('popoverAutoFlip', [panel.parentElement]);
+                    const r = panel.getBoundingClientRect();
+                    const clip = outer.getBoundingClientRect();
+                    const inside = r.left >= clip.left && r.right <= clip.right && r.top >= clip.top && r.bottom <= clip.bottom;
+                    const scrollable = panel.scrollHeight > panel.clientHeight && getComputedStyle(panel).overflowY === 'auto';
+                    outer.style.width = '600px';
+                    outer.style.height = '500px';
+                    invoke('popoverAutoFlip', [panel.parentElement]);
+                    return [inside, scrollable, panel.offsetWidth === 300 && panel.offsetHeight >= 220];
+                } finally { outer.remove(); }
+            }
+            """);
+        Assert.Equal(new[] { true, true, true }, results);
+    }
+
+    [Fact]
+    public async Task Menu_KeyboardInPopover_SkipsDisabledItemsAndWraps()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trigger = page.GetByRole(AriaRole.Button, new() { Name = "Mais opções", Exact = true }).First;
+        await trigger.FocusAsync();
+        await trigger.PressAsync("Enter");
+        var panel = page.GetByRole(AriaRole.Dialog, new() { Name = "Mais opções" });
+        var items = panel.GetByRole(AriaRole.Menuitem);
+        await Expect(items.First).ToHaveAttributeAsync("tabindex", "0");
+        await items.Nth(1).EvaluateAsync("item => item.disabled = true");
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(items.First).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("ArrowDown");
+        await Expect(items.Nth(2)).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("End");
+        await Expect(items.Last).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("ArrowDown");
+        await Expect(items.First).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("ArrowUp");
+        await Expect(items.Last).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Home");
+        await Expect(items.First).ToBeFocusedAsync();
+        await Expect(panel.Locator("[role=menuitem][tabindex='0']")).ToHaveCountAsync(1);
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(trigger).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public async Task Drawer_NarrowViewport_KeepsVariantSelectorReachable()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.SetViewportSizeAsync(360, 800);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/wireframes/drawer-variants");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var drawer = page.Locator(".omni-drawer").First;
+        await Expect(drawer).ToHaveAttributeAsync("inert", "");
+        var group = page.GetByRole(AriaRole.Group, new() { Name = "Variante do Drawer" });
+        foreach (var variant in new[] { "Persistent", "Mini", "Temporary", "Responsive" })
+        {
+            var button = group.GetByRole(AriaRole.Button, new() { Name = variant, Exact = true });
+            await button.ClickAsync();
+            await Expect(button).ToHaveAttributeAsync("aria-pressed", "true");
+            await Expect(drawer).ToHaveAttributeAsync("data-variant", variant.ToLowerInvariant());
+            if (variant is "Temporary" or "Responsive") await Expect(drawer).ToHaveAttributeAsync("inert", "");
+            await page.WaitForFunctionAsync("""
+                () => {
+                    const main = document.querySelector('.omni-main');
+                    return main.scrollWidth <= main.clientWidth + 1;
+                }
+                """);
+        }
+    }
+
+    [Fact]
     public async Task Popover_EscapeInsidePanel_ReturnsToTrigger()
     {
         await using var context = await fixture.CreateContextAsync();

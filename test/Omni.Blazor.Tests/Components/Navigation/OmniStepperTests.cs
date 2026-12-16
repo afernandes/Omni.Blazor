@@ -49,6 +49,22 @@ public class OmniStepperTests : TestContextBase
         Assert.True(nodes.Count >= 3);
     }
 
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(2, 0)]
+    public void Navigate_DisabledIntermediateStep_SkipsInBothDirections(int start, int expected)
+    {
+        var changes = new List<int>();
+        var cut = Render<OmniStepper>(p => p.Add(c => c.ActiveStep, start)
+            .Add(c => c.ActiveStepChanged, changes.Add)
+            .AddChildContent<OmniStep>(s => s.Add(c => c.Title, "First"))
+            .AddChildContent<OmniStep>(s => s.Add(c => c.Title, "Unavailable").Add(c => c.Disabled, true))
+            .AddChildContent<OmniStep>(s => s.Add(c => c.Title, "Last")));
+        cut.FindAll(".omni-stepper-foot button")[start == 0 ? 1 : 0].Click();
+        Assert.Equal([expected], changes);
+        Assert.Equal(expected, cut.Instance.ActiveStep);
+    }
+
     [Fact]
     public void Default_button_texts_render_in_footer()
     {

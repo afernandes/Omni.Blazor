@@ -207,6 +207,32 @@ public class OmniTabsTests : TestContextBase
     }
 
     [Fact]
+    public void Render_ParentRenamesActiveTab_UpdatesNameAndPreservesSelection()
+    {
+        static RenderFragment Tabs(string title, string? icon = null) => builder =>
+        {
+            builder.OpenComponent<OmniTabItem>(0);
+            builder.AddAttribute(1, nameof(OmniTabItem.Title), "One");
+            builder.CloseComponent();
+            builder.OpenComponent<OmniTabItem>(2);
+            builder.AddAttribute(3, nameof(OmniTabItem.Title), title);
+            builder.AddAttribute(4, nameof(OmniTabItem.Icon), icon);
+            builder.CloseComponent();
+        };
+
+        var cut = Render<OmniTabs>(p => p.AddChildContent(Tabs("Two")));
+        cut.FindAll("[role=tab]")[1].Click();
+        cut.Render(p => p.AddChildContent(Tabs("Updated")));
+        Assert.Equal("Updated", cut.Find("[role=tab][aria-selected=true]").TextContent.Trim());
+        Assert.Empty(cut.FindComponents<OmniIcon>());
+
+        cut.Render(p => p.AddChildContent(Tabs("Updated", "home")));
+        Assert.Equal("home", Assert.Single(cut.FindComponents<OmniIcon>()).Instance.Name);
+        Assert.Equal("Updated", cut.Find("[role=tab][aria-selected=true] span:last-child").TextContent.Trim());
+        Assert.Single(cut.FindAll("[role=tab][tabindex='0']"));
+    }
+
+    [Fact]
     public void Render_SelectedTabRemoved_RestoresSingleTabStop()
     {
         var cut = Render<OmniTabs>(p => p

@@ -5,12 +5,13 @@
 
 @* Portal host that renders the stack of toast notifications pushed via NotificationService (positioned, auto-dismissing); place once in the root layout. *@
 
-@if (Notif.Messages.Count > 0)
+@if (Notif.Entries is { Count: > 0 } entries)
 {
     <div class="@HostCss">
-        @foreach (var m in Notif.Messages)
+        @foreach (var entry in entries)
         {
-            <div class="@ToastCss(m)" @onclick="@(() => OnClick(m))" role="alert">
+            var m = entry.Message;
+            <div @key="entry" class="@ToastCss(m)" @onclick="@(() => OnClick(entry))" role="@(m.Severity == NotificationSeverity.Error ? "alert" : "status")">
                 <div class="omni-toast-ico">
                     <OmniIcon Name="@IconFor(m.Severity)" Size="ComponentSize.Sm" />
                 </div>
@@ -22,13 +23,13 @@
                     @if (m.DetailContent is not null) { @m.DetailContent }
                     else if (!string.IsNullOrEmpty(m.Detail)) { <div class="omni-toast-detail">@m.Detail</div> }
                 </div>
-                <button class="omni-toast-close" type="button" @onclick="@(() => Close(m))" @onclick:stopPropagation>
+                <button class="omni-toast-close" type="button" aria-label="@Texts.Close" @onclick="@(() => Notif.Dismiss(entry))" @onclick:stopPropagation>
                     <OmniIcon Name="x" Size="ComponentSize.Sm" />
                 </button>
-                @if (m.ShowProgress && m.Duration > 0)
+                @if (m.ShowProgress && entry.Duration > 0)
                 {
                     <div class="omni-toast-progress">
-                        <div style="animation-duration: @(m.Duration.ToString(System.Globalization.CultureInfo.InvariantCulture))ms"></div>
+                        <div style="animation-duration: @(entry.Duration.ToString(System.Globalization.CultureInfo.InvariantCulture))ms"></div>
                     </div>
                 }
             </div>
@@ -39,13 +40,13 @@
 @code {
     protected override void OnInitialized() => Notif.OnChange += Refresh;
     public void Dispose() => Notif.OnChange -= Refresh;
-    private void Refresh() => InvokeAsync(StateHasChanged);
+    private void Refresh() => ObserveTask(InvokeAsync(StateHasChanged), "OmniNotificationHost.Refresh");
 
-    private void Close(NotificationMessage m) => Notif.Remove(m);
-    private void OnClick(NotificationMessage m)
+    private void OnClick(NotificationEntry entry)
     {
-        m.OnClick?.Invoke(m);
-        if (m.CloseOnClick) Notif.Remove(m);
+        var message = entry.Message;
+        message.OnClick?.Invoke(message);
+        if (message.CloseOnClick) Notif.Dismiss(entry);
     }
 
     private string HostCss => "omni-toast-host " + Notif.Position switch

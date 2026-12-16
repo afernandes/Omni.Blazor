@@ -60,13 +60,31 @@ ns.viewportHeight = function () {
 
   // ESC key dispatcher
   const escRegistry = new Map();
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      escRegistry.forEach(function (entry) {
-        entry.dotnet.invokeMethodAsync(entry.method || 'OnEsc').catch(() => {});
-      });
+  // The dialog's capture listener must not dismiss the parent while a
+  // registered popup owns the focused control. Pick the innermost owner.
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size) return;
+    const top = Array.from(overlayStack.values()).at(-1)?.el;
+    let selected = null;
+    let owner = null;
+    for (const [key, entry] of escRegistry) {
+      const selector = outsideRegistry.get(key)?.selector;
+      const root = selector && document.querySelector(selector);
+      if (top && (!root || !top.contains(root))) continue;
+      if (!root?.contains(event.target)) {
+        if (!top && !owner) selected = entry;
+        continue;
+      }
+      if (!owner || owner.contains(root)) {
+        owner = root;
+        selected = entry;
+      }
     }
-  });
+    if (!selected) return;
+    event.preventDefault();
+    event.stopPropagation();
+    selected.dotnet.invokeMethodAsync(selected.method || 'OnEsc').catch(() => {});
+  }, true);
   ns.registerEsc = function (key, dotnet, method) { escRegistry.set(key, { dotnet, method }); };
   ns.unregisterEsc = function (key) { escRegistry.delete(key); };
 
@@ -439,12 +457,12 @@ ns.viewportHeight = function () {
   // initial focus and focus restoration as one deterministic unit.
   const contextMenuRegistry = new Map();
 
-  function contextMenuItems(root) {
-    return Array.from(root.querySelectorAll('[role="menuitem"]:not([disabled])'));
+  function menuItemAvailable(item) {
+    return !item.matches(':disabled, [aria-disabled="true"]') && !item.closest('[hidden], [inert]')
+      && item.getClientRects().length > 0 && getComputedStyle(item).visibility !== 'hidden';
   }
 
-  function contextMenuFocus(root, edgeOrDelta) {
-    const items = contextMenuItems(root);
+  function contextMenuFocus(root, edgeOrDelta, items = Array.from(root.querySelectorAll('[role="menuitem"]')).filter(menuItemAvailable)) {
     if (!items.length) return;
     const current = items.indexOf(document.activeElement);
     let next;
@@ -455,6 +473,47 @@ ns.viewportHeight = function () {
       : (current + edgeOrDelta + items.length) % items.length;
     try { items[next].focus({ preventScroll: true }); } catch { items[next].focus(); }
   }
+
+  // Context-menu hosts own their own focus and Escape handling. Other menus
+  // need one keyboard entry point, even when their children change.
+  const menuBindings = new WeakMap();
+  const menuSteps = new Map([['ArrowDown', 1], ['ArrowUp', -1], ['Home', 'first'], ['End', 'last']]);
+
+  ns.attachMenu = function (root) {
+    if (!root?.isConnected || root.closest('.omni-context-menu') || menuBindings.has(root)) return;
+    const items = () => Array.from(root.querySelectorAll('[role="menuitem"]'))
+      .filter(item => item.closest('[role="menu"]') === root);
+    function sync() {
+      const all = items();
+      const enabled = all.filter(menuItemAvailable);
+      const current = enabled.includes(document.activeElement) ? document.activeElement : enabled[0];
+      for (const item of all) item.tabIndex = item === current ? 0 : -1;
+    }
+    function navigate(event) {
+      if (event.target.closest('[role="menu"]') !== root || event.altKey || event.ctrlKey || event.metaKey) return;
+      const step = menuSteps.get(event.key);
+      if (step === undefined) return;
+      event.preventDefault();
+      event.stopPropagation();
+      contextMenuFocus(root, step, items().filter(menuItemAvailable));
+    }
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { childList: true, subtree: true, attributes: true,
+      attributeFilter: ['disabled', 'aria-disabled', 'hidden', 'inert'] });
+    root.addEventListener('keydown', navigate);
+    root.addEventListener('focusin', sync);
+    menuBindings.set(root, { observer, navigate, sync });
+    sync();
+  };
+
+  ns.detachMenu = function (root) {
+    const binding = menuBindings.get(root);
+    if (!binding) return;
+    binding.observer.disconnect();
+    root.removeEventListener('keydown', binding.navigate);
+    root.removeEventListener('focusin', binding.sync);
+    menuBindings.delete(root);
+  };
 
   function contextMenuOpener(entry) {
     if (entry.opener && entry.opener.isConnected) return entry.opener;
@@ -604,28 +663,26 @@ ns.viewportHeight = function () {
     }
   };
 
-  // Encontra o "clipping rect" do popover — o retângulo onde ele PODE
-  // aparecer sem ficar atrás de outros elementos. Sem teleport, o
-  // popover é position:absolute e fica limitado ao container do
-  // trigger. Walk up procurando o 1º ancestral com overflow!=visible
-  // (sub-sidebars, modais com scroll, drawers). Fallback: viewport.
-  // Usado pelo popoverAutoFlip ao invés do clientWidth/clientHeight.
+  // Only the intersection of the viewport and all clipping ancestors is visible.
   function popoverClippingRect(el) {
-    let p = el.parentElement;
-    while (p && p !== document.body && p !== document.documentElement) {
-      const s = getComputedStyle(p);
-      if (s.overflow !== 'visible' || s.overflowX !== 'visible' || s.overflowY !== 'visible') {
-        return p.getBoundingClientRect();
+    const bounds = { left: 0, top: 0, right: document.documentElement.clientWidth,
+      bottom: document.documentElement.clientHeight };
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const style = getComputedStyle(p);
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+      const rect = p.getBoundingClientRect();
+      if (style.overflowX !== 'visible') {
+        const left = rect.left + p.clientLeft;
+        bounds.left = Math.max(bounds.left, left);
+        bounds.right = Math.min(bounds.right, left + p.clientWidth);
       }
-      p = p.parentElement;
+      if (style.overflowY !== 'visible') {
+        const top = rect.top + p.clientTop;
+        bounds.top = Math.max(bounds.top, top);
+        bounds.bottom = Math.min(bounds.bottom, top + p.clientHeight);
+      }
     }
-    return {
-      left: 0, top: 0,
-      right: document.documentElement.clientWidth,
-      bottom: document.documentElement.clientHeight,
-      width: document.documentElement.clientWidth,
-      height: document.documentElement.clientHeight
-    };
+    return bounds;
   }
 
   // Auto-flip + clamp para popovers já abertos. Estratégia (inspirada
@@ -674,6 +731,19 @@ ns.viewportHeight = function () {
 
     const PAD = 8;
     const bounds = popoverClippingRect(pop);
+    // Measure without the previous constraint so a resized panel can grow again.
+    pop.style.minWidth = pop.style.maxWidth = pop.style.maxHeight = pop.style.overflow = '';
+    const width = Math.max(0, bounds.right - bounds.left - PAD * 2);
+    const height = Math.max(0, bounds.bottom - bounds.top - PAD * 2);
+    if (pop.offsetWidth > width) {
+      pop.style.minWidth = '0';
+      pop.style.maxWidth = width + 'px';
+      pop.style.overflow = 'auto';
+    }
+    if (pop.offsetHeight > height) {
+      pop.style.maxHeight = height + 'px';
+      pop.style.overflow = 'auto';
+    }
 
     // ── Horizontal flip (bottom/top → flip align-end) ──────────────
     if (initialPos === 'bottom' || initialPos === 'top') {
@@ -911,6 +981,9 @@ ns.viewportHeight = function () {
 
     // A standard sheet shares the page with its opener and must not trap focus.
     const standardSheet = () => el.matches('[data-omni-sheet][aria-modal="false"]');
+    // Publish the new owner before focusin fires synchronously. Otherwise the
+    // previous modal immediately pulls focus back to itself.
+    overlayStack.set(id, { el, prevFocus: standardSheet() ? null : prevFocus, keyHandler, focusHandler });
     const initial = standardSheet() ? null : preferredAutofocus(el);
     try { initial?.focus({ preventScroll: true }); } catch {}
     // If we focused an <input>, position caret at end (better UX than select-all).
@@ -1009,7 +1082,7 @@ ns.viewportHeight = function () {
 
     // Combine into one keydown handler on document.
     function keyHandler(e) {
-      if (!isTopmost()) return;
+      if (!isTopmost() || e.defaultPrevented) return;
       if (standardSheet()) {
         if (el.contains(e.target)) escKey(e);
         return;
@@ -1031,7 +1104,6 @@ ns.viewportHeight = function () {
     }
     document.addEventListener('focusin', focusHandler, true);
 
-    overlayStack.set(id, { el, prevFocus: standardSheet() ? null : prevFocus, keyHandler, focusHandler });
     return true;
   };
 
@@ -1040,11 +1112,16 @@ ns.viewportHeight = function () {
   ns.teardownOverlay = function (id) {
     const ctx = overlayStack.get(id);
     if (!ctx) return false;
+    const wasTop = Array.from(overlayStack.keys()).at(-1) === id;
     overlayStack.delete(id);
+    // A parent may close before its child, including during navigation.
+    for (const remaining of overlayStack.values()) {
+      if (remaining.prevFocus && ctx.el.contains(remaining.prevFocus)) remaining.prevFocus = ctx.prevFocus;
+    }
     document.removeEventListener('keydown', ctx.keyHandler, true);
     document.removeEventListener('focusin', ctx.focusHandler, true);
     // Restore focus to the previously-focused element (if it still exists in DOM).
-    if (ctx.prevFocus && document.body.contains(ctx.prevFocus)) {
+    if (wasTop && ctx.prevFocus && document.body.contains(ctx.prevFocus)) {
       try { ctx.prevFocus.focus({ preventScroll: true }); } catch {}
     }
     return true;

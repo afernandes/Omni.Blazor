@@ -101,6 +101,17 @@ public class OmniAccordionItemTests : TestContextBase
     }
 
     [Fact]
+    public void Render_ParentCollapsesExpandedItem_UpdatesVisibilityAndAria()
+    {
+        var cut = Render<OmniAccordionItem>(p => p.Add(c => c.Expanded, true));
+        Assert.False(cut.Find(".omni-accordion-body-outer").HasAttribute("inert"));
+        cut.Render(p => p.Add(c => c.Expanded, false));
+        Assert.True(cut.Find(".omni-accordion-body-outer").HasAttribute("inert"));
+        Assert.Equal("false", cut.Find("button").GetAttribute("aria-expanded"));
+        Assert.DoesNotContain("omni-expanded", cut.Find(".omni-accordion-item").ClassList);
+    }
+
+    [Fact]
     public void Recompute_fires_when_Expanded_param_changes_and_DOM_reflects_it()
     {
         var cut = Render<OmniAccordionItem>(p => p

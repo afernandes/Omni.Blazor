@@ -55,13 +55,13 @@
 </OmniPanelMenuItem>")">
             <div style="max-width: 260px;">
                 <OmniPanelMenuSection Label="Operação">
-                    <OmniPanelMenu>
+                    <OmniPanelMenu aria-label="Operação">
                         <OmniPanelMenuItem Text="Dashboard" Icon="layout-dashboard" Path="dashboard" />
                         <OmniPanelMenuItem Text="PDV" Icon="shopping-cart" Path="pdv" Count="3" />
                     </OmniPanelMenu>
                 </OmniPanelMenuSection>
                 <OmniPanelMenuSection Label="Cadastros">
-                    <OmniPanelMenu>
+                    <OmniPanelMenu aria-label="Cadastros">
                         <OmniPanelMenuItem Text="Cadastros" Icon="database">
                             <OmniPanelMenuItem Text="Clientes" Path="cadastros/clientes" />
                             <OmniPanelMenuItem Text="Produtos" Path="cadastros/produtos" />
@@ -80,7 +80,7 @@
     <OmniPanelMenuItem Text=""Spam"" Icon=""alert-circle"" Count=""42"" Path=""/spam"" />
 </OmniPanelMenu>")">
             <div style="max-width: 260px;">
-                <OmniPanelMenu>
+                <OmniPanelMenu aria-label="Indicadores de quantidade">
                     <OmniPanelMenuItem Text="Inbox" Icon="mail" Count="12" Path="inbox" />
                     <OmniPanelMenuItem Text="Drafts" Icon="file-text" Count="3" Path="drafts" />
                     <OmniPanelMenuItem Text="Spam" Icon="alert-circle" Count="42" Path="spam" />
@@ -112,7 +112,7 @@
     </OmniPanelMenuItem>
 </OmniPanelMenuItem>")">
             <div style="max-width: 280px;">
-                <OmniPanelMenu>
+                <OmniPanelMenu aria-label="Categorias em vários níveis">
                     <OmniPanelMenuItem Text="Pedidos" Icon="package" Count="28" CountKind="MenuMetaKind.Warn" Expanded="true">
                         <OmniPanelMenuItem Text="Em aberto" Count="4" />
                         <OmniPanelMenuItem Text="Na cozinha" Icon="zap" Count="12" CountKind="MenuMetaKind.Warn" Expanded="true">
@@ -145,7 +145,7 @@
 </OmniSidebar>")">
             <div style="display:flex; gap:24px; align-items:flex-start;">
                 <OmniDrawer Collapsed="true" Style="position:relative; min-height:340px; padding:14px 6px; border-radius:12px;">
-                    <OmniPanelMenu>
+                    <OmniPanelMenu aria-label="Navegação recolhida">
                         <OmniPanelMenuItem Text="Dashboard" Icon="layout-dashboard" Path="dashboard" />
                         <OmniPanelMenuItem Text="PDV" Icon="shopping-cart" Path="pdv" Count="3" CountKind="MenuMetaKind.Accent" />
                         <OmniPanelMenuItem Text="Pedidos" Icon="package" Count="28" CountKind="MenuMetaKind.Warn">

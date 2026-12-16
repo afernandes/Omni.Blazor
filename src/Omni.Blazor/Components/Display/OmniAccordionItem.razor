@@ -17,7 +17,7 @@
         </span>
         <span class="omni-accordion-chevron"><OmniIcon Name="chevron-right" Size="ComponentSize.Sm" /></span>
     </button>
-    <div class="omni-accordion-body-outer">
+    <div class="omni-accordion-body-outer" inert="@(!IsExpanded)">
         <div class="omni-accordion-body-inner">
             @ChildContent
         </div>
@@ -49,7 +49,7 @@
         .AddClass(Class)
         .Build();
 
-    // ParameterState: lets a parent push Expanded=true into the item without
+    // Apply changes to the bound state in either direction without
     // bouncing the internal toggle state on every unrelated re-render.
     private readonly ParameterState<bool> _expandedState;
 
@@ -66,7 +66,8 @@
 
     private void SyncExpandedFromParam()
     {
-        if (Expanded && !_expanded) _expanded = true;
+        if (Expanded && !_expanded) Parent?.NotifyExpanding(this);
+        _expanded = Expanded;
         RecomputeCount++;
     }
 
