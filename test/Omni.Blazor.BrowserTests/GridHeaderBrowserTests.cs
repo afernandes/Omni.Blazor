@@ -119,9 +119,12 @@ public sealed class GridHeaderBrowserTests(BrowserFixture fixture)
         var demo = page.Locator(".omni-section-demo").Filter(new() { Has = loading });
         var grid = demo.Locator(".omni-grid");
         var row = grid.Locator("tbody tr").First;
-        foreach (var density in new[] { "compact", "comfortable", "spacious" })
+        await page.EvaluateAsync("async () => { await document.fonts.ready; }");
+        foreach (var (density, padding) in new[] { ("compact", "7px"), ("comfortable", "12px"), ("spacious", "16px") })
         {
             await page.EvaluateAsync("d => document.documentElement.dataset.density = d", density);
+            // The attribute can change before the cells adopt the new density.
+            await Expect(row.Locator("td").First).ToHaveCSSAsync("padding-top", padding);
             var height = (await row.BoundingBoxAsync())!.Height;
             await loading.ClickAsync();
             var bar = row.Locator(".omni-grid-cell-numeric .omni-grid-skeleton-bar");
@@ -134,6 +137,7 @@ public sealed class GridHeaderBrowserTests(BrowserFixture fixture)
                     return Math.abs(gap - parseFloat(getComputedStyle(td).paddingRight)) < 1;
                 }
                 """));
+            await Expect(row.Locator("td").First).ToHaveCSSAsync("padding-top", padding);
             Assert.InRange(Math.Abs((await row.BoundingBoxAsync())!.Height - height), 0, 3);
             await demo.GetByText("Com dados", new() { Exact = true }).ClickAsync();
             await Expect(grid).ToHaveAttributeAsync("aria-busy", "false");

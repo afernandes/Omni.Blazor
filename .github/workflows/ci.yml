@@ -92,6 +92,22 @@ jobs:
               --results-directory "${{ github.workspace }}/coverage"
           done
 
+      # The editor crash during axe analysis reproduced on Windows with Firefox 159.
+      - name: Install Firefox for Windows dialog regressions
+        if: matrix.os == 'windows-latest'
+        run: pwsh test/Omni.Blazor.BrowserTests/bin/Release/net10.0/playwright.ps1 install firefox
+
+      - name: Check dialog accessibility in Firefox on Windows
+        if: matrix.os == 'windows-latest'
+        env:
+          OMNI_BROWSER_HOST: server
+          OMNI_BROWSER_ENGINE: firefox
+          OMNI_BROWSER_CONFIGURATION: Release
+        run: >-
+          dotnet test test/Omni.Blazor.BrowserTests/Omni.Blazor.BrowserTests.csproj
+          --configuration Release --no-build
+          --filter "FullyQualifiedName~DataGridFormBrowserTests.DataGridForm_showcase_has_no_axe_violations|FullyQualifiedName~AdvancedDataEntryBrowserTests.EntityPicker_selects_a_local_entity_and_dialog_is_accessible"
+
       - name: Coverage gate (>= 80% line)
         if: matrix.os == 'ubuntu-latest'
         run: python3 scripts/check_coverage.py 80 coverage Omni.Blazor Omni.Blazor.Spreadsheet Omni.Blazor.Reporting Omni.Blazor.Ai Omni.Localization Omni.Localization.Json Omni.Localization.Po Omni.Blazor.ManifestGen Omni.Blazor.Mcp
