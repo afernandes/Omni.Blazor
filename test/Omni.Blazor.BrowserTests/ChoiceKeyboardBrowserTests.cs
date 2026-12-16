@@ -1,0 +1,73 @@
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace Omni.Blazor.BrowserTests;
+
+[Collection(BrowserCollection.Name)]
+public sealed class ChoiceKeyboardBrowserTests(BrowserFixture fixture)
+{
+    [Theory]
+    [InlineData("Mesa")]
+    [InlineData("Mesas")]
+    public async Task ListBox_EndAndHome_RevealsOptionWithoutMovingPage(string name)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context);
+        var list = page.GetByRole(AriaRole.Listbox, new() { Name = name, Exact = true });
+        await list.EvaluateAsync("el => el.scrollIntoView({block: 'center'})");
+        await list.FocusAsync();
+        var top = await list.EvaluateAsync<double>("el => el.getBoundingClientRect().top");
+        foreach (var key in new[] { "End", "Home" })
+        {
+            await list.PressAsync(key);
+            var options = list.GetByRole(AriaRole.Option);
+            var current = key == "End" ? options.Last : options.First;
+            await Expect(list).ToHaveAttributeAsync("aria-activedescendant", (await current.GetAttributeAsync("id"))!);
+            await Expect(current).ToBeInViewportAsync(new() { Ratio = 0.98f });
+            Assert.InRange(await list.EvaluateAsync<double>("el => el.getBoundingClientRect().top"), top - 1, top + 1);
+        }
+    }
+
+    [Theory]
+    [InlineData("Categorias de pizza", "Space", false)]
+    [InlineData("Bairros", "Enter", true)]
+    [InlineData("Bairros da consulta remota", "ArrowDown", true)]
+    public async Task MultiSelect_KeyboardOpenAndEscape_ManagesFocusAndSelection(string name, string key, bool searchable)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context);
+        var trigger = page.GetByRole(AriaRole.Combobox, new() { Name = name, Exact = true });
+        await trigger.EvaluateAsync("e => e.scrollIntoView({block:'center'})");
+        await trigger.PressAsync(key);
+        await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+        var dialog = page.Locator(".omni-popover:has(.omni-multiselect-popover)");
+        await Expect(dialog).ToBeVisibleAsync();
+        await Expect(trigger).ToHaveAttributeAsync("aria-controls", (await dialog.GetAttributeAsync("id"))!);
+        var list = dialog.GetByRole(AriaRole.Listbox, new() { Name = name, Exact = true });
+        await Expect(list).ToBeVisibleAsync();
+        if (searchable)
+        {
+            await Expect(dialog.Locator("input")).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("ArrowDown");
+        }
+        await Expect(list).ToBeFocusedAsync();
+        var option = list.GetByRole(AriaRole.Option).First;
+        await list.PressAsync("Home");
+        var selected = await option.GetAttributeAsync("aria-selected");
+        await list.PressAsync("Space");
+        await Expect(option).ToHaveAttributeAsync("aria-selected", selected == "true" ? "false" : "true");
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(dialog).ToHaveCountAsync(0);
+        await Expect(trigger).ToBeFocusedAsync();
+        Assert.Null(await trigger.GetAttributeAsync("aria-controls"));
+    }
+
+    private async Task<IPage> OpenAsync(IBrowserContext context)
+    {
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.SetViewportSizeAsync(360, 800);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/selection-extras");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        return page;
+    }
+}

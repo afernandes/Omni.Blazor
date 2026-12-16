@@ -10903,6 +10903,11 @@ button.omni-upload-file-remove:hover {
   width: 100%;
 }
 
+.omni-listbox[aria-invalid=true],
+.omni-multiselect-trigger[aria-invalid=true] {
+  border-color: var(--omni-danger);
+}
+
 .omni-multiselect-trigger {
   display: flex;
   align-items: center;

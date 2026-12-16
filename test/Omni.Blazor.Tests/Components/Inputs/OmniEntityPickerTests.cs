@@ -16,6 +16,16 @@ public sealed class OmniEntityPickerTests : TestContextBase
         new(2, "Pão")
     ];
 
+    [Fact]
+    public void Render_RequiredPicker_ExposesStateOnCombobox()
+    {
+        var cut = RenderLocal();
+        cut.Render(p => p.Add(c => c.Required, true));
+        var trigger = cut.Find("[role=combobox]");
+        Assert.Equal("true", trigger.GetAttribute("aria-required"));
+        Assert.Equal("false", trigger.GetAttribute("aria-invalid"));
+    }
+
     private IRenderedComponent<OmniEntityPicker<Produto, int>> RenderLocal(int value = 0)
         => Render<OmniEntityPicker<Produto, int>>(parameters => parameters
             .Add(component => component.Items, Produtos)

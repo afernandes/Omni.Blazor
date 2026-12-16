@@ -19,7 +19,9 @@
 @{
     var options = Options;
 }
-<div id="@InputId" class="@RootCss" style="@RootStyle"
+<div @ref="_choiceRoot" id="@InputId" class="@RootCss" style="@RootStyle"
+     aria-invalid="@(IsInvalid ? "true" : null)"
+     aria-required="@(Required ? "true" : null)"
      role="listbox"
      aria-label="@AriaLabel"
      aria-readonly="@(ReadOnly ? "true" : null)"
