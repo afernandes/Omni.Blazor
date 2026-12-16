@@ -60,13 +60,31 @@ ns.viewportHeight = function () {
 
   // ESC key dispatcher
   const escRegistry = new Map();
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      escRegistry.forEach(function (entry) {
-        entry.dotnet.invokeMethodAsync(entry.method || 'OnEsc').catch(() => {});
-      });
+  // The dialog's capture listener must not dismiss the parent while a
+  // registered popup owns the focused control. Pick the innermost owner.
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size) return;
+    const top = Array.from(overlayStack.values()).at(-1)?.el;
+    let selected = null;
+    let owner = null;
+    for (const [key, entry] of escRegistry) {
+      const selector = outsideRegistry.get(key)?.selector;
+      const root = selector && document.querySelector(selector);
+      if (top && (!root || !top.contains(root))) continue;
+      if (!root?.contains(event.target)) {
+        if (!top && !owner) selected = entry;
+        continue;
+      }
+      if (!owner || owner.contains(root)) {
+        owner = root;
+        selected = entry;
+      }
     }
-  });
+    if (!selected) return;
+    event.preventDefault();
+    event.stopPropagation();
+    selected.dotnet.invokeMethodAsync(selected.method || 'OnEsc').catch(() => {});
+  }, true);
   ns.registerEsc = function (key, dotnet, method) { escRegistry.set(key, { dotnet, method }); };
   ns.unregisterEsc = function (key) { escRegistry.delete(key); };
 
@@ -911,6 +929,9 @@ ns.viewportHeight = function () {
 
     // A standard sheet shares the page with its opener and must not trap focus.
     const standardSheet = () => el.matches('[data-omni-sheet][aria-modal="false"]');
+    // Publish the new owner before focusin fires synchronously. Otherwise the
+    // previous modal immediately pulls focus back to itself.
+    overlayStack.set(id, { el, prevFocus: standardSheet() ? null : prevFocus, keyHandler, focusHandler });
     const initial = standardSheet() ? null : preferredAutofocus(el);
     try { initial?.focus({ preventScroll: true }); } catch {}
     // If we focused an <input>, position caret at end (better UX than select-all).
@@ -1009,7 +1030,7 @@ ns.viewportHeight = function () {
 
     // Combine into one keydown handler on document.
     function keyHandler(e) {
-      if (!isTopmost()) return;
+      if (!isTopmost() || e.defaultPrevented) return;
       if (standardSheet()) {
         if (el.contains(e.target)) escKey(e);
         return;
@@ -1031,7 +1052,6 @@ ns.viewportHeight = function () {
     }
     document.addEventListener('focusin', focusHandler, true);
 
-    overlayStack.set(id, { el, prevFocus: standardSheet() ? null : prevFocus, keyHandler, focusHandler });
     return true;
   };
 
@@ -1040,11 +1060,16 @@ ns.viewportHeight = function () {
   ns.teardownOverlay = function (id) {
     const ctx = overlayStack.get(id);
     if (!ctx) return false;
+    const wasTop = Array.from(overlayStack.keys()).at(-1) === id;
     overlayStack.delete(id);
+    // A parent may close before its child, including during navigation.
+    for (const remaining of overlayStack.values()) {
+      if (remaining.prevFocus && ctx.el.contains(remaining.prevFocus)) remaining.prevFocus = ctx.prevFocus;
+    }
     document.removeEventListener('keydown', ctx.keyHandler, true);
     document.removeEventListener('focusin', ctx.focusHandler, true);
     // Restore focus to the previously-focused element (if it still exists in DOM).
-    if (ctx.prevFocus && document.body.contains(ctx.prevFocus)) {
+    if (wasTop && ctx.prevFocus && document.body.contains(ctx.prevFocus)) {
       try { ctx.prevFocus.focus({ preventScroll: true }); } catch {}
     }
     return true;

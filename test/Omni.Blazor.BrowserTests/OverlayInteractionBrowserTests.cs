@@ -7,6 +7,93 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task Escape_NestedPopoversInDialog_ClosesOnlyInnermostLayer()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var calls = await page.EvaluateAsync<string[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const host = document.createElement('div');
+                host.innerHTML = '<section id="outer-panel"><div id="inner-panel"><button>Action</button></div></section>';
+                document.body.append(host);
+                const calls = [];
+                const dotnet = { invokeMethodAsync: async name => { calls.push(name); } };
+                const layers = ['outer-panel', 'inner-panel'];
+                function release(id) {
+                    invoke('unregisterEsc', [id]);
+                    invoke('unregisterClickOutside', [id]);
+                }
+                try {
+                    invoke('setupOverlay', ['modal', host, { dotnet, method: 'dialog' }]);
+                    for (const id of layers) {
+                        invoke('registerClickOutside', [id, '#' + id, dotnet]);
+                        invoke('registerEsc', [id, dotnet, id]);
+                    }
+                    function escape() {
+                        host.querySelector('button').dispatchEvent(new KeyboardEvent('keydown',
+                            { key: 'Escape', cancelable: true, bubbles: true }));
+                    }
+                    escape();
+                    release('inner-panel');
+                    escape();
+                    release('outer-panel');
+                    escape();
+                    return calls;
+                } finally {
+                    for (const id of layers) release(id);
+                    invoke('teardownOverlay', ['modal']);
+                    host.remove();
+                }
+            }
+            """);
+        Assert.Equal(new[] { "inner-panel", "outer-panel", "dialog" }, calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Dialog_StackedOverlays_RestoreSurvivingOpener(bool parentFirst)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var focus = await page.EvaluateAsync<string[]>("""
+            async parentFirst => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const host = document.createElement('div');
+                host.innerHTML = '<button id="opener">Open</button><div role="dialog"><input id="parent"></div>' +
+                    '<div role="dialog"><input id="child"><button id="last">Done</button></div>';
+                document.body.append(host);
+                const [opener, parent, child] = host.children;
+                const result = [];
+                try {
+                    opener.focus();
+                    invoke('setupOverlay', ['first', parent]);
+                    result.push(document.activeElement.id);
+                    invoke('setupOverlay', ['second', child]);
+                    result.push(document.activeElement.id);
+                    child.lastChild.focus();
+                    invoke('teardownOverlay', [parentFirst ? 'first' : 'second']);
+                    (parentFirst ? parent : child).remove();
+                    result.push(document.activeElement.id);
+                    invoke('teardownOverlay', [parentFirst ? 'second' : 'first']);
+                    result.push(document.activeElement.id);
+                    return result;
+                } finally {
+                    invoke('teardownOverlay', ['second']);
+                    invoke('teardownOverlay', ['first']);
+                    host.remove();
+                }
+            }
+            """, parentFirst);
+        Assert.Equal(new[] { "parent", "child", parentFirst ? "last" : "parent", "opener" }, focus);
+    }
+
+    [Fact]
     public async Task Popover_EscapeInsidePanel_ReturnsToTrigger()
     {
         await using var context = await fixture.CreateContextAsync();
