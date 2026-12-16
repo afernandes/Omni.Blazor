@@ -605,8 +605,8 @@ a {
   text-decoration: none;
 }
 
-a:hover {
-  color: var(--omni-accent);
+a:where(:hover) {
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
 }
 
 a:not([href]):not([class]), a:not([href]):not([class]):hover {
@@ -3159,17 +3159,17 @@ progress {
 
 .omni-card-tone-accent {
   --omni-card-tone: var(--omni-accent);
-  --omni-card-tone-fg: #fff;
+  --omni-card-tone-fg: var(--omni-accent-fg);
 }
 
 .omni-card-tone-info {
   --omni-card-tone: var(--omni-info);
-  --omni-card-tone-fg: #fff;
+  --omni-card-tone-fg: #111;
 }
 
 .omni-card-tone-success {
   --omni-card-tone: var(--omni-good);
-  --omni-card-tone-fg: #fff;
+  --omni-card-tone-fg: #111;
 }
 
 .omni-card-tone-warning {
@@ -6400,7 +6400,7 @@ button.omni-select-load-more:disabled {
 }
 
 .omni-breadcrumb-sep {
-  color: var(--omni-line-strong);
+  color: var(--omni-fg-muted);
 }
 
 .omni-breadcrumb-current {
@@ -6791,7 +6791,7 @@ body.omni-grid-resizing * {
 }
 
 .omni-grid-row-warning td {
-  background: oklch(from var(--omni-accent) 0.97 0.04 h);
+  background: color-mix(in oklab, var(--omni-accent) 7%, var(--omni-bg-elev));
 }
 
 .omni-grid-row-warning td:first-child {
@@ -8542,7 +8542,7 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-mosaic-card-featured .omni-mosaic-mt {
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-bg));
 }
 
 .omni-mosaic-ic {
@@ -9793,7 +9793,7 @@ button.omni-upload-file-remove:hover {
   padding: 10px 12px;
   border: 1px dashed color-mix(in oklab, var(--omni-danger) 50%, transparent);
   background: color-mix(in oklab, var(--omni-danger) 6%, transparent);
-  color: var(--omni-danger);
+  color: var(--omni-danger-text);
   border-radius: var(--omni-radius-sm);
   font: 12px/1.4 var(--omni-font-mono);
 }
@@ -10353,7 +10353,7 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-label-required {
-  color: var(--omni-danger);
+  color: var(--omni-danger-text);
   font-weight: 700;
   font-size: 0.9em;
 }
@@ -10386,11 +10386,11 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-link-default {
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
 }
 
 .omni-link-default:hover {
-  color: var(--omni-accent-hover);
+  color: var(--omni-fg);
   text-decoration: underline;
 }
 
@@ -10404,7 +10404,7 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-link-danger {
-  color: var(--omni-danger);
+  color: var(--omni-danger-text);
 }
 
 .omni-link-danger:hover {
@@ -10701,17 +10701,18 @@ button.omni-upload-file-remove:hover {
 .omni-toggle-btn-active {
   background: var(--omni-accent-soft);
   border-color: var(--omni-accent);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
 }
 
-.omni-toggle-btn-active.omni-toggle-btn-primary {
+.omni-toggle-btn-active.omni-toggle-btn-primary,
+.omni-toggle-btn-active.omni-toggle-btn-primary:hover:not(:disabled) {
   background: var(--omni-accent);
   color: var(--omni-accent-fg);
 }
 
 .omni-toggle-btn-active.omni-toggle-btn-accent {
   background: color-mix(in oklab, var(--omni-accent) 20%, var(--omni-bg-elev));
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
 }
 
 .omni-toggle-btn-ghost {
@@ -10721,7 +10722,7 @@ button.omni-upload-file-remove:hover {
 
 .omni-toggle-btn-ghost.omni-toggle-btn-active {
   background: var(--omni-accent-soft);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
 }
 
 .omni-check-list {
@@ -10815,7 +10816,7 @@ button.omni-upload-file-remove:hover {
 }
 .omni-listbox-item.omni-listbox-item-selected {
   background: var(--omni-accent-soft);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
 }
 .omni-listbox-item.omni-listbox-item-disabled {
   opacity: 0.5;
@@ -10911,7 +10912,7 @@ button.omni-upload-file-remove:hover {
   gap: 4px;
   padding: 2px 4px 2px 8px;
   background: var(--omni-accent-soft);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
   border-radius: 999px;
   font: 12px/1 var(--omni-font-ui);
   font-weight: 500;
@@ -11811,7 +11812,7 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-kanban-card-chip-danger {
-  color: var(--omni-danger);
+  color: var(--omni-danger-text);
   font-weight: 600;
 }
 
@@ -13175,7 +13176,7 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-scheduler-mv-more:hover {
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
   background: var(--omni-bg-elev);
 }
 
@@ -13329,7 +13330,7 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-scheduler-yr-monthlabel:hover {
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
 }
 
 .omni-scheduler-yr-track {
@@ -14065,13 +14066,13 @@ button.omni-upload-file-remove:hover {
 
 .omni-timeline-point-outlined {
   background: var(--omni-bg-elev);
-  color: var(--pt);
+  color: color-mix(in oklab, var(--pt) 40%, var(--omni-fg));
   box-shadow: 0 0 0 3px var(--omni-timeline-ring), inset 0 0 0 2px var(--pt);
 }
 
 .omni-timeline-point-text {
   background: var(--omni-bg-elev);
-  color: var(--pt);
+  color: color-mix(in oklab, var(--pt) 40%, var(--omni-fg));
 }
 
 .omni-timeline-content-start,
@@ -14576,6 +14577,7 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-markdown code {
+  color: var(--omni-fg);
   font-family: var(--omni-font-mono);
   font-size: 0.88em;
   padding: 0.15em 0.4em;
@@ -14909,8 +14911,8 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-chat-clear:hover {
-  color: var(--omni-danger);
-  border-color: var(--omni-danger);
+  color: var(--omni-danger-text);
+  border-color: var(--omni-danger-text);
 }
 
 .omni-chat-messages {
@@ -15089,6 +15091,10 @@ button.omni-upload-file-remove:hover {
   padding: 10px 12px;
   border-top: 1px solid var(--omni-line);
   background: var(--omni-bg-elev);
+}
+
+.omni-chat-textarea::placeholder {
+  color: var(--omni-fg-muted);
 }
 
 .omni-chat-textarea {
@@ -15662,7 +15668,7 @@ button.omni-upload-file-remove:hover {
   transition: background 0.15s, color 0.15s;
 }
 
-.omni-datafilter-logic-btn:hover:not(:disabled) {
+.omni-datafilter-logic-btn:hover:not(:disabled):not(.omni-active) {
   color: var(--omni-fg);
 }
 
@@ -15870,7 +15876,7 @@ button.omni-upload-file-remove:hover {
 
 .omni-datafilter-add:hover:not(:disabled) {
   border-color: var(--omni-accent);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
   background: var(--omni-accent-soft);
 }
 
@@ -16892,7 +16898,7 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-pwstrength-rule-met {
-  color: var(--omni-good);
+  color: color-mix(in oklab, var(--omni-good) 50%, var(--omni-fg));
 }
 
 .omni-auth {
@@ -16955,7 +16961,7 @@ button.omni-upload-file-remove:hover {
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-weight: 600;
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-bg));
 }
 
 .omni-auth-brand-title {
@@ -17007,7 +17013,7 @@ button.omni-upload-file-remove:hover {
   font-family: var(--omni-font-mono);
   font-size: 11px;
   letter-spacing: 0.04em;
-  color: color-mix(in oklab, var(--omni-bg) 55%, transparent);
+  color: color-mix(in oklab, var(--omni-bg) 75%, transparent);
 }
 
 .omni-auth-panel {
@@ -18249,6 +18255,11 @@ span.omni-citation {
 .omni-file-manager-crumb-segment:last-child .omni-file-manager-crumb {
   color: var(--omni-fg);
   font-weight: 600;
+}
+
+.omni-file-manager-search::placeholder,
+.omni-file-manager-search input::placeholder {
+  color: var(--omni-fg-muted);
 }
 
 .omni-file-manager-search {

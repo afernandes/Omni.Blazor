@@ -1451,9 +1451,9 @@
 .omni-card-outline { background: transparent; }
 
 // —— Tones (Bootstrap text-bg-* / border-*) ————————————————————————————
-.omni-card-tone-accent  { --omni-card-tone: var(--omni-accent);      --omni-card-tone-fg: #fff; }
-.omni-card-tone-info    { --omni-card-tone: var(--omni-info);        --omni-card-tone-fg: #fff; }
-.omni-card-tone-success { --omni-card-tone: var(--omni-good);        --omni-card-tone-fg: #fff; }
+.omni-card-tone-accent  { --omni-card-tone: var(--omni-accent);      --omni-card-tone-fg: var(--omni-accent-fg); }
+.omni-card-tone-info    { --omni-card-tone: var(--omni-info);        --omni-card-tone-fg: #111; }
+.omni-card-tone-success { --omni-card-tone: var(--omni-good);        --omni-card-tone-fg: #111; }
 .omni-card-tone-warning { --omni-card-tone: var(--omni-warn);        --omni-card-tone-fg: oklch(0.27 0.05 70); }
 .omni-card-tone-danger  { --omni-card-tone: var(--omni-danger);      --omni-card-tone-fg: #fff; }
 .omni-card-tone-neutral { --omni-card-tone: var(--omni-line-strong); --omni-card-tone-fg: var(--omni-fg); }
@@ -3466,7 +3466,7 @@ button.omni-select-load-more:disabled {
 }
 .omni-breadcrumb a { color: var(--omni-fg-muted); }
 .omni-breadcrumb a:hover { color: var(--omni-fg); }
-.omni-breadcrumb-sep { color: var(--omni-line-strong); }
+.omni-breadcrumb-sep { color: var(--omni-fg-muted); }
 .omni-breadcrumb-current { color: var(--omni-fg); }
 
 // ——— Segmented control ———————————————————————————————————————————————
@@ -3711,7 +3711,7 @@ body.omni-grid-resizing * { cursor: col-resize !important; }
   box-shadow: inset 3px 0 0 0 var(--omni-accent);
 }
 .omni-grid-row-warning td {
-  background: oklch(from var(--omni-accent) 0.97 0.04 h);
+  background: color-mix(in oklab, var(--omni-accent) 7%, var(--omni-bg-elev));
 }
 .omni-grid-row-warning td:first-child {
   box-shadow: inset 3px 0 0 0 oklch(from var(--omni-accent) 0.7 0.15 h);
@@ -4906,7 +4906,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   background: var(--omni-fg); color: var(--omni-bg);
   border-color: var(--omni-fg);
 }
-.omni-mosaic-card-featured .omni-mosaic-mt { color: var(--omni-accent); }
+.omni-mosaic-card-featured .omni-mosaic-mt { color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-bg)); }
 .omni-mosaic-ic {
   width: 36px; height: 36px; border-radius: 8px;
   background: var(--omni-bg-sunken);
@@ -5747,7 +5747,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   padding: 10px 12px;
   border: 1px dashed color-mix(in oklab, var(--omni-danger) 50%, transparent);
   background: color-mix(in oklab, var(--omni-danger) 6%, transparent);
-  color: var(--omni-danger);
+  color: var(--omni-danger-text);
   border-radius: var(--omni-radius-sm);
   font: 12px/1.4 var(--omni-font-mono);
 }
@@ -6317,7 +6317,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 .omni-label-lg { font-size: 16px; font-weight: 600; }
 .omni-label-text { display: inline-flex; align-items: baseline; gap: 4px; }
 .omni-label-required {
-  color: var(--omni-danger);
+  color: var(--omni-danger-text);
   font-weight: 700;
   font-size: 0.9em;
 }
@@ -6344,11 +6344,11 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
     border-radius: 2px;
   }
 }
-.omni-link-default { color: var(--omni-accent); }
-.omni-link-default:hover { color: var(--omni-accent-hover); text-decoration: underline; }
+.omni-link-default { color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg)); }
+.omni-link-default:hover { color: var(--omni-fg); text-decoration: underline; }
 .omni-link-muted   { color: var(--omni-fg-soft); }
 .omni-link-muted:hover { color: var(--omni-fg); text-decoration: underline; }
-.omni-link-danger  { color: var(--omni-danger); }
+.omni-link-danger  { color: var(--omni-danger-text); }
 .omni-link-danger:hover { text-decoration: underline; }
 .omni-link-underline { text-decoration: underline; }
 .omni-link-disabled {
@@ -6576,15 +6576,16 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 .omni-toggle-btn-active {
   background: var(--omni-accent-soft);
   border-color: var(--omni-accent);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
 }
-.omni-toggle-btn-active.omni-toggle-btn-primary {
+.omni-toggle-btn-active.omni-toggle-btn-primary,
+.omni-toggle-btn-active.omni-toggle-btn-primary:hover:not(:disabled) {
   background: var(--omni-accent);
   color: var(--omni-accent-fg);
 }
 .omni-toggle-btn-active.omni-toggle-btn-accent {
   background: color-mix(in oklab, var(--omni-accent) 20%, var(--omni-bg-elev));
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
 }
 .omni-toggle-btn-ghost {
   border-color: transparent;
@@ -6592,7 +6593,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 }
 .omni-toggle-btn-ghost.omni-toggle-btn-active {
   background: var(--omni-accent-soft);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
 }
 
 // ——— CheckBoxList ——————————————————————————————————————————————————————
@@ -6660,7 +6661,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   }
   &.omni-listbox-item-selected {
     background: var(--omni-accent-soft);
-    color: var(--omni-accent);
+    color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
   }
   &.omni-listbox-item-disabled { opacity: 0.5; cursor: not-allowed; }
 }
@@ -6735,7 +6736,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   gap: 4px;
   padding: 2px 4px 2px 8px;
   background: var(--omni-accent-soft);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
   border-radius: 999px;
   font: 12px/1 var(--omni-font-ui);
   font-weight: 500;
@@ -7338,7 +7339,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 .omni-kanban-card-meta { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .omni-kanban-card-meta-spacer { flex: 1; }
 .omni-kanban-card-chip { display: inline-flex; align-items: center; gap: 3px; font: 11px/1 var(--omni-font-ui); color: var(--omni-fg-muted); }
-.omni-kanban-card-chip-danger { color: var(--omni-danger); font-weight: 600; }
+.omni-kanban-card-chip-danger { color: var(--omni-danger-text); font-weight: 600; }
 .omni-kanban-card-avatar { flex: 0 0 auto; }
 
 // Botão "…" de ações — aparece no hover/foco; menu abre via portal.
@@ -8553,7 +8554,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   border-radius: var(--omni-radius-sm);
   cursor: pointer;
 }
-.omni-scheduler-mv-more:hover { color: var(--omni-accent); background: var(--omni-bg-elev); }
+.omni-scheduler-mv-more:hover { color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg)); background: var(--omni-bg-elev); }
 
 // ——— Year view (12 mini-months) ————————————————————————————————————————————
 .omni-scheduler-yearview {
@@ -8672,7 +8673,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   border-right: 1px solid var(--omni-line);
   cursor: pointer;
 }
-.omni-scheduler-yr-monthlabel:hover { color: var(--omni-accent); }
+.omni-scheduler-yr-monthlabel:hover { color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg)); }
 .omni-scheduler-yr-track {
   flex: 1;
   position: relative;
@@ -9209,8 +9210,8 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 
 // Point fill variants.
 .omni-timeline-point-filled   { background: var(--pt); color: #fff; }
-.omni-timeline-point-outlined { background: var(--omni-bg-elev); color: var(--pt); box-shadow: 0 0 0 3px var(--omni-timeline-ring), inset 0 0 0 2px var(--pt); }
-.omni-timeline-point-text     { background: var(--omni-bg-elev); color: var(--pt); }
+.omni-timeline-point-outlined { background: var(--omni-bg-elev); color: color-mix(in oklab, var(--pt) 40%, var(--omni-fg)); box-shadow: 0 0 0 3px var(--omni-timeline-ring), inset 0 0 0 2px var(--pt); }
+.omni-timeline-point-text     { background: var(--omni-bg-elev); color: color-mix(in oklab, var(--pt) 40%, var(--omni-fg)); }
 
 // ── Content slots ──
 .omni-timeline-content-start,
@@ -9517,6 +9518,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 }
 .omni-markdown blockquote > :last-child { margin-bottom: 0; }
 .omni-markdown code {
+  color: var(--omni-fg);
   font-family: var(--omni-font-mono);
   font-size: 0.88em;
   padding: 0.15em 0.4em;
@@ -9720,7 +9722,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   color: var(--omni-fg-soft); background: transparent;
   border: 1px solid var(--omni-line); border-radius: 6px; cursor: pointer;
 }
-.omni-chat-clear:hover { color: var(--omni-danger); border-color: var(--omni-danger); }
+.omni-chat-clear:hover { color: var(--omni-danger-text); border-color: var(--omni-danger-text); }
 
 // Messages list.
 .omni-chat-messages {
@@ -9805,6 +9807,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   border-top: 1px solid var(--omni-line);
   background: var(--omni-bg-elev);
 }
+.omni-chat-textarea::placeholder { color: var(--omni-fg-muted); }
 .omni-chat-textarea {
   width: 100%;
   max-height: 140px;
@@ -10230,7 +10233,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   text-transform: uppercase;
   transition: background .15s, color .15s;
 }
-.omni-datafilter-logic-btn:hover:not(:disabled) { color: var(--omni-fg); }
+.omni-datafilter-logic-btn:hover:not(:disabled):not(.omni-active) { color: var(--omni-fg); }
 .omni-datafilter-logic-btn.omni-active { background: var(--omni-accent); color: var(--omni-accent-fg); }
 
 // The rail: a spine the rows connect to.
@@ -10383,7 +10386,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 }
 .omni-datafilter-add:hover:not(:disabled) {
   border-color: var(--omni-accent);
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
   background: var(--omni-accent-soft);
 }
 .omni-datafilter-add-primary {
@@ -11026,7 +11029,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   color: var(--omni-fg-soft);
 }
 .omni-pwstrength-rule svg { width: 13px; height: 13px; flex-shrink: 0; }
-.omni-pwstrength-rule-met { color: var(--omni-good); }
+.omni-pwstrength-rule-met { color: color-mix(in oklab, var(--omni-good) 50%, var(--omni-fg)); }
 
 // ——— Auth layout (centered card / split brand panel) ————————————————
 .omni-auth { min-height: 100%; position: relative; }
@@ -11065,7 +11068,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-weight: 600;
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-bg));
 }
 .omni-auth-brand-title {
   font-size: 30px;
@@ -11100,7 +11103,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   font-family: var(--omni-font-mono);
   font-size: 11px;
   letter-spacing: 0.04em;
-  color: color-mix(in oklab, var(--omni-bg) 55%, transparent);
+  color: color-mix(in oklab, var(--omni-bg) 75%, transparent);
 }
 
 .omni-auth-panel {
@@ -11861,6 +11864,8 @@ span.omni-citation { cursor: default; }
   color: var(--omni-fg);
   font-weight: 600;
 }
+.omni-file-manager-search::placeholder,
+.omni-file-manager-search input::placeholder { color: var(--omni-fg-muted); }
 .omni-file-manager-search {
   display: flex;
   align-items: center;

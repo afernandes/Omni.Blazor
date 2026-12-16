@@ -323,11 +323,11 @@
 }
 
 .omni-doc-usage-do .omni-doc-usage-head {
-  color: oklch(55% 0.13 150deg);
+  color: color-mix(in oklab, var(--omni-good) 45%, var(--omni-fg));
 }
 
 .omni-doc-usage-dont .omni-doc-usage-head {
-  color: oklch(55% 0.16 25deg);
+  color: var(--omni-danger-text);
 }
 
 .omni-doc-usage-do {

@@ -354,15 +354,15 @@
         }
 
         var count = args.Appointments.Count();
-        if (count > 4) args.Attributes["style"] = "background: #ffabab;";
-        else if (count > 2) args.Attributes["style"] = "background: #ffc988;";
-        else if (count > 0) args.Attributes["style"] = "background: #c3ffc3;";
+        if (count > 4) args.Attributes["style"] = "background: color-mix(in oklab, var(--omni-danger) 12%, var(--omni-bg-elev));";
+        else if (count > 2) args.Attributes["style"] = "background: color-mix(in oklab, var(--omni-warn) 12%, var(--omni-bg-elev));";
+        else if (count > 0) args.Attributes["style"] = "background: color-mix(in oklab, var(--omni-good) 12%, var(--omni-bg-elev));";
     }
 
     private void OnAppointmentRender(SchedulerAppointmentRenderEventArgs<SchedulerAppointment> args)
     {
         if (args.Data?.Text == "Birthday")
-            args.Attributes["style"] = "background: #ef4444; color: #fff; border-left-color: #b91c1c;";
+            args.Attributes["style"] = "background: #b91c1c; color: #fff; border-left-color: #b91c1c;";
     }
 
     // ─── Selection → Add / Edit dialogs (per-section context) ────────────

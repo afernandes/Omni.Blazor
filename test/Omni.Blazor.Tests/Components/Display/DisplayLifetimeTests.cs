@@ -4,6 +4,20 @@ namespace Omni.Blazor.Tests.Components.Display;
 
 public class DisplayLifetimeTests : TestContextBase
 {
+    [Fact]
+    public async Task DisposeAsync_CarouselDisconnected_ReleasesHandleWithoutThrowing()
+    {
+        var runtime = new PendingDisplayRuntime("carouselCreate");
+        Services.AddSingleton<IOmniDisplayJsModule>(new TestJsModule(runtime));
+        var handle = new TrackedJsHandle { Disconnected = true };
+        runtime.Pending.SetResult(handle);
+        var cut = Render<OmniCarousel>(p => p.Add(c => c.Auto, false));
+
+        await cut.Instance.DisposeAsync();
+
+        Assert.Equal(["dispose", "DisposeAsync"], handle.Calls);
+    }
+
     [Theory]
     [InlineData("carouselCreate")]
     [InlineData("parallax.create")]
