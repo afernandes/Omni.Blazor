@@ -10,6 +10,8 @@
 @{ var selectedText = SelectedText; }
 <div class="@RootCss" style="@Style" data-omni-scid="@_id" @attributes="Attributes">
     <button @ref="_trigger" type="button"
+            aria-invalid="@(IsInvalid ? "true" : null)"
+            aria-required="@(Required ? "true" : null)"
             id="@InputId"
             class="omni-input omni-select-trigger"
             disabled="@Disabled"

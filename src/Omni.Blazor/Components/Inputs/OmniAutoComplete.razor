@@ -9,6 +9,8 @@
 
 <div class="@RootCss" style="@Style" data-omni-acid="@_id" @attributes="Attributes">
     <input id="@InputId"
+           aria-invalid="@(IsInvalid ? "true" : null)"
+           aria-required="@(Required ? "true" : null)"
            class="omni-input omni-autocomplete-input"
            type="text"
            value="@_searchText"

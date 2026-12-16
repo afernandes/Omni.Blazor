@@ -4,6 +4,8 @@
 @* Multi-line text input (<textarea>) bound to a string value. *@
 
 <textarea class="@RootCss"
+          aria-invalid="@(IsInvalid ? "true" : null)"
+          aria-required="@(Required ? "true" : null)"
           id="@InputId"
           style="@Style"
           rows="@Rows"

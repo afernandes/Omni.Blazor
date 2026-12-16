@@ -53,6 +53,8 @@ else
        controle não abre nada, o que quebra o papel de combobox. *@
     <div @ref="_anchorRef" @onkeydown="HandlePopupKeyAsync" class="@RootCss" style="@Style" data-omni-dpid="@_id" @attributes="Attributes">
         <input @ref="_dateInput" class="omni-input omni-datepicker-input"
+               aria-invalid="@(IsInvalid ? "true" : null)"
+               aria-required="@(Required ? "true" : null)"
                id="@InputId"
                role="combobox"
                type="text"

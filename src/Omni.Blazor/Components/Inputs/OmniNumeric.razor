@@ -28,6 +28,8 @@
         <span class="omni-numeric-affix omni-numeric-prefix">@Prefix</span>
     }
     <input @ref="_input"
+           aria-invalid="@(IsInvalid ? "true" : null)"
+           aria-required="@(Required ? "true" : null)"
            id="@InputId"
            class="omni-numeric-input"
            type="text"

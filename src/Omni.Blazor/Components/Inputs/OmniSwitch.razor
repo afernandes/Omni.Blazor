@@ -5,6 +5,8 @@
 
 @{
     RenderFragment input = @<input type="checkbox"
+           aria-invalid="@(IsInvalid ? "true" : null)"
+           aria-required="@(Required ? "true" : null)"
            id="@InputId"
            class="omni-switch-input"
            checked="@Value"

@@ -3716,10 +3716,18 @@ progress {
   cursor: not-allowed;
 }
 
-.omni-input.omni-invalid {
+.omni-input-group.omni-invalid > .omni-input,
+.omni-input.omni-invalid,
+.omni-check-input[aria-invalid=true] {
   border-color: var(--omni-danger);
 }
 
+.omni-switch-input[aria-invalid=true] {
+  outline: 2px solid var(--omni-danger);
+  outline-offset: 2px;
+}
+
+.omni-input-group.omni-invalid > .omni-input:focus,
 .omni-input.omni-invalid:focus {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--omni-danger) 18%, transparent);
 }

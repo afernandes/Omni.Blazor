@@ -46,6 +46,8 @@ else
         // When wrapped in the affix group, Attributes are splatted onto the
         // outer wrapper instead of the bare input.
         <input class="@BuildInputCss()"
+               aria-invalid="@(_renderedInvalid == true ? "true" : null)"
+               aria-required="@(Required ? "true" : null)"
                id="@InputId"
                type="@Type"
                value="@DisplayValue"
