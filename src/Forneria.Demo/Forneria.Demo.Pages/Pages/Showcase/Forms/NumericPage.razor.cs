@@ -15,13 +15,4 @@ public partial class NumericPage
     private int ns1;
     private decimal? ns2;
     private int ns3;
-    private bool _interactiveReady;
-
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (!firstRender) return;
-
-        _interactiveReady = true;
-        StateHasChanged();
-    }
 }

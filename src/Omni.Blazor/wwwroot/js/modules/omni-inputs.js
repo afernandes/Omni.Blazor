@@ -243,6 +243,7 @@ ns.mentionInputReplace = replaceMention;
     el.addEventListener('paste', onPaste);
     el.addEventListener('input', onInput);
     numericRegistry.set(el, { onKeyDown, onPaste, onInput });
+    el.dataset.omniNumericReady = "true";
   };
 
   ns.numericDetach = function (el) {
@@ -254,6 +255,7 @@ ns.mentionInputReplace = replaceMention;
     el.removeEventListener('paste', entry.onPaste);
     el.removeEventListener('input', entry.onInput);
     numericRegistry.delete(el);
+    delete el.dataset.omniNumericReady;
   };
 
 
