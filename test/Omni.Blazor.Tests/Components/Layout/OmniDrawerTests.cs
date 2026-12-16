@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
 
@@ -10,6 +11,44 @@ namespace Omni.Blazor.Tests.Components.Layout;
 /// </summary>
 public class OmniDrawerTests : TestContextBase
 {
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Navigate_OptionChanged_UsesCurrentAutoCloseSetting(bool initial, bool current)
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var cut = Render<OmniDrawer>(p => p
+            .Add(d => d.Variant, DrawerVariant.Temporary)
+            .Add(d => d.AutoCloseOnNavigate, initial)
+            .Add(d => d.Open, true));
+        cut.Render(p => p.Add(d => d.AutoCloseOnNavigate, current));
+        await cut.InvokeAsync(() => nav.NavigateTo("/invoices"));
+        Assert.Equal(!current, cut.Instance.IsOpen);
+    }
+
+    [Fact]
+    public async Task Resize_ResponsiveVariantReplaced_KeepsTemporaryDrawerState()
+    {
+        var service = Services.GetRequiredService<BreakpointService>();
+        var cut = Render<OmniDrawer>(p => p.Add(d => d.Variant, DrawerVariant.Responsive));
+        await cut.InvokeAsync(() => service.OnBreakpointChanged("sm"));
+        cut.Render(p => p.Add(d => d.Variant, DrawerVariant.Temporary).Add(d => d.Open, false));
+        await cut.InvokeAsync(() => service.OnBreakpointChanged("lg"));
+        Assert.False(cut.Instance.IsOpen);
+    }
+
+    [Fact]
+    public async Task Resize_SwitchToResponsive_TracksViewport()
+    {
+        var service = Services.GetRequiredService<BreakpointService>();
+        var cut = Render<OmniDrawer>(p => p.Add(d => d.Variant, DrawerVariant.Persistent));
+        cut.Render(p => p.Add(d => d.Variant, DrawerVariant.Responsive).Add(d => d.Open, true));
+        await cut.InvokeAsync(() => service.OnBreakpointChanged("sm"));
+        Assert.True(cut.Instance.IsMobile);
+        Assert.False(cut.Instance.IsOpen);
+        Assert.True(cut.Find("aside").HasAttribute("inert"));
+    }
+
     [Fact]
     public void Renders_default_drawer_aside_with_base_classes()
     {
