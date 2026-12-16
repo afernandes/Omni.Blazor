@@ -4387,6 +4387,8 @@ button.omni-pagination-btn.omni-active {
   display: inline-flex;
 }
 .omni-popover {
+  // Auto-flip measures several placements in one frame, including reduced motion.
+  transition-property: none;
   position: absolute;
   z-index: var(--omni-z-overlay);
   background: var(--omni-bg-elev);

@@ -94,6 +94,41 @@ public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Popover_NestedClippingContainers_StaysInsideIntersectionAndRecoversOnResize()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(page.Locator(".omni-popover-wrap").First).ToHaveCSSAsync("position", "relative");
+        var results = await page.EvaluateAsync<bool[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const outer = document.createElement('div');
+                outer.style.cssText = 'transition-property:none;position:fixed;top:20px;left:20px;width:180px;height:140px;overflow:hidden';
+                outer.innerHTML = '<div style="overflow:auto;width:600px;height:500px">' +
+                    '<div style="position:relative;width:40px;margin:60px 0 0 110px;height:24px">' +
+                    '<div class="omni-popover omni-popover-bottom" style="width:300px;animation:none">' +
+                    '<div style="height:220px">Content</div></div></div></div>';
+                document.body.append(outer);
+                try {
+                    const panel = outer.querySelector('.omni-popover');
+                    invoke('popoverAutoFlip', [panel.parentElement]);
+                    const r = panel.getBoundingClientRect();
+                    const clip = outer.getBoundingClientRect();
+                    const inside = r.left >= clip.left && r.right <= clip.right && r.top >= clip.top && r.bottom <= clip.bottom;
+                    const scrollable = panel.scrollHeight > panel.clientHeight && getComputedStyle(panel).overflowY === 'auto';
+                    outer.style.width = '600px';
+                    outer.style.height = '500px';
+                    invoke('popoverAutoFlip', [panel.parentElement]);
+                    return [inside, scrollable, panel.offsetWidth === 300 && panel.offsetHeight >= 220];
+                } finally { outer.remove(); }
+            }
+            """);
+        Assert.Equal(new[] { true, true, true }, results);
+    }
+
+    [Fact]
     public async Task Popover_EscapeInsidePanel_ReturnsToTrigger()
     {
         await using var context = await fixture.CreateContextAsync();

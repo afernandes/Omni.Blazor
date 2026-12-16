@@ -622,28 +622,26 @@ ns.viewportHeight = function () {
     }
   };
 
-  // Encontra o "clipping rect" do popover — o retângulo onde ele PODE
-  // aparecer sem ficar atrás de outros elementos. Sem teleport, o
-  // popover é position:absolute e fica limitado ao container do
-  // trigger. Walk up procurando o 1º ancestral com overflow!=visible
-  // (sub-sidebars, modais com scroll, drawers). Fallback: viewport.
-  // Usado pelo popoverAutoFlip ao invés do clientWidth/clientHeight.
+  // Only the intersection of the viewport and all clipping ancestors is visible.
   function popoverClippingRect(el) {
-    let p = el.parentElement;
-    while (p && p !== document.body && p !== document.documentElement) {
-      const s = getComputedStyle(p);
-      if (s.overflow !== 'visible' || s.overflowX !== 'visible' || s.overflowY !== 'visible') {
-        return p.getBoundingClientRect();
+    const bounds = { left: 0, top: 0, right: document.documentElement.clientWidth,
+      bottom: document.documentElement.clientHeight };
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const style = getComputedStyle(p);
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+      const rect = p.getBoundingClientRect();
+      if (style.overflowX !== 'visible') {
+        const left = rect.left + p.clientLeft;
+        bounds.left = Math.max(bounds.left, left);
+        bounds.right = Math.min(bounds.right, left + p.clientWidth);
       }
-      p = p.parentElement;
+      if (style.overflowY !== 'visible') {
+        const top = rect.top + p.clientTop;
+        bounds.top = Math.max(bounds.top, top);
+        bounds.bottom = Math.min(bounds.bottom, top + p.clientHeight);
+      }
     }
-    return {
-      left: 0, top: 0,
-      right: document.documentElement.clientWidth,
-      bottom: document.documentElement.clientHeight,
-      width: document.documentElement.clientWidth,
-      height: document.documentElement.clientHeight
-    };
+    return bounds;
   }
 
   // Auto-flip + clamp para popovers já abertos. Estratégia (inspirada
@@ -692,6 +690,19 @@ ns.viewportHeight = function () {
 
     const PAD = 8;
     const bounds = popoverClippingRect(pop);
+    // Measure without the previous constraint so a resized panel can grow again.
+    pop.style.minWidth = pop.style.maxWidth = pop.style.maxHeight = pop.style.overflow = '';
+    const width = Math.max(0, bounds.right - bounds.left - PAD * 2);
+    const height = Math.max(0, bounds.bottom - bounds.top - PAD * 2);
+    if (pop.offsetWidth > width) {
+      pop.style.minWidth = '0';
+      pop.style.maxWidth = width + 'px';
+      pop.style.overflow = 'auto';
+    }
+    if (pop.offsetHeight > height) {
+      pop.style.maxHeight = height + 'px';
+      pop.style.overflow = 'auto';
+    }
 
     // ── Horizontal flip (bottom/top → flip align-end) ──────────────
     if (initialPos === 'bottom' || initialPos === 'top') {
