@@ -309,7 +309,7 @@ public partial class OmniAutoComplete<TItem>
                 _highlightedIndex = Math.Max(0, _filtered.Count - 1);
                 break;
             case "Enter":
-                if ((uint)_highlightedIndex < (uint)_filtered.Count)
+                if (ActiveOptionId is not null)
                     await SelectAsync(_filtered[_highlightedIndex]);
                 break;
             case "Tab":
@@ -323,6 +323,7 @@ public partial class OmniAutoComplete<TItem>
     {
         if (Disabled || ReadOnly || _open || IsDisposed) return;
         _filtered.Clear();
+        _highlightedIndex = 0;
         _open = true;
         StateHasChanged();
 
