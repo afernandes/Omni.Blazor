@@ -66,13 +66,13 @@ public partial class Pdv
         if (p is null) return "";
         return p.Category switch
         {
-            "burgers"    => "BURGER",
-            "pizza-g"    => "G",
-            "pizza-m"    => "M",
+            "burgers" => "BURGER",
+            "pizza-g" => "G",
+            "pizza-m" => "M",
             "pizza-doce" => "DOCE",
-            "bebidas"    => p.Name.Contains("Lata") || p.Name.Contains("350") ? "LATA" : "",
-            "sobremesa"  => "DOCE",
-            _            => "",
+            "bebidas" => p.Name.Contains("Lata") || p.Name.Contains("350") ? "LATA" : "",
+            "sobremesa" => "DOCE",
+            _ => "",
         };
     }
 
@@ -80,7 +80,7 @@ public partial class Pdv
     {
         var lines = new List<string> { $"Itens: {Order.ItemCount}" };
         if (Order.Customer is { } c) lines.Add($"Cliente: {c.Name}");
-        if (Order.Discount > 0)      lines.Add($"Desconto {Order.LoyaltyCode}: − {Order.Discount.ToString("C", _ptBr)}");
+        if (Order.Discount > 0) lines.Add($"Desconto {Order.LoyaltyCode}: − {Order.Discount.ToString("C", _ptBr)}");
         lines.Add($"TOTAL: {Order.Total.ToString("C", _ptBr)}");
 
         var ok = await Dialog.Confirm(string.Join("\n", lines), "Finalizar pedido");

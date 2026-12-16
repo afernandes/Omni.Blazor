@@ -1,6 +1,6 @@
 using System.Text;
-using Omni.Blazor.Models;
 using Microsoft.AspNetCore.Components;
+using Omni.Blazor.Models;
 using Omni.Blazor.Services;
 
 namespace Forneria.Demo.Pages.Pages.Showcase.Foundations;
