@@ -47,7 +47,7 @@
                     @RenderNode(ActiveStep, isLast: true, withConnector: false, asButton: false)
                 }
             </div>
-            <div class="omni-stepper-compact-dots" role="tablist" aria-label="@Texts.Steps">
+            <div class="omni-stepper-compact-dots" role="group" aria-label="@Texts.Steps">
                 @for (int i = 0; i < _steps.Count; i++)
                 {
                     var idx = i;
@@ -76,13 +76,13 @@
 
         <div class="omni-stepper-foot">
             <OmniButton Text="@EffPrevText" Icon="chevron-left"
-                         Disabled="@(ActiveStep == 0)"
-                         OnClick="@(_ => GoToAsync(ActiveStep - 1))" />
+                         Disabled="@(PreviousStep < 0)"
+                         OnClick="@(_ => GoToAsync(PreviousStep))" />
             <div class="omni-flex-1"></div>
-            @if (ActiveStep < _steps.Count - 1)
+            @if (NextStep >= 0)
             {
                 <OmniButton Text="@EffNextText" TrailingIcon="chevron-right" Variant="ButtonVariant.Primary"
-                             OnClick="@(_ => GoToAsync(ActiveStep + 1))" />
+                             OnClick="@(_ => GoToAsync(NextStep))" />
             }
             else
             {
@@ -127,7 +127,10 @@
     {
         if (!_steps.Contains(step)) { _steps.Add(step); StateHasChanged(); }
     }
-    internal void Unregister(OmniStep step) => _steps.Remove(step);
+    internal void Unregister(OmniStep step)
+    {
+        if (_steps.Remove(step)) StateHasChanged();
+    }
 
     private StepStatus StatusOf(int idx) =>
         idx < ActiveStep ? StepStatus.Done :
@@ -136,7 +139,8 @@
     private async Task GoToAsync(int idx)
     {
         if (idx < 0 || idx >= _steps.Count) return;
-        if (Linear && idx > ActiveStep + 1) return;       // cannot skip forward
+        if (_steps[idx].Disabled || idx == ActiveStep) return;
+        if (Linear && idx > ActiveStep && idx != NextStep) return;
         ActiveStep = idx;
         if (ActiveStepChanged.HasDelegate) await ActiveStepChanged.InvokeAsync(idx);
     }

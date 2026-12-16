@@ -13,6 +13,5 @@
     /// <summary>The tab's panel content, rendered by the parent only while this tab is active.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    protected override void OnInitialized() => Parent?.Register(this);
     public void Dispose() => Parent?.Unregister(this);
 }

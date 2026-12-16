@@ -60,6 +60,8 @@ public partial class OmniTabs
         }
     }
 
+    internal void RefreshHeader() => StateHasChanged();
+
     internal void Register(OmniTabItem tab)
     {
         if (_tabs.Contains(tab)) return;
