@@ -1550,10 +1550,10 @@ public sealed class PlaygroundBrowserTests(BrowserFixture fixture)
         var fields = panel.Locator(".fields");
         await SelectAsync(panel, "Calendar");
         await Expect(preview.Locator(".omni-calendar-day-out").First).ToHaveCSSAsync("opacity", "1");
-        await preview.GetByRole(AriaRole.Button, new() { Name = "16", Exact = true }).ClickAsync();
+        await preview.GetByRole(AriaRole.Button, new() { Name = "16 de setembro de 2026" }).ClickAsync();
         await Expect(panel.Locator("output")).ToContainTextAsync("OnDateSelected · 16/09/2026");
         await fields.Locator("[data-parameter=DisableWeekends] input").CheckAsync();
-        await Expect(preview.GetByRole(AriaRole.Button, new() { Name = "19", Exact = true })).ToBeDisabledAsync();
+        await Expect(preview.GetByRole(AriaRole.Button, new() { Name = "19 de setembro de 2026" })).ToBeDisabledAsync();
 
         await SelectAsync(panel, "TimePicker");
         await fields.Locator("[data-parameter=ShowSeconds] input").CheckAsync();
