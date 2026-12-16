@@ -39,7 +39,7 @@
             <button type="button" class="@CheckCss(state)" role="checkbox" aria-labelledby="@($"{Id}-label")"
                     aria-checked="@(state == OmniTree.TreeCheckState.Indeterminate ? "mixed" : (state == OmniTree.TreeCheckState.Checked).ToString().ToLowerInvariant())"
                     disabled="@(!Checkable)"
-                    @onclick="OnCheckToggleAsync" @onclick:stopPropagation>
+                    @onclick="OnCheckToggleAsync" @onclick:stopPropagation @onkeydown:stopPropagation>
                 @if (state == OmniTree.TreeCheckState.Checked)
                 {
                     <OmniIcon Name="check" Size="ComponentSize.Sm" />

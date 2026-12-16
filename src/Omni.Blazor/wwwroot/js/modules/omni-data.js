@@ -5,6 +5,19 @@ import { invokeApi } from './omni-module.js';
 const ns = {};
 let cancelGesture = null;
 
+// Cancel only the current navigation key. A render after ArrowDown is too late
+// to suppress scrolling and must never prevent the next Tab.
+ns.mountTreeKeys = function (root) {
+  const onKey = event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
+        event.target.getAttribute('role') !== 'treeitem') return;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', ' ', 'Enter'].includes(event.key))
+      event.preventDefault();
+  };
+  root.addEventListener('keydown', onKey);
+  return { dispose: () => root.removeEventListener('keydown', onKey) };
+};
+
 function notifyReceiver(receiver, method, ...args) {
   try {
     Promise.resolve(receiver.invokeMethodAsync(method, ...args)).catch(error => console.error('Omni data callback failed:', method, error));

@@ -317,11 +317,13 @@ public class OmniTreeGridTests : TestContextBase
         Assert.Equal(1, cut.Instance.ErrorCount);
         cut.WaitForAssertion(() => Assert.NotNull(cut.Find(".omni-tree-grid-error-row")));
 
+        Assert.Equal(cut.FindAll("table tr").Count.ToString(), cut.Find("table").GetAttribute("aria-rowcount"));
         cut.Find(".omni-tree-grid-error-row button").Click();
         cut.WaitForAssertion(() =>
         {
             Assert.Empty(cut.FindAll(".omni-tree-grid-error-row"));
             Assert.Equal(2, cut.Instance.VisibleRowCount);
+            Assert.Equal("3", cut.Find("table").GetAttribute("aria-rowcount"));
         });
         Assert.Equal(2, calls);
     }
