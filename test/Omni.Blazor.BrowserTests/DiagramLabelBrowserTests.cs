@@ -32,6 +32,15 @@ public sealed class DiagramLabelBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/diagram");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         await WaitForCanvasAsync(page);
+        var palette = page.GetByRole(AriaRole.Region, new() { Name = "Paleta de atividades" });
+        await Expect(palette).ToHaveAttributeAsync("tabindex", "0");
+        await palette.FocusAsync();
+        await Expect(palette).ToBeFocusedAsync();
+        if (width == 360)
+        {
+            await palette.PressAsync("End");
+            await page.WaitForFunctionAsync("() => document.querySelector('.diagram-palette').scrollTop > 0");
+        }
         var diagrams = page.Locator(".omni-diagram:has(.omni-diagram-minimap)");
         await Expect(diagrams.First).ToBeVisibleAsync();
         foreach (var canvas in await diagrams.AllAsync())
