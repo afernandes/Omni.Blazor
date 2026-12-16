@@ -26,11 +26,16 @@ public sealed class OmniDataGridLoadingTests : TestContextBase
         var status = cut.Find("[role=status]");
         Assert.False(string.IsNullOrWhiteSpace(status.TextContent));
         Assert.NotEmpty(cut.FindAll(".omni-grid-skeleton-row"));
+        Assert.Empty(cut.FindAll(".omni-grid-skeleton-row:not([data-skeleton-sizing])"));
         Assert.Empty(cut.FindAll(".omni-grid-skeleton-row:not([aria-hidden=true])"));
 
         cut.Render(p => p.Add(c => c.Loading, false).Add(c => c.Data, new[] { "Ready" }));
         Assert.Empty(cut.FindAll("[role=status], .omni-grid-skeleton-row"));
         Assert.Contains("Ready", cut.Find("tbody").TextContent);
+        Assert.Single(cut.FindAll("tbody tr[data-skeleton-sizing]"));
+
+        cut.Render(p => p.Add(c => c.LoadingSkeleton, false));
+        Assert.Empty(cut.FindAll("[data-skeleton-sizing]"));
     }
 
     [Fact]
@@ -67,15 +72,48 @@ public sealed class OmniDataGridLoadingTests : TestContextBase
     }
 
     [Fact]
+    public void Loading_HierarchyWithSkeleton_ReservesHeightOnlyForDataRows()
+    {
+        var cut = Render<OmniDataGrid<string>>(p => p
+            .Add(c => c.Data, new[] { "Root" })
+            .Add(c => c.KeySelector, item => item)
+            .Add(c => c.Children, _ => Array.Empty<string>())
+            .Add(c => c.LoadingSkeleton, true)
+            .Add(c => c.Columns, Columns));
+
+        Assert.Single(cut.FindAll("tbody tr[aria-level][data-skeleton-sizing]"));
+        Assert.Empty(cut.FindAll("thead [data-skeleton-sizing]"));
+    }
+
+    [Fact]
+    public void Loading_VirtualizedSkeleton_PreservesVirtualRowSizing()
+    {
+        var cut = Render<OmniDataGrid<string>>(p => p
+            .Add(c => c.Loading, true)
+            .Add(c => c.LoadingSkeleton, true)
+            .Add(c => c.Virtualize, true)
+            .Add(c => c.RowHeight, 48f)
+            .Add(c => c.Columns, Columns));
+
+        Assert.NotEmpty(cut.FindAll(".omni-grid-skeleton-row"));
+        Assert.Empty(cut.FindAll("[data-skeleton-sizing]"));
+    }
+
+    [Fact]
     public void Loading_CustomTemplate_TakesPrecedenceOverSkeleton()
     {
         var cut = Render<OmniDataGrid<string>>(p => p
             .Add(c => c.Loading, true).Add(c => c.LoadingSkeleton, true)
             .Add(c => c.Columns, Columns)
+            .Add(c => c.Data, new[] { "Ready" })
             .Add(c => c.LoadingTemplate, b => b.AddContent(0, "Pending")));
         Assert.Contains("Pending", cut.Markup);
         Assert.Empty(cut.FindAll(".omni-grid-skeleton-bar"));
         Assert.Empty(cut.FindAll(".omni-grid-empty"));
+
+        cut.Render(p => p.Add(c => c.Loading, false));
+        Assert.Contains("Ready", cut.Find("tbody").TextContent);
+        Assert.Empty(cut.FindAll("[data-skeleton-sizing]"));
     }
 
     [Fact]

@@ -3675,6 +3675,12 @@ body.omni-grid-resizing * { cursor: col-resize !important; }
 // Skeleton rows quando LoadingSkeleton=true — substituem o tbody durante loading.
 // Cada <tr> recebe --row-i via inline style; o shimmer interno usa esse índice
 // pra criar uma cascata sutil de cima pra baixo (~40ms entre linhas).
+// A table row's height is a minimum. Reserve the same line box and badge
+// padding for data and placeholders, while allowing multiline content to grow.
+.omni-grid-table > tbody > tr[data-skeleton-sizing] {
+  height: calc(1lh + 4px + 2 * var(--omni-density-cell-y));
+}
+
 .omni-grid-skeleton-row td {
   padding: var(--omni-density-cell-y) 14px;
   border-bottom: 1px solid var(--omni-line);
