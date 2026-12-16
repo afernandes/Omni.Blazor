@@ -1,11 +1,28 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Omni.Blazor.Services;
 using Omni.Blazor.Utilities;
 
 namespace Omni.Blazor.Components;
 
-public partial class OmniListBox<TValue>
+public partial class OmniListBox<TValue> : IAsyncDisposable
 {
+    [Inject] private IOmniInputsJsModule Inputs { get; set; } = default!;
+    private readonly ElementRegistration _keys = new();
+    private ElementReference _choiceRoot;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (firstRender) await _keys.AttachAsync(Inputs, "mountChoiceKeys", _choiceRoot);
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        Dispose();
+        await _keys.DisposeAsync();
+    }
+
     /// <summary>Itens a renderizar.</summary>
     [Parameter] public IEnumerable<TValue>? Items { get; set; }
 
@@ -67,7 +84,7 @@ public partial class OmniListBox<TValue>
 
     private async Task OnKey(KeyboardEventArgs e)
     {
-        if (Disabled || Items is null) return;
+        if (Disabled || Items is null || e.AltKey || e.CtrlKey || e.MetaKey) return;
         var arr = Options;
         if (arr.Count == 0) return;
 

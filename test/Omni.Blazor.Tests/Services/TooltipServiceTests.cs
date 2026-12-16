@@ -9,6 +9,20 @@ namespace Omni.Blazor.Tests.Services;
 public class TooltipServiceTests : TestContextBase
 {
     [Fact]
+    public void CloseFor_AnotherControlOpenedTooltip_PreservesCurrentMessage()
+    {
+        var service = new TooltipService();
+        var calendar = new object();
+        service.OpenFor(calendar, 10, 20, "Holiday");
+        service.Open(50, 60, "Help");
+
+        service.CloseFor(calendar);
+
+        Assert.True(service.IsOpen);
+        Assert.Equal("Help", service.Text);
+    }
+
+    [Fact]
     public void Starts_closed_and_empty()
     {
         var svc = new TooltipService();

@@ -19,6 +19,9 @@ public sealed class InputValidationStateTests : TestContextBase
         Check<OmniDatePicker<DateOnly?>, DateOnly?>("input", null);
         Check<OmniCheckBox, bool>("input", false);
         Check<OmniSwitch, bool>("input", false);
+        Check<OmniListBox<string>, string>("[role=listbox]", "");
+        Check<OmniMultiListBox<string>, IEnumerable<string>>("[role=listbox]", []);
+        Check<OmniMultiSelect<string>, IEnumerable<string>>("[role=combobox]", []);
     }
 
     private void Check<TComponent, TValue>(string selector, TValue value)

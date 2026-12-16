@@ -4,21 +4,24 @@
 
 @* Multiple selection with chips and bounded local or cancellable server-side options. *@
 
-<div class="@RootCss" style="@Style" @attributes="Attributes"
+<div @ref="_choiceRoot" class="@RootCss" style="@Style" @attributes="Attributes"
      aria-label="@((string?)null)" aria-labelledby="@((string?)null)">
-    <OmniPopover @key="(Disabled || ReadOnly)" Position="PopoverPosition.Bottom"
+    <OmniPopover @ref="_popover" @key="(Disabled || ReadOnly)" Position="PopoverPosition.Bottom"
                  Width="@PopoverWidth"
                  Open="@_open"
                  OpenChanged="OnOpenChangedAsync"
                  ShowArrow="false"
                  Offset="4">
         <Trigger>
-            <div class="@TriggerCss"
+            <div id="@InputId" class="@TriggerCss"
+                 aria-invalid="@(IsInvalid ? "true" : null)"
+                 aria-required="@(Required ? "true" : null)"
                  tabindex="@(Disabled ? -1 : 0)"
                  role="combobox"
-                 aria-label="@(Attributes?.GetValueOrDefault("aria-label"))"
+                 aria-label="@ChoiceLabel"
                  aria-labelledby="@(Attributes?.GetValueOrDefault("aria-labelledby"))"
-                 aria-haspopup="listbox"
+                 aria-haspopup="dialog"
+                 aria-controls="@(_open ? _popover?.PanelId : null)"
                  aria-expanded="@(_open ? "true" : "false")"
                  aria-busy="@(_loading ? "true" : "false")"
                  aria-disabled="@(Disabled ? "true" : "false")"
@@ -86,6 +89,8 @@
                 {
                     <OmniMultiListBox TValue="TValue"
                                  Items="@FilteredItems"
+                                 AriaLabel="@ChoiceLabel"
+                                 aria-labelledby="@(Attributes?.GetValueOrDefault("aria-labelledby"))"
                                  Value="@(Value ?? Array.Empty<TValue>())"
                                  ValueChanged="OnListChangedAsync"
                                  ValueSelector="@ValueSelector"

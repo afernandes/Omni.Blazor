@@ -11,6 +11,28 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniMaskedTextBoxTests : TestContextBase
 {
     [Fact]
+    public void Render_RequiredMask_ForwardsStyleAndValidationState()
+    {
+        var value = "";
+        var context = new Microsoft.AspNetCore.Components.Forms.EditContext(new object());
+        var store = new Microsoft.AspNetCore.Components.Forms.ValidationMessageStore(context);
+        var cut = Render<OmniMaskedTextBox>(p => p
+            .AddCascadingValue(context)
+            .Add(c => c.ValueExpression, () => value)
+            .Add(c => c.Mask, "999")
+            .Add(c => c.Required, true)
+            .Add(c => c.Style, "width:12rem"));
+
+        var input = cut.Find("input");
+        Assert.Equal("width:12rem", input.GetAttribute("style"));
+        Assert.Equal("true", input.GetAttribute("aria-required"));
+        Assert.Null(input.GetAttribute("aria-invalid"));
+        store.Add(() => value, "Obrigatório");
+        context.NotifyValidationStateChanged();
+        cut.WaitForAssertion(() => Assert.Equal("true", input.GetAttribute("aria-invalid")));
+    }
+
+    [Fact]
     public void Renders_input_with_base_class()
     {
         var cut = Render<OmniMaskedTextBox>(p => p.Add(c => c.Mask, "999"));

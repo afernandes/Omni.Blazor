@@ -5,6 +5,8 @@ namespace Omni.Blazor.Components;
 
 public partial class OmniPopover
 {
+    internal string PanelId => $"{_id}-panel";
+
     private bool _closingFromKeyboard;
 
     private Task HandlePanelKeyAsync(KeyboardEventArgs args) =>

@@ -3545,6 +3545,24 @@ button.omni-select-load-more:disabled {
   user-select: none;
 }
 .omni-grid-th-sort { cursor: pointer; }
+.omni-grid-sort-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  white-space: inherit;
+  cursor: inherit;
+}
+.omni-grid-th-sort:has(.omni-grid-sort-button:focus-visible) {
+  outline: 2px solid var(--omni-focus);
+  outline-offset: -3px;
+}
+@supports selector(:has(*)) {
+  .omni-grid-sort-button:focus-visible { outline: none; }
+}
 .omni-grid-th-sort:hover { color: var(--omni-fg); }
 .omni-grid-th-sort-ico {
   display: inline-block; margin-left: 4px;
@@ -3601,6 +3619,11 @@ body.omni-grid-resizing * { cursor: col-resize !important; }
 // Its cells are empty but inherit the row chrome (header background, row
 // border-bottom) so borders/backgrounds still reach the right edge.
 .omni-grid-col-filler { width: auto; }
+// Flexible columns already distribute spare space. Restore the filler as soon as
+// the last column acquires an explicit width, including during a live drag.
+.omni-grid-resizable > colgroup:has(> col:not([style], .omni-grid-col-filler)) > .omni-grid-col-filler {
+  width: 0;
+}
 .omni-grid-th-filler,
 .omni-grid-td-filler { padding: 0; }
 .omni-grid-th-filler { cursor: default; }
@@ -3653,13 +3676,14 @@ body.omni-grid-resizing * { cursor: col-resize !important; }
 // Cada <tr> recebe --row-i via inline style; o shimmer interno usa esse índice
 // pra criar uma cascata sutil de cima pra baixo (~40ms entre linhas).
 .omni-grid-skeleton-row td {
-  padding: 12px 14px;
+  padding: var(--omni-density-cell-y) 14px;
   border-bottom: 1px solid var(--omni-line);
   vertical-align: middle;
   background: var(--omni-bg-elev);
 }
 .omni-grid-skeleton-bar {
-  display: block;
+  display: inline-block;
+  vertical-align: middle;
   height: 12px;
   border-radius: 6px;
   // reusa .omni-skeleton (background sunken + ::after shimmer)
@@ -4778,6 +4802,9 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 // ——— Tooltip —————————————————————————————————————————————————————————
 .omni-tooltip {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   left: var(--omni-tip-x);
   top: var(--omni-tip-y);
   width: max-content;
@@ -6709,6 +6736,8 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 
 // ——— MultiSelect ———————————————————————————————————————————————————————
 .omni-multiselect { display: inline-block; width: 100%; }
+.omni-listbox[aria-invalid="true"],
+.omni-multiselect-trigger[aria-invalid="true"] { border-color: var(--omni-danger); }
 .omni-multiselect-trigger {
   display: flex;
   align-items: center;

@@ -28,7 +28,8 @@
                 aria-haspopup="dialog"
                 aria-expanded="@(_open ? "true" : "false")"
                 aria-controls="@(_open ? PanelId : null)"
-                aria-invalid="@IsInvalid"
+                aria-invalid="@(IsInvalid ? "true" : "false")"
+                aria-required="@(Required ? "true" : null)"
                 aria-describedby="@(_resolveError is not null ? ErrorId : null)"
                 @onclick="OpenAsync"
                 @onkeydown="OnTriggerKeyDownAsync">

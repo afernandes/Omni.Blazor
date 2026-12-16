@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 
@@ -29,6 +30,62 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
         DetailTemplate is null;
     private int HeaderRows => 1 + (ColumnGroup is not null && _slots.Count > 0 ? 1 : 0)
         + (AllowColumnFilter && _columns.Any(c => c.Filterable) ? 1 : 0);
+    private bool HasAggregateFooter => ShowAggregateRow && _columns.Any(c => c.Aggregate.HasValue);
+
+    private int? AccessibleRowCount
+    {
+        get
+        {
+            if (IsDataLoading || !(IndexedRows || IsHierarchyMode || FlatKeyboardNavigationEnabled)) return null;
+
+            var count = IsHierarchyMode ? HierarchyRows.Count : _view.Count;
+            if (DetailTemplate is not null && _expanded.Count > 0)
+            {
+                count += IsHierarchyMode
+                    ? HierarchyRows.Count(row => _expanded.Contains(row.Item))
+                    : _view.Count(row => _expanded.Contains(row));
+            }
+
+            // The empty message occupies one real row. Virtual spacers are not data.
+            return HeaderRows + Math.Max(1, count) + (HasAggregateFooter ? 1 : 0);
+        }
+    }
+
+    // Firefox can omit Shift from the synthesized button click. Keep the modifier
+    // only for keyboard activation of this header, until its click or focus loss.
+    private OmniDataGridColumn<TItem>? _shiftSortColumn;
+
+    private void TrackSortKey(OmniDataGridColumn<TItem> column, KeyboardEventArgs key)
+        => _shiftSortColumn = key.ShiftKey && key.Key is "Enter" or " " ? column : null;
+
+    private void ClearSortKey() => _shiftSortColumn = null;
+
+    private string? PrimarySortDirection(OmniDataGridColumn<TItem> column)
+    {
+        if (!AllowSorting || !column.Sortable || _sorts.Count == 0 || _sorts[0].Col != column) return null;
+        return _sorts[0].Dir == SortDirection.Ascending ? "ascending" : "descending";
+    }
+
+    private string? TableStyle
+    {
+        get
+        {
+            if (HasWindow || !AllowColumnResize) return _windowStyle;
+
+            // Reserve room for each flexible column. The filler is only needed once all widths are explicit.
+            long fixedPixels = 36 * PrefixCount + (EditMode == DataGridEditMode.None ? 0 : 110);
+            var flexible = 0;
+            foreach (var column in _logicalColumns)
+            {
+                var width = column.EffectiveWidth;
+                if (string.IsNullOrWhiteSpace(width) || width == "auto") flexible++;
+                else if (ParsePxWidth(width) is int pixels) fixedPixels += pixels;
+                else return null; // Preserve layouts with explicit relative units.
+            }
+            return flexible == 0 ? null : $"min-width:calc({fixedPixels}px + {8 * flexible}rem)";
+        }
+    }
+
     private string? HeaderId(int index) =>
         HasWindow || RangeEnabled || IsHierarchyMode ? $"{Id}-header-{index}" : null;
 

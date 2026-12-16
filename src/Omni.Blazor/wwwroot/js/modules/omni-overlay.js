@@ -3,6 +3,13 @@ import { invokeApi } from './omni-module.js';
 
 const ns = {};
 
+// A calendar in the browser top layer outranks every document z-index.
+ns.showTooltip = function (tip) {
+  if (tip?.isConnected && typeof tip.showPopover === 'function' && !floatingPopoverIsOpen(tip)) {
+    tip.showPopover();
+  }
+};
+
 ns.viewportHeight = function () {
   return window.innerHeight || document.documentElement.clientHeight || 0;
 };

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Omni.Blazor.Services;
 
 namespace Omni.Blazor.Components;
@@ -33,5 +34,28 @@ public partial class OmniCalendar : IAsyncDisposable
         return keys?.DisposeAsync() ?? ValueTask.CompletedTask;
     }
 
-    public ValueTask DisposeAsync() => ReleaseKeysAsync();
+    private async Task OnDayEnter(DateOnly day, string? tooltipText, MouseEventArgs e)
+    {
+        // Range hover preview lives in the parent (DateRangePicker); the
+        // tooltip is purely a calendar-local concern.
+        if (!string.IsNullOrEmpty(tooltipText))
+            Tooltip.OpenFor(this, e.ClientX, e.ClientY, tooltipText);
+        else
+            Tooltip.CloseFor(this);
+        if (OnDayHover.HasDelegate) await OnDayHover.InvokeAsync(day);
+    }
+
+    private void OnDayLeave() => Tooltip.CloseFor(this);
+
+    private async Task OnGridLeave()
+    {
+        Tooltip.CloseFor(this);
+        if (OnDayHover.HasDelegate) await OnDayHover.InvokeAsync(null);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Tooltip.CloseFor(this);
+        return ReleaseKeysAsync();
+    }
 }

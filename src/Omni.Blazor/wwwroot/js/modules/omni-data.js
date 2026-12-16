@@ -22,6 +22,7 @@ function notifyReceiver(receiver, method, ...args) {
     cancelGesture?.();
     const col = document.getElementById(colId);
     if (!col) return;
+    const originalWidth = col.style.width;
     const startWidth = col.getBoundingClientRect().width;
     const min = minWidth || 40;
     let lastWidth = startWidth;
@@ -43,7 +44,8 @@ function notifyReceiver(receiver, method, ...args) {
       document.body.style.cursor = originalCursor;
       document.body.classList.remove('omni-grid-resizing');
       cancelGesture = null;
-      if (commit && col.isConnected) notifyReceiver(dotnetRef, 'OnColumnResized', index, Math.round(lastWidth));
+      if (!commit) col.style.width = originalWidth;
+      else if (col.isConnected) notifyReceiver(dotnetRef, 'OnColumnResized', index, Math.round(lastWidth));
     };
     const up = () => finish(true);
     const cancel = () => finish(false);

@@ -12,6 +12,10 @@
 @* Tabela de dados rica: sorting, paging, busca, filtros/agregações por coluna, agrupamento, seleção múltipla, master-detail, tree-grid, virtualização e export CSV — in-memory ou server-side via DataProvider. *@
 
 <CascadingValue Value="this" IsFixed="true">
+    @if (IsDataLoading && LoadingSkeleton && LoadingTemplate is null)
+    {
+        <span class="omni-visually-hidden" role="status">@Texts.LoadingStatus</span>
+    }
     <div @ref="Element"
          id="@Id"
          class="@RootCss"
@@ -172,12 +176,12 @@
                     @LoadingTemplate
                 </div>
             }
-            <table class="@TableCss" style="@_windowStyle"
+            <table class="@TableCss" style="@TableStyle"
                    aria-colcount="@(HasWindow || RangeEnabled ? TotalColCount : null)"
                    id="@(SearchCursorNavigationEnabled ? GridUid : null)"
                    role="@(IsHierarchyMode ? "treegrid" : FlatKeyboardNavigationEnabled || SearchCursorNavigationEnabled || HasWindow || RangeEnabled ? "grid" : null)"
                    aria-label="@(IsHierarchyMode ? EffectiveHierarchyAriaLabel : AriaLabel)"
-                   aria-rowcount="@(IndexedRows ? _view.Count + HeaderRows + (ShowAggregateRow && _columns.Any(c => c.Aggregate.HasValue) ? 1 : 0) : IsHierarchyMode ? HierarchyRows.Count : FlatKeyboardNavigationEnabled ? _view.Count : null)">
+                   aria-rowcount="@AccessibleRowCount">
                 <colgroup>
                     @if (AllowMultiSelection) { <col style="width:36px" /> }
                     @if (DetailTemplate is not null) { <col style="width:36px" /> }
@@ -221,7 +225,9 @@
                         }
                         @if (DetailTemplate is not null)
                         {
-                            <th scope="col" aria-label="@Texts.Details" class="omni-grid-th-expand" style="width: 36px;"></th>
+                            <th scope="col" aria-label="@Texts.Details" class="omni-grid-th-expand" style="width: 36px;">
+                                <span class="omni-visually-hidden">@Texts.Details</span>
+                            </th>
                         }
                         @foreach (var slot in _slots)
                         {
@@ -232,6 +238,7 @@
                             }
                             var hi = slot.Index;
                             <th @key="c" id="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
+                                aria-sort="@PrimarySortDirection(c)"
                                 @onclick="@(e => OnHeaderClickAsync(c, e))">
                                 @if (AllowGrouping && c.Groupable)
                                 {
@@ -245,17 +252,25 @@
                                           @onpointerdown:stopPropagation="true"
                                           @onpointerdown="@(() => StartGroupDragAsync(c))"></span>
                                 }
-                                @c.Title
-                                @if (c.Sortable && AllowSorting)
+                                @if (c.Sortable && AllowSorting && !string.IsNullOrWhiteSpace(c.ResolvedPropertyName))
                                 {
-                                    <span class="omni-grid-th-sort-ico">
-                                        <OmniIcon Name="@SortIcon(c)" Size="ComponentSize.Sm" />
-                                    </span>
+                                    <button type="button" class="omni-grid-sort-button"
+                                            @onkeydown="e => TrackSortKey(c, e)"
+                                            @onblur="ClearSortKey">
+                                        @(string.IsNullOrWhiteSpace(c.Title) ? c.ResolvedPropertyName : c.Title)
+                                        <span class="omni-grid-th-sort-ico" aria-hidden="true">
+                                            <OmniIcon Name="@SortIcon(c)" Size="ComponentSize.Sm" />
+                                        </span>
+                                    </button>
                                     var sortIdx = GetSortIndex(c);
                                     if (sortIdx is not null && _sorts.Count > 1)
                                     {
                                         <span class="omni-grid-th-sort-idx">@(sortIdx + 1)</span>
                                     }
+                                }
+                                else
+                                {
+                                    @c.Title
                                 }
                                 @if (AllowColumnResize && c.Resizable)
                                 {
@@ -268,7 +283,9 @@
                         }
                         @if (EditMode != DataGridEditMode.None)
                         {
-                            <th scope="col" aria-label="@Texts.Actions" style="width: 110px;"></th>
+                            <th scope="col" aria-label="@Texts.Actions" style="width: 110px;">
+                                <span class="omni-visually-hidden">@Texts.Actions</span>
+                            </th>
                         }
                         @if (HasFillerColumn)
                         {
@@ -395,7 +412,7 @@
                         }
                     }
                 </tbody>
-                @if (ShowAggregateRow && _columns.Any(c => c.Aggregate.HasValue))
+                @if (HasAggregateFooter)
                 {
                     IReadOnlyList<TItem>? aggregateRows = null;
                     <tfoot>
@@ -1043,7 +1060,8 @@
     {
         if (!AllowSorting || !c.Sortable) return;
         var existing = _sorts.FindIndex(s => s.Col == c);
-        var shift = e.ShiftKey;
+        var shift = e.ShiftKey || (e.Detail == 0 && ReferenceEquals(c, _shiftSortColumn));
+        ClearSortKey();
 
         if (existing >= 0)
         {
@@ -1231,10 +1249,10 @@
 
     private static int? ParsePxWidth(string? w)
     {
-        if (string.IsNullOrEmpty(w)) return null;
-        var trimmed = w.Trim();
-        if (trimmed.EndsWith("px") && int.TryParse(trimmed[..^2], out var px)) return px;
-        return null;
+        var width = w.AsSpan().Trim();
+        return width.EndsWith("px", StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(width[..^2], NumberStyles.None, CultureInfo.InvariantCulture, out var pixels)
+            ? pixels : null;
     }
 
     private string CellCss(OmniDataGridColumn<TItem> c)
@@ -1258,7 +1276,8 @@
     private string ColUid(int visibleIndex) => $"{Id}-gcol-{visibleIndex}";
 
     private string? ColWidthStyle(OmniDataGridColumn<TItem> c)
-        => c.EffectiveWidth is null ? null : $"width:{c.EffectiveWidth}";
+        => string.IsNullOrWhiteSpace(c.EffectiveWidth) || c.EffectiveWidth == "auto"
+            ? null : $"width:{c.EffectiveWidth}";
 
     // ——— Row expand ————————————————————————————————————————————————————
     private async Task ToggleExpandAsync(TItem row)
@@ -1514,15 +1533,6 @@
             _keyboardRowIndex = -1;
         }
         if (_keyboardRowIndex < 0) _keyboardRowIndex = FindSelectableRowIndex(0, 1);
-    }
-
-    private void BeginEdit(TItem row) => _editingRow = row;
-    private void CancelEdit() => _editingRow = default;
-
-    private async Task SaveAsync(TItem row)
-    {
-        _editingRow = default;
-        if (RowUpdated.HasDelegate) await RowUpdated.InvokeAsync(row);
     }
 
     private async Task ToggleColumn(OmniDataGridColumn<TItem> col, bool visible)
@@ -2093,13 +2103,16 @@
                     @if (isEditing)
                     {
                         <OmniButton Icon="check" IconOnly Variant="ButtonVariant.Primary" Size="ComponentSize.Sm"
+                                     aria-label="@Texts.Save" Disabled="@_savingRow"
                                      OnClick="@(_ => SaveAsync(row))" />
                         <OmniButton Icon="x" IconOnly Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+                                     aria-label="@Texts.Cancel" Disabled="@_savingRow"
                                      OnClick="@(_ => CancelEdit())" />
                     }
                     else
                     {
                         <OmniButton Icon="edit" IconOnly Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+                                     aria-label="@Texts.Edit" Disabled="@_savingRow"
                                      OnClick="@(_ => BeginEdit(row))" />
                     }
                 </td>
@@ -2201,13 +2214,16 @@
                     @if (isEditing)
                     {
                         <OmniButton Icon="check" IconOnly Variant="ButtonVariant.Primary" Size="ComponentSize.Sm"
+                                     aria-label="@Texts.Save" Disabled="@_savingRow"
                                      OnClick="@(_ => SaveAsync(row))" />
                         <OmniButton Icon="x" IconOnly Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+                                     aria-label="@Texts.Cancel" Disabled="@_savingRow"
                                      OnClick="@(_ => CancelEdit())" />
                     }
                     else
                     {
                         <OmniButton Icon="edit" IconOnly Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+                                     aria-label="@Texts.Edit" Disabled="@_savingRow"
                                      OnClick="@(_ => BeginEdit(row))" />
                     }
                 </td>
@@ -2287,7 +2303,7 @@
         for (int i = 0; i < rows; i++)
         {
             var rowIdx = i;
-            <tr class="omni-grid-skeleton-row" style="@($"--row-i: {rowIdx};")">
+            <tr class="omni-grid-skeleton-row" aria-hidden="true" style="@($"--row-i: {rowIdx};")">
                 @if (AllowMultiSelection) { <td class="omni-grid-td-select"></td> }
                 @if (DetailTemplate is not null) { <td class="omni-grid-td-expand"></td> }
                 @foreach (var slot in _slots)
@@ -2315,7 +2331,7 @@
     /// </summary>
     private static int SkeletonWidth(OmniDataGridColumn<TItem> col, int rowIdx, int colIdx)
     {
-        bool isNumeric = col.Aggregate is not null
+        bool isNumeric = col.Numeric || col.Aggregate is not null
             || ContainsAny(col.PropertyName, "id", "numero", "total", "price", "valor", "qtd", "count");
         var baseMin = isNumeric ? 45 : 65;
         var baseMax = isNumeric ? 65 : 90;

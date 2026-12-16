@@ -17,6 +17,23 @@ public sealed class OmniDataGridLoadingTests : TestContextBase
     };
 
     [Fact]
+    public void Loading_Skeleton_AnnouncesOnceWithoutExposingPlaceholderRows()
+    {
+        var cut = Render<OmniDataGrid<string>>(p => p
+            .Add(c => c.Loading, true).Add(c => c.LoadingSkeleton, true)
+            .Add(c => c.Columns, Columns));
+
+        var status = cut.Find("[role=status]");
+        Assert.False(string.IsNullOrWhiteSpace(status.TextContent));
+        Assert.NotEmpty(cut.FindAll(".omni-grid-skeleton-row"));
+        Assert.Empty(cut.FindAll(".omni-grid-skeleton-row:not([aria-hidden=true])"));
+
+        cut.Render(p => p.Add(c => c.Loading, false).Add(c => c.Data, new[] { "Ready" }));
+        Assert.Empty(cut.FindAll("[role=status], .omni-grid-skeleton-row"));
+        Assert.Contains("Ready", cut.Find("tbody").TextContent);
+    }
+
+    [Fact]
     public void Loading_ExternalData_PreservesHeadersAndDoesNotEnumeratePendingData()
     {
         var cut = Render<OmniDataGrid<string>>(p => p

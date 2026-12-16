@@ -6558,6 +6558,28 @@ button.omni-select-load-more:disabled {
   cursor: pointer;
 }
 
+.omni-grid-sort-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  white-space: inherit;
+  cursor: inherit;
+}
+
+.omni-grid-th-sort:has(.omni-grid-sort-button:focus-visible) {
+  outline: 2px solid var(--omni-focus);
+  outline-offset: -3px;
+}
+
+@supports selector(:has(*)) {
+  .omni-grid-sort-button:focus-visible {
+    outline: none;
+  }
+}
 .omni-grid-th-sort:hover {
   color: var(--omni-fg);
 }
@@ -6633,6 +6655,10 @@ body.omni-grid-resizing * {
 
 .omni-grid-col-filler {
   width: auto;
+}
+
+.omni-grid-resizable > colgroup:has(> col:not([style], .omni-grid-col-filler)) > .omni-grid-col-filler {
+  width: 0;
 }
 
 .omni-grid-th-filler,
@@ -6719,14 +6745,15 @@ body.omni-grid-resizing * {
 }
 
 .omni-grid-skeleton-row td {
-  padding: 12px 14px;
+  padding: var(--omni-density-cell-y) 14px;
   border-bottom: 1px solid var(--omni-line);
   vertical-align: middle;
   background: var(--omni-bg-elev);
 }
 
 .omni-grid-skeleton-bar {
-  display: block;
+  display: inline-block;
+  vertical-align: middle;
   height: 12px;
   border-radius: 6px;
 }
@@ -8353,6 +8380,9 @@ button.omni-upload-file-remove:hover {
 }
 .omni-tooltip {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   left: var(--omni-tip-x);
   top: var(--omni-tip-y);
   width: max-content;
@@ -10879,6 +10909,11 @@ button.omni-upload-file-remove:hover {
 .omni-multiselect {
   display: inline-block;
   width: 100%;
+}
+
+.omni-listbox[aria-invalid=true],
+.omni-multiselect-trigger[aria-invalid=true] {
+  border-color: var(--omni-danger);
 }
 
 .omni-multiselect-trigger {

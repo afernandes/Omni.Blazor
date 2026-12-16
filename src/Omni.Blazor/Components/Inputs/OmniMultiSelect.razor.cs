@@ -1,14 +1,34 @@
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Models;
+using Omni.Blazor.Services;
 using Omni.Blazor.Utilities;
 
 namespace Omni.Blazor.Components;
 
 /// <summary>Multiple selection with chips and bounded local or cancellable server-side options.</summary>
-public partial class OmniMultiSelect<TValue>
+public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 {
+    [Inject] private IOmniInputsJsModule Inputs { get; set; } = default!;
+    private readonly ElementRegistration _keys = new();
+    private ElementReference _choiceRoot;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (firstRender) await _keys.AttachAsync(Inputs, "mountChoiceKeys", _choiceRoot);
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        Dispose();
+        await _keys.DisposeAsync();
+    }
+
     private readonly ItemsProviderCoordinator<TValue> _providerCoordinator = new();
     private readonly List<TValue> _availableItems = [];
+    private OmniPopover? _popover;
+    private string ChoiceLabel => Attributes?.GetValueOrDefault("aria-label")?.ToString()
+        ?? Placeholder ?? Texts.SelectOption;
     private bool _open;
     private bool _loading;
     private string? _searchText;

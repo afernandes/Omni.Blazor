@@ -65,7 +65,7 @@
                             </OmniButton>
                             @if (!collapsed)
                             {
-                                <OmniPanelMenu>
+                                <OmniPanelMenu aria-label="@cat">
                                     @foreach (var row in group.Rows)
                                     {
                                         var link = row.Link;

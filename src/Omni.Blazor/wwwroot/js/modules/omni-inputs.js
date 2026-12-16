@@ -485,6 +485,72 @@ ns.mountCalendarKeys = function (grid) {
   return { dispose: () => grid.removeEventListener('keydown', onKey) };
 };
 
+// Native scrolling must be suppressed on the current key, before the server round trip.
+ns.mountChoiceKeys = function (root) {
+  if (!root) return null;
+  const list = root.getAttribute('role') === 'listbox';
+  const trigger = () => root.querySelector('.omni-multiselect-trigger');
+  let awaitingFocus = false;
+
+  function syncFocus() {
+    if (list) {
+      const id = root.getAttribute('aria-activedescendant');
+      const active = id && document.getElementById(id);
+      if (!active || !root.contains(active)) return;
+      const item = active.getBoundingClientRect();
+      const box = root.getBoundingClientRect();
+      const style = getComputedStyle(root);
+      const top = box.top + root.clientTop + parseFloat(style.paddingTop);
+      const bottom = box.top + root.clientTop + root.clientHeight - parseFloat(style.paddingBottom);
+      if (item.top < top) root.scrollTop -= Math.ceil(top - item.top);
+      else if (item.bottom > bottom) root.scrollTop += Math.ceil(item.bottom - bottom);
+      return;
+    }
+    if (!awaitingFocus) return;
+    const next = root.querySelector('.omni-multiselect-search input, [role="listbox"], [role="alert"] button');
+    if (!next) return;
+    awaitingFocus = false;
+    if (document.activeElement === trigger()) next.focus({ preventScroll: true });
+  }
+
+  function onKey(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    const key = event.key;
+    if (list) {
+      if (event.target === root && ['ArrowUp', 'ArrowDown', 'Home', 'End', ' ', 'Enter'].includes(key))
+        event.preventDefault();
+      return;
+    }
+    if (key === 'Escape' || key === 'Tab') awaitingFocus = false;
+    if (event.target === trigger() && ['Enter', ' ', 'ArrowDown'].includes(key)) {
+      if (event.target.matches('[aria-disabled=true], [aria-readonly=true]')) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      awaitingFocus = true;
+      if (event.target.getAttribute('aria-expanded') !== 'true') event.target.click();
+      else syncFocus();
+    } else if (key === 'ArrowDown' && event.target.matches('.omni-multiselect-search input')) {
+      const options = root.querySelector('[role="listbox"]');
+      if (options) {
+        event.preventDefault();
+        options.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  const observer = new MutationObserver(syncFocus);
+  observer.observe(root, list
+    ? { attributes: true, attributeFilter: ['aria-activedescendant'] }
+    : { childList: true, subtree: true });
+  root.addEventListener('keydown', onKey);
+  return {
+    dispose() {
+      observer.disconnect();
+      root.removeEventListener('keydown', onKey);
+    }
+  };
+};
+
 export function invoke(identifier, args) {
   return invokeApi(ns, identifier, args);
 }
