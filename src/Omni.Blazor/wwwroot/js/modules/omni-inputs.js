@@ -499,8 +499,11 @@ ns.mountChoiceKeys = function (root) {
       if (!active || !root.contains(active)) return;
       const item = active.getBoundingClientRect();
       const box = root.getBoundingClientRect();
-      if (item.top < box.top) root.scrollTop += item.top - box.top - 1;
-      else if (item.bottom > box.bottom) root.scrollTop += item.bottom - box.bottom + 1;
+      const style = getComputedStyle(root);
+      const top = box.top + root.clientTop + parseFloat(style.paddingTop);
+      const bottom = box.top + root.clientTop + root.clientHeight - parseFloat(style.paddingBottom);
+      if (item.top < top) root.scrollTop -= Math.ceil(top - item.top);
+      else if (item.bottom > bottom) root.scrollTop += Math.ceil(item.bottom - bottom);
       return;
     }
     if (!awaitingFocus) return;

@@ -221,7 +221,9 @@
                         }
                         @if (DetailTemplate is not null)
                         {
-                            <th scope="col" aria-label="@Texts.Details" class="omni-grid-th-expand" style="width: 36px;"></th>
+                            <th scope="col" aria-label="@Texts.Details" class="omni-grid-th-expand" style="width: 36px;">
+                                <span class="omni-visually-hidden">@Texts.Details</span>
+                            </th>
                         }
                         @foreach (var slot in _slots)
                         {
@@ -248,7 +250,9 @@
                                 }
                                 @if (c.Sortable && AllowSorting && !string.IsNullOrWhiteSpace(c.ResolvedPropertyName))
                                 {
-                                    <button type="button" class="omni-grid-sort-button">
+                                    <button type="button" class="omni-grid-sort-button"
+                                            @onkeydown="e => TrackSortKey(c, e)"
+                                            @onblur="ClearSortKey">
                                         @(string.IsNullOrWhiteSpace(c.Title) ? c.ResolvedPropertyName : c.Title)
                                         <span class="omni-grid-th-sort-ico" aria-hidden="true">
                                             <OmniIcon Name="@SortIcon(c)" Size="ComponentSize.Sm" />
@@ -275,7 +279,9 @@
                         }
                         @if (EditMode != DataGridEditMode.None)
                         {
-                            <th scope="col" aria-label="@Texts.Actions" style="width: 110px;"></th>
+                            <th scope="col" aria-label="@Texts.Actions" style="width: 110px;">
+                                <span class="omni-visually-hidden">@Texts.Actions</span>
+                            </th>
                         }
                         @if (HasFillerColumn)
                         {
@@ -1050,7 +1056,8 @@
     {
         if (!AllowSorting || !c.Sortable) return;
         var existing = _sorts.FindIndex(s => s.Col == c);
-        var shift = e.ShiftKey;
+        var shift = e.ShiftKey || (e.Detail == 0 && ReferenceEquals(c, _shiftSortColumn));
+        ClearSortKey();
 
         if (existing >= 0)
         {
@@ -1265,7 +1272,8 @@
     private string ColUid(int visibleIndex) => $"{Id}-gcol-{visibleIndex}";
 
     private string? ColWidthStyle(OmniDataGridColumn<TItem> c)
-        => c.EffectiveWidth is null ? null : $"width:{c.EffectiveWidth}";
+        => string.IsNullOrWhiteSpace(c.EffectiveWidth) || c.EffectiveWidth == "auto"
+            ? null : $"width:{c.EffectiveWidth}";
 
     // ——— Row expand ————————————————————————————————————————————————————
     private async Task ToggleExpandAsync(TItem row)

@@ -3619,6 +3619,11 @@ body.omni-grid-resizing * { cursor: col-resize !important; }
 // Its cells are empty but inherit the row chrome (header background, row
 // border-bottom) so borders/backgrounds still reach the right edge.
 .omni-grid-col-filler { width: auto; }
+// Flexible columns already distribute spare space. Restore the filler as soon as
+// the last column acquires an explicit width, including during a live drag.
+.omni-grid-resizable > colgroup:has(> col:not([style], .omni-grid-col-filler)) > .omni-grid-col-filler {
+  width: 0;
+}
 .omni-grid-th-filler,
 .omni-grid-td-filler { padding: 0; }
 .omni-grid-th-filler { cursor: default; }

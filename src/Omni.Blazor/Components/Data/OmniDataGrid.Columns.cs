@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 
@@ -50,6 +51,15 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
         }
     }
 
+    // Firefox can omit Shift from the synthesized button click. Keep the modifier
+    // only for keyboard activation of this header, until its click or focus loss.
+    private OmniDataGridColumn<TItem>? _shiftSortColumn;
+
+    private void TrackSortKey(OmniDataGridColumn<TItem> column, KeyboardEventArgs key)
+        => _shiftSortColumn = key.ShiftKey && key.Key is "Enter" or " " ? column : null;
+
+    private void ClearSortKey() => _shiftSortColumn = null;
+
     private string? PrimarySortDirection(OmniDataGridColumn<TItem> column)
     {
         if (!AllowSorting || !column.Sortable || _sorts.Count == 0 || _sorts[0].Col != column) return null;
@@ -62,7 +72,7 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
         {
             if (HasWindow || !AllowColumnResize) return _windowStyle;
 
-            // Fixed layout shares all remaining space between unsized columns and the filler.
+            // Reserve room for each flexible column. The filler is only needed once all widths are explicit.
             long fixedPixels = 36 * PrefixCount + (EditMode == DataGridEditMode.None ? 0 : 110);
             var flexible = 0;
             foreach (var column in _logicalColumns)
@@ -72,7 +82,7 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
                 else if (ParsePxWidth(width) is int pixels) fixedPixels += pixels;
                 else return null; // Preserve layouts with explicit relative units.
             }
-            return flexible == 0 ? null : $"min-width:calc({fixedPixels}px + {8 * (flexible + 1)}rem)";
+            return flexible == 0 ? null : $"min-width:calc({fixedPixels}px + {8 * flexible}rem)";
         }
     }
 

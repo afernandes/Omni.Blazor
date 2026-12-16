@@ -6657,6 +6657,10 @@ body.omni-grid-resizing * {
   width: auto;
 }
 
+.omni-grid-resizable > colgroup:has(> col:not([style], .omni-grid-col-filler)) > .omni-grid-col-filler {
+  width: 0;
+}
+
 .omni-grid-th-filler,
 .omni-grid-td-filler {
   padding: 0;

@@ -69,7 +69,16 @@ public sealed class GridHeaderBrowserTests(BrowserFixture fixture)
             }
             """));
         var last = scroller.Locator("thead th.omni-grid-th-sort").Last;
-        await last.EvaluateAsync("el => el.scrollIntoView({ block: 'center', inline: 'center' })");
+        await scroller.EvaluateAsync("""
+            host => {
+                host.scrollIntoView({ block: 'center' });
+                host.scrollLeft = host.scrollWidth;
+            }
+            """);
+        Assert.True(await last.EvaluateAsync<bool>("""
+            th => Math.abs(th.getBoundingClientRect().right -
+                th.closest('.omni-grid-scroller').getBoundingClientRect().right) <= 1
+            """));
         await Expect(last).ToBeInViewportAsync(new() { Ratio = 0.99f });
     }
 

@@ -38,6 +38,25 @@ public class OmniDataGridTests : TestContextBase
         b.CloseComponent();
     };
 
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 0)]
+    public void Sort_KeyboardClickWithoutModifier_UsesShiftOnlyUntilBlur(bool blur, int priorities)
+    {
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, Sample)
+            .Add(c => c.Columns, ColumnsFragment()));
+
+        cut.Find("thead th").Click();
+        var button = cut.FindAll(".omni-grid-sort-button")[1];
+        button.KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter", ShiftKey = true });
+        if (blur) button.Blur();
+        cut.FindAll("thead th")[1].Click(new Microsoft.AspNetCore.Components.Web.MouseEventArgs { Detail = 0 });
+
+        Assert.Equal(priorities, cut.FindAll(".omni-grid-th-sort-idx").Count);
+        Assert.Single(cut.FindAll("th[aria-sort=ascending]"));
+    }
+
     [Fact]
     public void Sort_Disabled_DoesNotExposeInactiveHeaderButtons()
     {
@@ -71,7 +90,7 @@ public class OmniDataGridTests : TestContextBase
             .Add(c => c.AllowColumnResize, true));
 
         await cut.InvokeAsync(() => cut.Instance.OnColumnResized(0, 220));
-        Assert.Contains("220px + 16rem", cut.Find("table").GetAttribute("style"));
+        Assert.Contains("220px + 8rem", cut.Find("table").GetAttribute("style"));
         await cut.InvokeAsync(() => cut.Instance.OnColumnResized(1, 130));
         Assert.Null(cut.Find("table").GetAttribute("style"));
     }
