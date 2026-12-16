@@ -17,7 +17,10 @@ public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
         await trigger.ClickAsync();
         var panel = page.GetByRole(AriaRole.Dialog, new() { Name = "Mais opções" });
         await Expect(panel).ToBeVisibleAsync();
-        await panel.Locator("button").First.PressAsync("Escape");
+        var item = panel.Locator("button").First;
+        await item.FocusAsync();
+        await Expect(item).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Escape");
         await Expect(panel).ToBeHiddenAsync();
         await Expect(trigger).ToBeFocusedAsync();
     }

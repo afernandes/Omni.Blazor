@@ -27,7 +27,8 @@ theme => {
         if (!(el instanceof HTMLElement) || !el.offsetHeight || !el.offsetWidth) continue;
         if (el.matches('input:is([type=checkbox],[type=radio],[type=color],[type=range])')) continue;
         if (el.closest(".omni-parallax")) { complex++; continue; } // Background is painted by sibling layers.
-        const placeholder = el.matches(":placeholder-shown");
+        const placeholder = el.matches(":placeholder-shown") && !!el.placeholder.trim();
+        if (el.matches("input,textarea") && !placeholder && !el.value.trim()) continue;
         if (!placeholder && !el.matches("input,textarea") &&
             !Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())) continue;
         if (el.closest(":disabled,[aria-disabled=true],[aria-hidden=true],.omni-sr-only")) {

@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = Path(__file__).with_name("component_contrast.js").read_text(encoding="utf-8")
@@ -13,7 +13,9 @@ def scan(page, origin, route, session):
     response = page.goto(origin.rstrip("/") + route)
     if not response or not response.ok:
         raise RuntimeError(f"Cannot load {route}")
-    page.wait_for_function("document.activeElement?.tagName === 'H1'")
+    page.wait_for_function("window.__auditReady === true")
+    if not page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--omni-fg').trim()"):
+        raise RuntimeError(f"Missing Omni styles at {route}")
     page.evaluate("document.fonts.ready.then(() => true)")
     page.add_style_tag(content="*,*::before,*::after { transition:none!important; animation:none!important }")
     result = {}
@@ -55,11 +57,21 @@ def main():
         browser = pw.chromium.launch()
         page = browser.new_page(locale="pt-BR", reduced_motion="reduce")
         page.set_default_timeout(15000)
+        page.add_init_script("""document.addEventListener('focusin', event => {
+            if (event.target.tagName === 'H1') window.__auditReady = true;
+        }, true)""")
         session = page.context.new_cdp_session(page)
         session.send("DOM.enable")
         session.send("CSS.enable")
         for route in args.routes or routes:
-            results[route] = scan(page, args.origin, route, session)
+            try:
+                results[route] = scan(page, args.origin, route, session)
+            except Error as error:
+                # A deferred render may replace a sampled node between CDP calls.
+                # Retry the entire route once, never drop a control or state silently.
+                if "Could not find node with given id" not in str(error):
+                    raise
+                results[route] = scan(page, args.origin, route, session)
             args.output.write_text(json.dumps(results, indent=2), encoding="utf-8")
         browser.close()
     failed = [route for route, states in results.items()

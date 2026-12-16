@@ -7,6 +7,32 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 /// </summary>
 public class OmniPopoverTests : TestContextBase
 {
+    [Fact]
+    public async Task OpenAsync_EscapeInsidePanelBeforeRegistration_ClosesOnce()
+    {
+        var pending = JSInterop.SetupVoid("omniBlazor.registerClickOutside", _ => true);
+        var states = new List<bool>();
+        var cut = Render<OmniPopover>(p => p
+            .Add(c => c.Trigger, Probe())
+            .Add(c => c.OpenChanged, states.Add)
+            .AddChildContent("<button>Item</button>"));
+
+        var opening = cut.Find(".omni-popover-trigger").ClickAsync(new());
+        try
+        {
+            cut.WaitForElement(".omni-popover").KeyDown("Escape");
+            await cut.InvokeAsync(cut.Instance.OnEscAsync);
+        }
+        finally
+        {
+            pending.SetVoidResult();
+            await opening;
+        }
+
+        Assert.Equal(new[] { true, false }, states);
+        Assert.Empty(cut.FindAll(".omni-popover"));
+    }
+
     private static RenderFragment Probe(string label = "trigger") => builder =>
     {
         builder.OpenElement(0, "span");

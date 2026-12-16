@@ -23,8 +23,8 @@ public sealed class CalendarInteractionBrowserTests(BrowserFixture fixture)
         var day = grid.Locator(".omni-calendar-day-focused");
         await Expect(day).ToHaveAttributeAsync("aria-label", (await grid.GetAttributeAsync("aria-label"))!);
         await grid.PressAsync("Tab");
-        await Expect(grid).Not.ToBeFocusedAsync();
         await Expect(grid).ToBeHiddenAsync();
+        await Expect(page.Locator("#date-d2")).ToHaveAttributeAsync("aria-expanded", "true");
         await input.ClickAsync();
         await day.ClickAsync();
         await Expect(input).ToBeFocusedAsync();
@@ -42,7 +42,11 @@ public sealed class CalendarInteractionBrowserTests(BrowserFixture fixture)
         await trigger.ClickAsync();
         var dialog = page.Locator("[role=dialog]:has(.omni-calendar-grid)").First;
         await Expect(dialog).ToHaveAccessibleNameAsync(new System.Text.RegularExpressions.Regex(".+"));
-        await dialog.Locator(".omni-calendar-grid").First.PressAsync("Escape");
+        var grid = dialog.Locator(".omni-calendar-grid").First;
+        await Expect(grid).ToBeVisibleAsync();
+        await grid.FocusAsync();
+        await Expect(grid).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Escape");
         await Expect(trigger).ToBeFocusedAsync();
         await Expect(dialog).ToBeHiddenAsync();
     }
