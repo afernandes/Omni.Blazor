@@ -121,6 +121,13 @@ public sealed class AdvancedControlAccessibilityBrowserTests(BrowserFixture fixt
     }
 
     [Theory]
+    [InlineData("pivot")]
+    [InlineData("spreadsheet")]
+    [InlineData("html-editor")]
+    [InlineData("diagram")]
+    [InlineData("kanban")]
+    [InlineData("kanban-form")]
+    [InlineData("report-viewer")]
     [InlineData("select")]
     [InlineData("tree")]
     [InlineData("tree-grid")]
