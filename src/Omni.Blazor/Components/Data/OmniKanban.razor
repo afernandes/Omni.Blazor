@@ -760,8 +760,13 @@
         var toCol = _overCol;
         var toLane = _overLane;
         var before = _overCard;
-        _dragCard = default; _overCard = default; _overCol = null; _overLane = null;
-        if (card is not null && toCol is not null) await MoveCardAsync(card, toCol, toLane, before);
+        OnCardDragEnd();
+        if (DragDisabled || card is null || toCol is null || Items is null || ColumnById(toCol) is null
+            || CardEquals(card, before)) return;
+
+        var current = Items.FirstOrDefault(item => CardEquals(item, card));
+        if (current is null || (before is not null && !CellCards(toCol, toLane).Any(item => CardEquals(item, before)))) return;
+        await MoveCardAsync(current, toCol, toLane, before);
     }
 
     // ── Reordenar colunas (drag do cabeçalho) ──────────────────────────────
@@ -789,7 +794,9 @@
         var before = _overColumn;
         _dragColumn = null;
         _overColumn = null;
-        if (dragged is not null && before is not null) await ReorderColumnsAsync(dragged, before);
+        if (!DragDisabled && AllowColumnReorder && dragged is not null && before is not null
+            && ColumnById(dragged.Id) is { } current)
+            await ReorderColumnsAsync(current, before);
     }
 
     private async Task ReorderColumnsAsync(KanbanColumn dragged, string beforeId)

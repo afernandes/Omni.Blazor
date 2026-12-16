@@ -241,6 +241,45 @@ public class OmniKanbanTests : TestContextBase
     }
 
     [Fact]
+    public void ColumnDrop_ReorderRevoked_PreservesColumnOrder()
+    {
+        var changes = 0;
+        var cut = Render(new() { new Card { Id = 1 } }, TwoCols(), p => p
+            .Add(c => c.AllowColumnReorder, true)
+            .Add(c => c.ColumnsChanged, _ => { changes++; }));
+        cut.FindAll(".omni-kanban-col-head")[0].TriggerEvent("ondragstart", new DragEventArgs());
+        cut.FindAll(".omni-kanban-col-head")[1].TriggerEvent("ondragover", new DragEventArgs());
+        cut.Render(p => p.Add(c => c.AllowColumnReorder, false));
+        cut.FindAll(".omni-kanban-col-head")[1].TriggerEvent("ondrop", new DragEventArgs());
+        Assert.Equal(0, changes);
+        Assert.Equal("todo", cut.Instance.Columns!.First().Id);
+    }
+
+    [Theory]
+    [InlineData("self")]
+    [InlineData("disabled")]
+    [InlineData("removed")]
+    [InlineData("ended")]
+    public void Drop_InvalidatedGesture_PreservesItemsAndSkipsNotification(string cause)
+    {
+        var card = new Card { Id = 1 };
+        var items = new List<Card> { card, new() { Id = 2 } };
+        var moves = 0;
+        var cut = Render(items, TwoCols(), p => p.Add(c => c.CardMoved, _ => { moves++; }));
+        cut.Find(".omni-kanban-card").TriggerEvent("ondragstart", new DragEventArgs());
+        var target = cause == "self" ? cut.Find(".omni-kanban-card") : cut.FindAll(".omni-kanban-col-body")[1];
+        target.TriggerEvent("ondragover", new DragEventArgs());
+        if (cause == "disabled") cut.Render(p => p.Add(c => c.DragDisabled, true));
+        if (cause == "removed") items.Remove(card);
+        if (cause == "ended") cut.Find(".omni-kanban-card").TriggerEvent("ondragend", new DragEventArgs());
+        cut.FindAll(".omni-kanban-col-body")[cause == "self" ? 0 : 1].TriggerEvent("ondrop", new DragEventArgs());
+
+        Assert.Equal(0, moves);
+        Assert.Equal("todo", card.Status);
+        Assert.Equal(items, cut.Instance.Items);
+    }
+
+    [Fact]
     public void Drag_moves_card_across_columns()
     {
         var a = new Card { Id = 1, Status = "todo" };
