@@ -10647,6 +10647,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 }
 
 .omni-diagram {
+  container: omni-diagram / inline-size;
   position: relative;
   overflow: hidden;
   background: var(--omni-bg-sunken);
@@ -10922,6 +10923,14 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   overflow: hidden;
   z-index: 10;
   cursor: pointer;
+}
+@container omni-diagram (max-width: 400px) {
+  .omni-diagram-controls { align-items: flex-start; }
+  .omni-diagram-minimap {
+    width: min(112px, 42%);
+    height: 74px;
+    bottom: 60px;
+  }
 }
 .omni-diagram-minimap svg { width: 100%; height: 100%; display: block; }
 .omni-diagram-mmnode { fill: var(--omni-fg-soft); }

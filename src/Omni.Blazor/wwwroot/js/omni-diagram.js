@@ -120,6 +120,7 @@ export function init(rootId, dotnet, opts) {
       const inp = tEl.querySelector('[data-port-in]');
       if (!out || !inp) return;
       const d = bezier(portAnchor(out), portAnchor(inp));
+      if (!state.drag.originalPaths.has(p)) state.drag.originalPaths.set(p, p.getAttribute('d'));
       p.setAttribute('d', d);
       const hit = p.previousElementSibling;
       if (hit && hit.classList.contains('omni-diagram-edgehit')) hit.setAttribute('d', d);
@@ -187,6 +188,7 @@ export function init(rootId, dotnet, opts) {
       state.drag = {
         ...start,
         moved: false,
+        originalPaths: new Map(),
         ids: ids.map((nid) => {
           const el = nodeEl(nid);
           return el && { el, id: nid, x0: parseFloat(el.dataset.x), y0: parseFloat(el.dataset.y) };
@@ -307,7 +309,7 @@ export function init(rootId, dotnet, opts) {
     e.preventDefault();
     const r = root.getBoundingClientRect();
     const mx = e.clientX - r.left, my = e.clientY - r.top;
-    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
     const z2 = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.vp.zoom * factor));
     const wx = (mx - state.vp.x) / state.vp.zoom;
     const wy = (my - state.vp.y) / state.vp.zoom;
@@ -317,7 +319,35 @@ export function init(rootId, dotnet, opts) {
     state.wheelTimer = setTimeout(commitViewport, 160);
   }
 
+  function cancelGesture() {
+    if (state.pan) {
+      state.vp.x = state.pan.ox;
+      state.vp.y = state.pan.oy;
+      applyViewport();
+    }
+    if (state.drag?.moved) {
+      for (const n of state.drag.ids) {
+        n.el.style.left = n.x0 + 'px';
+        n.el.style.top = n.y0 + 'px';
+      }
+      for (const [path, d] of state.drag.originalPaths) {
+        path.setAttribute('d', d);
+        const hit = path.previousElementSibling;
+        if (hit?.classList.contains('omni-diagram-edgehit')) hit.setAttribute('d', d);
+      }
+    }
+    state.marquee?.el.remove();
+    state.pending?.path.remove();
+    if (state.pending?.hot) {
+      nodeEl(state.pending.hot)?.querySelector('[data-port-in]')?.classList.remove('omni-diagram-port-hot');
+    }
+    state.pan = state.drag = state.marquee = state.pending = null;
+    state.space = false;
+    root.style.cursor = '';
+  }
+
   function onKeyDown(e) {
+    if (e.key === 'Escape') cancelGesture();
     const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable;
     if (e.code === 'Space' && !typing) {
       state.space = true;
@@ -360,9 +390,12 @@ export function init(rootId, dotnet, opts) {
     const svgEl = mm.querySelector('svg');
     const minX = parseFloat(svgEl.dataset.minx), minY = parseFloat(svgEl.dataset.miny);
     const scale = parseFloat(svgEl.dataset.scale);
-    const r = mm.getBoundingClientRect();
-    const wx = minX + (e.clientX - r.left) / scale;
-    const wy = minY + (e.clientY - r.top) / scale;
+    // Account for viewBox scaling and letterboxing at every minimap size.
+    const matrix = svgEl.getScreenCTM();
+    if (!matrix) return;
+    const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+    const wx = minX + point.x / scale;
+    const wy = minY + point.y / scale;
     const base = root.getBoundingClientRect();
     state.vp.x = base.width / 2 - wx * state.vp.zoom;
     state.vp.y = base.height / 2 - wy * state.vp.zoom;
@@ -383,7 +416,9 @@ export function init(rootId, dotnet, opts) {
   designer?.addEventListener('dragstart', onPaletteDrag);
   root.addEventListener('dragover', onDragOver);
   root.addEventListener('drop', onDrop);
-  root.addEventListener('contextmenu', (e) => e.preventDefault());
+  const preventMenu = (e) => e.preventDefault();
+  root.addEventListener('contextmenu', preventMenu);
+  window.addEventListener('blur', cancelGesture);
   window.addEventListener('mousemove', onMouseMove);
   window.addEventListener('mouseup', onMouseUp);
   window.addEventListener('keydown', onKeyDown);
@@ -404,6 +439,10 @@ export function init(rootId, dotnet, opts) {
     },
     dispose() {
       state.disposed = true;
+      clearTimeout(state.wheelTimer);
+      cancelGesture();
+      root.removeEventListener('contextmenu', preventMenu);
+      window.removeEventListener('blur', cancelGesture);
       root.removeEventListener('mousedown', onMouseDown);
       root.removeEventListener('mousedown', onMinimapDown, true);
       root.removeEventListener('wheel', onWheel);

@@ -1,0 +1,36 @@
+.diagram-example {
+    container: diagram-example / inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    border: 1px solid var(--omni-line);
+    border-radius: 10px;
+    overflow: hidden;
+    height: 480px;
+}
+
+.diagram-palette {
+    width: 170px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--omni-line);
+    background: var(--omni-bg-elev);
+    padding: 10px;
+    overflow: auto;
+}
+
+.diagram-example ::deep .omni-diagram {
+    flex: 1 1 0;
+}
+
+@container diagram-example (max-width: 520px) {
+    .diagram-palette {
+        width: 100%;
+        height: 132px;
+        border-right: 0;
+        border-bottom: 1px solid var(--omni-line);
+    }
+
+    .diagram-example ::deep .omni-diagram {
+        flex-basis: 100%;
+        height: calc(100% - 132px);
+    }
+}
