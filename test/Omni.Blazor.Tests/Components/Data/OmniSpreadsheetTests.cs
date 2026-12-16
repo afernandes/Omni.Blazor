@@ -21,6 +21,11 @@ public sealed class OmniSpreadsheetTests : TestContextBase
     [InlineData("XLOOKUP(10,A1:B1,B1:C1)", "7")]
     [InlineData("CONCAT(LEFT(\"abc\",1),RIGHT(\"abc\",1),LEN(\"abc\"))", "ac3")]
     [InlineData("YEAR(DATE(2026,1,1))+MONTH(DATE(2026,1,1))+DAY(DATE(2026,1,1))", "2028")]
+    [InlineData("IF(TRUE,42,1/0)", "42")]
+    [InlineData("IF(FALSE,D1,IF(TRUE,7,1/0))", "7")]
+    [InlineData("IF(FALSE,1,1/0)", "#DIV/0!")]
+    [InlineData("IF(TRUE,1,2+)", "#VALUE!")]
+    [InlineData("IF(TRUE,1,2,3)", "#VALUE!")]
     [InlineData("1/0", "#DIV/0!")]
     [InlineData("D1", "#CYCLE!")]
     [InlineData("UNKNOWN(2)", "#VALUE!")]
@@ -30,6 +35,19 @@ public sealed class OmniSpreadsheetTests : TestContextBase
         var sheet = new Worksheet("Test");
         sheet.Apply([(new(0, 0), "2"), (new(0, 1), "10"), (new(0, 2), "7"), (new(0, 3), "=" + formula)]);
         Assert.Equal(expected, Convert.ToString(sheet.Value(new(0, 3)), System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void Apply_ConditionalDependencyChanges_RecalculatesSelectedBranch()
+    {
+        var sheet = new Worksheet("Test");
+        CellAddress result = new(0, 2);
+        sheet.Apply([(new(0, 0), "0"), (new(0, 1), "5"), (result, "=IF(A1=0,0,B1/A1)")]);
+        Assert.Equal(0m, sheet.Value(result));
+        sheet.Apply([(new(0, 0), "2")]);
+        Assert.Equal(2.5m, sheet.Value(result));
+        sheet.Apply([(new(0, 1), "8")]);
+        Assert.Equal(4m, sheet.Value(result));
     }
 
     [Fact]

@@ -27,7 +27,7 @@ public sealed class BusinessEvolutionBrowserTests(BrowserFixture fixture)
         await first.ClickAsync();
         await Expect(first).ToHaveAttributeAsync("aria-selected", "true");
         await Expect(sheet.GetByLabel("Fórmula")).ToHaveValueAsync("12");
-        await sheet.GetByLabel("Fórmula").FillAsync("=2+2");
+        await sheet.GetByLabel("Fórmula").FillAsync("=IF(TRUE,2+2,1/0)");
         await sheet.GetByLabel("Fórmula").PressAsync("Enter");
         await Expect(first).ToHaveTextAsync("4");
         await Expect(sheet.Locator("td[data-range-row='1'][data-range-column='4']")).ToContainTextAsync("18");
