@@ -353,6 +353,8 @@ public partial class OmniDataGrid<TItem>
 
     private bool IsDataLoading => Loading || _loading;
 
+    private bool ReserveSkeletonHeight => LoadingSkeleton && LoadingTemplate is null && !Virtualize;
+
     private readonly HierarchyState<TItem> _hierarchy;
     private object? _lastHierarchySource;
     private Func<TItem, object>? _lastKeySelector;

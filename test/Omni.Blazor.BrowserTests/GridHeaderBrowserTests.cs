@@ -123,9 +123,7 @@ public sealed class GridHeaderBrowserTests(BrowserFixture fixture)
         foreach (var (density, padding) in new[] { ("compact", "7px"), ("comfortable", "12px"), ("spacious", "16px") })
         {
             await page.EvaluateAsync("d => document.documentElement.dataset.density = d", density);
-            // The attribute can change before the cells adopt the new density.
-            await Expect(row.Locator("td").First).ToHaveCSSAsync("padding-top", padding);
-            var height = (await row.BoundingBoxAsync())!.Height;
+            var heights = await MeasureRowsAsync(grid, padding);
             await loading.ClickAsync();
             var bar = row.Locator(".omni-grid-cell-numeric .omni-grid-skeleton-bar");
             await Expect(bar).ToBeVisibleAsync();
@@ -137,12 +135,39 @@ public sealed class GridHeaderBrowserTests(BrowserFixture fixture)
                     return Math.abs(gap - parseFloat(getComputedStyle(td).paddingRight)) < 1;
                 }
                 """));
-            await Expect(row.Locator("td").First).ToHaveCSSAsync("padding-top", padding);
-            Assert.InRange(Math.Abs((await row.BoundingBoxAsync())!.Height - height), 0, 3);
+            AssertStableHeights(heights, await MeasureRowsAsync(grid, padding), density, "loading");
             await demo.GetByText("Com dados", new() { Exact = true }).ClickAsync();
             await Expect(grid).ToHaveAttributeAsync("aria-busy", "false");
             await Expect(bar).ToHaveCountAsync(0);
             await Expect(row.Locator(".omni-grid-cell-numeric")).ToContainTextAsync("R$");
+            AssertStableHeights(heights, await MeasureRowsAsync(grid, padding), density, "restored");
+        }
+
+        // The shared minimum must not clip templates taller than a single line.
+        var client = row.Locator("td").Nth(1);
+        var initialHeight = (await row.BoundingBoxAsync())!.Height;
+        await client.EvaluateAsync("cell => cell.append(document.createElement('br'), 'Second line')");
+        Assert.True((await row.BoundingBoxAsync())!.Height > initialHeight);
+    }
+
+    private static async Task<double[]> MeasureRowsAsync(ILocator grid, string padding)
+    {
+        var body = grid.Locator("tbody");
+        await Expect(body.Locator("td").First).ToHaveCSSAsync("padding-top", padding);
+        await Expect(body.Locator("tr")).ToHaveCountAsync(6);
+        return await body.EvaluateAsync<double[]>("""
+            body => [body, ...body.rows].map(element => element.getBoundingClientRect().height)
+            """);
+    }
+
+    private static void AssertStableHeights(double[] expected, double[] actual, string density, string phase)
+    {
+        Assert.Equal(expected.Length, actual.Length);
+        for (var i = 0; i < expected.Length; i++)
+        {
+            var target = i == 0 ? "tbody" : $"row {i}";
+            Assert.True(Math.Abs(expected[i] - actual[i]) <= 0.5,
+                $"{density} / {phase} / {target}: {expected[i]}px -> {actual[i]}px");
         }
     }
 

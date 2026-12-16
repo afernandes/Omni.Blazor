@@ -2019,6 +2019,7 @@
         var anchorCol = HierarchyAnchorColumn;
         <tr @key="tr.Key"
             class="@RowCss(row, isEditing, isSelected)"
+            data-skeleton-sizing="@ReserveSkeletonHeight"
             role="row"
             aria-level="@(level + 1)"
             aria-expanded="@HierarchyExpandedAria(tr)"
@@ -2145,6 +2146,7 @@
         var isSelected = (AllowMultiSelection && Selection.Contains(row)) || IsSingleRowSelected(row);
         var isExpanded = DetailTemplate is not null && _expanded.Contains(row);
         <tr class="@RowCss(row, isEditing, isSelected)"
+            data-skeleton-sizing="@ReserveSkeletonHeight"
             style="@(!Virtualize && rowIndex >= 0 && rowIndex < FrozenRows ? FormattableString.Invariant($"position:sticky;top:calc(var(--omni-grid-head-size, 44px) + {rowIndex * RowHeight}px);z-index:2;background:var(--omni-bg-elev)") : null)"
             role="@(FlatKeyboardNavigationEnabled ? "row" : null)"
             aria-selected="@(FlatKeyboardNavigationEnabled ? isSelected ? "true" : "false" : null)"
@@ -2303,7 +2305,9 @@
         for (int i = 0; i < rows; i++)
         {
             var rowIdx = i;
-            <tr class="omni-grid-skeleton-row" aria-hidden="true" style="@($"--row-i: {rowIdx};")">
+            <tr class="omni-grid-skeleton-row"
+                data-skeleton-sizing="@ReserveSkeletonHeight"
+                aria-hidden="true" style="@($"--row-i: {rowIdx};")">
                 @if (AllowMultiSelection) { <td class="omni-grid-td-select"></td> }
                 @if (DetailTemplate is not null) { <td class="omni-grid-td-expand"></td> }
                 @foreach (var slot in _slots)

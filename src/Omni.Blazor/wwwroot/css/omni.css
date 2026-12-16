@@ -6744,6 +6744,10 @@ body.omni-grid-resizing * {
   pointer-events: none;
 }
 
+.omni-grid-table > tbody > tr[data-skeleton-sizing] {
+  height: calc(1lh + 4px + 2 * var(--omni-density-cell-y));
+}
+
 .omni-grid-skeleton-row td {
   padding: var(--omni-density-cell-y) 14px;
   border-bottom: 1px solid var(--omni-line);
