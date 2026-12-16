@@ -95,25 +95,23 @@ public partial class OmniFileUpload
 
         // IBrowserFile retains a reference to the originating InputFile. Keep that
         // element alive while files are listed; reusing it invalidates older streams.
-        if (accepted)
+        if (!accepted)
         {
-            _inputIds.Add($"up-{Guid.NewGuid():N}");
-            PruneInputs();
+            await ClearNativeInputAsync();
+            return;
         }
+
+        _inputIds.Add($"up-{Guid.NewGuid():N}");
+        PruneInputs();
 
         if (OnFilesSelected.HasDelegate)
             await OnFilesSelected.InvokeAsync(_files.Select(f => f.File).ToList());
         NotifyEditContext();
-
-        // Reset the underlying <input type="file"> so the same file can be
-        // dropped/selected again. Browsers suppress the change event when the
-        // FileList is identical, which would otherwise make re-adding a
-        // just-removed file appear broken.
-        if (!accepted) await ClearNativeInputAsync();
     }
 
     private async Task RemoveAsync(UploadFileEntry entry)
     {
+        _error = null;
         _files.Remove(entry);
         PruneInputs();
         if (OnFileRemoved.HasDelegate) await OnFileRemoved.InvokeAsync(entry.File);

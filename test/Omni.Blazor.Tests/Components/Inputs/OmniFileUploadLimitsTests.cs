@@ -5,6 +5,28 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public sealed class OmniFileUploadLimitsTests : TestContextBase
 {
     [Fact]
+    public async Task OnChangeAsync_RejectedFile_DoesNotResubmitPreviousSelection()
+    {
+        var calls = 0;
+        var upload = Render<OmniFileUpload>(p => p
+            .Add(c => c.MaxFileSize, 10)
+            .Add(c => c.OnFilesSelected, _ => calls++));
+        Task SelectAsync(string name, long size) => upload.InvokeAsync(() =>
+            upload.FindComponents<InputFile>()[^1].Instance.OnChange.InvokeAsync(
+                new InputFileChangeEventArgs([new UploadBrowserFile(name, size)])));
+
+        await SelectAsync("initial.txt", 5);
+        await SelectAsync("oversized.txt", 11);
+        Assert.Equal(1, calls);
+        Assert.Contains("initial.txt", upload.Find(".omni-upload-file").TextContent);
+        Assert.Contains("oversized.txt", upload.Find("[role=alert]").TextContent);
+        await SelectAsync("replacement.txt", 6);
+        Assert.Equal(2, calls);
+        Assert.Empty(upload.FindAll("[role=alert]"));
+        Assert.Contains("replacement.txt", upload.Find("button.omni-upload-file-remove").GetAttribute("aria-label"));
+    }
+
+    [Fact]
     public async Task OnChangeAsync_SegundaSelecaoNoLimite_PreservaArquivoAnterior()
     {
         var upload = Render<OmniFileUpload>(p => p.Add(x => x.Multiple, true).Add(x => x.MaxFileCount, 1));

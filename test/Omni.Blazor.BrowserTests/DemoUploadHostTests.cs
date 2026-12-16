@@ -1,11 +1,47 @@
 using System.Net;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
 using System.Text.Json;
 
 namespace Omni.Blazor.BrowserTests;
 
 [Collection(BrowserCollection.Name)]
-public sealed class DemoUploadHostTests
+public sealed class DemoUploadHostTests(BrowserFixture fixture)
 {
+    [Fact]
+    public async Task Upload_CancelDuringTransfer_AllowsNewConfirmedBatch()
+    {
+        if (Environment.GetEnvironmentVariable("OMNI_BROWSER_HOST") == "wasm" || fixture.ServesPreparedSite)
+            Assert.Skip("Requires the ASP.NET Core demo host.");
+
+        await using var host = new BrowserFixture();
+        await host.StartUploadHostAsync("Development");
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{host.BaseUrl}/showcase/upload");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var zone = page.Locator(".omni-upload").Filter(new() { HasText = "Envia mesmo" });
+        var picker = zone.Locator("input[type=file]:not([disabled])");
+        var file = new FilePayload { Name = "pending.pdf", MimeType = "application/pdf", Buffer = new byte[4096 * 1024] };
+        "%PDF-1.4"u8.CopyTo(file.Buffer);
+        await picker.SetInputFilesAsync(file);
+        var progress = page.GetByRole(AriaRole.Progressbar, new() { Name = "Envio de arquivos" });
+        await Expect(progress).ToBeVisibleAsync();
+        // Dispatch immediately. Waiting for auto-scroll can let the local transfer finish.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Cancelar envio" }).EvaluateAsync("button => button.click()");
+        await Expect(page.GetByText("Envio interrompido.", new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(progress).ToHaveCountAsync(0);
+        await zone.Locator(".omni-upload-file-remove").ClickAsync();
+        await picker.SetInputFilesAsync(new FilePayload
+        {
+            Name = "confirmed.pdf",
+            MimeType = "application/pdf",
+            Buffer = "%PDF-1.4\n%%EOF"u8.ToArray()
+        });
+        await Expect(page.Locator("a[href*='/uploads/']")).ToHaveCountAsync(1);
+        await Expect(zone.Locator(".omni-upload-file")).ToHaveCountAsync(0);
+    }
+
     [Theory]
     [InlineData("Production")]
     [InlineData("Development")]

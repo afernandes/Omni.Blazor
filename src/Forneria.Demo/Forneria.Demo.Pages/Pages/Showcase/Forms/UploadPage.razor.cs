@@ -1,68 +1,97 @@
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Components.Forms;
 
 namespace Forneria.Demo.Pages.Pages.Showcase.Forms;
 
-public partial class UploadPage
+public partial class UploadPage : IDisposable
 {
-    private bool _uploading;
+    private CancellationTokenSource? _sending;
+    private bool _uploading => _sending is not null;
+    private bool _disposed;
+    private int _progress;
+    private int _batch;
+    private string? _outcome;
     private int _pendingCount;
     private readonly List<UploadedFile> _uploaded = new();
 
     private async Task UploadAsync(IReadOnlyList<IBrowserFile> files)
     {
-        if (!Uploads.Enabled || _uploading || files.Count == 0) return;
-        if (files.Sum(file => file.Size) > 10L * 1024 * 1024)
+        if (_disposed || !Uploads.Enabled || _uploading || files.Count == 0) return;
+        long total = files.Sum(file => file.Size);
+        if (total > 10L * 1024 * 1024)
         {
             Toast.Error("Falha no upload", "O lote excede o limite de 10 MiB.");
             return;
         }
-        _uploading = true;
+        using var sending = new CancellationTokenSource();
+        _sending = sending;
+        var token = sending.Token;
+        _outcome = null;
+        _progress = 0;
         _pendingCount = files.Count;
         StateHasChanged();
 
         try
         {
             using var content = new MultipartFormDataContent();
-            foreach (var f in files)
+            long offset = 0;
+            foreach (var file in files)
             {
-                // Cap at 10 MB to match server policy and avoid SignalR throttling.
-                var stream = f.OpenReadStream(maxAllowedSize: 10L * 1024 * 1024);
-                var streamContent = new StreamContent(stream);
-                streamContent.Headers.ContentType = new MediaTypeHeaderValue(string.IsNullOrEmpty(f.ContentType) ? "application/octet-stream" : f.ContentType);
-                content.Add(streamContent, "files", f.Name);
+                var part = new UploadFileContent(file, offset, total, ReportProgressAsync, token);
+                content.Add(part, "files", file.Name);
+                offset += file.Size;
             }
 
             using var request = new HttpRequestMessage(HttpMethod.Post, "api/uploads") { Content = content };
             request.Headers.Add("X-Omni-Demo", "upload");
-            using var resp = await Http.SendAsync(request);
+            using var resp = await Http.SendAsync(request, token);
+            token.ThrowIfCancellationRequested();
             if (!resp.IsSuccessStatusCode)
             {
-                var msg = await resp.Content.ReadAsStringAsync();
+                var msg = await resp.Content.ReadAsStringAsync(token);
                 Toast.Error("Falha no upload", string.IsNullOrEmpty(msg) ? resp.ReasonPhrase : msg);
                 return;
             }
 
-            var saved = await resp.Content.ReadFromJsonAsync<List<UploadedFile>>();
+            var saved = await resp.Content.ReadFromJsonAsync<List<UploadedFile>>(token);
+            token.ThrowIfCancellationRequested();
             if (saved is null || saved.Count != files.Count)
             {
                 Toast.Error("Falha no upload", "O servidor não confirmou o lote completo.");
                 return;
             }
+            _batch++;
             _uploaded.InsertRange(0, saved);
             Toast.Success("Upload concluído", $"{saved.Count} arquivo(s) disponível(is) temporariamente");
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            _outcome = "Envio interrompido. O lote não foi confirmado.";
+        }
         catch (Exception)
         {
-            Toast.Error("Erro no upload", "Não foi possível concluir o envio.");
+            if (!_disposed) Toast.Error("Erro no upload", "Não foi possível concluir o envio.");
         }
         finally
         {
-            _uploading = false;
+            _sending = null;
             _pendingCount = 0;
-            StateHasChanged();
         }
+    }
+
+    private Task ReportProgressAsync(int percent) => InvokeAsync(() =>
+    {
+        if (_disposed || _sending is not { IsCancellationRequested: false } || percent <= _progress) return;
+        _progress = percent;
+        StateHasChanged();
+    });
+
+    private void CancelUpload() => _sending?.Cancel();
+
+    public void Dispose()
+    {
+        _disposed = true;
+        CancelUpload();
     }
 
     private static string FormatSize(long bytes)
