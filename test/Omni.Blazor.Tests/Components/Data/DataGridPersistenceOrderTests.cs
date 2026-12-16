@@ -56,19 +56,37 @@ public class DataGridPersistenceOrderTests : TestContextBase
         Assert.Equal("two", json.RootElement.GetProperty("search").GetString());
     }
 
-    [Fact]
-    public async Task ResetViewStateAsync_SaveInFlight_RemovesAfterSave()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResetViewStateAsync_SaveInFlight_RemovesAfterSave(bool saved)
     {
-        var save = JSInterop.Setup<bool>("omniBlazor.storageSet", _ => true);
+        using var save = new PendingGridSaveHandler();
+        JSInterop.AddInvocationHandler(save);
+        JSInterop.Setup<bool>("omniBlazor.storageRemove", "omni.grid.sample").SetResult(true);
         var cut = RenderGrid(_ => Task.CompletedTask);
-        var state = cut.Instance.CaptureViewState() with { Search = "one" };
+        var initial = cut.Instance.CaptureViewState();
+        var state = initial with { Search = "one" };
+        var cancellation = Xunit.TestContext.Current.CancellationToken;
+        var timeout = TimeSpan.FromSeconds(5);
         var write = cut.InvokeAsync(() => cut.Instance.ApplyViewStateAsync(state));
-        cut.WaitForAssertion(() => JSInterop.VerifyInvoke("omniBlazor.storageSet"));
-        var reset = cut.InvokeAsync(() => cut.Instance.ResetViewStateAsync());
-        await cut.InvokeAsync(() => { });
-        Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.storageRemove");
-        save.SetResult(true);
-        await Task.WhenAll(write, reset).WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        Task reset;
+        try
+        {
+            await save.Started.WaitAsync(timeout, cancellation);
+            reset = cut.InvokeAsync(() => cut.Instance.ResetViewStateAsync());
+            await cut.InvokeAsync(() => Assert.Equal(initial.Search, cut.Instance.CaptureViewState().Search));
+            Assert.False(write.IsCompleted);
+            Assert.False(reset.IsCompleted);
+            Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.storageRemove");
+        }
+        finally
+        {
+            save.Complete(saved);
+        }
+
+        await Task.WhenAll(write, reset).WaitAsync(timeout, cancellation);
+        JSInterop.VerifyInvoke("omniBlazor.storageSet");
         JSInterop.VerifyInvoke("omniBlazor.storageRemove");
     }
 
