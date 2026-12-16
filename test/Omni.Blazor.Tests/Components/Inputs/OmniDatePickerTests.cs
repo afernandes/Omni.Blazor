@@ -94,6 +94,7 @@ public class OmniDatePickerTests : TestContextBase
         var popover = cut.Find(".omni-datepicker-popover");
         Assert.Equal("manual", popover.GetAttribute("popover"));
         Assert.Equal("dialog", popover.GetAttribute("role"));
+        Assert.False(string.IsNullOrWhiteSpace(popover.GetAttribute("aria-label")));
         Assert.Equal(popover.Id, cut.Find(".omni-datepicker-input").GetAttribute("aria-controls"));
         JSInterop.VerifyInvoke("omniBlazor.floatingPopoverOpen");
 

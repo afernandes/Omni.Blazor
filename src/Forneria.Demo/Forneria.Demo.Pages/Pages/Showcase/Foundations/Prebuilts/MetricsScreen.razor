@@ -1,10 +1,11 @@
 <PrebuiltFrame Title="Indicadores de pedidos">
-    <label>Período dos pedidos
-        <select @bind="_days">
-            <option value="7">Últimos 7 dias</option>
-            <option value="14">Últimos 14 dias</option>
-        </select>
-    </label>
+    <div class="choice">
+        <label for="choice-days">Período dos pedidos</label>
+        <OmniSelect TValue="int" InputId="choice-days" AriaLabel="Período dos pedidos"
+                    Items="@DaysOptions.Keys" Clearable="false"
+                    TextSelector="@(value => DaysOptions[value])"
+                    @bind-Value="_days" />
+    </div>
     <article aria-live="polite">
         <strong>@Total pedidos</strong>
         <span>Média diária · @Series.Average().ToString("N1")</span>
@@ -16,7 +17,7 @@
         {
             <div>
                 <span>Dia @day</span>
-                <meter min="0" max="60" value="@value" aria-label="@($"Pedidos do dia {day}")"></meter>
+                <OmniProgress role="meter" aria-valuemin="0" aria-valuemax="60" aria-valuenow="@value" Max="60" Value="@value" aria-label="@($"Pedidos do dia {day}")" />
                 <b>@value</b>
             </div>
         }

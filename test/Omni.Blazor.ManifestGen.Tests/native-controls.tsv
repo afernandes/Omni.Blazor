@@ -1,0 +1,48 @@
+src/Forneria.Demo/Forneria.Demo.Pages/Layout/UserMenu.razor	<div class="omni-hd-backdrop" @onclick="Close">	Fechamento externo complementar ao Escape
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/AuditRegressionsPage.razor	<input aria-label="Campo da linha" value="AB" />	Sonda de foco nativo
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/DisplayPlayground.razor	<input type="range" min="0" max="100" @bind="_percent" @bind:event="oninput" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/DisplayPlayground.razor	<select @bind="_severity">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Display/DisplayPlayground.razor	<textarea rows="5" readonly value="@Snippet">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/FormValidationPage.razor	<input aria-label="Nome" class="omni-textbox" style="max-width:280px;" value="@inline.Name" @oninput="@(e => inline.Name = e.Value?.ToString())" />	Exemplo de validação manual
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<button class="omni-btn" type="button" @onclick="ApplyDocument">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<button class="omni-btn" type="button" @onclick="Reset">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<button class="omni-btn" type="button" disabled="@(speech.IsBusy || _unsupported)" aria-pressed="@(speech.IsRecording ? "true" : "false")" @onclick="speech.ToggleAsync">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<button type="button" class="omni-btn" @onclick="() => CopyFileAsync(file)">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<button type="button" class="omni-btn" @onclick="ApplyPoints">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<button type="button" class="omni-btn" @onclick="ApplySuggestions">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<button type="button" class="omni-btn" @onclick="ApplySuggestions">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<button type="button" class="omni-btn" @onclick="CopyAsync">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<button type="button" class="omni-btn" aria-expanded="@(_showExample ? "true" : "false")" @onclick="ToggleExample">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<button type="button" class="omni-btn" disabled="@(_events.Count == 0)" @onclick="_events.Clear">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input maxlength="256" @bind="_content" @bind:event="oninput" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input maxlength="384" @bind="_points" @bind:event="oninput" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input maxlength="512" @bind="_suggestionText" @bind:event="oninput" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input maxlength="512" @bind="_suggestionText" @bind:event="oninput" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input maxlength="80" @bind="_documentName" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input readonly value="@(string.IsNullOrEmpty(_signature) ? "Desenhe na prévia" : "Assinatura preenchida")" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input readonly value="@OrderSelector" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input readonly value="Mensagem definida no modelo" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input step="@(TypeName(property) is "double" or "decimal" ? "any" : null)" type="@(TypeName(property) == "string" ? "text" : "number")" maxlength="256" value="@Get(key)" @oninput="e => Set(key, e)" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input type="checkbox" @bind="_highlight" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input type="checkbox" @bind="_highlight" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input type="checkbox" checked="@Flag(key)" @onchange="e => Set(key, e)" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input type="checkbox" checked="@SelectedCities.Contains(city)" @onchange="e => ToggleCity(city, e.Value is true)" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input type="number" min="-999" max="999" @bind="LowerLimit" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input type="number" min="0" max="9999" value="@order.Units" @onchange="e => ChangeUnits(order, e)" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input type="number" min="@LowerLimit" max="999" @bind="UpperLimit" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input type="password" autocomplete="new-password" maxlength="128" @bind="_password" @bind:event="oninput" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<input type="range" min="320" max="1440" @bind="_width" @bind:event="oninput" />	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<select @bind="_name" @bind:after="Reset">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<select @bind="_seriesType">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<select @bind="_theme">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<select value="@Get(key)" @onchange="e => Set(key, e)">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<select value="@Get(key)" @onchange="e => Set(key, e)">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<select value="@SelectedCity" @onchange="e => TextChanged(e.Value?.ToString())">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<select value="@_products.Length" @onchange="ChangeVolume">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<textarea readonly rows="10" value="@_exampleFiles[file]">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<textarea readonly rows="7" value="@Snippet">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/CatalogPlayground.razor	<textarea rows="3" maxlength="5000" @bind="_documentText">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/Examples/SpeechToTextExample.razor	<button type="button" disabled="@speech.IsBusy" @onclick="speech.ToggleAsync">	Playground pausado
+src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Foundations/KeyInterceptorPage.razor	<div class="@($"omni-ki-item {(idx == _selected ? "omni-ki-item-active" : "")}")" @onclick="@(() => _selected = idx)">	Exemplo de interceptação de teclado
+src/Forneria.Demo/Forneria.Demo/Components/Layout/ReconnectModal.razor	<button id="components-reconnect-button" class="components-reconnect-failed-visible">	Reconexão gerenciada pelo host Blazor
+src/Forneria.Demo/Forneria.Demo/Components/Layout/ReconnectModal.razor	<button id="components-resume-button" class="components-pause-visible components-resume-failed-visible">	Reconexão gerenciada pelo host Blazor

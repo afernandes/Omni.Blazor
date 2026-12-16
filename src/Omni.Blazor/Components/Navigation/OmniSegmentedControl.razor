@@ -1,49 +1,35 @@
 @namespace Omni.Blazor.Components
 @typeparam TValue
 @inherits OmniComponent
-@using Omni.Blazor.Utilities
+@inject FocusManager Focus
 
 @* Single-select segmented button group: renders Items as toggle buttons, highlighting the one matching Value. *@
 <div role="group" class="@RootCss" style="@Style" @attributes="Attributes">
     @if (Items is not null)
     {
-        foreach (var item in Items)
+        var items = Items as IReadOnlyList<Item> ?? Items.ToArray();
+        for (var i = 0; i < items.Count; i++)
         {
-            var current = item;
+            var index = i;
+            var current = items[index];
             var active = EqualityComparer<TValue>.Default.Equals(Value, current.Value);
             <button @key="current.Value"
+                    id="@SegmentId(index)"
                     type="button"
+                    aria-label="@(ItemTemplate is null ? null : current.Label)"
+                    @onkeydown="@(args => NavigateAsync(args, items, index))"
                     aria-pressed="@(active ? "true" : "false")"
                     class="@ItemCss(active)"
                     @onclick="@(() => Select(current.Value))">
-                @current.Label
+                @if (ItemTemplate is null)
+                {
+                    @current.Label
+                }
+                else
+                {
+                    @ItemTemplate(current)
+                }
             </button>
         }
     }
 </div>
-
-@code {
-    public record Item(TValue Value, string Label);
-
-    /// <summary>Currently selected value; the matching segment renders as active. Two-way bindable via @bind-Value.</summary>
-    [Parameter] public TValue? Value { get; set; }
-    /// <summary>Raised when a segment is selected, carrying the newly selected value.</summary>
-    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
-    /// <summary>The selectable segments; each Item pairs a Value with its display Label.</summary>
-    [Parameter] public IEnumerable<Item>? Items { get; set; }
-
-    private string RootCss => CssBuilder.Default("omni-segmented")
-        .AddClass(Class)
-        .Build();
-
-    private static string ItemCss(bool active) => CssBuilder.Default()
-        .AddClass("omni-active", active)
-        .Build();
-
-    private async Task Select(TValue v)
-    {
-        if (EqualityComparer<TValue>.Default.Equals(Value, v)) return;
-        Value = v;
-        if (ValueChanged.HasDelegate) await ValueChanged.InvokeAsync(v);
-    }
-}

@@ -14,11 +14,12 @@
         <div class="omni-segmented" role="tablist" style="display:inline-flex; gap:4px;">
             @foreach (var v in _variants)
             {
-                <button type="button"
-                        class="@($"wf-var-btn{(_current == v ? " is-active" : "")}")"
-                        @onclick="@(() => _current = v)">
+                <OmniButton Variant="ButtonVariant.Ghost"
+                        Class="@($"wf-var-btn{(_current == v ? " is-active" : "")}")"
+                        aria-pressed="@(_current == v ? "true" : "false")"
+                        OnClick="@(() => _current = v)">
                     @v.ToString()
-                </button>
+                </OmniButton>
             }
         </div>
         <OmniKbd Text="WF-6" />

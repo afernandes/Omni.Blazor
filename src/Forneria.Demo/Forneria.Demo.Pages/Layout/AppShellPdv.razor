@@ -1,5 +1,4 @@
 @inherits LayoutComponentBase
-@implements IDisposable
 @inject ThemeService Theme
 
 @*  Shell exclusivo do PDV Forneria.Demo — migrado para OmniLayout completo
@@ -18,10 +17,10 @@
 
         <div class="omni-header-spacer"></div>
 
-        <button class="omni-pdv-omnibox-trigger" type="button" aria-label="Buscar">
+        <OmniButton Size="ComponentSize.Sm" Disabled title="Indisponível na demonstração" Class="omni-pdv-omnibox-trigger" aria-label="Buscar">
             <OmniKbd Text="⌘K" />
             <span>Buscar pedido, cliente ou produto</span>
-        </button>
+        </OmniButton>
 
         <div class="omni-header-spacer"></div>
 
@@ -82,16 +81,3 @@
 </OmniLayout>
 
 <OmniOverlayHosts />
-
-@code {
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender && !Theme.IsInitialized)
-        {
-            try { await Theme.InitializeAsync(); StateHasChanged(); }
-            catch { /* swallow */ }
-        }
-    }
-
-    public void Dispose() { }
-}

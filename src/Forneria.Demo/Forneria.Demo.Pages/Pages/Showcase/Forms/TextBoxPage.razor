@@ -76,6 +76,14 @@
             </div>
         </ShowcaseSection>
 
+        <ShowcaseSection Title="CONFIRMAÇÃO DA EDIÇÃO"
+                         Description="Digite uma referência e pressione Enter ou saia do campo para confirmar."
+                         Code="@(@"<OmniTextBox Clearable=""true"" Immediate=""false"" @bind-Value=""_referencia"" />")">
+            <label for="timing-TextBox">Referência</label>
+            <OmniTextBox Clearable="true" Immediate="false" @bind-Value="_referencia" InputId="timing-TextBox" />
+            <output data-testid="timing-TextBox-value">Valor confirmado: @_referencia</output>
+        </ShowcaseSection>
+
         <ShowcaseSection Title="ESTADOS"
                          Description="Disabled e ReadOnly mantêm contraste reduzido."
                          Code="@(@"<OmniTextBox Value=""Desabilitado"" Disabled />
@@ -109,6 +117,8 @@
         <ShowcaseApiTable Title="OmniTextBox — Parâmetros">
             <ShowcaseApiRow Name="Value" Type="string?" Default="null"
                             Description="Valor bound. Suporta bind-Value." />
+            <ShowcaseApiRow Name="Immediate" Type="bool" Default="true"
+                            Description="Desative para confirmar com Enter ou ao perder o foco." />
             <ShowcaseApiRow Name="Placeholder" Type="string?" Default="null"
                             Description="Texto de dica exibido quando o campo está vazio." />
             <ShowcaseApiRow Name="Type" Type="string" Default="text"
@@ -169,7 +179,3 @@
     </Api>
 
 </ShowcasePage>
-
-@code {
-    private string? v1, v2, v3, v4, v5, v6, v7, v8, pwd1, pwd2, ta1;
-}

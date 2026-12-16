@@ -20,10 +20,10 @@
                 <nav aria-label="Demonstrações">
                     @foreach (var (label, icon) in Menu)
                     {
-                        <button type="button" title="@label" aria-label="@label" aria-current="@(Current == label ? "page" : null)"
-                                @onclick="() => Navigate(label)">
+                        <OmniButton Variant="ButtonVariant.Ghost" title="@label" aria-label="@label" aria-current="@(Current == label ? "page" : null)"
+                                OnClick="() => Navigate(label)">
                             <OmniIcon Name="@icon" /><span>@label</span>
-                        </button>
+                        </OmniButton>
                     }
                 </nav>
             </ChildContent>
@@ -35,7 +35,7 @@
             <header class="atlas-top" data-fixed="@Flag(_fixed)">
                 @if (_sidebar && Variant != DrawerVariant.Persistent)
                 {
-                    <button type="button" aria-label="Alternar menu" aria-expanded="@Flag(_expanded)" @onclick="() => _expanded = !_expanded">☰</button>
+                    <OmniButton Variant="ButtonVariant.Ghost" aria-label="Alternar menu" aria-expanded="@Flag(_expanded)" OnClick="() => _expanded = !_expanded">☰</OmniButton>
                 }
                 <strong>@(Selected is null ? Current : "Área de trabalho")</strong>
                 @if (_horizontal)
@@ -43,8 +43,8 @@
                     <nav class="atlas-links" aria-label="Navegação superior">
                         @foreach (var (label, _) in Menu)
                         {
-                            <button type="button" aria-current="@(Current == label ? "page" : null)"
-                                    @onclick="() => Navigate(label)">@label</button>
+                            <OmniButton Variant="ButtonVariant.Ghost" aria-current="@(Current == label ? "page" : null)"
+                                    OnClick="() => Navigate(label)">@label</OmniButton>
                         }
                     </nav>
                 }
@@ -60,103 +60,94 @@
                         <span>Área de trabalho / @Current</span>
                     }
                 </div>
-                <button type="button" class="atlas-action" aria-expanded="@Flag(_editing)" @onclick="() => _editing = !_editing">
+                <OmniButton Variant="ButtonVariant.Primary" Class="atlas-action" aria-expanded="@Flag(_editing)" OnClick="() => _editing = !_editing">
                     @(_editing ? "Ver aplicativo" : "Layout Builder")
-                </button>
+                </OmniButton>
             </div>
             @if (_editing)
             {
-                <section class="atlas-card settings">
-                    <h2>Layout Builder</h2>
-                    <div class="options">
-                        <fieldset>
-                            <legend>Modelo inicial</legend>
-                            <label>Wireframe
-                                <select @bind="_wireframe" @bind:after="SelectWireframe">
-                                    <option value="">Carregar estrutura…</option>
-                                    <option value="persistent">Menu persistente</option>
-                                    <option value="responsive">Menu responsivo</option>
-                                    <option value="inspector">Dois painéis</option>
-                                    <option value="bottom">Barras superior e inferior</option>
-                                    <option value="marketing">Marketing</option>
-                                    <option value="kiosk">Quiosque</option>
-                                    <option value="hybrid">Híbrido</option>
-                                    <option value="pdv">Estação de venda</option>
-                                    <option value="mini">Menu lateral compacto</option>
-                                    <option value="toolbar">Barra de ações</option>
-                                    <option value="top">Só cabeçalho</option>
-                                </select>
-                            </label>
-                            <label>Tela do aplicativo
-                                <select @bind="_screenId">
-                                    <option value="">Visão geral</option>
-                                    @foreach (var screen in Prebuilts.Screen.All)
-                                    {
-                                        <option value="@screen.Id">@screen.Title</option>
-                                    }
-                                </select>
-                            </label>
-                            <a href="showcase/wireframes">Todos os wireframes</a>
-                        </fieldset>
-                        <fieldset>
-                            <legend>Navegação</legend>
-                            <label><input type="checkbox" @bind="_sidebar" @bind:after="EnsureHeader" /> Menu lateral</label>
-                            <label>Tipo de menu
-                                <select disabled="@(!_sidebar)" @bind="Variant" @bind:after="EnsureHeader">
-                                    <option value="Mini">Compactável</option>
-                                    <option value="Persistent">Persistente</option>
-                                    <option value="Responsive">Responsivo</option>
-                                </select>
-                            </label>
-                            <label><input type="checkbox" @bind="_horizontal" @bind:after="EnsureHeader" /> Navegação superior</label>
-                            <label><input type="checkbox" @bind="_bottom" /> Navegação inferior</label>
-                            <label><input type="checkbox" @bind="_inspector" /> Painel auxiliar</label>
-                            <label><input type="checkbox" disabled="@(!_sidebar || Variant == DrawerVariant.Persistent)" @bind="_expanded" /> Menu expandido</label>
-                            <label><input type="checkbox" disabled="@(!_sidebar)" @bind="_compact" /> Menu estreito (224 px)</label>
-                            <label><input type="checkbox" @bind="_rtl" /> Direita para esquerda</label>
-                        </fieldset>
-                        <fieldset>
-                            <legend>Estrutura</legend>
-                            <label><input type="checkbox" @bind="_header" disabled="@(_sidebar || _horizontal)" /> Exibir cabeçalho</label>
-                            <label><input type="checkbox" disabled="@(!_header)" @bind="_fixed" /> Cabeçalho fixo</label>
-                            <label><input type="checkbox" @bind="_fluid" /> Largura fluida</label>
-                            <label><input type="checkbox" @bind="_toolbar" /> Barra de ações</label>
-                            <label><input type="checkbox" @bind="_footer" /> Rodapé</label>
-                        </fieldset>
-                    </div>
-                    <div class="actions">
-                        <button type="button" class="atlas-action" @onclick="ExportAsync">Baixar layout Razor</button>
-                        <button type="button" class="atlas-secondary" @onclick="SwitchBrandAsync">
-                            @(_custom is null ? "Usar proposta local salva" : "Voltar ao tema global")
-                        </button>
-                        <button type="button" class="atlas-secondary" @onclick="Reset">Restaurar layout</button>
-                    </div>
-                    <p role="status">@_notice</p>
-                    @if (Selected is not null)
-                    {
-                        <fieldset>
-                            <legend>Aplicativo .NET 10 · início em @Selected.Title</legend>
-                            <label><input type="checkbox" checked="@(_includeAll && HasNavigation)" disabled="@(!HasNavigation)" @onchange="args => _includeAll = args.Value is true" /> Incluir as cinco telas</label>
-                            <p>O ZIP inclui os fontes e requer o projeto Omni.Blazor local ou um pacote compatível.</p>
-                            <button type="button" class="atlas-action" @onclick="DownloadAppAsync">Baixar aplicativo ZIP</button>
-                        </fieldset>
-                    }
-                    <details>
-                        <summary>Prebuilts · telas funcionais</summary>
-                        <a href="prebuilts">Abrir catálogo e código dos modelos</a>
-                        <p>Explore exemplos da Forneria com dados de demonstração e layout próprio.</p>
-                        <nav class="actions" aria-label="Exemplos funcionais">
-                            <a href="dashboard">Dashboard</a>
-                            <a href="cadastros/clientes">Cadastro de clientes</a>
-                            <a href="pdv">Ponto de venda</a>
-                            <a href="cardapio">Cardápio</a>
-                        </nav>
-                    </details>
-                    <details>
-                        <summary>Integração no aplicativo</summary>
-                        <p>Use AppLayout.razor como layout em um projeto interativo com Omni.Blazor, AddOmniComponents() e OmniTheme. Substitua os links de exemplo pelas rotas do aplicativo.</p>
-                        <textarea readonly aria-label="Código do layout" rows="8" value="@Markup"></textarea>
-                    </details>
+                <section class="settings">
+                    <OmniCard Elevated Style="overflow: visible;">
+                        <h2>Layout Builder</h2>
+                        <div class="options">
+                            <fieldset>
+                                <legend>Modelo inicial</legend>
+                                <div class="choice">
+                                    <label for="choice-wireframe">Wireframe</label>
+                                    <OmniSelect TValue="string" InputId="choice-wireframe" AriaLabel="Wireframe"
+                                                Items="@WireframeOptions.Keys" Clearable="false"
+                                                TextSelector="@(value => WireframeOptions[value])"
+                                                @bind-Value="_wireframe" @bind-Value:after="SelectWireframe" />
+                                </div>
+                                <div class="choice">
+                                    <label for="choice-screenId">Tela do aplicativo</label>
+                                    <OmniSelect TValue="string" InputId="choice-screenId" AriaLabel="Tela do aplicativo"
+                                                Items="@ScreenIdOptions" Clearable="false"
+                                                TextSelector="@(id => Prebuilts.Screen.Find(id)?.Title ?? "Visão geral")"
+                                                @bind-Value="_screenId" />
+                                </div>
+                                <a href="showcase/wireframes">Todos os wireframes</a>
+                            </fieldset>
+                            <fieldset>
+                                <legend>Navegação</legend>
+                                <OmniCheckBox Label="Menu lateral" @bind-Value="_sidebar" @bind-Value:after="EnsureHeader" />
+                                <div class="choice">
+                                    <label for="choice-Variant">Tipo de menu</label>
+                                    <OmniSelect TValue="DrawerVariant" InputId="choice-Variant" AriaLabel="Tipo de menu"
+                                                Items="@VariantOptions.Keys" Clearable="false"
+                                                TextSelector="@(value => VariantOptions[value])"
+                                                Disabled="@(!_sidebar)" @bind-Value="Variant" @bind-Value:after="EnsureHeader" />
+                                </div>
+                                <OmniCheckBox Label="Navegação superior" @bind-Value="_horizontal" @bind-Value:after="EnsureHeader" />
+                                <OmniCheckBox Label="Navegação inferior" @bind-Value="_bottom" />
+                                <OmniCheckBox Label="Painel auxiliar" @bind-Value="_inspector" />
+                                <OmniCheckBox Label="Menu expandido" Disabled="@(!_sidebar || Variant == DrawerVariant.Persistent)" @bind-Value="_expanded" />
+                                <OmniCheckBox Label="Menu estreito (224 px)" Disabled="@(!_sidebar)" @bind-Value="_compact" />
+                                <OmniCheckBox Label="Direita para esquerda" @bind-Value="_rtl" />
+                            </fieldset>
+                            <fieldset>
+                                <legend>Estrutura</legend>
+                                <OmniCheckBox Label="Exibir cabeçalho" @bind-Value="_header" Disabled="@(_sidebar || _horizontal)" />
+                                <OmniCheckBox Label="Cabeçalho fixo" Disabled="@(!_header)" @bind-Value="_fixed" />
+                                <OmniCheckBox Label="Largura fluida" @bind-Value="_fluid" />
+                                <OmniCheckBox Label="Barra de ações" @bind-Value="_toolbar" />
+                                <OmniCheckBox Label="Rodapé" @bind-Value="_footer" />
+                            </fieldset>
+                        </div>
+                        <div class="actions">
+                            <OmniButton Variant="ButtonVariant.Primary" Class="atlas-action" OnClick="ExportAsync">Baixar layout Razor</OmniButton>
+                            <OmniButton Class="atlas-secondary" OnClick="SwitchBrandAsync">
+                                @(_custom is null ? "Usar proposta local salva" : "Voltar ao tema global")
+                            </OmniButton>
+                            <OmniButton Class="atlas-secondary" OnClick="Reset">Restaurar layout</OmniButton>
+                        </div>
+                        <p role="status">@_notice</p>
+                        @if (Selected is not null)
+                        {
+                            <fieldset>
+                                <legend>Aplicativo .NET 10 · início em @Selected.Title</legend>
+                                <OmniCheckBox Label="Incluir as cinco telas" Value="@(_includeAll && HasNavigation)" Disabled="@(!HasNavigation)" ValueChanged="value => _includeAll = value" />
+                                <p>O ZIP inclui os fontes e requer o projeto Omni.Blazor local ou um pacote compatível.</p>
+                                <OmniButton Variant="ButtonVariant.Primary" Class="atlas-action" OnClick="DownloadAppAsync">Baixar aplicativo ZIP</OmniButton>
+                            </fieldset>
+                        }
+                        <details>
+                            <summary>Prebuilts · telas funcionais</summary>
+                            <a href="prebuilts">Abrir catálogo e código dos modelos</a>
+                            <p>Explore exemplos da Forneria com dados de demonstração e layout próprio.</p>
+                            <nav class="actions" aria-label="Exemplos funcionais">
+                                <a href="dashboard">Dashboard</a>
+                                <a href="cadastros/clientes">Cadastro de clientes</a>
+                                <a href="pdv">Ponto de venda</a>
+                                <a href="cardapio">Cardápio</a>
+                            </nav>
+                        </details>
+                        <details>
+                            <summary>Integração no aplicativo</summary>
+                            <p>Use AppLayout.razor como layout em um projeto interativo com Omni.Blazor, AddOmniComponents() e OmniTheme. Substitua os links de exemplo pelas rotas do aplicativo.</p>
+                            <OmniTextArea ReadOnly aria-label="Código do layout" Rows="8" Value="@Markup" />
+                        </details>
+                    </OmniCard>
                 </section>
             }
             @if (_toolbar)
@@ -165,12 +156,13 @@
                     @if (Selected is null)
                     {
                         <strong>Atividade</strong>
-                        <label>Período
-                            <select @bind="_period">
-                                <option value="7">7 dias</option>
-                                <option value="30">30 dias</option>
-                            </select>
-                        </label>
+                        <div class="choice">
+                            <label for="choice-period">Período</label>
+                            <OmniSelect TValue="int" InputId="choice-period" AriaLabel="Período"
+                                        Items="@PeriodOptions.Keys" Clearable="false"
+                                        TextSelector="@(value => PeriodOptions[value])"
+                                        @bind-Value="_period" />
+                        </div>
                     }
                     else
                     {
@@ -181,18 +173,20 @@
             <div class="atlas-workspace">
                 @if (_inspector)
                 {
-                    <aside class="atlas-card">
-                        <details open>
-                            <summary>Resumo de @Current</summary>
-                            @if (Selected is null)
-                            {
-                                <p>@Completed de @Total · @_period dias</p>
-                            }
-                            else
-                            {
-                                <p>Telas no aplicativo · @Pages.Length</p>
-                            }
-                        </details>
+                    <aside>
+                        <OmniCard Elevated Style="overflow: visible;">
+                            <details open>
+                                <summary>Resumo de @Current</summary>
+                                @if (Selected is null)
+                                {
+                                    <p>@Completed de @Total · @_period dias</p>
+                                }
+                                else
+                                {
+                                    <p>Telas no aplicativo · @Pages.Length</p>
+                                }
+                            </details>
+                        </OmniCard>
                     </aside>
                 }
                 @if (Selected is { } screenItem)
@@ -202,27 +196,29 @@
                 else
                 {
                     <section class="dashboard" aria-label="Dados de demonstração">
-                        <article class="atlas-card featured">
-                            <strong>@Completed</strong>
-                            <span>@Metric</span>
-                            <progress max="100" value="@Progress" aria-label="Meta do período"></progress>
-                            <span>@Progress% da meta</span>
-                        </article>
-                        <article class="atlas-card">
-                            <strong>@Total</strong>
-                            <span>@TotalLabel</span>
-                            <div class="ring" style="@($"--progress:{Progress}%")">@Progress%</div>
-                        </article>
-                        <article class="atlas-card chart">
-                            <h2>@Metric</h2>
-                            <span>Últimos @_period dias · dados simulados</span>
-                            <div class="bars" aria-hidden="true">
-                                @foreach (var point in Series)
-                                {
-                                    <i style="@($"height:{point}%")"></i>
-                                }
-                            </div>
-                        </article>
+                        <OmniCard Elevated Class="featured">
+                            <article>
+                                <strong>@Completed</strong>
+                                <span>@Metric</span>
+                                <OmniProgress role="progressbar" aria-valuenow="@Progress" Value="@Progress" Color="var(--omni-accent-fg)" aria-label="Meta do período" />
+                                <span>@Progress% da meta</span>
+                            </article>
+                        </OmniCard>
+                        <OmniCard Elevated>
+                            <article>
+                                <strong>@Total</strong>
+                                <span>@TotalLabel</span>
+                                <OmniProgressCircular Value="@Progress" AriaLabel="@Metric" Size="ComponentSize.Xl" />
+                            </article>
+                        </OmniCard>
+                        <OmniCard Elevated Class="chart">
+                            <article>
+                                <h2>@Metric</h2>
+                                <span>Últimos @_period dias · dados simulados</span>
+                                <OmniSparkline Variant="SparklineVariant.Column" Data="@Series" AriaLabel="@Metric"
+                                               Style="width: 100%; height: 104px; margin-top: auto;" />
+                            </article>
+                        </OmniCard>
                     </section>
                 }
             </div>
@@ -231,8 +227,8 @@
                 <nav class="atlas-links atlas-bottom" aria-label="Navegação inferior">
                     @foreach (var (label, _) in Menu)
                     {
-                        <button type="button" class="atlas-secondary" aria-current="@(Current == label ? "page" : null)"
-                                @onclick="() => Navigate(label)">@label</button>
+                        <OmniButton Variant="ButtonVariant.Ghost" Class="atlas-secondary" aria-current="@(Current == label ? "page" : null)"
+                                OnClick="() => Navigate(label)">@label</OmniButton>
                     }
                 </nav>
             }

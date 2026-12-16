@@ -22,7 +22,7 @@
         <OmniColorPicker @bind-Value="cor" ShowAlpha Palette="@minhasCores" /> *@
 
 <div class="@RootCss" style="@Style" data-omni-cpid="@_id" @attributes="Attributes">
-    <button id="@InputId" type="button" class="omni-input omni-colorpicker-trigger"
+    <button id="@(InputId ?? _id)" type="button" class="omni-input omni-colorpicker-trigger"
             disabled="@Disabled"
             aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
             @onclick="ToggleAsync">
@@ -37,7 +37,7 @@
 
     @if (_open)
     {
-        <div class="omni-colorpicker-panel" role="dialog" @onclick:stopPropagation>
+        <div class="omni-colorpicker-panel" role="dialog" aria-labelledby="@(InputId ?? _id)" @onclick:stopPropagation>
             <div class="omni-colorpicker-sv"
                  id="@($"{_id}-sv")"
                  style="background-color:@HueCss"

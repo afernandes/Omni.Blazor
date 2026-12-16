@@ -23,7 +23,7 @@
         </section>
         <section id="caixa">
             <h2>Caixa</h2>
-            <label>Cliente <input @bind="_name" aria-invalid="@(_error ? "true" : "false")" aria-describedby="feedback" /></label>
+            <label>Cliente <OmniTextBox @bind-Value="_name" InputAttributes="@FeedbackAttributes" /></label>
             <div id="feedback" role="alert">@(_error ? "Informe o cliente." : "")</div>
             <div class="tools">
                 <OmniButton Size="ComponentSize.Lg" OnClick="@Add">Adicionar item</OmniButton>

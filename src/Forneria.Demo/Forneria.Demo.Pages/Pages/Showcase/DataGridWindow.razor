@@ -2,23 +2,19 @@
                  Description="Selecione com o mouse ou use Shift e as setas. Copie ou cole uma tabela de quantidades inteiras. Produto e Total ficam fixos.">
     <section class="planning" aria-label="Planejamento de estoque" data-testid="stock-plan">
         <div class="actions">
-            <label><input type="checkbox" @bind="_horizontal" /> Virtualizar colunas</label>
-            <label><input type="checkbox" @bind="_vertical" /> Virtualizar linhas</label>
-            <button class="omni-btn" type="button" disabled="@(_undo.Count == 0)" @onclick="Undo">Desfazer</button>
-            <button class="omni-btn" type="button" disabled="@(_redo.Count == 0)" @onclick="Redo">Refazer</button>
+            <OmniCheckBox @bind-Value="_horizontal" Label="Virtualizar colunas" />
+            <OmniCheckBox @bind-Value="_vertical" Label="Virtualizar linhas" />
+            <OmniButton Disabled="@(_undo.Count == 0)" OnClick="Undo">Desfazer</OmniButton>
+            <OmniButton Disabled="@(_redo.Count == 0)" OnClick="Redo">Refazer</OmniButton>
         </div>
         <div class="actions">
-            <label>Fórmula da seleção
-                <select @bind="_formula">
-                    <option value="SUM">Soma</option>
-                    <option value="AVERAGE">Média</option>
-                    <option value="MIN">Mínimo</option>
-                    <option value="MAX">Máximo</option>
-                </select>
-            </label>
-            <label><input type="checkbox" @bind="_showStock" /> Estoque global</label>
-            <label><input type="checkbox" @bind="_showShortages" /> Lojas sem estoque por produto</label>
-            <button type="button" class="omni-btn" @onclick="ExportAsync">Exportar para OmniReport</button>
+            <label for="stock-formula">Fórmula da seleção</label>
+            <OmniSelect TValue="string" InputId="stock-formula" AriaLabel="Fórmula da seleção"
+                        Items="@Formulas.Keys" TextSelector="@(id => Formulas[id])"
+                        @bind-Value="_formula" Style="min-width: 10rem" />
+            <OmniCheckBox @bind-Value="_showStock" Label="Estoque global" />
+            <OmniCheckBox @bind-Value="_showShortages" Label="Lojas sem estoque por produto" />
+            <OmniButton OnClick="ExportAsync">Exportar para OmniReport</OmniButton>
         </div>
         <div class="actions" aria-live="polite">
             <strong data-testid="stock-formula">@Result</strong>
@@ -32,13 +28,13 @@
             }
         </div>
         <div class="actions">
-            <label><input type="checkbox" @bind="_batch" /> Edição em lote</label>
+            <OmniCheckBox @bind-Value="_batch" Label="Edição em lote" />
             @if (_batch)
             {
-                <button type="button" class="omni-btn" @onclick="CommitAsync">Confirmar lote</button>
-                <button type="button" class="omni-btn" @onclick="Cancel">Cancelar lote</button>
-                <button type="button" class="omni-btn" @onclick="UndoDraft">Desfazer rascunho</button>
-                <button type="button" class="omni-btn" @onclick="RedoDraft">Refazer rascunho</button>
+                <OmniButton OnClick="CommitAsync">Confirmar lote</OmniButton>
+                <OmniButton OnClick="Cancel">Cancelar lote</OmniButton>
+                <OmniButton OnClick="UndoDraft">Desfazer rascunho</OmniButton>
+                <OmniButton OnClick="RedoDraft">Refazer rascunho</OmniButton>
             }
         </div>
         <p>F2 ou clique duplo edita uma célula. Enter aceita e Escape cancela. Ctrl adiciona intervalos. Arraste o canto da seleção para preencher. Os totais usam os valores confirmados.</p>

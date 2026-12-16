@@ -2,10 +2,9 @@
 @inject ClipboardService Clipboard
 
 @* Per-template wrapper: header (title + actions), a framed live preview, and a
-   collapsible source panel with a copy button. The Code string is the artifact
-   the user copies. Copy goes through Omni.Blazor's typed clipboard service. *@
+   collapsible source panel with a copy button. The preview and its source share the same embedded Razor file. Copy goes through Omni.Blazor's typed clipboard service. *@
 
-<div class="tpl-doc">
+<div class="tpl-doc" data-interactive="@RendererInfo.IsInteractive.ToString().ToLowerInvariant()">
     <header class="tpl-doc-head">
         <div class="tpl-doc-titles">
             <h1 class="tpl-doc-title">@Title</h1>
@@ -17,17 +16,17 @@
         <div class="tpl-doc-actions">
             @if (!string.IsNullOrEmpty(FullScreenPath))
             {
-                <a href="@FullScreenPath" target="_blank" class="omni-btn omni-btn-sm">
+                <OmniLink Href="@FullScreenPath" Target="_blank" ButtonStyle="ButtonVariant.Default" ButtonSize="ComponentSize.Sm" ShowExternalIcon="false">
                     <OmniIcon Name="external-link" Size="ComponentSize.Sm" />
                     <span>Tela cheia</span>
-                </a>
+                </OmniLink>
             }
-            @if (!string.IsNullOrEmpty(Code))
+            @if (HasSource)
             {
-                <button type="button" class="omni-btn omni-btn-sm" @onclick="ToggleCode">
+                <OmniButton Size="ComponentSize.Sm" OnClick="ToggleCode" aria-expanded="@(_show ? "true" : "false")">
                     <OmniIcon Name="code" Size="ComponentSize.Sm" />
                     <span>@(_show ? "Ocultar código" : "Ver código")</span>
-                </button>
+                </OmniButton>
             }
         </div>
     </header>
@@ -36,55 +35,15 @@
         @ChildContent
     </div>
 
-    @if (!string.IsNullOrEmpty(Code) && _show)
+    @if (HasSource && _show)
     {
         <div class="tpl-doc-code">
-            <button type="button" class="tpl-doc-copy" @onclick="CopyAsync" title="Copiar código">
+            <OmniButton Class="tpl-doc-copy" OnClick="CopyAsync" title="Copiar código">
                 <OmniIcon Name="@(_copied ? "check" : "copy")" Size="ComponentSize.Sm" />
                 <span>@(_copied ? "Copiado!" : "Copiar")</span>
-            </button>
-            <pre><code>@Code</code></pre>
+            </OmniButton>
+            <pre><code>@Source</code></pre>
+            <span role="status">@_feedback</span>
         </div>
     }
 </div>
-
-@code {
-    /// <summary>Template name (page H1).</summary>
-    [Parameter, EditorRequired] public string Title { get; set; } = "";
-
-    /// <summary>One-line description under the title.</summary>
-    [Parameter] public string? Description { get; set; }
-
-    /// <summary>Razor source the user copies. When set, a "Ver código" toggle appears.</summary>
-    [Parameter] public string? Code { get; set; }
-
-    /// <summary>Optional route to view this template full-screen (no gallery chrome).</summary>
-    [Parameter] public string? FullScreenPath { get; set; }
-
-    /// <summary>Wrap the preview in a bordered surface. Default true.</summary>
-    [Parameter] public bool Framed { get; set; } = true;
-
-    /// <summary>The live template markup.</summary>
-    [Parameter] public RenderFragment? ChildContent { get; set; }
-
-    private bool _show;
-    private bool _copied;
-
-    private void ToggleCode() { _show = !_show; _copied = false; }
-
-    private async Task CopyAsync()
-    {
-        try
-        {
-            var ok = await Clipboard.TryWriteTextAsync(Code ?? string.Empty);
-            if (ok)
-            {
-                _copied = true;
-                StateHasChanged();
-                await Task.Delay(1800);
-                _copied = false;
-            }
-        }
-        catch { /* ignore */ }
-    }
-}

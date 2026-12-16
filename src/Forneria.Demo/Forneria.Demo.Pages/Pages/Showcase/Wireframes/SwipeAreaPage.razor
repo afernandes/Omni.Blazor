@@ -136,10 +136,10 @@ void HandleCarouselSwipe(SwipeEventArgs e) {
                     @for (int i = 0; i < _slides.Length; i++)
                     {
                         var idx = i;
-                        <button type="button"
-                                @onclick="@(() => _currentSlide = idx)"
-                                style="@($"width:8px;height:8px;border-radius:50%;border:0;cursor:pointer;background:{(idx == _currentSlide ? "var(--omni-accent)" : "var(--omni-line)")};padding:0;")"
-                                aria-label="@($"Ir para slide {idx + 1}")"></button>
+                        <OmniButton Variant="ButtonVariant.Ghost"
+                                OnClick="@(() => _currentSlide = idx)"
+                                Style="@($"min-width:8px;width:8px;height:8px;border-radius:50%;border:0;cursor:pointer;background:{(idx == _currentSlide ? "var(--omni-accent)" : "var(--omni-line)")};padding:0;")"
+                                aria-label="@($"Ir para slide {idx + 1}")"></OmniButton>
                     }
                 </OmniStack>
             </div>

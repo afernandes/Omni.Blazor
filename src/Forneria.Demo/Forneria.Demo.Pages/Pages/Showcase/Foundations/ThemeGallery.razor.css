@@ -6,4 +6,3 @@ article { flex-basis: 100%; padding-block: 1rem; border-top: 1px solid var(--omn
 article div { flex-basis: 100%; }
 strong { margin-right: auto; overflow-wrap: anywhere; }
 strong span { display: inline-block; width: 1rem; height: 1rem; border-radius: 50%; margin-inline-end: .5rem; }
-input { display: block; max-width: 100%; color: inherit; background: inherit; padding: .5rem; border: 1px solid; border-radius: .4rem; }

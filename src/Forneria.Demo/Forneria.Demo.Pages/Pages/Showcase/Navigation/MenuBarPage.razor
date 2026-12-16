@@ -91,7 +91,7 @@
     <DropdownContent>
         <div class=""omni-menubar-mega-col"">
             <div class=""omni-menubar-dd-group"">Catálogo</div>
-            <button class=""omni-menubar-dd-item"">…</button>
+            <OmniButton Class=""omni-menubar-dd-item"">…</OmniButton>
         </div>
         <div class=""omni-menubar-mega-promo"">…</div>
     </DropdownContent>
@@ -279,7 +279,7 @@
     private void Pick(string item) => Toast.Info("Menu bar", $"Você selecionou: {item}");
 
     private RenderFragment MegaRow(string icon, string name, string desc, string? meta = null) => @<text>
-        <button type="button" class="omni-menubar-dd-item" @onclick="@(() => Pick(name))">
+        <OmniButton Variant="ButtonVariant.Ghost" Class="omni-menubar-dd-item" OnClick="@(() => Pick(name))">
             <span class="omni-menubar-dd-ico"><OmniIcon Name="@icon" Size="ComponentSize.Sm" /></span>
             <span class="omni-menubar-dd-body">
                 <span class="omni-menubar-dd-name">@name</span>
@@ -289,6 +289,6 @@
             {
                 <span class="omni-menubar-dd-meta omni-meta-accent">@meta</span>
             }
-        </button>
+        </OmniButton>
     </text>;
 }

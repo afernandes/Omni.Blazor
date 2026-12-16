@@ -50,12 +50,10 @@ await Task.Delay(1500);
 await _chat.SetUserTypingAsync(""user2"", false);")">
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
                 <label for="chat-user" style="font-size:13px;color:var(--omni-fg-soft);">Sou:</label>
-                <select id="chat-user" class="omni-he-select" @bind="_me" @bind:after="OnMeChanged" style="height:32px;">
-                    @foreach (var u in _users)
-                    {
-                        <option value="@u.Id">@u.Name</option>
-                    }
-                </select>
+                <OmniSelect TValue="string" InputId="chat-user" AriaLabel="Usuário atual"
+                            Items="@_users.Select(user => user.Id)"
+                            TextSelector="@(id => _users.First(user => user.Id == id).Name)"
+                            @bind-Value="_me" @bind-Value:after="OnMeChanged" Size="ComponentSize.Sm" />
                 <div style="flex:1"></div>
                 <OmniButton Size="ComponentSize.Sm" Variant="ButtonVariant.Default" Icon="edit"
                             Text="Simular Bob digitando" OnClick="SimulateBobTypingAsync" />

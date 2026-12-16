@@ -137,7 +137,7 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture)
         await Expect(first).ToHaveTextAsync("1");
         await plan.GetByText("Refazer").ClickAsync();
         await Expect(first).ToHaveTextAsync("42");
-        await plan.GetByLabel("Fórmula da seleção").SelectOptionAsync("MAX");
+        await plan.GetByLabel("Fórmula da seleção").ChooseAsync("Máximo");
         await Expect(formula).ToContainTextAsync("= 43");
         await plan.GetByLabel("Lojas sem estoque").CheckAsync();
         await Expect(plan.GetByText("Pares produto/loja zerados")).ToBeVisibleAsync();

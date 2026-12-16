@@ -82,7 +82,7 @@ public partial class LayoutBuilder
     private int Total => (_period == 7 ? 25 : 100) * (_section switch { "Vendas" => 7, "Clientes" => 3, _ => 1 });
     private int Progress => (_section switch { "Vendas" => 80, "Clientes" => 60, _ => 72 }) + (_period == 7 ? 0 : 8);
     private int Completed => Total * Progress / 100;
-    private IEnumerable<int> Series => Enumerable.Range(1, 12).Select(i => 20 + (i * _period + Progress) % 74);
+    private IEnumerable<double> Series => Enumerable.Range(1, 12).Select(i => 20d + (i * _period + Progress) % 74);
 
     private bool _header = true;
     private bool _bottom;
@@ -220,7 +220,7 @@ public partial class LayoutBuilder
                 <div class="atlas-content" data-width="{{WidthMode}}">
                     {{(_toolbar ? "<div class='atlas-tools'><a href='./'>Início</a></div>" : "")}}
                     <div class="atlas-workspace">
-                        {{(_inspector ? "<aside class='atlas-card'><details open><summary>Painel auxiliar</summary><a href='./'>Início</a></details></aside>" : "")}}
+                        {{(_inspector ? "<aside><OmniCard Elevated><details open><summary>Painel auxiliar</summary><a href='./'>Início</a></details></OmniCard></aside>" : "")}}
                         <div>@Body</div>
                     </div>
                     {{(_bottom ? "<nav class='atlas-links atlas-bottom' aria-label='Navegação inferior'>" + Links(false) + "</nav>" : "")}}
@@ -229,4 +229,35 @@ public partial class LayoutBuilder
             </OmniMain>
         </OmniLayout>
         """;
+
+    private static readonly Dictionary<string, string> WireframeOptions = new()
+    {
+        [""] = "Carregar estrutura…",
+        ["persistent"] = "Menu persistente",
+        ["responsive"] = "Menu responsivo",
+        ["inspector"] = "Dois painéis",
+        ["bottom"] = "Barras superior e inferior",
+        ["marketing"] = "Marketing",
+        ["kiosk"] = "Quiosque",
+        ["hybrid"] = "Híbrido",
+        ["pdv"] = "Estação de venda",
+        ["mini"] = "Menu lateral compacto",
+        ["toolbar"] = "Barra de ações",
+        ["top"] = "Só cabeçalho",
+    };
+
+    private static readonly string[] ScreenIdOptions = Prebuilts.Screen.All.Select(screen => screen.Id).Prepend(string.Empty).ToArray();
+
+    private static readonly Dictionary<DrawerVariant, string> VariantOptions = new()
+    {
+        [DrawerVariant.Mini] = "Compactável",
+        [DrawerVariant.Persistent] = "Persistente",
+        [DrawerVariant.Responsive] = "Responsivo",
+    };
+
+    private static readonly Dictionary<int, string> PeriodOptions = new()
+    {
+        [7] = "7 dias",
+        [30] = "30 dias",
+    };
 }

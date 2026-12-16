@@ -42,4 +42,10 @@ public partial class ThemePreview
             _result = "Simulação concluída.";
         }
     }
+
+    private IReadOnlyDictionary<string, object> FeedbackAttributes => new Dictionary<string, object>
+    {
+        ["aria-invalid"] = _error ? "true" : "false",
+        ["aria-describedby"] = "feedback"
+    };
 }

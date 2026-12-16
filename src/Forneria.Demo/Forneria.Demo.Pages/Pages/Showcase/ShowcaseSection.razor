@@ -12,10 +12,10 @@
         <div class="omni-section-title">@Title</div>
         @if (!string.IsNullOrEmpty(Code))
         {
-            <button type="button" class="omni-section-code-toggle" @onclick="ToggleCode">
+            <OmniButton Variant="ButtonVariant.Ghost" Class="omni-section-code-toggle" OnClick="ToggleCode">
                 <OmniIcon Name="code" Size="ComponentSize.Sm" />
                 <span>@(_showCode ? "Ocultar código" : "Ver código")</span>
-            </button>
+            </OmniButton>
         }
     </div>
     @if (!string.IsNullOrEmpty(Description))
@@ -28,10 +28,10 @@
     @if (!string.IsNullOrEmpty(Code) && _showCode)
     {
         <div class="omni-code-block">
-            <button type="button" class="omni-code-copy" @onclick="CopyCodeAsync" title="Copiar código">
+            <OmniButton Variant="ButtonVariant.Ghost" Class="omni-code-copy" OnClick="CopyCodeAsync" title="Copiar código">
                 <OmniIcon Name="@(_copied ? "check" : "copy")" Size="ComponentSize.Sm" />
                 <span>@(_copied ? "Copiado!" : "Copiar")</span>
-            </button>
+            </OmniButton>
             <pre class="omni-code"><code @ref="_codeEl" class="omni-code-lang">@Code</code></pre>
         </div>
     }

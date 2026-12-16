@@ -55,6 +55,10 @@ public class OmniThemePickerTests : TestContextBase
     {
         var cut = Render<OmniThemePicker>(parameters => parameters.Add(p => p.PresetText, preset => $"Label {preset}"));
         cut.Find("button.omni-theme-picker-btn").Click();
-        Assert.Equal("Label Ambar", cut.Find("option[value=ambar]").TextContent);
+        Assert.Empty(cut.FindAll("select"));
+        cut.Find(".omni-theme-picker-presets .omni-select-trigger").Click();
+        cut.FindAll(".omni-select-option").Single(option => option.TextContent.Trim() == "Label Ambar").Click();
+        Assert.Equal(Omni.Blazor.Models.ThemePreset.Ambar, Services.GetRequiredService<ThemeService>().Preset);
+        Assert.Equal("Label Ambar", cut.Find(".omni-theme-picker-presets .omni-select-value").TextContent);
     }
 }

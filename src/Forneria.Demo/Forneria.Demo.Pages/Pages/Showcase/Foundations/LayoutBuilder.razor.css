@@ -7,40 +7,30 @@ h2 { font-size: 16px; }
 fieldset { border: none; padding: 0; min-width: 0; }
 legend { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
 label { display: flex; gap: 10px; align-items: center; min-height: 36px; cursor: pointer; }
-input { width: 18px; height: 18px; accent-color: var(--omni-accent); }
-select, textarea { color: var(--omni-fg); background: var(--omni-bg-elev); border: 1px solid var(--omni-line); padding: 8px; border-radius: var(--omni-control-radius); }
-textarea { width: 100%; font-family: monospace; }
 summary { margin-block: 16px 0; font-weight: 600; cursor: pointer; }
 .dashboard { display: grid; gap: 24px; grid-template-columns: 1fr 1fr 2fr; }
 article { display: flex; flex-direction: column; min-height: 228px; gap: 6px; }
 article strong { font-size: 32px; line-height: 1.1; }
-.dashboard article.featured { background: var(--omni-accent); color: var(--omni-accent-fg); border-color: transparent; }
-.featured span { color: inherit; }
-progress::-webkit-progress-bar { background: color-mix(in oklab, currentColor 30%, transparent); border-radius: var(--omni-control-radius); }
-progress::-webkit-progress-value { background: var(--omni-accent-fg); border-radius: var(--omni-control-radius); }
-progress::-moz-progress-bar { background: var(--omni-accent-fg); }
-progress { color: inherit; appearance: none; border: none; background: color-mix(in oklab, currentColor 30%, transparent); border-radius: var(--omni-control-radius); margin-top: auto; width: 100%; height: 12px; accent-color: white; }
-.ring {
-    display: grid;
-    place-items: center;
-    margin-block-start: auto;
-    width: 86px;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, var(--omni-bg-elev) 75%, transparent 76%),
-                conic-gradient(var(--omni-accent) var(--progress), var(--omni-bg-sunken) 0);
+.dashboard ::deep .featured {
+    --omni-card-bg: var(--omni-accent);
+    color: var(--omni-accent-fg);
+    border-color: transparent;
 }
-.bars { display: flex; align-items: end; height: 104px; gap: 4%; margin-top: auto; }
-.bars i { flex: 1; background: var(--omni-accent); border-radius: 4px 4px 0 0; transition: height 300ms ease; }
+.dashboard ::deep .featured article span { color: inherit; }
+.dashboard ::deep .omni-card { min-width: 0; }
 .settings { margin-bottom: 20px; }
 @media (max-width: 1100px) {
     .dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .chart { grid-column: 1 / -1; }
+    .dashboard ::deep .chart { grid-column: 1 / -1; }
 }
 @media (max-width: 620px) {
     .dashboard { grid-template-columns: minmax(0, 1fr); }
 }
 
 .settings a { color: var(--omni-fg); text-decoration: underline; }
-.settings select { min-width: 0; max-width: 100%; }
-.settings label:has(select) { flex-direction: column; align-items: start; margin-bottom: .75rem; }
+
+.choice { display: grid; min-width: 0; margin-bottom: .75rem; }
+.settings ::deep .omni-check { display: flex; margin-block: .65rem; }
+.settings ::deep .omni-btn { white-space: normal; }
+.settings ::deep textarea { width: 100%; font-family: monospace; }
+.dashboard ::deep .featured .omni-progress { margin-top: auto; }

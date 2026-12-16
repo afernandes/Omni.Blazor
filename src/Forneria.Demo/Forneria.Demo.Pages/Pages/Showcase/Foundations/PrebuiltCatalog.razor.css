@@ -14,19 +14,14 @@ h2 { margin-top: 32px; }
     grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
 }
 .models > div:has(textarea) { grid-column: 1 / -1; }
-button, textarea {
-    width: 100%;
-    text-align: start;
-    background: var(--omni-bg-elev);
-    color: inherit;
-    border: 1px solid var(--omni-line);
-    border-radius: var(--omni-radius);
+.models ::deep .omni-btn {
+    white-space: normal;
     padding: 16px;
+    justify-content: flex-start;
+    text-align: start;
 }
-button { font-weight: 600; cursor: pointer; }
-button:hover { background: var(--omni-bg-sunken); }
 small { display: block; color: var(--omni-fg-muted); margin-bottom: 8px; }
-textarea { font-family: monospace; }
+.models ::deep textarea { width: 100%; font-family: monospace; }
 
 .compose {
     display: grid;
@@ -48,5 +43,5 @@ textarea { font-family: monospace; }
 .compose a:is(:hover, :focus-visible) { background: var(--omni-bg-sunken); }
 .compose span { font-size: 13px; text-decoration: underline; }
 .filters label { min-width: 0; }
-.filters :is(input, select) { border-color: var(--omni-line-strong); max-width: 100%; }
-.models > div:not(:has(textarea)) button { height: 100%; text-align: start; }
+.filters ::deep .omni-input { border-color: var(--omni-line-strong); max-width: 100%; }
+.models > div:not(:has(textarea)) ::deep .omni-btn { height: 100%; text-align: start; }

@@ -25,4 +25,9 @@
     <ProjectReference Include="..\..\tools\Omni.Blazor.ManifestGen\Omni.Blazor.ManifestGen.csproj" />
   </ItemGroup>
 
+  <!-- Use the Razor compiler from the repository's pinned SDK for source checks. -->
+  <ItemGroup>
+    <Reference Include="$(MSBuildSDKsPath)/Microsoft.NET.Sdk.Razor/source-generators/Microsoft.CodeAnalysis.Razor.Compiler.dll" />
+    <Reference Include="$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis*.dll" />
+  </ItemGroup>
 </Project>

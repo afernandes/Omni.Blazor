@@ -471,20 +471,8 @@
 }
 .omni-pdv-action-btn:hover { border-color: var(--omni-line-strong); }
 .omni-pdv-action-btn-icon { padding: 7px 10px; }
-.omni-pdv-action-primary {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 14px;
-  background: var(--omni-accent); color: #fff;
-  border: 0; border-radius: 8px;
-  font: inherit; font-size: 13px; font-weight: 600;
-  cursor: pointer;
-  margin-left: 4px;
-}
-.omni-pdv-action-primary:hover {
-  background: color-mix(in oklab, var(--omni-accent) 85%, black);
-}
+.omni-pdv-action-primary { margin-left: 4px; }
 
-// ─── Layout 2-cols (main + aside) ───────────────────────────────────────
 .omni-pdv-grid {
   flex: 1;
   display: grid;
@@ -550,7 +538,7 @@
   color: var(--omni-fg-muted);
 }
 .omni-pdv-omnibox input {
-  flex: 1;
+  flex: 1; min-width: 0; height: auto; padding: 0;
   background: none; border: 0; outline: none;
   font: inherit; font-family: var(--omni-font-mono);
   font-size: 13px; color: var(--omni-fg);
@@ -698,6 +686,7 @@
   padding: 4px;
 }
 .omni-pdv-mode-icon {
+  height: auto; min-width: 0;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 8px 4px;
   border-radius: 7px;
@@ -914,44 +903,20 @@
 .omni-pdv-deliv-row {
   display: flex; align-items: center; gap: 6px;
 }
-.omni-pdv-deliv-input {
-  flex: 1; min-width: 0;
-  padding: 9px 10px;
-  background: var(--omni-bg-sunken);
-  border: 1px solid var(--omni-line);
-  border-radius: 7px;
-  font: inherit; font-size: 12.5px;
-  color: var(--omni-fg);
-  outline: none;
+.omni-pdv-mode-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  font-size: 13px;
 }
-.omni-pdv-deliv-input:focus { border-color: var(--omni-accent); }
-.omni-pdv-deliv-input::placeholder { color: var(--omni-fg-soft); }
-.omni-pdv-deliv-input-grow { flex: 1; }
-.omni-pdv-deliv-num { flex: 0 0 64px; text-align: center; }
-.omni-pdv-deliv-cep-btn {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 9px 12px;
-  background: var(--omni-bg-elev);
-  border: 1px solid var(--omni-line);
-  border-radius: 7px;
-  font: inherit; font-size: 12px;
-  color: var(--omni-fg);
-  cursor: pointer;
-  white-space: nowrap;
+.omni-pdv-mode-details:empty { display: none; }
+.omni-pdv-mode-hint {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--omni-fg-muted);
 }
-.omni-pdv-deliv-cep-btn:hover { border-color: var(--omni-line-strong); }
-.omni-pdv-deliv-select {
-  width: 100%;
-  padding: 9px 10px;
-  background: var(--omni-bg-sunken);
-  border: 1px solid var(--omni-line);
-  border-radius: 7px;
-  font: inherit; font-size: 12.5px;
-  color: var(--omni-fg);
-  outline: none;
-  cursor: pointer;
-}
-.omni-pdv-deliv-select:focus { border-color: var(--omni-accent); }
+.omni-pdv-deliv-row .omni-input { flex: 1; min-width: 0; }
+.omni-pdv-deliv-row .omni-pdv-deliv-num { flex: 0 0 64px; text-align: center; }
+.omni-pdv-mode-details .omni-select-trigger { font-size: 13px; }
 .omni-pdv-deliv-comp-btn {
   display: inline-flex; align-items: center; gap: 4px;
   background: none; border: 1px dashed var(--omni-line);
@@ -1021,23 +986,36 @@
 .omni-pdv-footer-total-value :global(.omni-icon) { color: var(--omni-good); }
 
 .omni-pdv-footer-finish {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 0 28px;
-  background: var(--omni-accent); color: #fff;
-  border: 0; border-radius: 10px;
-  font: inherit; font-size: 15px; font-weight: 700;
-  cursor: pointer;
+  height: auto;
+  padding: 10px 28px;
+  font-size: 15px;
 }
-.omni-pdv-footer-finish:hover { background: color-mix(in oklab, var(--omni-accent) 85%, black); }
-.omni-pdv-footer-finish:disabled {
-  background: var(--omni-line-strong); color: var(--omni-bg-elev);
-  cursor: not-allowed;
+.omni-pdv-footer-finish .omni-kbd {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
 }
-.omni-pdv-footer-finish :global(.omni-kbd) {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: transparent;
-  color: #fff;
+
+.omni-pdv-page .omni-btn:disabled { cursor: not-allowed; }
+.omni-pdv-actions-bar, .omni-pdv-cart-row-controls,
+.omni-pdv-footer-total, .omni-pdv-footer-left { flex-wrap: wrap; }
+
+@media (max-width: 1100px) {
+  .omni-pdv-footer-left { flex-basis: 100%; gap: 8px 16px; }
+  .omni-pdv-footer-total-box { margin-inline-start: auto; }
 }
+
+@media (max-width: 900px) {
+  .omni-pdv-page { overflow-y: auto; }
+  .omni-pdv-page > .omni-pdv-grid { grid-template-columns: minmax(0, 1fr); flex: none; }
+  .omni-pdv-actions-bar { justify-content: flex-start; padding: 12px 12px 0; }
+  .omni-pdv-main, .omni-pdv-aside-v2, .omni-pdv-footer-total { padding: 12px; }
+  .omni-pdv-aside-v2 { overflow: visible; border-left: 0; }
+  .omni-pdv-items-head { flex-wrap: wrap; gap: 8px; }
+  .omni-pdv-footer-finish { flex: 1 0 auto; }
+  .omni-pdv-omnibox-trigger { display: none; }
+}
+
 
 // ——— Horizontal dashboard (recreation of design "dashboard-horizontal") ———
 // .omni-hd-app + .omni-hd-bar wrappers removidos — agora vêm do
@@ -1150,7 +1128,8 @@
 
 // ——— User menu (trigger + dropdown) ———
 .omni-hd-user { position: relative; flex-shrink: 0; }
-.omni-hd-user-trigger {
+button.omni-hd-user-trigger {
+  height: auto; text-align: start;
   display: flex; align-items: center; gap: 10px;
   padding: 4px 10px 4px 4px;
   border-radius: 8px; cursor: pointer;
@@ -1159,7 +1138,7 @@
 }
 .omni-hd-user-trigger:hover { background: var(--omni-bg-sunken); }
 .omni-hd-user-trigger.is-open { background: var(--omni-bg-sunken); border-color: var(--omni-line); }
-.omni-hd-user-trigger-text { line-height: 1.25; min-width: 0; }
+.omni-hd-user-trigger-text { display: grid; line-height: 1.25; min-width: 0; }
 .omni-hd-user-name { font-size: 12.5px; font-weight: 600; color: var(--omni-fg); white-space: nowrap; }
 .omni-hd-user-role { font-size: 11px; color: var(--omni-fg-muted); white-space: nowrap; }
 .omni-hd-user-caret {
@@ -2491,7 +2470,9 @@
   color: var(--omni-fg-soft); padding: 0 10px 8px;
   display: flex; justify-content: space-between;
 }
-.omni-k-item {
+button.omni-k-item.omni-toggle-btn {
+  width: 100%; height: auto; text-align: start; white-space: normal;
+  border: 0; background: transparent; color: inherit; font: inherit;
   display: grid;
   grid-template-columns: 44px 1fr;
   gap: 10px;
@@ -2501,7 +2482,7 @@
   cursor: pointer;
   transition: background 100ms;
 }
-.omni-k-item:hover { background: var(--omni-k-bg-soft); }
+button.omni-k-item.omni-toggle-btn:hover { background: var(--omni-k-bg-soft); }
 .omni-k-item-check {
   width: 36px; height: 36px;
   border-radius: 8px;
@@ -2643,6 +2624,19 @@
   position: relative;
   overflow-x: hidden;
 }
+.omni-cd-frame .omni-btn {
+  height: auto;
+  white-space: normal;
+}
+.omni-cd-frame .omni-btn-ghost {
+  text-align: start;
+  box-shadow: none;
+}
+.omni-cd-frame .omni-btn-ghost span[class*="omni-cd-"] { min-width: 0; }
+.omni-cd-frame .omni-btn-ghost > span:not([class]) { display: grid; }
+.omni-cd-frame .omni-cd-itemrow { justify-content: flex-start; }
+.omni-cd-frame .omni-cd-itemrow-thumb { flex-shrink: 0; }
+.omni-cd-frame .omni-cd-search input { padding: 0; height: auto; }
 .omni-cd-screen {
   flex: 1;
   display: flex; flex-direction: column;
@@ -2891,12 +2885,12 @@
 }
 
 // ─── HOME — Floating cart bar (accent, sticky bottom) ─────────────────
-.omni-cd-cart-bar {
+button.omni-cd-cart-bar {
+  height: auto;
   position: sticky; bottom: 14px;
   margin: 14px;
   width: calc(100% - 28px);
   padding: 13px 18px;
-  background: var(--omni-accent); color: #fff;
   border-radius: 12px;
   display: flex; align-items: center; justify-content: space-between;
   font-size: 14px; font-weight: 600;
@@ -3271,7 +3265,6 @@
   flex: 1;
   padding: 14px 18px;
   border-radius: 12px;
-  background: var(--omni-fg); color: #fff;
   font-size: 15px; font-weight: 700;
   display: flex; justify-content: space-between; align-items: center;
   gap: 8px;
@@ -3282,7 +3275,7 @@
   background: var(--omni-line-strong);
   color: var(--omni-bg); cursor: not-allowed;
 }
-.omni-cd-btn-accent { background: var(--omni-accent); }
+
 .omni-cd-btn-accent[disabled] {
   background: var(--omni-line-strong);
   color: var(--omni-bg-elev);
@@ -3437,4 +3430,36 @@
   width: 22px; height: 16px; border-radius: 3px;
   font-size: 9px; font-weight: 700; letter-spacing: .04em;
   color: var(--omni-accent-fg); background: var(--omni-accent);
+}
+
+// Preserve the content layout of application buttons with multiline labels.
+.omni-gx-body .omni-btn-ghost,
+.omni-k .omni-btn-ghost,
+.omni-hd-user-menu .omni-btn-ghost,
+.omni-btn.omni-menubar-dd-item {
+  height: auto;
+  white-space: normal;
+  box-shadow: none;
+}
+.omni-gx-body .omni-gx-mesa,
+.omni-gx-body .omni-gx-prod {
+  align-items: stretch;
+  text-align: start;
+  min-width: 0;
+}
+.omni-gx-body .omni-gx-mesa > span:first-child { display: grid; }
+.omni-gx-input .omni-input { min-width: 0; height: auto; padding: 0; }
+.omni-hd-user-menu .omni-hd-user-item { justify-content: flex-start; }
+.omni-k .omni-btn-ghost { color: inherit; }
+.omni-k .omni-k-pill-on { font-weight: 700; }
+.omni-k .omni-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (max-width: 1050px) {
+  .omni-gx-body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+    height: auto;
+  }
+  .omni-gx-tables { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); }
+  .omni-gx-left, .omni-gx-right, .omni-gx-main { min-width: 0; }
+  .omni-gx-mesa-head { flex-wrap: wrap; }
 }

@@ -47,25 +47,9 @@ public partial class OmniButton
     /// <summary>Optional alternate label shown while <c>Loading</c> is true.</summary>
     [Parameter] public string? LoadingText { get; set; }
 
-    private ElementReference _el;
     private string TypeAttr => Type;
 
-    private string RootCss => CssBuilder.Default("omni-btn")
-        .AddClass(Variant switch
-        {
-            ButtonVariant.Primary => "omni-btn-primary",
-            ButtonVariant.Ghost => "omni-btn-ghost",
-            ButtonVariant.Danger => "omni-btn-danger",
-            ButtonVariant.Link => "omni-btn-link",
-            _ => null
-        })
-        .AddClass(Size switch
-        {
-            ComponentSize.Sm => "omni-btn-sm",
-            ComponentSize.Lg => "omni-btn-lg",
-            ComponentSize.Xl => "omni-btn-xl",
-            _ => "omni-btn-md"
-        })
+    private string RootCss => ButtonCss.Create(Variant, Size)
         .AddClass("omni-btn-icon", IconOnly)
         .AddClass("omni-btn-block", Block)
         .AddClass("omni-btn-loading", Loading)
@@ -80,11 +64,9 @@ public partial class OmniButton
         _ => ComponentSize.Sm
     };
 
-    protected override void OnAfterRender(bool firstRender) => Element = _el;
-
     private Task HandleClickAsync(MouseEventArgs args)
     {
         if (Disabled || Loading || !OnClick.HasDelegate) return Task.CompletedTask;
-        return ButtonActivation.Invoke(_el, OnClick, args);
+        return ButtonActivation.Invoke(Element, OnClick, args);
     }
 }

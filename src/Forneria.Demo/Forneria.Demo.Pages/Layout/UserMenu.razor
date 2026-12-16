@@ -5,20 +5,21 @@
 @*  User menu — trigger (avatar + identity + caret) opening a rich dropdown:
     user card, primary actions, preferences (with theme switch), admin,
     tenant switcher and logout. Recreation of the design's UserMenu.  *@
-<div class="omni-hd-user">
-    <div class="@TriggerCss" @onclick="Toggle" role="button" tabindex="0">
+<div class="omni-hd-user" data-interactive="@RendererInfo.IsInteractive.ToString().ToLowerInvariant()" @onkeydown="HandleKeyAsync">
+    <OmniButton @ref="_trigger" Class="@TriggerCss" Variant="ButtonVariant.Ghost" OnClick="Toggle"
+                aria-label="Menu do usuário, Carla Rocha" aria-expanded="@(_open ? "true" : "false")">
         <OmniAvatar Initials="CR" />
-        <div class="omni-hd-user-trigger-text">
-            <div class="omni-hd-user-name">Carla Rocha</div>
-            <div class="omni-hd-user-role">Gerente · PDV-02</div>
-        </div>
+        <span class="omni-hd-user-trigger-text">
+            <span class="omni-hd-user-name">Carla Rocha</span>
+            <span class="omni-hd-user-role">Gerente · PDV-02</span>
+        </span>
         <span class="omni-hd-user-caret"><OmniIcon Name="chevron-down" Size="ComponentSize.Sm" /></span>
-    </div>
+    </OmniButton>
 
     @if (_open)
     {
         <div class="omni-hd-backdrop" @onclick="Close"></div>
-        <div class="omni-hd-user-menu" role="menu">
+        <div class="omni-hd-user-menu" role="group" aria-label="Menu do usuário">
 
             <div class="omni-hd-user-card">
                 <OmniAvatar Initials="CR" Size="AvatarSize.Lg" />
@@ -30,20 +31,20 @@
             </div>
 
             <div class="omni-hd-user-section">
-                <button type="button" class="omni-hd-user-item" @onclick="@(() => Pick("Meu perfil"))">
+                <OmniButton Variant="ButtonVariant.Ghost" Class="omni-hd-user-item" OnClick="@(() => Pick("Meu perfil"))">
                     <span class="omni-hd-user-ico"><OmniIcon Name="user" Size="ComponentSize.Sm" /></span>
                     <span>Meu perfil</span>
-                </button>
-                <button type="button" class="omni-hd-user-item" @onclick="@(() => Pick("Meu caixa"))">
+                </OmniButton>
+                <OmniButton Variant="ButtonVariant.Ghost" Class="omni-hd-user-item" OnClick="@(() => Pick("Meu caixa"))">
                     <span class="omni-hd-user-ico"><OmniIcon Name="dollar-sign" Size="ComponentSize.Sm" /></span>
                     <span>Meu caixa<span class="omni-hd-user-dim">· 04:32</span></span>
                     <span class="omni-hd-user-trail" style="color:var(--omni-good);">R$ 4.280</span>
-                </button>
-                <button type="button" class="omni-hd-user-item" @onclick="@(() => Pick("Fechar turno"))">
+                </OmniButton>
+                <OmniButton Variant="ButtonVariant.Ghost" Class="omni-hd-user-item" OnClick="@(() => Pick("Fechar turno"))">
                     <span class="omni-hd-user-ico"><OmniIcon Name="clock" Size="ComponentSize.Sm" /></span>
                     <span>Fechar turno</span>
                     <span class="omni-hd-user-kbd">⇧ X</span>
-                </button>
+                </OmniButton>
             </div>
 
             <div class="omni-hd-user-section">
@@ -52,38 +53,38 @@
                     <span class="omni-hd-user-ico"><OmniIcon Name="@(Theme.Dark ? "moon" : "sun")" Size="ComponentSize.Sm" /></span>
                     <span>Aparência</span>
                     <div class="omni-hd-user-theme-seg">
-                        <button type="button" class="@(Theme.Dark ? "" : "omni-active")" title="Claro"
-                                @onclick="@(() => SetTheme(false))">
+                        <OmniButton Variant="ButtonVariant.Ghost" Class="@(Theme.Dark ? "" : "omni-active")" title="Claro" aria-label="Claro" aria-pressed="@(!Theme.Dark ? "true" : "false")"
+                                OnClick="@(() => SetTheme(false))">
                             <OmniIcon Name="sun" Size="ComponentSize.Sm" />
-                        </button>
-                        <button type="button" class="@(Theme.Dark ? "omni-active" : "")" title="Escuro"
-                                @onclick="@(() => SetTheme(true))">
+                        </OmniButton>
+                        <OmniButton Variant="ButtonVariant.Ghost" Class="@(Theme.Dark ? "omni-active" : "")" title="Escuro" aria-label="Escuro" aria-pressed="@(Theme.Dark ? "true" : "false")"
+                                OnClick="@(() => SetTheme(true))">
                             <OmniIcon Name="moon" Size="ComponentSize.Sm" />
-                        </button>
+                        </OmniButton>
                     </div>
                 </div>
-                <button type="button" class="omni-hd-user-item" @onclick="@(() => Pick("Notificações"))">
+                <OmniButton Variant="ButtonVariant.Ghost" Class="omni-hd-user-item" OnClick="@(() => Pick("Notificações"))">
                     <span class="omni-hd-user-ico"><OmniIcon Name="bell" Size="ComponentSize.Sm" /></span>
                     <span>Notificações</span>
                     <span class="omni-hd-user-trail">3 novas</span>
-                </button>
-                <button type="button" class="omni-hd-user-item" @onclick="@(() => Pick("Atalhos do teclado"))">
+                </OmniButton>
+                <OmniButton Variant="ButtonVariant.Ghost" Class="omni-hd-user-item" OnClick="@(() => Pick("Atalhos do teclado"))">
                     <span class="omni-hd-user-ico"><OmniIcon Name="command" Size="ComponentSize.Sm" /></span>
                     <span>Atalhos do teclado</span>
                     <span class="omni-hd-user-kbd">⌘ /</span>
-                </button>
+                </OmniButton>
             </div>
 
             <div class="omni-hd-user-section">
-                <button type="button" class="omni-hd-user-item" @onclick="@(() => Pick("Configurações"))">
+                <OmniButton Variant="ButtonVariant.Ghost" Class="omni-hd-user-item" OnClick="@(() => Pick("Configurações"))">
                     <span class="omni-hd-user-ico"><OmniIcon Name="settings" Size="ComponentSize.Sm" /></span>
                     <span>Configurações</span>
-                </button>
-                <button type="button" class="omni-hd-user-item" @onclick="@(() => Pick("Ajuda & Suporte"))">
+                </OmniButton>
+                <OmniButton Variant="ButtonVariant.Ghost" Class="omni-hd-user-item" OnClick="@(() => Pick("Ajuda & Suporte"))">
                     <span class="omni-hd-user-ico"><OmniIcon Name="help-circle" Size="ComponentSize.Sm" /></span>
                     <span>Ajuda &amp; Suporte</span>
                     <span class="omni-hd-user-trail" style="color:var(--omni-accent);">Chat 24/7</span>
-                </button>
+                </OmniButton>
             </div>
 
             <div class="omni-hd-user-tenant">
@@ -92,43 +93,18 @@
                     <div class="omni-hd-user-tenant-name">Forno do Bairro</div>
                     <div class="omni-hd-user-tenant-meta">Vila Madalena · 3 unidades</div>
                 </div>
-                <button type="button" class="omni-hd-user-tenant-switch" @onclick="@(() => Pick("Trocar unidade"))">
+                <OmniButton Variant="ButtonVariant.Ghost" Class="omni-hd-user-tenant-switch" OnClick="@(() => Pick("Trocar unidade"))">
                     Trocar
-                </button>
+                </OmniButton>
             </div>
 
             <div class="omni-hd-user-section">
-                <button type="button" class="omni-hd-user-item is-danger" @onclick="@(() => Pick("Sair"))">
+                <OmniButton Variant="ButtonVariant.Ghost" Class="omni-hd-user-item is-danger" OnClick="@(() => Pick("Sair"))">
                     <span class="omni-hd-user-ico"><OmniIcon Name="log-out" Size="ComponentSize.Sm" /></span>
                     <span>Sair</span>
                     <span class="omni-hd-user-kbd">⇧ ⌘ Q</span>
-                </button>
+                </OmniButton>
             </div>
         </div>
     }
 </div>
-
-@code {
-    private bool _open;
-    private string TriggerCss => "omni-hd-user-trigger" + (_open ? " is-open" : "");
-
-    protected override void OnInitialized() => Theme.OnChange += OnThemeChanged;
-
-    private void Toggle() => _open = !_open;
-    private void Close() => _open = false;
-
-    private void Pick(string action)
-    {
-        _open = false;
-        Toast.Info("Menu do usuário", action);
-    }
-
-    private async Task SetTheme(bool dark)
-    {
-        if (Theme.Dark != dark) await Theme.SetDarkAsync(dark);
-    }
-
-    private void OnThemeChanged() => InvokeAsync(StateHasChanged);
-
-    public void Dispose() => Theme.OnChange -= OnThemeChanged;
-}

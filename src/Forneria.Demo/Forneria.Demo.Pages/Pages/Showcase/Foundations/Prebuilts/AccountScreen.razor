@@ -2,17 +2,17 @@
     @if (!_signedIn)
     {
         <p>Conta de teste · ana@example.test · código 246810. Não informe dados reais.</p>
-        <label>E-mail de teste <input type="email" @bind="_email" /></label>
-        <label>Código de teste <input inputmode="numeric" maxlength="6" @bind="_code" /></label>
-        <button type="button" class="omni-btn omni-btn-primary" @onclick="SignIn">Acessar conta de teste</button>
+        <label>E-mail de teste <OmniTextBox Type="email" @bind-Value="_email" /></label>
+        <label>Código de teste <OmniTextBox inputmode="numeric" MaxLength="6" @bind-Value="_code" /></label>
+        <OmniButton Variant="ButtonVariant.Primary" OnClick="SignIn">Acessar conta de teste</OmniButton>
     }
     else
     {
         <strong>Olá, @_name</strong>
-        <label>Nome de exibição <input maxlength="60" @bind="_draft" /></label>
+        <label>Nome de exibição <OmniTextBox MaxLength="60" @bind-Value="_draft" /></label>
         <article>
-            <button type="button" class="omni-btn omni-btn-primary" @onclick="Save">Salvar perfil</button>
-            <button type="button" class="omni-btn" @onclick="SignOut">Sair da conta</button>
+            <OmniButton Variant="ButtonVariant.Primary" OnClick="Save">Salvar perfil</OmniButton>
+            <OmniButton OnClick="SignOut">Sair da conta</OmniButton>
         </article>
     }
     <output>@_message</output>

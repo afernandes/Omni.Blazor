@@ -6,28 +6,18 @@
 <div class="tpl-page">
     <TemplateDoc Title="Estado vazio"
                  Description="Placeholder para listas/coleções sem dados. OmniEmptyState dentro de um card."
-                 Code="@_code">
-        <div class="tpl-preview-stretch tpl-preview-pad">
+                 SourceName="@nameof(EmptyTemplate)">
+        <div style="padding:28px;min-height:360px;display:grid;place-items:center;">
             <div class="omni-card" style="width:100%; max-width:520px;">
                 <OmniEmptyState Icon="inbox"
                                 Title="Nenhum pedido ainda"
                                 Description="Quando você receber pedidos, eles aparecem aqui. Que tal criar o primeiro?">
                     <Actions>
-                        <a href="/" class="omni-btn omni-btn-primary">Novo pedido</a>
-                        <a href="/" class="omni-btn">Importar</a>
+                        <OmniLink Disabled title="Indisponível na demonstração" ButtonStyle="ButtonVariant.Primary">Novo pedido</OmniLink>
+                        <OmniLink Disabled title="Indisponível na demonstração" ButtonStyle="ButtonVariant.Default">Importar</OmniLink>
                     </Actions>
                 </OmniEmptyState>
             </div>
         </div>
     </TemplateDoc>
 </div>
-
-@code {
-    private const string _code = @"<OmniEmptyState Icon=""inbox""
-                Title=""Nenhum pedido ainda""
-                Description=""Quando você receber pedidos, eles aparecem aqui."">
-    <Actions>
-        <OmniButton Variant=""ButtonVariant.Primary"">Novo pedido</OmniButton>
-    </Actions>
-</OmniEmptyState>";
-}

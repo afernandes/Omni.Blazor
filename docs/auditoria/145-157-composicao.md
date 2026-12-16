@@ -42,3 +42,21 @@ As análises de contraste cobrem os pares calculados e as regiões que foram exe
 - Aplicativo extraído em diretório separado e compilado com referência ao projeto local. A execução confirmou carregamento dos estilos isolados, troca de período, navegação pelas cinco rotas e inclusão de tarefa. A medição não cobre uso com uma versão publicada do pacote.
 - Server Release passou nos 38 cenários em cada navegador (Chromium, WebKit e Firefox). As execuções em que o CSS foi recompilado durante uma sessão ativa apresentaram cores padrão do navegador. A rodada final utilizou uma compilação estável. Evite modificar o bundle enquanto o host estiver em teste.
 - A verificação de espaços em branco dos arquivos C# modificados terminou com código zero e aviso ao carregar o workspace. O build final do host e das suítes de navegador não registrou avisos ou erros.
+
+## Revisão de uso da biblioteca
+
+A revisão comparou os arquivos Razor das telas com a revisão 4580ed2. A contagem é de declarações no código-fonte. Um componente pode aparecer várias vezes quando uma tela é renderizada.
+
+| Controle anterior | Quantidade | Componente usado |
+|---|---:|---|
+| select | 18 | OmniSelect, incluindo os quatro seletores do Layout Builder |
+| button | 58 | OmniButton |
+| input | 53 | OmniCheckBox, OmniTextBox, OmniNumeric, OmniDatePicker, OmniSlider e OmniColorPicker |
+| textarea | 6 | OmniTextArea |
+| progress e meter | 2 | OmniProgress |
+
+O Builder também usa OmniCard, OmniProgressCircular e OmniSparkline. As cinco telas do ZIP compartilham um OmniCard. O seletor de famílias dentro do próprio OmniThemePicker usa OmniSelect e mantém os títulos localizados. O editor hexadecimal mantém um rascunho até a saída do campo. O aplicativo exportado continua usando os componentes da biblioteca.
+
+O teste ShowcaseCompositionTests verifica o código do editor, do catálogo, das telas de composição e dos wireframes. Os testes de navegador exercitam a lista de opções, a seleção pelo teclado, os campos da prévia e a presença de componentes nos fontes do ZIP. Os diálogos do calendário e do seletor de cores possuem identificação acessível.
+
+Continuam em HTML os elementos de estrutura e conteúdo, incluindo links, títulos, grupos de campos e seções expansíveis. Elementos nativos renderizados internamente pelos próprios componentes fazem parte de sua implementação. As 26 páginas de referência de Omni.Templates e os quatro aplicativos externos à composição não foram migrados nesta revisão.

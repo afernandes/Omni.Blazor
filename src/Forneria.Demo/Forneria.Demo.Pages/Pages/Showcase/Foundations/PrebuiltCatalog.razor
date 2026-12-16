@@ -25,16 +25,14 @@
     <h2>Omni.Templates · código de referência</h2>
     <p>Estes arquivos dependem do layout e dos componentes do projeto Omni.Templates.</p>
     <div class="filters">
-        <label>Buscar modelo <input class="omni-input" type="search" @bind="_search" @bind:event="oninput" /></label>
-        <label>Categoria
-            <select class="omni-input" @bind="_category">
-                <option value="">Todas</option>
-                @foreach (var group in Templates.Select(item => item.Category).Distinct())
-                {
-                    <option value="@group">@group</option>
-                }
-            </select>
-        </label>
+        <label>Buscar modelo <OmniTextBox Type="search" @bind-Value="_search" /></label>
+        <div class="choice">
+            <label for="choice-category">Categoria</label>
+            <OmniSelect TValue="string" InputId="choice-category" AriaLabel="Categoria"
+                        Items="@CategoryOptions" Clearable="false"
+                        TextSelector="@(group => group.Length == 0 ? "Todas" : group)"
+                        @bind-Value="_category" />
+        </div>
     </div>
     @{ var results = Templates.Where(item => Matches(item.Title, item.Category)).ToArray(); }
     <p role="status">@results.Length modelos encontrados</p>
@@ -42,14 +40,14 @@
         @foreach (var item in results)
         {
             <div @key="item">
-                <button type="button" aria-expanded="@(_selected == item ? "true" : "false")"
-                        @onclick="() => Show(item)">
+                <OmniButton Block="true" aria-expanded="@(_selected == item ? "true" : "false")"
+                        OnClick="() => Show(item)">
                     <small>@item.Category</small>@item.Title
-                </button>
+                </OmniButton>
                 @if (_selected == item)
                 {
-                    <textarea readonly rows="14" aria-label="Código Razor" value="@_source"></textarea>
-                    <button type="button" @onclick="() => _selected = null">Fechar código</button>
+                    <OmniTextArea ReadOnly Rows="14" aria-label="Código Razor" Value="@_source" />
+                    <OmniButton Block="true" OnClick="() => _selected = null">Fechar código</OmniButton>
                 }
             </div>
         }

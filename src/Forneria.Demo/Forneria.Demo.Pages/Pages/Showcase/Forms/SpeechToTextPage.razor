@@ -42,7 +42,7 @@
         @* ─── HERO: mic grande + ondas concêntricas + transcript glow ─── *@
         <ShowcaseSection Title="HERO — clique no mic e fale"
                          Description="Ondas concêntricas pulsantes quando gravando, halo laranja, cursor piscando no texto interim. Tudo CSS puro (sem JS de animação)."
-                         Code='@("<OmniSpeechToText Language=\"pt-BR\" InterimResults\n                   OnResult=\"@OnHero\" Context=\"sp\">\n    <button @onclick=\"@sp.ToggleAsync\" class=\"hero-mic\">\n        <OmniIcon Name=\"@(sp.IsRecording ? \\\"stop-circle\\\" : \\\"mic\\\")\" />\n    </button>\n</OmniSpeechToText>")'>
+                         Code='@("<OmniSpeechToText Language=\"pt-BR\" InterimResults\n                   OnResult=\"@OnHero\" Context=\"sp\">\n    <OmniButton OnClick=\"@sp.ToggleAsync\" Class=\"hero-mic\">\n        <OmniIcon Name=\"@(sp.IsRecording ? \\\"stop-circle\\\" : \\\"mic\\\")\" />\n    </OmniButton>\n</OmniSpeechToText>")'>
             <div class="stt-hero">
                 <OmniSpeechToText @ref="_heroStt"
                                    Language="pt-BR" InterimResults
@@ -57,15 +57,15 @@
                         <span class="stt-wave stt-wave-1"></span>
                         <span class="stt-wave stt-wave-2"></span>
                         <span class="stt-wave stt-wave-3"></span>
-                        <button type="button" class="stt-hero-mic"
-                                @onclick="@sp.ToggleAsync"
-                                disabled="@(_heroUnsupported || sp.IsBusy)"
+                        <OmniButton Variant="ButtonVariant.Ghost" Class="stt-hero-mic"
+                                OnClick="@sp.ToggleAsync"
+                                Disabled="@(_heroUnsupported || sp.IsBusy)"
                                 title="@HeroMicTitle(sp)"
                                 aria-label="@HeroMicAriaLabel(sp)"
                                 aria-pressed="@(sp.IsRecording ? "true" : "false")"
                                 aria-busy="@(sp.IsBusy ? "true" : "false")">
                             <OmniIcon Name="@HeroMicIcon(sp)" Size="ComponentSize.Lg" />
-                        </button>
+                        </OmniButton>
                     </div>
                     <div class="stt-hero-content">
                         <div class="stt-hero-status">
@@ -203,10 +203,10 @@
                             <div class="stt-order-note">
                                 <div class="stt-order-note-time">@n.Time.ToString("HH:mm:ss")</div>
                                 <div class="stt-order-note-text">@n.Text</div>
-                                <button type="button" class="stt-order-note-remove"
-                                        @onclick="@(_ => _orderNotes.Remove(n))" aria-label="Remover">
+                                <OmniButton Variant="ButtonVariant.Ghost" Class="stt-order-note-remove"
+                                        OnClick="@(_ => _orderNotes.Remove(n))" aria-label="Remover">
                                     <OmniIcon Name="x" Size="ComponentSize.Sm" />
-                                </button>
+                                </OmniButton>
                             </div>
                         }
                     }
@@ -220,9 +220,8 @@
             <div class="stt-search">
                 <div class="stt-search-bar">
                     <OmniIcon Name="search" Size="ComponentSize.Sm" />
-                    <input type="text" @bind="_searchText" @bind:event="oninput"
-                           placeholder="Buscar produtos, clientes, pedidos..."
-                           class="stt-search-input" />
+                    <OmniTextBox @bind-Value="_searchText" aria-label="Buscar produtos, clientes e pedidos"
+                                     Placeholder="Buscar produtos, clientes, pedidos..." Class="stt-search-input" />
                     <OmniSpeechToTextButton Language="pt-BR"
                                               Variant="ButtonVariant.Ghost"
                                               Size="ComponentSize.Sm"
@@ -232,8 +231,8 @@
                 {
                     <div class="stt-search-hint">
                         Buscando por: <strong>@_searchText</strong>
-                        <button type="button" class="stt-search-clear"
-                                @onclick="@(_ => _searchText = string.Empty)">limpar</button>
+                        <OmniButton Variant="ButtonVariant.Ghost" Class="stt-search-clear" aria-label="Limpar busca"
+                                OnClick="@(_ => _searchText = string.Empty)">limpar</OmniButton>
                     </div>
                 }
             </div>
@@ -245,13 +244,13 @@
             <div class="stt-lang-grid">
                 @foreach (var lang in _languages)
                 {
-                    <button type="button"
-                            class="@($"stt-lang-card{(lang.Code == _lang ? " is-active" : "")}")"
-                            @onclick="@(_ => _lang = lang.Code)">
+                    <OmniButton Variant="ButtonVariant.Ghost"
+                            Class="@($"stt-lang-card{(lang.Code == _lang ? " is-active" : "")}")"
+                            OnClick="@(_ => _lang = lang.Code)">
                         <span class="stt-lang-flag">@lang.Flag</span>
                         <span class="stt-lang-name">@lang.Name</span>
                         <span class="stt-lang-code">@lang.Code</span>
-                    </button>
+                    </OmniButton>
                 }
             </div>
             <div class="stt-lang-test">

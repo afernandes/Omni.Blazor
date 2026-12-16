@@ -1,31 +1,28 @@
 <PrebuiltFrame Title="Estoque, vendas e CRM">
-    <label>Cliente da venda
-        <select @bind="_customer">
-            @foreach (var customer in _customers)
-            {
-                <option value="@customer">@customer</option>
-            }
-        </select>
-    </label>
-    <label>Produto
-        <select @bind="_product">
-            @foreach (var item in _stock.Keys)
-            {
-                <option value="@item">@item · @Money(Prices[item])</option>
-            }
-        </select>
-    </label>
+    <div class="choice">
+        <label for="choice-customer">Cliente da venda</label>
+        <OmniSelect TValue="string" InputId="choice-customer" AriaLabel="Cliente da venda"
+                    Items="@_customers" Clearable="false"
+                    @bind-Value="_customer" />
+    </div>
+    <div class="choice">
+        <label for="choice-product">Produto</label>
+        <OmniSelect TValue="string" InputId="choice-product" AriaLabel="Produto"
+                    Items="@_stock.Keys" Clearable="false"
+                    TextSelector="@(item => $"{item} · {Money(Prices[item])}")"
+                    @bind-Value="_product" />
+    </div>
     <article>
         <strong>Disponível · @_stock[_product] unidades</strong>
-        <button type="button" class="omni-btn" @onclick="Restock">Repor 5 unidades</button>
+        <OmniButton OnClick="Restock">Repor 5 unidades</OmniButton>
     </article>
-    <label>Quantidade <input type="number" min="1" max="@_stock[_product]" @bind="_quantity" /></label>
+    <label>Quantidade <OmniNumeric TValue="int?" @bind-Value="_quantity" ShowSpinButtons="false" /></label>
     <article>
         <strong>Total · @(CanSell ? Money(Total) : "Quantidade indisponível")</strong>
-        <button type="button" class="omni-btn omni-btn-primary" disabled="@(!CanSell)" @onclick="Sell">Registrar venda</button>
+        <OmniButton Variant="ButtonVariant.Primary" Disabled="@(!CanSell)" OnClick="Sell">Registrar venda</OmniButton>
     </article>
     <h3>Relacionamento · @_customer</h3>
-    <label>Próximo contato <input type="date" @bind="_nextContact[_customer]" /></label>
+    <label>Próximo contato <OmniDatePicker TValue="DateOnly?" DateFormat="yyyy-MM-dd" @bind-Value="_nextContact[_customer]" /></label>
     <output>@History.Count() vendas · @Money(History.Sum(sale => sale.Total))</output>
     @foreach (var sale in History.Reverse())
     {

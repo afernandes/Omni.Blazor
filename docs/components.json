@@ -11770,6 +11770,61 @@
       "source": "src/Omni.Blazor/Components/Display/OmniLink.razor",
       "parameters": [
         {
+          "name": "ButtonSize",
+          "kind": "parameter",
+          "type": "ComponentSize",
+          "enumValues": [
+            {
+              "name": "Sm",
+              "summary": "Small."
+            },
+            {
+              "name": "Md",
+              "summary": "Medium (default)."
+            },
+            {
+              "name": "Lg",
+              "summary": "Large."
+            },
+            {
+              "name": "Xl",
+              "summary": "Extra large."
+            }
+          ],
+          "default": "Md",
+          "required": false,
+          "summary": "Size applied when ButtonStyle is specified. Defaults to Md."
+        },
+        {
+          "name": "ButtonStyle",
+          "kind": "parameter",
+          "type": "ButtonVariant",
+          "enumValues": [
+            {
+              "name": "Default",
+              "summary": "Neutral surface button (default)."
+            },
+            {
+              "name": "Primary",
+              "summary": "Filled accent button for the primary action."
+            },
+            {
+              "name": "Ghost",
+              "summary": "Transparent button — background only on hover."
+            },
+            {
+              "name": "Danger",
+              "summary": "Destructive action (filled danger color)."
+            },
+            {
+              "name": "Link",
+              "summary": "Looks like a hyperlink (no border/background)."
+            }
+          ],
+          "required": false,
+          "summary": "Optional button appearance. Replaces Variant and Underline without changing anchor semantics."
+        },
+        {
           "name": "Disabled",
           "kind": "parameter",
           "type": "bool",
@@ -18238,6 +18293,13 @@
           "summary": "Custom ToString format for the display value (e.g. \"00\" for 2-digit zero-padded, \"0,000\" for thousands grouping). When set, wins over the default \"N{Decimals}\"."
         },
         {
+          "name": "Immediate",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "When true, publish valid in-range input while typing. Clamp and format only on commit. Default false."
+        },
+        {
           "name": "Max",
           "kind": "parameter",
           "type": "decimal",
@@ -21584,6 +21646,14 @@
           "default": "false",
           "required": false,
           "summary": "When true, shows an \"x\" button to clear the value whenever it's non-empty."
+        },
+        {
+          "name": "Immediate",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "true",
+          "required": false,
+          "summary": "Update Value on each input (default true). Set false to commit on Enter or blur."
         },
         {
           "name": "InputAttributes",
@@ -27033,6 +27103,14 @@
       "summary": "Single-select segmented button group: renders Items as toggle buttons, highlighting the one matching Value.",
       "source": "src/Omni.Blazor/Components/Navigation/OmniSegmentedControl.razor",
       "parameters": [
+        {
+          "name": "ItemTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<Item<TValue>>",
+          "contextType": "Item<TValue>",
+          "required": false,
+          "summary": "Custom segment content, such as an icon and count. Item.Label remains the accessible name. Avoid nested interactive elements."
+        },
         {
           "name": "Items",
           "kind": "parameter",

@@ -55,4 +55,6 @@ public partial class PrebuiltCatalog
         _selected = item;
         _source = item.ReadSource();
     }
+
+    private static readonly string[] CategoryOptions = Templates.Select(item => item.Category).Distinct().Prepend(string.Empty).ToArray();
 }

@@ -129,6 +129,14 @@
             </div>
         </ShowcaseSection>
 
+        <ShowcaseSection Title="ATUALIZAÇÃO IMEDIATA"
+                         Description="Publique valores válidos ao digitar. Ao confirmar, o campo aplica os limites de 1 a 99."
+                         Code="@(@"<OmniNumeric TValue=""int?"" Min=""1"" Max=""99"" Immediate=""true"" @bind-Value=""_quantidade"" />")">
+            <label for="timing-Numeric">Quantidade</label>
+            <OmniNumeric TValue="int?" Min="1" Max="99" Immediate="true" @bind-Value="_quantidade" InputId="timing-Numeric" />
+            <output data-testid="timing-Numeric-value">Valor confirmado: @_quantidade</output>
+        </ShowcaseSection>
+
         <ShowcaseSection Title="ESTADOS"
                          Description="Disabled / ReadOnly."
                          Code="@(@"<OmniNumeric TValue=""decimal?"" Value=""1234.56m"" Disabled Prefix=""R$"" Decimals=""2"" />
@@ -146,6 +154,8 @@
         <ShowcaseApiTable Title="Parâmetros">
             <ShowcaseApiRow Name="Value" Type="TValue?" Default="default"
                             Description="Valor numérico bound. Suporta bind-Value." />
+            <ShowcaseApiRow Name="Immediate" Type="bool" Default="false"
+                            Description="Publica valores válidos durante a edição quando ativado." />
             <ShowcaseApiRow Name="Placeholder" Type="string?" Default="null"
                             Description="Texto de dica exibido quando o campo está vazio." />
             <ShowcaseApiRow Name="Prefix" Type="string?" Default="null"
@@ -182,27 +192,3 @@
     </Api>
 
 </ShowcasePage>
-
-@code {
-    private int iv = 1;
-    private decimal? dv;
-    private double? db;
-    private decimal amount2;
-    private decimal amount3;
-    private decimal amount4;
-    private decimal? preco = 42.90m;
-    private int qtd = 1;
-    private decimal? pct = 18m;
-    private int ns1;
-    private decimal? ns2;
-    private int ns3;
-    private bool _interactiveReady;
-
-    protected override void OnAfterRender(bool firstRender)
-    {
-        if (!firstRender) return;
-
-        _interactiveReady = true;
-        StateHasChanged();
-    }
-}

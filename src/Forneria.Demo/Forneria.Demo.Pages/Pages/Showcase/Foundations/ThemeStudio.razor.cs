@@ -246,4 +246,68 @@ public partial class ThemeStudio
 
     private static string Contrast(double ratio)
         => $"{Math.Floor(ratio * 100) / 100:F2}∶1 ({(ratio >= 4.5 ? "AA" : "abaixo de AA")})";
+
+    private static readonly ThemePreset[] PresetOptions = Enum.GetValues<ThemePreset>();
+
+    private static readonly Dictionary<string, string> PaletteModeOptions = new()
+    {
+        ["light"] = "Automática · clara",
+        ["dark"] = "Automática · escura",
+        ["manual"] = "Manual",
+    };
+
+    private void ChangePalette()
+    {
+        UpdatePalette();
+        Snapshot();
+    }
+
+    private static readonly Dictionary<string, string> FontOptions = new()
+    {
+        ["system"] = "Sistema",
+        ["serif"] = "Serifada",
+        ["mono"] = "Monoespaçada",
+    };
+
+    private static readonly Dictionary<string, string> TimingOptions = new()
+    {
+        ["ease"] = "ease",
+        ["linear"] = "linear",
+        ["ease-in-out"] = "ease-in-out",
+    };
+
+    private static readonly Dictionary<string, string> ScenarioOptions = new()
+    {
+        ["compare"] = "Comparação",
+        ["app"] = "Aplicativo interativo",
+    };
+
+    private static readonly Dictionary<int, string> WidthOptions = new()
+    {
+        [360] = "Celular · 360 px",
+        [768] = "Tablet · 768 px",
+        [1280] = "Desktop · 1280 px",
+    };
+
+    private static readonly Dictionary<string, string> DarkOptions = new()
+    {
+        ["light"] = "Claro",
+        ["dark"] = "Escuro",
+    };
+
+    private static readonly ComponentSize[] SizeOptions = Enum.GetValues<ComponentSize>();
+
+    private static readonly Dictionary<string, string> StateOptions = new()
+    {
+        ["ready"] = "Disponível",
+        ["loading"] = "Carregando",
+        ["disabled"] = "Desabilitado",
+    };
+
+    private static readonly Dictionary<string, string> ScopeOptions = new()
+    {
+        ["local"] = "Navegador",
+        ["org.demo"] = "Organização",
+        ["org.demo.user"] = "Usuário",
+    };
 }

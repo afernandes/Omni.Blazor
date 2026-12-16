@@ -9,7 +9,6 @@
 .metrics { display: grid; gap: var(--omni-content-gap); }
 article { border: 1px solid currentColor; border-radius: var(--omni-radius); padding: 1rem; }
 article strong { display: block; font-size: 1.6em; }
-input { display: block; background: inherit; color: inherit; padding: .6rem; border: 1px solid; width: 100%; }
 .tools { display: flex; gap: .5rem; margin-top: 1rem; flex-wrap: wrap; }
 summary { cursor: pointer; }
 a { color: inherit; margin-right: 1rem; }

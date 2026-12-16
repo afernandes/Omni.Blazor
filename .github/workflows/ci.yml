@@ -321,6 +321,7 @@ jobs:
       - name: Build browser tests and showcase
         run: |
           dotnet build ${{ matrix.project }} --configuration Release --no-restore
+          dotnet build src/Omni.Templates/Omni.Templates.Host --configuration Release --no-restore
           dotnet build test/Omni.Blazor.BrowserTests/Omni.Blazor.BrowserTests.csproj --configuration Release --no-restore
 
       - name: Install browser

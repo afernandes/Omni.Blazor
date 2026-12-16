@@ -36,7 +36,7 @@
                          Padded="false"
                          Code="@(@"<OmniBanner Severity=""NotificationSeverity.Warning"" Dismissible>
     Seu período de teste termina em 3 dias.
-    <Actions><button class=""omni-btn omni-btn-sm"">Assinar</button></Actions>
+    <Actions><OmniButton Size=""ComponentSize.Sm"">Assinar</OmniButton></Actions>
 </OmniBanner>")">
             <div style="display:flex; flex-direction:column; gap:10px">
                 <OmniBanner Severity="NotificationSeverity.Info" Dismissible>
@@ -44,7 +44,7 @@
                 </OmniBanner>
                 <OmniBanner Severity="NotificationSeverity.Warning" Dismissible>
                     <ChildContent>Seu período de teste termina em <b>3 dias</b>.</ChildContent>
-                    <Actions><button class="omni-btn omni-btn-sm">Assinar agora</button></Actions>
+                    <Actions><OmniButton Size="ComponentSize.Sm" Disabled title="Indisponível na demonstração">Assinar agora</OmniButton></Actions>
                 </OmniBanner>
                 <OmniBanner Severity="NotificationSeverity.Success">
                     Pagamento confirmado — seu plano foi ativado.
@@ -60,11 +60,11 @@
                          Padded="false"
                          Code="@(@"<OmniBanner Severity=""NotificationSeverity.Warning"" Sticky>
     Você está operando como <b>Carla Menezes</b>.
-    <Actions><button class=""omni-btn omni-btn-sm"">Voltar à minha conta</button></Actions>
+    <Actions><OmniButton Size=""ComponentSize.Sm"">Voltar à minha conta</OmniButton></Actions>
 </OmniBanner>")">
             <OmniBanner Severity="NotificationSeverity.Warning">
                 <ChildContent>Você está operando como <b>Carla Menezes</b> — todas as ações são auditadas.</ChildContent>
-                <Actions><button class="omni-btn omni-btn-sm">Voltar à minha conta</button></Actions>
+                <Actions><OmniButton Size="ComponentSize.Sm" Disabled title="Indisponível na demonstração">Voltar à minha conta</OmniButton></Actions>
             </OmniBanner>
         </ShowcaseSection>
     </ChildContent>
