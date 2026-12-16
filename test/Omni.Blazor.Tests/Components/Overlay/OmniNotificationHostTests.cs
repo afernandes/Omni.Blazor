@@ -11,6 +11,26 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 public class OmniNotificationHostTests : TestContextBase
 {
     [Fact]
+    public async Task Close_ReusedMessage_PreservesIndependentLifetimeAndAccessibleName()
+    {
+        var service = Services.GetRequiredService<NotificationService>();
+        var cut = Render<OmniNotificationHost>();
+        var shared = new NotificationMessage { Summary = "Update", Duration = 0 };
+        await cut.InvokeAsync(() => service.Notify(shared));
+        shared.Duration = 60000;
+        await cut.InvokeAsync(() => service.Notify(shared));
+        var toasts = cut.FindAll(".omni-toast");
+        Assert.Equal(2, toasts.Count);
+        Assert.Null(toasts[0].QuerySelector(".omni-toast-progress"));
+        Assert.NotNull(toasts[1].QuerySelector(".omni-toast-progress"));
+        var close = cut.FindAll(".omni-toast-close")[1];
+        Assert.False(string.IsNullOrWhiteSpace(close.GetAttribute("aria-label")));
+        close.Click();
+        Assert.Single(service.Messages);
+        Assert.Empty(cut.FindAll(".omni-toast-progress"));
+    }
+
+    [Fact]
     public void Renders_nothing_when_no_messages()
     {
         var cut = Render<OmniNotificationHost>();
@@ -31,6 +51,7 @@ public class OmniNotificationHostTests : TestContextBase
         var host = cut.Find(".omni-toast-host");
         Assert.NotNull(host);
         var toast = cut.Find(".omni-toast");
+        Assert.Equal("status", toast.GetAttribute("role"));
         Assert.Contains("omni-toast-info", toast.ClassName);
         Assert.Contains("Hello", toast.TextContent);
     }
@@ -44,6 +65,7 @@ public class OmniNotificationHostTests : TestContextBase
         notif.Error("Oops", duration: 0);
         await cut.InvokeAsync(() => { });
 
+        Assert.Equal("alert", cut.Find(".omni-toast").GetAttribute("role"));
         Assert.Contains("omni-toast-error", cut.Find(".omni-toast").ClassName);
     }
 }

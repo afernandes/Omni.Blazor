@@ -128,6 +128,32 @@ public class NotificationServiceTests : TestContextBase
         Assert.Equal(NotificationPosition.BottomLeft, svc.Position);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.MaxValue)]
+    public void Notify_UnsupportedDuration_RejectsBeforePublishing(double duration)
+    {
+        using var service = new NotificationService();
+        Assert.Throws<ArgumentOutOfRangeException>(() => service.Notify(new NotificationMessage { Duration = duration }));
+        Assert.Empty(service.Messages);
+    }
+
+    [Fact]
+    public async Task Remove_PersistentThenTimedOccurrence_LeavesTimedOccurrenceScheduled()
+    {
+        using var service = new NotificationService();
+        var shared = new NotificationMessage { Duration = 0 };
+        var empty = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.OnChange += () => { if (service.Messages.Count == 0) empty.TrySetResult(); };
+        service.Notify(shared);
+        shared.Duration = 100;
+        service.Notify(shared);
+        service.Remove(shared);
+        await empty.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        Assert.Empty(service.Messages);
+    }
+
     [Fact]
     public void Notify_preserves_insertion_order()
     {
