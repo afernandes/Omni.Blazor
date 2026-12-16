@@ -64,6 +64,70 @@ public sealed class AdvancedDataEntryBrowserTests(BrowserFixture fixture)
         Assert.Empty(errors);
     }
 
+    [Theory]
+    [InlineData("numeric-amount2", "0,12", "123", "1,23")]
+    [InlineData("numeric-amount2", "0,12", "١٢٣", "1,23")]
+    [InlineData("numeric-dv", "12", "34", "34")]
+    public async Task Numeric_RefocusBeforeChangeResponse_PreservesNewDigitsAndCaret(
+        string inputId, string committed, string digits, string expected)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/numeric");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var amount = page.Locator($"#{inputId}");
+        var counter = page.Locator("#numeric-iv");
+        await WaitForNumericInteractivityAsync(amount);
+        await WaitForNumericInteractivityAsync(counter);
+        var previous = await counter.InputValueAsync();
+
+        // Keep both edits in one browser turn so the server cannot reply between them.
+        await amount.EvaluateAsync("""
+            (el, [committed, digits]) => {
+                el.focus();
+                el.value = committed;
+                el.dispatchEvent(new Event("change", { bubbles: true }));
+                el.blur();
+                el.focus();
+                el.value = digits;
+                el.dispatchEvent(new Event("input", { bubbles: true }));
+                el.setSelectionRange(1, 1);
+                document.getElementById("numeric-iv").dispatchEvent(
+                    new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+            }
+            """, new[] { committed, digits });
+
+        // Wait for a subsequent round trip on the same circuit, without moving focus.
+        await Assertions.Expect(counter).Not.ToHaveValueAsync(previous);
+        await Assertions.Expect(amount).ToBeFocusedAsync();
+        Assert.Equal(expected, await amount.InputValueAsync());
+        Assert.Equal(1, await amount.EvaluateAsync<int>("el => el.selectionStart"));
+    }
+
+    [Fact]
+    public async Task Numeric_UnchangedEdit_FormatsClampsAndRestoresRejectedText()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/numeric");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var integer = page.Locator("#numeric-iv");
+        await WaitForNumericInteractivityAsync(integer);
+        await integer.FillAsync("1200");
+        await integer.PressAsync("Enter");
+        await Assertions.Expect(integer).ToHaveValueAsync("999");
+
+        await integer.FillAsync("");
+        await integer.BlurAsync();
+        await Assertions.Expect(integer).ToHaveValueAsync("999");
+
+        var amount = page.Locator("#numeric-dv");
+        await WaitForNumericInteractivityAsync(amount);
+        await amount.FillAsync("12");
+        await amount.BlurAsync();
+        await Assertions.Expect(amount).ToHaveValueAsync("12,00");
+    }
+
     private static async Task ClearAsync(ILocator input)
     {
         await WaitForNumericInteractivityAsync(input);

@@ -115,6 +115,87 @@ public class OmniNumericTests : TestContextBase
     }
 
     [Fact]
+    public void OnChangeAsync_AlreadyFormatted_PublishesWithoutWritingBack()
+    {
+        var values = new List<int>();
+        var cut = Render<OmniNumeric<int>>(p => p.Add(c => c.ValueChanged, values.Add));
+        cut.Find("input").Change("12");
+        Assert.Equal(12, Assert.Single(values));
+        Assert.DoesNotContain(JSInterop.Invocations,
+            call => call.Identifier is "omniBlazor.numericCommit" or "omniBlazor.setInputValue");
+    }
+
+    [Fact]
+    public void OnChangeAsync_BindingEchoThenParentReset_RestoresOriginalDisplay()
+    {
+        var cut = Render<OmniNumeric<int>>(p => p.Add(c => c.Value, 1));
+        cut.Find("input").Change("012");
+        cut.Render(p => p.Add(c => c.Value, 12));
+
+        // The browser owns the edited text. An echo must not produce a second DOM write.
+        var commit = JSInterop.VerifyInvoke("omniBlazor.numericCommit");
+        Assert.Equal("012", commit.Arguments[1]);
+        Assert.Equal("12", commit.Arguments[2]);
+        Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.setInputValue");
+
+        cut.Render(p => p.Add(c => c.Value, 1));
+        Assert.Equal("1", JSInterop.VerifyInvoke("omniBlazor.setInputValue").Arguments[1]);
+    }
+
+    [Theory]
+    [InlineData("commit")]
+    [InlineData("input")]
+    [InlineData("parent")]
+    [InlineData("dispose")]
+    public async Task OnChangeAsync_PendingCallbackSuperseded_DoesNotApplyStaleText(string action)
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancellation = Xunit.TestContext.Current.CancellationToken;
+        var cut = Render<OmniNumeric<int>>(p => p
+            .Add(c => c.Immediate, action == "input")
+            .Add(c => c.ValueChanged, async value =>
+            {
+                if (value != 12) return;
+                entered.TrySetResult();
+                await release.Task.WaitAsync(cancellation);
+            }));
+        var pending = cut.Find("input").TriggerEventAsync(
+            "onchange", new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "012" });
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
+            switch (action)
+            {
+                case "commit":
+                    cut.Find("input").Change("023");
+                    break;
+                case "input":
+                    cut.Find("input").Input("23");
+                    break;
+                case "parent":
+                    cut.Render(p => p.Add(c => c.Value, 23));
+                    break;
+                case "dispose":
+                    await DisposeComponentsAsync();
+                    break;
+            }
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+        await pending.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
+
+        if (action != "dispose") Assert.Equal(23, cut.Instance.Value);
+        var commits = JSInterop.Invocations.Where(call => call.Identifier == "omniBlazor.numericCommit");
+        if (action == "commit")
+            Assert.Equal("23", Assert.Single(commits).Arguments[2]);
+        else
+            Assert.Empty(commits);
+    }
+
+    [Fact]
     public void Appends_consumer_Class_to_root()
     {
         var cut = Render<OmniNumeric<int>>(p => p.Add(c => c.Class, "custom-cls"));

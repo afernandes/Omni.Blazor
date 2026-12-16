@@ -57,6 +57,7 @@ public partial class OmniNumeric<TValue>
     [Parameter] public ComponentSize Size { get; set; } = ComponentSize.Md;
 
     private ElementReference _input;
+    // Only external changes and explicit step commands own the rendered attribute.
     private string _displayValue = "";
     private bool _jsAttached;
 
@@ -69,13 +70,20 @@ public partial class OmniNumeric<TValue>
     {
         _valueState = RegisterParameter<TValue?>(nameof(Value))
             .WithParameter(() => Value)
-            .WithChangeHandler(args =>
+            .WithChangeHandler(async args =>
             {
                 // A binding echo must not reformat the edit or move the caret.
-                if (_editing && EqualityComparer<TValue?>.Default.Equals(_published, args.Value))
+                if (_hasPublished && EqualityComparer<TValue?>.Default.Equals(_published, args.Value))
                     return;
-                _editing = false;
-                _displayValue = FormatDisplay(args.Value);
+
+                _editRevision++;
+                var display = FormatDisplay(args.Value);
+                // A parent can reset to the last rendered value after a local commit.
+                // In that case the renderer has no attribute diff to apply.
+                var restore = _hasPublished && display == _displayValue;
+                _hasPublished = false;
+                _displayValue = display;
+                if (restore && _jsAttached) await ForceInputValueAsync(display);
             })
             .Attach();
     }
@@ -140,7 +148,8 @@ public partial class OmniNumeric<TValue>
         catch { return value.ToString() ?? ""; }
     }
 
-    private bool _editing;
+    private int _editRevision;
+    private bool _hasPublished;
     private TValue? _published;
 
     private EventCallback<ChangeEventArgs> InputHandler => Immediate
@@ -149,6 +158,7 @@ public partial class OmniNumeric<TValue>
 
     private Task OnInputAsync(ChangeEventArgs e)
     {
+        _editRevision++;
         if (!Immediate || Disabled || ReadOnly || !TryParse(e.Value?.ToString() ?? "", out var parsed))
             return Task.CompletedTask;
 
@@ -159,7 +169,7 @@ public partial class OmniNumeric<TValue>
                 return Task.CompletedTask;
         }
 
-        _editing = true;
+        _hasPublished = true;
         _published = parsed;
         return SetValueAsync(parsed);
     }
@@ -167,21 +177,25 @@ public partial class OmniNumeric<TValue>
     private async Task OnChangeAsync(ChangeEventArgs e)
     {
         if (Disabled || ReadOnly) return;
-        _editing = false;
+        var revision = ++_editRevision;
         var raw = e.Value?.ToString() ?? "";
+        var next = Value;
         if (TryParse(raw, out var parsed))
         {
-            parsed = Clamp(parsed);
-            _displayValue = FormatDisplay(parsed);
-            await SetValueAsync(parsed);
-            await ForceInputValueAsync(_displayValue);
+            next = Clamp(parsed);
+            _hasPublished = true;
+            _published = next;
+            await SetValueAsync(next);
         }
-        else
-        {
-            // Reject — restore previous display
-            _displayValue = FormatDisplay(Value);
-            await ForceInputValueAsync(_displayValue);
-        }
+
+        // Do not change the rendered value attribute for a local edit. A delayed
+        // Blazor render would otherwise bypass the conditional DOM write below.
+        if (revision != _editRevision) return;
+        var formatted = FormatDisplay(next);
+        if (raw == formatted) return;
+        try { await JS.InvokeVoidAsync("numericCommit", _input, raw, formatted); }
+        catch (JSDisconnectedException) { }
+        catch (ObjectDisposedException) { }
     }
 
     private async Task OnKeyDownAsync(KeyboardEventArgs e)
@@ -194,7 +208,9 @@ public partial class OmniNumeric<TValue>
             // Commit the pending edit by re-parsing the current DOM value.
             try
             {
+                var revision = ++_editRevision;
                 var raw = await JS.InvokeAsync<string>("getInputValue", _input);
+                if (revision != _editRevision) return;
                 await OnChangeAsync(new ChangeEventArgs { Value = raw });
             }
             catch { }
@@ -257,17 +273,17 @@ public partial class OmniNumeric<TValue>
         {
             next = Clamp(ConvertToT(raw));
         }
-        _editing = false;
+        var revision = ++_editRevision;
+        _hasPublished = true;
+        _published = next;
         _displayValue = FormatDisplay(next);
         await SetValueAsync(next);
-        await ForceInputValueAsync(_displayValue);
+        if (revision == _editRevision) await ForceInputValueAsync(_displayValue);
     }
 
     private async Task ForceInputValueAsync(string value)
     {
-        // Blazor won't rewrite the value attribute when it matches the previous
-        // render. Push the formatted text into the DOM via JS so blur-time
-        // reformatting (e.g. "12" → "12,00") is visible to the user.
+        // Explicit resets and step commands also replace uncommitted text.
         try { await JS.InvokeVoidAsync("setInputValue", _input, value); }
         catch { }
     }
@@ -337,6 +353,7 @@ public partial class OmniNumeric<TValue>
 
     public override void Dispose()
     {
+        _editRevision++;
         base.Dispose();
         if (!_jsAttached) return;
 
