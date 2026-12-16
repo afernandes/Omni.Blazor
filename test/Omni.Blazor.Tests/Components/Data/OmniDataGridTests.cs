@@ -25,6 +25,112 @@ public class OmniDataGridTests : TestContextBase
         new("Carol", 41)
     };
 
+    [Fact]
+    public async Task SaveAsync_PendingCallback_KeepsEditorAndBlocksConcurrentActions()
+    {
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, Sample)
+            .Add(c => c.Columns, ColumnsFragment())
+            .Add(c => c.EditMode, DataGridEditMode.Row)
+            .Add(c => c.RowUpdated, async _ => { calls++; await pending.Task; }));
+
+        const string actions = ".omni-grid-edit-actions button";
+        cut.Find(actions).Click();
+        var save = cut.Find(actions).ClickAsync(new MouseEventArgs());
+        try
+        {
+            cut.WaitForAssertion(() => Assert.Equal(1, calls));
+            Assert.Equal(4, cut.FindAll(actions).Count);
+            Assert.All(cut.FindAll(actions), button => Assert.True(button.HasAttribute("disabled")));
+        }
+        finally
+        {
+            pending.TrySetResult();
+            await save;
+        }
+
+        Assert.Equal(3, cut.FindAll(actions).Count);
+        Assert.All(cut.FindAll(actions), button => Assert.False(button.HasAttribute("disabled")));
+    }
+
+    [Fact]
+    public void Edit_CancelRow_ExposesNamedActionsWithoutSaving()
+    {
+        var calls = 0;
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, Sample)
+            .Add(c => c.Columns, ColumnsFragment())
+            .Add(c => c.EditMode, DataGridEditMode.Row)
+            .Add(c => c.RowUpdated, _ => calls++));
+
+        const string actions = "tbody tr:first-child .omni-grid-edit-actions button[aria-label]";
+        cut.Find(actions).Click();
+        var buttons = cut.FindAll(actions);
+        Assert.Equal(2, buttons.Count);
+        Assert.NotEqual(buttons[0].GetAttribute("aria-label"), buttons[1].GetAttribute("aria-label"));
+        buttons[1].Click();
+        Assert.Single(cut.FindAll(actions));
+        Assert.Equal(0, calls);
+    }
+
+    private static RenderFragment StateColumns() => builder =>
+        {
+            builder.OpenComponent<OmniDataGridColumn<Person>>(0);
+            builder.AddAttribute(1, nameof(OmniDataGridColumn<Person>.Title), "Name");
+            builder.AddAttribute(2, nameof(OmniDataGridColumn<Person>.PropertyName), "Name");
+            builder.AddAttribute(3, nameof(OmniDataGridColumn<Person>.Property), (Func<Person, object?>)(person => person.Name));
+            builder.AddAttribute(4, nameof(OmniDataGridColumn<Person>.Filterable), true);
+            builder.AddAttribute(5, nameof(OmniDataGridColumn<Person>.Groupable), true);
+            builder.CloseComponent();
+            builder.OpenComponent<OmniDataGridColumn<Person>>(10);
+            builder.AddAttribute(11, nameof(OmniDataGridColumn<Person>.Title), "Age");
+            builder.AddAttribute(12, nameof(OmniDataGridColumn<Person>.PropertyName), "Age");
+            builder.AddAttribute(13, nameof(OmniDataGridColumn<Person>.Property), (Func<Person, object?>)(person => person.Age));
+            builder.CloseComponent();
+        };
+
+    [Fact]
+    public async Task ApplyViewStateAsync_DuplicateDescriptors_PreservesFirstSortAndUniqueGroups()
+    {
+        var cut = Render<OmniDataGrid<Person>>(p => p.Add(c => c.Data, Sample).Add(c => c.Columns, StateColumns()));
+        var state = cut.Instance.CaptureViewState() with
+        {
+            Sort = [new("Name", SortDirection.Ascending), new("Name", SortDirection.Descending)],
+            Groups = [new("Name"), new("Name")]
+        };
+
+        await cut.InvokeAsync(() => cut.Instance.ApplyViewStateAsync(state));
+
+        var restored = cut.Instance.CaptureViewState();
+        Assert.Equal(SortDirection.Ascending, Assert.Single(restored.Sort).Direction);
+        Assert.Single(restored.Groups);
+    }
+
+    [Theory]
+    [InlineData(FilterOperator.IsEmpty, 1)]
+    [InlineData(FilterOperator.IsNotEmpty, 3)]
+    public async Task ApplyViewStateAsync_UnaryFilter_RestoresRowsAndResetsPage(FilterOperator op, int count)
+    {
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, Sample.Append(new Person("", 50)).ToArray())
+            .Add(c => c.Columns, StateColumns())
+            .Add(c => c.AllowColumnFilter, true)
+            .Add(c => c.AllowPaging, true)
+            .Add(c => c.PageSize, 1));
+
+        cut.Find(".omni-grid-pager button:last-child").Click();
+        Assert.Contains("Bob", cut.Find("tbody").TextContent);
+        var state = cut.Instance.CaptureViewState() with
+        {
+            Filters = [new("Name", op, null)]
+        };
+        await cut.InvokeAsync(() => cut.Instance.ApplyViewStateAsync(state));
+        Assert.Equal(op, Assert.Single(cut.Instance.CaptureViewState().Filters).Operator);
+        Assert.Equal(count == 1 ? "50" : "30", cut.Find("tbody tr td:nth-child(2)").TextContent.Trim());
+    }
+
     private static RenderFragment ColumnsFragment() => b =>
     {
         b.OpenComponent<OmniDataGridColumn<Person>>(0);
@@ -543,21 +649,7 @@ public class OmniDataGridTests : TestContextBase
     [Fact]
     public async Task View_state_round_trips_order_width_visibility_frozen_sort_filter_group_and_search()
     {
-        RenderFragment columns = builder =>
-        {
-            builder.OpenComponent<OmniDataGridColumn<Person>>(0);
-            builder.AddAttribute(1, nameof(OmniDataGridColumn<Person>.Title), "Name");
-            builder.AddAttribute(2, nameof(OmniDataGridColumn<Person>.PropertyName), "Name");
-            builder.AddAttribute(3, nameof(OmniDataGridColumn<Person>.Property), (Func<Person, object?>)(person => person.Name));
-            builder.AddAttribute(4, nameof(OmniDataGridColumn<Person>.Filterable), true);
-            builder.AddAttribute(5, nameof(OmniDataGridColumn<Person>.Groupable), true);
-            builder.CloseComponent();
-            builder.OpenComponent<OmniDataGridColumn<Person>>(10);
-            builder.AddAttribute(11, nameof(OmniDataGridColumn<Person>.Title), "Age");
-            builder.AddAttribute(12, nameof(OmniDataGridColumn<Person>.PropertyName), "Age");
-            builder.AddAttribute(13, nameof(OmniDataGridColumn<Person>.Property), (Func<Person, object?>)(person => person.Age));
-            builder.CloseComponent();
-        };
+        var columns = StateColumns();
         var cut = Render<OmniDataGrid<Person>>(parameters => parameters
             .Add(component => component.Data, Sample)
             .Add(component => component.AllowPaging, false)

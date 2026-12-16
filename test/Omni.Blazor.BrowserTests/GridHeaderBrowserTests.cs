@@ -110,6 +110,38 @@ public sealed class GridHeaderBrowserTests(BrowserFixture fixture)
         }
     }
 
+    [Fact]
+    public async Task Loading_AllDensities_KeepsNumericAlignmentAndRestoresData()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context);
+        var loading = page.GetByText("Carregando (Skeleton)", new() { Exact = true });
+        var demo = page.Locator(".omni-section-demo").Filter(new() { Has = loading });
+        var grid = demo.Locator(".omni-grid");
+        var row = grid.Locator("tbody tr").First;
+        foreach (var density in new[] { "compact", "comfortable", "spacious" })
+        {
+            await page.EvaluateAsync("d => document.documentElement.dataset.density = d", density);
+            var height = (await row.BoundingBoxAsync())!.Height;
+            await loading.ClickAsync();
+            var bar = row.Locator(".omni-grid-cell-numeric .omni-grid-skeleton-bar");
+            await Expect(bar).ToBeVisibleAsync();
+            await Expect(grid).ToHaveAttributeAsync("aria-busy", "true");
+            Assert.True(await bar.EvaluateAsync<bool>("""
+                el => {
+                    const td = el.parentElement;
+                    const gap = td.getBoundingClientRect().right - el.getBoundingClientRect().right;
+                    return Math.abs(gap - parseFloat(getComputedStyle(td).paddingRight)) < 1;
+                }
+                """));
+            Assert.InRange(Math.Abs((await row.BoundingBoxAsync())!.Height - height), 0, 3);
+            await demo.GetByText("Com dados", new() { Exact = true }).ClickAsync();
+            await Expect(grid).ToHaveAttributeAsync("aria-busy", "false");
+            await Expect(bar).ToHaveCountAsync(0);
+            await Expect(row.Locator(".omni-grid-cell-numeric")).ToContainTextAsync("R$");
+        }
+    }
+
     private async Task<IPage> OpenAsync(IBrowserContext context, int width = 1280)
     {
         var page = await BrowserFixture.NewPageAsync(context);

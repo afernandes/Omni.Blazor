@@ -7,6 +7,33 @@ namespace Omni.Blazor.Components;
 
 public partial class OmniDataGrid<TItem>
 {
+    private bool _savingRow;
+
+    private void BeginEdit(TItem row)
+    {
+        if (!_savingRow && !IsDataLoading) _editingRow = row;
+    }
+
+    private void CancelEdit()
+    {
+        if (!_savingRow) _editingRow = default;
+    }
+
+    private async Task SaveAsync(TItem row)
+    {
+        if (_savingRow || !ReferenceEquals(_editingRow, row) || _disposeState != 0) return;
+        _savingRow = true;
+        try
+        {
+            await RowUpdated.InvokeAsync(row);
+            _editingRow = default;
+        }
+        finally
+        {
+            _savingRow = false;
+        }
+    }
+
     /// <summary>Use F2 or double-click to edit text cells. Requires range selection and both paste callbacks.</summary>
     [Parameter] public bool AllowCellEditing { get; set; }
 

@@ -6745,14 +6745,15 @@ body.omni-grid-resizing * {
 }
 
 .omni-grid-skeleton-row td {
-  padding: 12px 14px;
+  padding: var(--omni-density-cell-y) 14px;
   border-bottom: 1px solid var(--omni-line);
   vertical-align: middle;
   background: var(--omni-bg-elev);
 }
 
 .omni-grid-skeleton-bar {
-  display: block;
+  display: inline-block;
+  vertical-align: middle;
   height: 12px;
   border-radius: 6px;
 }

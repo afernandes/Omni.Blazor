@@ -70,6 +70,23 @@ public sealed class GridColumnWindowTests : TestContextBase
         Assert.Empty(cut.FindAll("col[id$='-2']"));
     }
 
+    [Theory]
+    [InlineData(" 100PX ")]
+    [InlineData("100px")]
+    public async Task Scroll_PixelWidths_OnlyMountsWindowAndFrozenEdges(string width)
+    {
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns(width))
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.VirtualizeColumns, true)
+            .Add(g => g.ColumnOverscan, 0));
+
+        await cut.InvokeAsync(() => cut.Instance.GridViewportChanged(1, 4200, 300));
+
+        var cells = cut.FindAll("tbody td[aria-colindex]");
+        Assert.Equal(["1", "43", "44", "45", "100"], cells.Select(c => c.GetAttribute("aria-colindex")!).ToArray());
+        Assert.Contains("left: 0px", cells[0].GetAttribute("style"));
+        Assert.Contains("right: 0px", cells[^1].GetAttribute("style"));
+    }
+
     [Fact]
     public async Task Scroll_WithinOverscan_DoesNotRenderUntilBoundaryChanges()
     {

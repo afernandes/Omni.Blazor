@@ -32,7 +32,7 @@
                 <OmniDataGridColumn TItem="Order" Title="Status" Property="@(order => order.Status)">
                     <Template><OmniBadge Text="@context.Status" Variant="@StatusVariant(context.Status)" /></Template>
                 </OmniDataGridColumn>
-                <OmniDataGridColumn TItem="Order" Title="Total" Property="@(order => (object)order.Total)">
+                <OmniDataGridColumn TItem="Order" Title="Total" Numeric Property="@(order => (object)order.Total)">
                     <Template><span class="omni-mono">@context.Total.ToString("C", PtBr)</span></Template>
                 </OmniDataGridColumn>
             </Columns>

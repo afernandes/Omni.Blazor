@@ -679,11 +679,13 @@ public partial class OmniDataGrid<TItem>
         });
 
         _sorts.Clear();
+        seen.Clear();
         foreach (SortDescriptor sort in state.Sort)
         {
             if (sort.Direction == SortDirection.None
                 || !columns.TryGetValue(sort.Property, out OmniDataGridColumn<TItem>? column)
-                || !column.Sortable)
+                || !column.Sortable
+                || !seen.Add(sort.Property))
                 continue;
             _sorts.Add((column, sort.Direction));
         }
@@ -693,7 +695,8 @@ public partial class OmniDataGrid<TItem>
         {
             if (!columns.TryGetValue(filter.Property, out OmniDataGridColumn<TItem>? column)
                 || !column.Filterable
-                || string.IsNullOrWhiteSpace(filter.Value))
+                || (filter.Operator is not (FilterOperator.IsEmpty or FilterOperator.IsNotEmpty)
+                    && string.IsNullOrWhiteSpace(filter.Value)))
                 continue;
             _filters[column] = new FilterDescriptor(
                 filter.Property,
@@ -705,10 +708,11 @@ public partial class OmniDataGrid<TItem>
         _groupLevels.Clear();
         if (!IsHierarchyMode)
         {
+            var levels = new HashSet<DataGridGroupViewState>();
             foreach (DataGridGroupViewState group in state.Groups)
             {
                 if (columns.TryGetValue(group.Property, out OmniDataGridColumn<TItem>? column)
-                    && column.Groupable)
+                    && column.Groupable && levels.Add(group))
                     _groupLevels.Add(new GroupLevelSpec(column, group.Interval));
             }
         }
