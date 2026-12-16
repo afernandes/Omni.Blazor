@@ -59,9 +59,10 @@
         </div>
         <div class="@GridCss"
              tabindex="0"
+             role="group"
+             aria-label="@_focusedDay?.ToString("D", FormattingCulture)"
              @ref="_gridRef"
              @onkeydown="OnKeyDown"
-             @onkeydown:preventDefault="@_preventKeyDefault"
              @onmouseleave="@(_ => OnGridLeave())">
             @for (int i = 0; i < _days.Count; i++)
             {
@@ -76,7 +77,10 @@
                 var isFocused = _focusedDay.HasValue && day == _focusedDay.Value;
                 <button type="button"
                         class="@(isFocused ? css + " omni-calendar-day-focused" : css)"
-                        tabindex="@(isFocused ? "0" : "-1")"
+                        tabindex="-1"
+                        aria-label="@day.ToString("D", FormattingCulture)"
+                        aria-current="@(day == DateOnly.FromDateTime(DateTime.Today) ? "date" : null)"
+                        aria-pressed="@(IsChosen(day) ? "true" : "false")"
                         disabled="@disabled"
                         @attributes="attrs"
                         @onclick="@(_ => SelectDay(day))"
@@ -176,7 +180,6 @@
     private DateOnly? _focusedDay;        // visually focused (keyboard nav), distinct from Selected
     private ElementReference _gridRef;
     private bool _focusPending;           // request DOM focus on next render
-    private bool _preventKeyDefault;      // toggle preventDefault per keydown event
     private bool _showYears;
     private bool _initialApplied;
     private readonly List<DateOnly> _days = new(42);
@@ -269,6 +272,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await SyncKeysAsync();
         if (firstRender && AutoFocus)
         {
             try { await _gridRef.FocusAsync(); }
@@ -337,8 +341,7 @@
         // Mirrors Radzen's calendar keymap: arrows move focus a day/week at a
         // time, Page navigates a month, Home/End jump to week boundaries,
         // Enter commits, Esc closes via the OnEscape callback.
-        _preventKeyDefault = false;
-        if (_showYears) return;
+        if (_showYears || e.AltKey || e.CtrlKey || e.MetaKey) return;
         var focus = _focusedDay ?? _view;
         DateOnly? next = null;
         switch (e.Key)
@@ -354,7 +357,6 @@
             case "Enter":
             case " ":
             case "Spacebar":
-                _preventKeyDefault = true;
                 await SelectDay(focus);
                 return;
             case "Escape":
@@ -364,7 +366,6 @@
                 return;
         }
 
-        _preventKeyDefault = true;
         _focusedDay = next;
         // Scroll the view to keep the focused day visible.
         if (next.Value.Year != _view.Year || next.Value.Month != _view.Month)

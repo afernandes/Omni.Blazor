@@ -31,8 +31,21 @@ ns.viewportHeight = function () {
     }, 0);
   }, true);
 
-  ns.registerClickOutside = function (key, selector, dotnet, method) {
-    outsideRegistry.set(key, { selector, dotnet, method });
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Tab') return;
+    outsideRegistry.forEach(function (entry, key) {
+      if (!entry.closeOnTabExit) return;
+      const root = document.querySelector(entry.selector);
+      if (!root?.contains(event.target)) return;
+      setTimeout(function () {
+        if (outsideRegistry.get(key) !== entry || root.contains(document.activeElement)) return;
+        entry.dotnet.invokeMethodAsync(entry.method).catch(() => {});
+      }, 0);
+    });
+  }, true);
+
+  ns.registerClickOutside = function (key, selector, dotnet, method, closeOnTabExit = false) {
+    outsideRegistry.set(key, { selector, dotnet, method, closeOnTabExit });
   };
   ns.unregisterClickOutside = function (key) {
     outsideRegistry.delete(key);

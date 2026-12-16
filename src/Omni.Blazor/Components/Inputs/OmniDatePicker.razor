@@ -343,7 +343,7 @@ else
         _textValue = FormatValue(Value);
         if (!EffectiveShowTime && !Inline)
         {
-            await CloseAsync();
+            await CloseAndFocusAsync();
         }
     }
 
@@ -435,7 +435,7 @@ else
         try
         {
             await JS.InvokeVoidAsync("registerClickOutside",
-                _id, $"[data-omni-dpid=\"{_id}\"]", _dotnetRef, "OnClickOutsideAsync");
+                _id, $"[data-omni-dpid=\"{_id}\"]", _dotnetRef, "OnClickOutsideAsync", true);
             if (!_open || generation != _floatingGeneration)
                 await JS.InvokeVoidAsync("unregisterClickOutside", _id);
         }

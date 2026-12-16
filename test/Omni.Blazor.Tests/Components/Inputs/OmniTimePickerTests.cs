@@ -56,7 +56,8 @@ public class OmniTimePickerTests : TestContextBase
             .Add(c => c.HourFormat, "12"));
 
         var btns = cut.FindAll("button.omni-time-ampm-btn");
-        // At 13:30 the picker is in PM.
+        Assert.Equal("false", btns[0].GetAttribute("aria-pressed"));
+        Assert.Equal("true", btns[1].GetAttribute("aria-pressed"));
         Assert.DoesNotContain("omni-active", btns[0].ClassName);
         Assert.Contains("omni-active", btns[1].ClassName);
     }

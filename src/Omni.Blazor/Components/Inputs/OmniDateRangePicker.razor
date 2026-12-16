@@ -28,6 +28,7 @@
 
 <div @ref="_anchorRef" @onkeydown="HandlePopupKeyAsync" class="@RootCss" style="@Style" data-omni-rpid="@_id" @attributes="Attributes">
     <button type="button"
+            @ref="_trigger"
             class="omni-daterange-input"
             disabled="@Disabled"
             aria-haspopup="dialog"
@@ -56,6 +57,7 @@
              class="omni-daterange-popover"
              popover="manual"
              role="dialog"
+             aria-label="@EffectivePlaceholder"
              aria-modal="false"
              @onclick:stopPropagation>
             <aside class="omni-daterange-presets">
@@ -373,7 +375,7 @@
         // From/To as defense in depth.
         _pendingFrom = From;
         _pendingTo   = To;
-        await CloseAsync();
+        await CloseAndFocusAsync();
     }
 
     private Task OnDayHover(DateOnly? day)
@@ -408,7 +410,7 @@
         if (FromChanged.HasDelegate) await FromChanged.InvokeAsync(_pendingFrom);
         if (ToChanged.HasDelegate)   await ToChanged.InvokeAsync(_pendingTo);
         NotifyEditContext();
-        await CloseAsync();
+        await CloseAndFocusAsync();
     }
 
     private void NotifyEditContext()
@@ -444,7 +446,7 @@
         try
         {
             await JS.InvokeVoidAsync("registerClickOutside",
-                _id, $"[data-omni-rpid=\"{_id}\"]", _dotnetRef, "OnClickOutsideAsync");
+                _id, $"[data-omni-rpid=\"{_id}\"]", _dotnetRef, "OnClickOutsideAsync", true);
             if (!_open || generation != _floatingGeneration)
                 await JS.InvokeVoidAsync("unregisterClickOutside", _id);
         }

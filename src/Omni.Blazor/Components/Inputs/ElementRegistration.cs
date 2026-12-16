@@ -4,17 +4,17 @@ using Omni.Blazor.Services;
 
 namespace Omni.Blazor.Components;
 
-/// <summary>Owns one listbox registration per open cycle, including late interop responses.</summary>
-internal sealed class OptionPanelRegistration : IAsyncDisposable
+/// <summary>Owns one DOM listener registration per element, including late interop responses.</summary>
+internal sealed class ElementRegistration : IAsyncDisposable
 {
     private IJSObjectReference? _handle;
     private bool _disposed;
 
-    internal async Task AttachAsync(IOmniOverlayJsModule module, ElementReference panel)
+    internal async Task AttachAsync(IOmniFeatureJsModule module, string operation, ElementReference element)
     {
         try
         {
-            var handle = await module.InvokeAsync<IJSObjectReference?>("mountOptionPanel", panel);
+            var handle = await module.InvokeAsync<IJSObjectReference?>(operation, element);
             if (handle is null) return;
             if (_disposed) await ReleaseAsync(handle);
             else _handle = handle;

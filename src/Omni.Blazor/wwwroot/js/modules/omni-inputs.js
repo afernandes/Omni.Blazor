@@ -473,6 +473,18 @@ ns.mentionInputReplace = replaceMention;
     });
   };
 
+// Decide on the current key before Blazor dispatch. A render after ArrowDown must never block Tab.
+ns.mountCalendarKeys = function (grid) {
+  if (!grid) return null;
+  const keys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End',
+    'PageUp', 'PageDown', 'Enter', ' ', 'Spacebar']);
+  const onKey = e => {
+    if (!e.altKey && !e.ctrlKey && !e.metaKey && keys.has(e.key)) e.preventDefault();
+  };
+  grid.addEventListener('keydown', onKey);
+  return { dispose: () => grid.removeEventListener('keydown', onKey) };
+};
+
 export function invoke(identifier, args) {
   return invokeApi(ns, identifier, args);
 }

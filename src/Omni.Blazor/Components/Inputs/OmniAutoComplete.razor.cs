@@ -21,7 +21,7 @@ public partial class OmniAutoComplete<TItem>
     private List<TItem> _filtered = [];
     private int _highlightedIndex;
     private ElementReference _panel;
-    private OptionPanelRegistration? _panelRegistration;
+    private ElementRegistration? _panelRegistration;
 
     private string OptionId(int index) => $"{_id}-option-{index}";
 
@@ -33,8 +33,8 @@ public partial class OmniAutoComplete<TItem>
     {
         await base.OnAfterRenderAsync(firstRender);
         if (!_open || IsDisposed || _panelRegistration is not null) return;
-        _panelRegistration = new OptionPanelRegistration();
-        await _panelRegistration.AttachAsync(Overlay, _panel);
+        _panelRegistration = new ElementRegistration();
+        await _panelRegistration.AttachAsync(Overlay, "mountOptionPanel", _panel);
     }
 
     private ValueTask ReleasePanelAsync() =>
