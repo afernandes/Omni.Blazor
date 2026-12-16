@@ -196,19 +196,19 @@ new ChartSeries { Type = ChartSeriesType.Line,   Title = ""Receita médio (R$)""
             <div class="omni-grid-2">
                 <div>
                     <p class="omni-muted omni-mono" style="font-size:11px;margin:0 0 6px">PALETTE</p>
-                    <OmniChart Series="@_schemeDemo" Height="180px" ColorScheme="ChartColorScheme.Palette" />
+                    <OmniChart Series="@_schemeDemo" Height="180px" AriaLabel="Categorias A a D · Palette" ColorScheme="ChartColorScheme.Palette" />
                 </div>
                 <div>
                     <p class="omni-muted omni-mono" style="font-size:11px;margin:0 0 6px">ACCENT</p>
-                    <OmniChart Series="@_schemeDemo" Height="180px" ColorScheme="ChartColorScheme.Accent" />
+                    <OmniChart Series="@_schemeDemo" Height="180px" AriaLabel="Categorias A a D · Accent" ColorScheme="ChartColorScheme.Accent" />
                 </div>
                 <div>
                     <p class="omni-muted omni-mono" style="font-size:11px;margin:0 0 6px">PASTEL</p>
-                    <OmniChart Series="@_schemeDemo" Height="180px" ColorScheme="ChartColorScheme.Pastel" />
+                    <OmniChart Series="@_schemeDemo" Height="180px" AriaLabel="Categorias A a D · Pastel" ColorScheme="ChartColorScheme.Pastel" />
                 </div>
                 <div>
                     <p class="omni-muted omni-mono" style="font-size:11px;margin:0 0 6px">SEMANTIC</p>
-                    <OmniChart Series="@_schemeDemo" Height="180px" ColorScheme="ChartColorScheme.Semantic" />
+                    <OmniChart Series="@_schemeDemo" Height="180px" AriaLabel="Categorias A a D · Semantic" ColorScheme="ChartColorScheme.Semantic" />
                 </div>
             </div>
         </ShowcaseSection>
@@ -554,6 +554,7 @@ new ChartSeries { Type = ChartSeriesType.Line,   Title = ""Receita médio (R$)""
     {
         new ChartSeries
         {
+            Title = "Categorias A a D",
             Type = ChartSeriesType.Column,
             Points = new[]
             {

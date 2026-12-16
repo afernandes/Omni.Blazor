@@ -43,6 +43,22 @@ public class OmniChartTests : TestContextBase
         Assert.Empty(view.FindAll("details tbody [tabindex='0']"));
     }
 
+    [Theory]
+    [InlineData(null, null, "Sales, Cash flow")]
+    [InlineData("  ", "Report", "Report")]
+    [InlineData("Custom", "Report", "Custom")]
+    public void Render_NamedSeries_RespectsAccessibleNamePriority(string? label, string? title, string expected)
+    {
+        var second = SampleLine();
+        second.Title = "Cash flow";
+        var cut = Render<OmniChart>(p => p
+            .Add(c => c.Series, new[] { SampleLine(), second })
+            .Add(c => c.Title, title)
+            .Add(c => c.AriaLabel, label));
+
+        Assert.Equal(expected, cut.Find("svg.omni-chart-svg").GetAttribute("aria-label"));
+    }
+
     private static ChartSeries SampleLine() => new()
     {
         Title = "Sales",
