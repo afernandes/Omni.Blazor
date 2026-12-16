@@ -83,6 +83,7 @@ public sealed class FundamentalControlsBrowserTests(BrowserFixture fixture)
             await Expect(page.Locator(".omni-menu:visible")).ToHaveCountAsync(1);
             await page.Keyboard.PressAsync("Escape");
             await Expect(trigger).ToBeFocusedAsync();
+            await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
             await Expect(page.Locator(".omni-menu:visible")).ToHaveCountAsync(0);
         }
     }

@@ -25,7 +25,7 @@
 *@
 
 <span @ref="_wrapRef" class="@RootCss" style="@Style" data-omni-ppid="@_id" @attributes="Attributes">
-    <span class="omni-popover-trigger" @onclick="ToggleAsync">
+    <span class="omni-popover-trigger" @onclick="ToggleAsync" @onkeydown="HandleTriggerKeyAsync">
         @Trigger
     </span>
     @if (_open)

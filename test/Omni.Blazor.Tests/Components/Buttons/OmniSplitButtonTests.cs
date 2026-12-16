@@ -11,6 +11,32 @@ namespace Omni.Blazor.Tests.Components.Buttons;
 public class OmniSplitButtonTests : TestContextBase
 {
     [Fact]
+    public async Task OpenAsync_EscapeDuringRegistration_ClosesMenuAndReportsState()
+    {
+        var pending = JSInterop.SetupVoid("omniBlazor.registerClickOutside", _ => true);
+        var cut = Render<OmniSplitButton>(p => p.Add(c => c.Text, "Save"));
+        var trigger = cut.Find(".omni-popover-trigger");
+        var button = cut.Find("button[aria-haspopup=menu]");
+        Assert.Equal("false", button.GetAttribute("aria-expanded"));
+
+        var opening = trigger.ClickAsync(new());
+        try
+        {
+            cut.WaitForAssertion(() => Assert.Equal("true", button.GetAttribute("aria-expanded")));
+            trigger.KeyDown("Escape");
+            Assert.Equal("false", button.GetAttribute("aria-expanded"));
+            Assert.Empty(cut.FindAll(".omni-popover"));
+        }
+        finally
+        {
+            pending.SetVoidResult();
+            await opening;
+        }
+
+        Assert.Empty(cut.FindAll(".omni-popover"));
+    }
+
+    [Fact]
     public void Renders_wrapper_div_with_split_button_class()
     {
         var cut = Render<OmniSplitButton>(p => p.Add(c => c.Text, "Save"));
