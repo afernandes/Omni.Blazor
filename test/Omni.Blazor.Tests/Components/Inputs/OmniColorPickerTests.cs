@@ -56,7 +56,9 @@ public class OmniColorPickerTests : TestContextBase
 
         cut.Find(".omni-colorpicker-trigger").Click();
 
-        Assert.NotNull(cut.Find(".omni-colorpicker-panel"));
+        var triggerId = cut.Find(".omni-colorpicker-trigger").Id;
+        Assert.False(string.IsNullOrWhiteSpace(triggerId));
+        Assert.Equal(triggerId, cut.Find(".omni-colorpicker-panel").GetAttribute("aria-labelledby"));
         Assert.NotNull(cut.Find(".omni-colorpicker-sv"));
         Assert.NotNull(cut.Find(".omni-colorpicker-hue"));
     }

@@ -50,7 +50,7 @@ public sealed class ShowcaseEvolutionBrowserTests(BrowserFixture fixture)
         var studio = page.GetByTestId("theme-studio");
         var font = studio.GetByRole(AriaRole.Combobox, new() { Name = "Tipografia" });
         var json = studio.GetByLabel("JSON do tema");
-        await font.SelectOptionAsync("mono");
+        await font.ChooseAsync("Monoespaçada");
         await studio.GetByRole(AriaRole.Slider, new() { Name = "Sombra de" }).PressAsync("ArrowRight");
         await studio.GetByRole(AriaRole.Slider, new() { Name = "Transição de" }).PressAsync("ArrowRight");
         await studio.GetByText("Salvar neste navegador").ClickAsync();
@@ -59,7 +59,7 @@ public sealed class ShowcaseEvolutionBrowserTests(BrowserFixture fixture)
         Assert.Contains("\"shadow\": 9", saved);
         Assert.Contains("\"motion\": 175", saved);
         await studio.GetByText("Restaurar padrão").ClickAsync();
-        await Expect(font).ToHaveValueAsync("system");
+        await Expect(font).ToContainTextAsync("Sistema");
         await studio.GetByText("Carregar tema salvo").ClickAsync();
         await Expect(json).ToHaveValueAsync(saved);
         await studio.GetByText("Remover tema salvo").ClickAsync();
@@ -74,6 +74,6 @@ public sealed class ShowcaseEvolutionBrowserTests(BrowserFixture fixture)
         foreach (string key in new[] { "font", "shadow", "motion" }) legacy.Remove(key);
         await input.FillAsync(legacy.ToJsonString());
         await studio.GetByText("Aplicar JSON").ClickAsync();
-        await Expect(font).ToHaveValueAsync("system");
+        await Expect(font).ToContainTextAsync("Sistema");
     }
 }

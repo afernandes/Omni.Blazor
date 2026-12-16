@@ -25,8 +25,7 @@ public partial class OmniThemePicker
     private string PresetLabel(ThemePreset preset) =>
         PresetText?.Invoke(preset) ?? (preset == ThemePreset.Ambar ? "Âmbar" : preset.ToString());
 
-    private Task SelectPresetAsync(ChangeEventArgs args) =>
-        Theme.SetPresetAsync(ThemePresetCatalog.Parse(args.Value as string));
+    private static readonly ThemePreset[] Presets = Enum.GetValues<ThemePreset>();
 
     private bool _open;
 

@@ -7,7 +7,9 @@
         <ShowcaseSection Title="Operação de lojas" Description="Edite a ordem, tamanho e visibilidade dos indicadores. Salve no navegador ou transfira a configuração em JSON.">
             <OmniDashboard @bind-Layout="_layout" PersistKey="demo.operations" RefreshInterval="@TimeSpan.FromSeconds(30)" Refresh="RefreshAsync">
                 <Toolbar>
-                    <label>Loja <select @bind="_store"><option value="1">Centro</option><option value="2">Praia</option></select></label>
+                    <label for="dashboard-store">Loja</label>
+                    <OmniSelect TValue="int" InputId="dashboard-store" AriaLabel="Loja" Items="@(new[] { 1, 2 })"
+                                TextSelector="@(id => id == 1 ? "Centro" : "Praia")" @bind-Value="_store" />
                     <small>Atualizado às @_updated.ToString("HH:mm:ss") UTC</small>
                 </Toolbar>
                 <WidgetTemplate Context="widget">

@@ -1,0 +1,19 @@
+.workspace {
+    display: grid;
+    gap: 16px;
+    overflow-wrap: anywhere;
+    grid-template-columns: minmax(0, 1fr);
+}
+h2, p { margin: 0; }
+p { color: var(--omni-fg-muted); }
+.workspace ::deep :is(label, .choice) { display: grid; gap: 6px; min-width: 0; }
+.workspace ::deep article {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 12px;
+    border-top: 1px solid var(--omni-line);
+}
+.workspace ::deep article strong { margin-inline-end: auto; }
+.workspace ::deep .omni-btn { justify-self: start; min-height: 40px; white-space: normal; }

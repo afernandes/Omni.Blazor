@@ -68,7 +68,7 @@ public sealed class BusinessEvolutionBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync();
         var page = await OpenAsync(context, "theme-picker");
         var panel = page.GetByTestId("theme-studio");
-        await panel.GetByRole(AriaRole.Combobox, new() { Name = "Curva" }).SelectOptionAsync("linear");
+        await panel.GetByRole(AriaRole.Combobox, new() { Name = "Curva" }).ChooseAsync("linear");
         await panel.GetByText("Guardar versão").ClickAsync();
         await panel.GetByText("Código e importação").ClickAsync();
         var css = panel.GetByLabel("CSS do tema");

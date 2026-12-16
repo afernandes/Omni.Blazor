@@ -102,8 +102,13 @@
                            OnClick="@(_ => { _clicks++; return Task.CompletedTask; })" />
             </OmniStack>
         </ShowcaseSection>
+        <ShowcaseSection Title="LINK COM APARÊNCIA DE BOTÃO"
+                         Description="O destino permanece disponível para copiar ou abrir em outra guia."
+                         Code="@(@"<OmniLink Href=""showcase/card"" ButtonStyle=""ButtonVariant.Primary"" ButtonSize=""ComponentSize.Sm"" Target=""_blank"" Text=""Abrir cartões"" />")">
+            <OmniLink Href="showcase/card" ButtonStyle="ButtonVariant.Primary" ButtonSize="ComponentSize.Sm"
+                      Target="_blank" Text="Abrir cartões" />
+        </ShowcaseSection>
     </ChildContent>
-
     <Api>
         <ShowcaseApiTable Title="OmniLabel — parâmetros">
             <ShowcaseApiRow Name="Text" Type="string?" Default="null"
@@ -121,6 +126,10 @@
         </ShowcaseApiTable>
 
         <ShowcaseApiTable Title="OmniLink — parâmetros">
+            <ShowcaseApiRow Name="ButtonStyle" Type="ButtonVariant?" Default="null"
+                            Description="Aplica a aparência de botão e substitui Variant e Underline." />
+            <ShowcaseApiRow Name="ButtonSize" Type="ComponentSize" Default="Md"
+                            Description="Tamanho usado com ButtonStyle." />
             <ShowcaseApiRow Name="Href" Type="string?" Default="null"
                             Description="URL/path de destino." />
             <ShowcaseApiRow Name="Text" Type="string?" Default="null"

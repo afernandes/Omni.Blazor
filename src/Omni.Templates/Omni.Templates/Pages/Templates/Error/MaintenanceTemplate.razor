@@ -6,27 +6,16 @@
 <div class="tpl-page">
     <TemplateDoc Title="Manutenção"
                  Description="Sistema temporariamente indisponível. OmniResult com Status=Maintenance."
-                 Code="@_code">
-        <div class="tpl-preview-stretch tpl-preview-pad">
+                 SourceName="@nameof(MaintenanceTemplate)">
+        <div style="padding:28px;min-height:360px;display:grid;place-items:center;">
             <OmniResult Status="ResultStatus.Maintenance"
                         Title="Estamos em manutenção"
                         Description="Estamos fazendo melhorias e voltamos em breve. Obrigado pela paciência.">
                 <Actions>
-                    <a href="/" class="omni-btn omni-btn-primary">Atualizar página</a>
-                    <a href="/" class="omni-btn">Página de status</a>
+                    <OmniLink Disabled title="Indisponível na demonstração" ButtonStyle="ButtonVariant.Primary">Atualizar página</OmniLink>
+                    <OmniLink Disabled title="Indisponível na demonstração" ButtonStyle="ButtonVariant.Default">Página de status</OmniLink>
                 </Actions>
             </OmniResult>
         </div>
     </TemplateDoc>
 </div>
-
-@code {
-    private const string _code = @"<OmniResult Status=""ResultStatus.Maintenance""
-            Title=""Estamos em manutenção""
-            Description=""Estamos fazendo melhorias e voltamos em breve."">
-    <Actions>
-        <a href=""/"" class=""omni-btn omni-btn-primary"">Atualizar página</a>
-        <a href=""/status"" class=""omni-btn"">Página de status</a>
-    </Actions>
-</OmniResult>";
-}

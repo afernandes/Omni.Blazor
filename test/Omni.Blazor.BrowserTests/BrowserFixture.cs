@@ -24,17 +24,26 @@ public sealed class BrowserFixture : IAsyncLifetime
 
     internal ValueTask StartUploadHostAsync(string environment) => StartAsync(environment);
 
-    private async ValueTask StartAsync(string? uploadEnvironment)
+    internal ValueTask StartTemplatesAsync() => StartAsync(null, templates: true);
+
+    private async ValueTask StartAsync(string? uploadEnvironment, bool templates = false)
     {
         string repositoryRoot = FindRepositoryRoot();
         string configuration = Environment.GetEnvironmentVariable("OMNI_BROWSER_CONFIGURATION") ?? "Release";
         string hostMode = Environment.GetEnvironmentVariable("OMNI_BROWSER_HOST") ?? "server";
         string pathBase = NormalizePathBase(Environment.GetEnvironmentVariable("OMNI_BROWSER_PATH_BASE"));
         string? staticRoot = Environment.GetEnvironmentVariable("OMNI_BROWSER_STATIC_ROOT");
+        if (templates)
+        {
+            staticRoot = null;
+            pathBase = "";
+        }
         ServesPreparedSite = !string.IsNullOrWhiteSpace(staticRoot);
         string project = hostMode.Equals("wasm", StringComparison.OrdinalIgnoreCase)
             ? "src/Forneria.Demo/Forneria.Demo.Wasm/Forneria.Demo.Wasm.csproj"
             : "src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj";
+        if (templates)
+            project = "src/Omni.Templates/Omni.Templates.Host/Omni.Templates.Host.csproj";
         int port = ReservePort();
         string origin = $"http://127.0.0.1:{port}";
         BaseUrl = $"{origin}{pathBase}";

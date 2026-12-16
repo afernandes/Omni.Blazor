@@ -15,16 +15,9 @@
                      Value="@Item.Qty"
                      ValueChanged="@(q => Order.UpdateQty(Item.Id, q))" />
     <div class="omni-pdv-cart-item-price omni-mono">@LineTotal.ToString("C", _ptBr)</div>
-    <button type="button" class="omni-pdv-cart-item-x"
-            @onclick="@(() => Order.Remove(Item.Id))"
+    <OmniButton Size="ComponentSize.Sm" Class="omni-pdv-cart-item-x"
+            OnClick="@(() => Order.Remove(Item.Id))"
             aria-label="Remover item">
         <OmniIcon Name="trash" Size="ComponentSize.Sm" />
-    </button>
+    </OmniButton>
 </div>
-
-@code {
-    [Parameter, EditorRequired] public CartItem Item { get; set; } = default!;
-
-    private decimal LineTotal => Item.UnitPrice * Item.Qty;
-    private static readonly System.Globalization.CultureInfo _ptBr = new("pt-BR");
-}

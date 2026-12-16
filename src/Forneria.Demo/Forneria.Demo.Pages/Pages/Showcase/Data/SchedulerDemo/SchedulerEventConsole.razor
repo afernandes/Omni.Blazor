@@ -7,7 +7,7 @@
         <span>Event log</span>
         @if (_lines.Count > 0)
         {
-            <button type="button" class="fs-sched-console-clear" @onclick="Clear">limpar</button>
+            <OmniButton Variant="ButtonVariant.Ghost" Class="fs-sched-console-clear" OnClick="Clear">limpar</OmniButton>
         }
     </div>
     <div class="fs-sched-console-body">

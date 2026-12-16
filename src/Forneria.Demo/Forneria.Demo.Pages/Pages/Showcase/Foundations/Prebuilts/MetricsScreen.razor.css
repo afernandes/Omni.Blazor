@@ -1,0 +1,9 @@
+figure { margin: 0; }
+figcaption { margin-bottom: 12px; }
+figure div {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 52px minmax(0, 1fr) 28px;
+    gap: 8px;
+    min-height: 28px;
+}

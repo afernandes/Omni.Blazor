@@ -398,14 +398,29 @@
                          Description="HeaderContent aceita qualquer markup — abas/segmented no cabeçalho."
                          Code="@(@"<OmniCard>
     <HeaderContent>
-        <OmniSegmentedControl TValue=""string"" @bind-Value=""navTab"" Items=""@navItems"" />
+        <OmniSegmentedControl TValue=""string"" @bind-Value=""navTab"" Items=""@navItems"" aria-label=""Visão do painel"">
+            <ItemTemplate Context=""item"">
+                <OmniIcon Name=""grid"" /> @item.Label
+            </ItemTemplate>
+        </OmniSegmentedControl>
     </HeaderContent>
     <ChildContent>…</ChildContent>
 </OmniCard>")">
             <OmniCard>
                 <HeaderContent>
                     <OmniSegmentedControl TValue="string" Value="@navTab"
-                                           ValueChanged="@(v => navTab = v)" Items="@navItems" />
+                                           ValueChanged="@(v => navTab = v)" Items="@navItems" aria-label="Visão do painel">
+                        <ItemTemplate Context="item">
+                            <span style="display:inline-flex;align-items:center;gap:5px">
+                                <OmniIcon Name="@(item.Value == "equipe" ? "user" : "grid")" Size="ComponentSize.Sm" />
+                                @item.Label
+                                @if (item.Value == "vendas")
+                                {
+                                    <span class="omni-mono">12</span>
+                                }
+                            </span>
+                        </ItemTemplate>
+                    </OmniSegmentedControl>
                 </HeaderContent>
                 <ChildContent>
                     <p class="omni-muted">Aba ativa: <strong>@navTab</strong>.</p>
@@ -433,6 +448,10 @@
     </ChildContent>
 
     <Api>
+        <ShowcaseApiTable Title="OmniSegmentedControl">
+            <ShowcaseApiRow Name="ItemTemplate" Type="RenderFragment&lt;Item&gt;" Default="null"
+                            Description="Personaliza o conteúdo de cada segmento. Label fornece o nome acessível. Use setas, Home e End para navegar." />
+        </ShowcaseApiTable>
         <ShowcaseApiTable Title="OmniCard — parâmetros">
             <ShowcaseApiRow Name="Title" Type="string?" Default="null"
                             Description="Título exibido no cabeçalho do card." />

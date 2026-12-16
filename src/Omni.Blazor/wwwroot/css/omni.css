@@ -11,6 +11,11 @@
   --omni-control-radius: 8px;
   --omni-control-border: 1px;
   --omni-control-duration: 120ms;
+  --omni-motion-press: 80ms;
+  --omni-motion-enter: 140ms;
+  --omni-motion-panel: 240ms;
+  --omni-motion-layout: 300ms;
+  --omni-motion-easing: cubic-bezier(.4, 0, .2, 1);
   --omni-control-timing: ease;
   --omni-body-size: 14px;
   --omni-heading-size: 18px;
@@ -442,6 +447,27 @@
   --omni-accent: #93c5fd;
   --omni-accent-hover: #bfdbfe;
   --omni-accent-fg: #09090b;
+}
+:root[data-preset=metronic] .omni-card:not(.omni-card-flat), :root[data-preset=metronic] .omni-grid {
+  box-shadow: var(--omni-shadow);
+  border-radius: var(--omni-radius);
+}
+:root[data-preset=metronic] .omni-card-header, :root[data-preset=metronic] .omni-grid-toolbar {
+  border-bottom: 1px solid var(--omni-line);
+}
+:root[data-preset=metronic] .omni-grid-table thead th {
+  background-color: var(--omni-bg-sunken);
+  color: var(--omni-fg);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+}
+:root[data-preset=metronic] .omni-input:disabled {
+  background-color: var(--omni-bg-sunken);
+  color: var(--omni-fg-muted);
+}
+:root[data-preset=metronic] .omni-badge:not(:empty) {
+  font-weight: 600;
 }
 
 *,
@@ -1721,7 +1747,7 @@ progress {
 }
 
 .omni-appbar-hide-on-scroll {
-  transition: transform 240ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform var(--omni-motion-panel) var(--omni-motion-easing);
 }
 
 .omni-appbar-hide-on-scroll[data-pos=top][data-hidden="1"] {
@@ -2440,7 +2466,7 @@ progress {
   line-height: 1;
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--omni-control-duration) var(--omni-control-timing), border-color var(--omni-control-duration) var(--omni-control-timing), transform 80ms, color var(--omni-control-duration) var(--omni-control-timing), box-shadow var(--omni-control-duration) var(--omni-control-timing);
+  transition: background var(--omni-control-duration) var(--omni-control-timing), border-color var(--omni-control-duration) var(--omni-control-timing), transform var(--omni-motion-press), color var(--omni-control-duration) var(--omni-control-timing), box-shadow var(--omni-control-duration) var(--omni-control-timing);
 }
 
 .omni-btn:hover:not(:disabled) {
@@ -2676,7 +2702,7 @@ progress {
   font: inherit;
   color: inherit;
   text-decoration: none;
-  transition: border-color 120ms ease, box-shadow 120ms ease, transform 80ms ease;
+  transition: border-color 120ms ease, box-shadow 120ms ease, transform var(--omni-motion-press) ease;
 }
 
 .omni-bento:not(.omni-bento-connected) .omni-bento-item-interactive:hover {
@@ -2970,7 +2996,7 @@ progress {
 
 .omni-card-clickable {
   cursor: pointer;
-  transition: border-color 120ms, transform 80ms, box-shadow 120ms;
+  transition: border-color var(--omni-control-duration), transform var(--omni-motion-press), box-shadow var(--omni-control-duration);
 }
 
 .omni-card-clickable:hover {
@@ -4098,7 +4124,7 @@ button.omni-datepicker-trigger:disabled {
   box-shadow: var(--omni-shadow-lg);
   padding: 12px;
   overscroll-behavior: contain;
-  animation: omni-fade-in 140ms ease-out;
+  animation: omni-fade-in var(--omni-motion-enter) var(--omni-motion-easing);
 }
 
 .omni-calendar {
@@ -4555,7 +4581,7 @@ button.omni-calendar-year.omni-active {
   border: 1px solid var(--omni-line-strong);
   border-radius: var(--omni-radius);
   box-shadow: var(--omni-shadow-lg);
-  animation: omni-fade-in 140ms ease-out;
+  animation: omni-fade-in var(--omni-motion-enter) var(--omni-motion-easing);
   overscroll-behavior: contain;
   overflow: hidden;
 }
@@ -6675,7 +6701,7 @@ body.omni-grid-resizing * {
   background: oklch(from var(--omni-bg-elev) l c h/0.65);
   backdrop-filter: blur(2px);
   z-index: 4;
-  animation: omni-fade-in 140ms ease-out;
+  animation: omni-fade-in var(--omni-motion-enter) var(--omni-motion-easing);
   pointer-events: none;
 }
 
@@ -7682,7 +7708,7 @@ button.omni-pagination-btn.omni-active {
   border: 1px solid var(--omni-line-strong);
   border-radius: var(--omni-radius);
   box-shadow: var(--omni-shadow-lg);
-  animation: omni-fade-in 140ms ease-out;
+  animation: omni-fade-in var(--omni-motion-enter) var(--omni-motion-easing);
   min-width: 200px;
   max-width: 360px;
   --omni-popover-offset: 8px;
@@ -8497,7 +8523,7 @@ button.omni-upload-file-remove:hover {
   display: flex;
   align-items: center;
   gap: 12px;
-  transition: border-color 120ms, transform 80ms;
+  transition: border-color 120ms, transform var(--omni-motion-press);
 }
 
 .omni-mosaic-card:hover {
@@ -16771,7 +16797,7 @@ button.omni-upload-file-remove:hover {
   font-weight: 500;
   font-size: 13.5px;
   cursor: pointer;
-  transition: background 120ms, border-color 120ms, transform 80ms;
+  transition: background 120ms, border-color 120ms, transform var(--omni-motion-press);
 }
 
 .omni-social-btn:hover {
@@ -18997,7 +19023,7 @@ span.omni-citation {
   width: var(--omni-drawer-w);
   color: var(--omni-fg);
   background: var(--omni-bg-elev);
-  transition: width 300ms ease;
+  transition: width var(--omni-motion-layout) var(--omni-motion-easing);
   padding: 0 10px;
   overflow: hidden;
   border: 0;
@@ -19034,6 +19060,8 @@ span.omni-citation {
 }
 .omni-layout.omni-atlas > .omni-drawer nav :is(a, button) > span, .omni-layout.omni-atlas > .omni-drawer .atlas-brand > span {
   color: inherit;
+  white-space: normal;
+  text-align: start;
 }
 .omni-layout.omni-atlas > .omni-drawer nav :is(a, button):is(:hover, :focus-visible, [aria-current=page]) {
   background: var(--omni-bg-sunken);
@@ -19078,7 +19106,7 @@ span.omni-citation {
   padding: 8px clamp(14px, 3vw, 32px);
   background: var(--omni-bg);
 }
-.omni-layout.omni-atlas .atlas-top button {
+.omni-layout.omni-atlas .atlas-top > button {
   width: 40px;
   height: 40px;
   font-size: 20px;
@@ -19093,6 +19121,79 @@ span.omni-citation {
   top: 0;
   z-index: 3;
   box-shadow: var(--omni-shadow);
+}
+.omni-layout.omni-atlas .atlas-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.omni-layout.omni-atlas .atlas-links [aria-current=page] {
+  box-shadow: inset 0 -3px var(--omni-accent);
+}
+.omni-layout.omni-atlas .atlas-top .atlas-links {
+  min-width: 0;
+}
+.omni-layout.omni-atlas .atlas-top .atlas-links :is(button, a) {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: var(--omni-control-radius);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.omni-layout.omni-atlas .atlas-top .atlas-links :is(button, a):is(:hover, :focus-visible, [aria-current=page]) {
+  background: var(--omni-bg-sunken);
+}
+@media (max-width: 900px) {
+  .omni-layout.omni-atlas .atlas-top .atlas-links {
+    flex-basis: 100%;
+    order: 1;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .omni-layout.omni-atlas .atlas-top .atlas-links :is(button, a) {
+    flex: none;
+  }
+}
+.omni-layout.omni-atlas .atlas-bottom {
+  position: sticky;
+  bottom: 0;
+  margin-top: 16px;
+  justify-content: center;
+  padding-block: 10px max(10px, env(safe-area-inset-bottom));
+  background: var(--omni-bg-elev);
+  border-top: 1px solid var(--omni-line);
+}
+.omni-layout.omni-atlas .atlas-bottom a {
+  padding: 10px;
+  color: inherit;
+}
+.omni-layout.omni-atlas .atlas-workspace {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.omni-layout.omni-atlas .atlas-workspace aside {
+  align-self: start;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1100px) {
+  .omni-layout.omni-atlas .atlas-workspace:has(> aside) {
+    grid-template-columns: minmax(0, 1fr) minmax(170px, 22%);
+  }
+  .omni-layout.omni-atlas .atlas-workspace > aside {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .omni-layout.omni-atlas .atlas-workspace > :last-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
 }
 .omni-layout.omni-atlas .atlas-content {
   width: 100%;
@@ -19135,14 +19236,14 @@ span.omni-citation {
   background: var(--omni-line);
 }
 @media (max-width: 760px) {
-  .omni-layout.omni-atlas > .omni-drawer {
+  .omni-layout.omni-atlas > .omni-drawer[data-variant=mini], .omni-layout.omni-atlas > .omni-drawer[data-variant=persistent] {
     width: 58px;
     padding: 0;
   }
-  .omni-layout.omni-atlas > .omni-drawer :is(a, button) > span:last-child {
+  .omni-layout.omni-atlas > .omni-drawer[data-variant=mini] :is(a, button) > span:last-child, .omni-layout.omni-atlas > .omni-drawer[data-variant=persistent] :is(a, button) > span:last-child {
     display: none;
   }
-  .omni-layout.omni-atlas > .omni-drawer.omni-drawer-collapsed {
+  .omni-layout.omni-atlas > .omni-drawer[data-variant=mini].omni-drawer-collapsed, .omni-layout.omni-atlas > .omni-drawer[data-variant=persistent].omni-drawer-collapsed {
     width: 0;
     visibility: hidden;
   }

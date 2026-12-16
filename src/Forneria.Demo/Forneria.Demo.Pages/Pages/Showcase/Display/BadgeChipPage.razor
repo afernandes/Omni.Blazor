@@ -126,9 +126,9 @@
                 </OmniBadge>
             </div>
             <p class="omni-muted omni-mono" style="font-size:11px; margin-top:12px;">
-                <button type="button" style="background:none;border:0;color:var(--omni-accent);cursor:pointer;padding:0;font:inherit;text-decoration:underline;" @onclick="@(() => _unread = Math.Min(150, _unread + 7))">+ MAIS UM ALERTA</button>
+                <OmniButton Variant="ButtonVariant.Ghost" Style="background:none;border:0;color:var(--omni-accent);cursor:pointer;padding:0;font:inherit;text-decoration:underline;" OnClick="@(() => _unread = Math.Min(150, _unread + 7))">+ MAIS UM ALERTA</OmniButton>
                 &nbsp;·&nbsp;
-                <button type="button" style="background:none;border:0;color:var(--omni-accent);cursor:pointer;padding:0;font:inherit;text-decoration:underline;" @onclick="@(() => _unread = Math.Max(0, _unread - 5))">- MARCAR LIDOS</button>
+                <OmniButton Variant="ButtonVariant.Ghost" Style="background:none;border:0;color:var(--omni-accent);cursor:pointer;padding:0;font:inherit;text-decoration:underline;" OnClick="@(() => _unread = Math.Max(0, _unread - 5))">- MARCAR LIDOS</OmniButton>
                 &nbsp;·&nbsp; Não lidos: @_unread (badge mostra "@(_unread > 99 ? "99+" : _unread.ToString())" — Max=99)
             </p>
         </ShowcaseSection>

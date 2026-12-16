@@ -1,3 +1,5 @@
+@inject NavigationManager Navigation
+@inject NotificationService Toast
 @inherits LayoutComponentBase
 @inject ThemeService Theme
 
@@ -165,7 +167,8 @@
     }
 
     private RenderFragment MegaRow(string icon, string name, string desc, string? meta = null, string? metaCls = null) => @<text>
-        <button type="button" class="omni-menubar-dd-item">
+        <OmniButton Class="omni-menubar-dd-item" Variant="ButtonVariant.Ghost"
+                    OnClick="@(() => OpenEntry(name))">
             <span class="omni-menubar-dd-ico"><OmniIcon Name="@icon" Size="ComponentSize.Sm" /></span>
             <span class="omni-menubar-dd-body">
                 <span class="omni-menubar-dd-name">@name</span>
@@ -175,6 +178,6 @@
             {
                 <span class="omni-menubar-dd-meta @metaCls">@meta</span>
             }
-        </button>
+        </OmniButton>
     </text>;
 }

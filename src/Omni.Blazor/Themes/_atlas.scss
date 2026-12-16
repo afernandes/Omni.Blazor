@@ -14,7 +14,7 @@
     width: var(--omni-drawer-w);
     color: var(--omni-fg);
     background: var(--omni-bg-elev);
-    transition: width 300ms ease;
+    transition: width var(--omni-motion-layout) var(--omni-motion-easing);
     padding: 0 10px;
     overflow: hidden;
     border: 0;
@@ -38,7 +38,7 @@
       white-space: nowrap;
       transition: background-color var(--omni-control-duration) var(--omni-control-timing);
       > :first-child { flex: none; width: 22px; }
-      > span { color: inherit; }
+      > span { color: inherit; white-space: normal; text-align: start; }
     }
     nav :is(a, button):is(:hover, :focus-visible, [aria-current=page]) {
       background: var(--omni-bg-sunken);
@@ -72,7 +72,7 @@
     min-height: var(--atlas-header);
     padding: 8px clamp(14px, 3vw, 32px);
     background: var(--omni-bg);
-    button {
+    > button {
       width: 40px;
       height: 40px;
       font-size: 20px;
@@ -83,6 +83,58 @@
       cursor: pointer;
     }
     &[data-fixed=true] { position: sticky; top: 0; z-index: 3; box-shadow: var(--omni-shadow); }
+  }
+
+  .atlas-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    [aria-current=page] { box-shadow: inset 0 -3px var(--omni-accent); }
+  }
+  .atlas-top .atlas-links {
+    min-width: 0;
+    :is(button, a) {
+      max-width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+      border-radius: var(--omni-control-radius);
+      text-decoration: none;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+      &:is(:hover, :focus-visible, [aria-current=page]) { background: var(--omni-bg-sunken); }
+    }
+    @media (max-width: 900px) {
+      flex-basis: 100%;
+      order: 1;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      :is(button, a) { flex: none; }
+    }
+  }
+  .atlas-bottom {
+    position: sticky;
+    bottom: 0;
+    margin-top: 16px;
+    justify-content: center;
+    padding-block: 10px max(10px, env(safe-area-inset-bottom));
+    background: var(--omni-bg-elev);
+    border-top: 1px solid var(--omni-line);
+    a { padding: 10px; color: inherit; }
+  }
+  .atlas-workspace {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    aside { align-self: start; overflow-wrap: anywhere; }
+    @media (min-width: 1100px) {
+      &:has(> aside) { grid-template-columns: minmax(0, 1fr) minmax(170px, 22%); }
+      > aside { grid-column: 2; grid-row: 1; }
+      > :last-child { grid-column: 1; grid-row: 1; }
+    }
   }
 
   .atlas-content {
@@ -118,7 +170,7 @@
   }
 
   @media (max-width: 760px) {
-    > .omni-drawer {
+    > .omni-drawer[data-variant=mini], > .omni-drawer[data-variant=persistent] {
       width: 58px;
       padding: 0;
       :is(a, button) > span:last-child { display: none; }

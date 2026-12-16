@@ -1,0 +1,47 @@
+main {
+    max-width: 1120px;
+    margin: auto;
+    padding: clamp(16px, 4vw, 48px);
+    color: var(--omni-fg);
+    font-family: var(--omni-font-ui);
+}
+nav, .filters { display: flex; flex-wrap: wrap; gap: 16px; }
+a { color: inherit; text-decoration: underline; }
+h2 { margin-top: 32px; }
+.models {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+.models > div:has(textarea) { grid-column: 1 / -1; }
+.models ::deep .omni-btn {
+    white-space: normal;
+    padding: 16px;
+    justify-content: flex-start;
+    text-align: start;
+}
+small { display: block; color: var(--omni-fg-muted); margin-bottom: 8px; }
+.models ::deep textarea { width: 100%; font-family: monospace; }
+
+.compose {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    gap: 12px;
+}
+.compose a {
+    display: grid;
+    align-content: space-between;
+    gap: 18px;
+    padding: 18px;
+    text-decoration: none;
+    border-radius: var(--omni-radius);
+    border: 1px solid var(--omni-line);
+    border-top: 3px solid var(--omni-accent);
+    background: var(--omni-bg-elev);
+    box-shadow: var(--omni-shadow);
+}
+.compose a:is(:hover, :focus-visible) { background: var(--omni-bg-sunken); }
+.compose span { font-size: 13px; text-decoration: underline; }
+.filters label { min-width: 0; }
+.filters ::deep .omni-input { border-color: var(--omni-line-strong); max-width: 100%; }
+.models > div:not(:has(textarea)) ::deep .omni-btn { height: 100%; text-align: start; }

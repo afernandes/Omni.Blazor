@@ -1,0 +1,34 @@
+<PrebuiltFrame Title="Estoque, vendas e CRM">
+    <div class="choice">
+        <label for="choice-customer">Cliente da venda</label>
+        <OmniSelect TValue="string" InputId="choice-customer" AriaLabel="Cliente da venda"
+                    Items="@_customers" Clearable="false"
+                    @bind-Value="_customer" />
+    </div>
+    <div class="choice">
+        <label for="choice-product">Produto</label>
+        <OmniSelect TValue="string" InputId="choice-product" AriaLabel="Produto"
+                    Items="@_stock.Keys" Clearable="false"
+                    TextSelector="@(item => $"{item} · {Money(Prices[item])}")"
+                    @bind-Value="_product" />
+    </div>
+    <article>
+        <strong>Disponível · @_stock[_product] unidades</strong>
+        <OmniButton OnClick="Restock">Repor 5 unidades</OmniButton>
+    </article>
+    <label>Quantidade <OmniNumeric TValue="int?" @bind-Value="_quantity" ShowSpinButtons="false" /></label>
+    <article>
+        <strong>Total · @(CanSell ? Money(Total) : "Quantidade indisponível")</strong>
+        <OmniButton Variant="ButtonVariant.Primary" Disabled="@(!CanSell)" OnClick="Sell">Registrar venda</OmniButton>
+    </article>
+    <h3>Relacionamento · @_customer</h3>
+    <label>Próximo contato <OmniDatePicker TValue="DateOnly?" DateFormat="yyyy-MM-dd" @bind-Value="_nextContact[_customer]" /></label>
+    <output>@History.Count() vendas · @Money(History.Sum(sale => sale.Total))</output>
+    @foreach (var sale in History.Reverse())
+    {
+        <article @key="sale.Id">
+            <strong>#@sale.Id · @sale.Product × @sale.Quantity</strong>
+            <span>@Money(sale.Total)</span>
+        </article>
+    }
+</PrebuiltFrame>

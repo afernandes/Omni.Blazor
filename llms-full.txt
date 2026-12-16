@@ -1563,6 +1563,8 @@ Styled <a> tag for navigation/text links.
 _base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Display/OmniLink.razor · role: component · showcase: /showcase/label-link_
 
 Parameters:
+- `ButtonSize`: ComponentSize {Sm | Md | Lg | Xl} = Md — Size applied when ButtonStyle is specified. Defaults to Md.
+- `ButtonStyle`: ButtonVariant {Default | Primary | Ghost | Danger | Link} — Optional button appearance. Replaces Variant and Underline without changing anchor semantics.
 - `Disabled`: bool = false — Estado desabilitado — renderiza como span sem href.
 - `Href`: string — URL/path de destino. Para click handler puro sem navegação, use OnClick.
 - `Icon`: string — Ícone antes do texto.
@@ -2281,6 +2283,7 @@ Parameters:
 - `AutoDecimalSeparator`: bool — When true, typed digits are treated as a fixed-scale number and the culture-specific decimal separator is inserted automatically. For example, with Decimals="2", typing 1234 produces 12,34 in pt-BR. Default false.
 - `Decimals`: int — Number of decimal places shown when the input loses focus. Default = inferred from TValue.
 - `Format`: string — Custom ToString format for the display value (e.g. "00" for 2-digit zero-padded, "0,000" for thousands grouping). When set, wins over the default "N{Decimals}".
+- `Immediate`: bool — When true, publish valid in-range input while typing. Clamp and format only on commit. Default false.
 - `Max`: decimal — Maximum allowed value; entries above it are clamped. Default null (no maximum).
 - `Min`: decimal — Minimum allowed value; entries below it are clamped. Default null (no minimum).
 - `Placeholder`: string — Placeholder text shown when the input is empty.
@@ -2574,6 +2577,7 @@ _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inpu
 Parameters:
 - `Autocomplete`: string — HTML autocomplete attribute for the input.
 - `Clearable`: bool = false — When true, shows an "x" button to clear the value whenever it's non-empty.
+- `Immediate`: bool = true — Update Value on each input (default true). Set false to commit on Enter or blur.
 - `InputAttributes`: IReadOnlyDictionary<string, object> — Attributes for the <input> itself. Unmatched attributes land on the wrapper once the field has an icon or a clear button, which puts them on the wrong node for anything the input has to own — role, aria-activedescendant, inputmode, data-* a script looks up. This always reaches the input.
 - `LeadingIcon`: string — Icon name rendered inside the input on the left. Default none.
 - `MaxLength`: int — Maximum length enforced via the input's maxlength attribute. Default null (none).
@@ -3237,6 +3241,8 @@ Parameters:
 - `Value`: TValue — Currently selected value; the matching segment renders as active. Two-way bindable via @bind-Value.
 Events:
 - `ValueChanged`: EventCallback<TValue> — Raised when a segment is selected, carrying the newly selected value.
+Slots:
+- `ItemTemplate`: RenderFragment<Item<TValue>> (context: Item<TValue>) — Custom segment content, such as an icon and count. Item.Label remains the accessible name. Avoid nested interactive elements.
 
 ### OmniStep
 A single step inside an OmniStepper; renders no markup itself and registers with the parent stepper, which draws its header and body.
@@ -4561,6 +4567,11 @@ CSS custom properties (set on `:root`, override anywhere). Full list:
 - `--omni-control-radius`
 - `--omni-control-border`
 - `--omni-control-duration`
+- `--omni-motion-press`
+- `--omni-motion-enter`
+- `--omni-motion-panel`
+- `--omni-motion-layout`
+- `--omni-motion-easing`
 - `--omni-control-timing`
 - `--omni-body-size`
 - `--omni-heading-size`

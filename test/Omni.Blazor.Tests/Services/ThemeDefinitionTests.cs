@@ -84,4 +84,20 @@ public sealed class ThemeDefinitionTests
                         Assert.Equal(theme, restored);
                     }
     }
+
+    [Fact]
+    public void WithSignals_ExtremeColors_RoundTripsAndAdaptsToSurface()
+    {
+        var theme = ThemeDefinition.Default.WithSignals(new("#ffffff", "#000000", "#808080", "#ffeeee"));
+        Assert.True(ThemeDefinition.TryParse(theme.ToJson(), out var copy));
+        Assert.Equal(theme, copy);
+        foreach (var dark in new[] { false, true })
+        {
+            var proposal = theme.Harmonize(dark);
+            Assert.True(proposal.MinimumMessageContrast >= 4.5);
+            Assert.Contains($"--omni-warn-text: {proposal.MessageColors.Warning}", proposal.ToCss());
+        }
+        Assert.False(ThemeDefinition.TryParse(theme.ToJson().Replace("#ffeeee", "bad;}"), out _));
+        Assert.Throws<ArgumentException>(() => new ThemeSignals("#000000", "red", "#000000", "#000000"));
+    }
 }

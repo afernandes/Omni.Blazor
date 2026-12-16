@@ -49,22 +49,22 @@
                          Description="5 acentos pré-configurados. A escolha persiste no localStorage automaticamente."
                          Code="@(@"@inject ThemeService Theme
 
-<button @onclick=""@(_ => Theme.SetAccentAsync(""emerald""))"">Emerald</button>
+<OmniButton OnClick=""@(_ => Theme.SetAccentAsync(""emerald""))"">Emerald</OmniButton>
 <p>Acento atual: @Theme.Accent</p>")">
             <div class="omni-row omni-row-wrap omni-row-gap-12">
                 @foreach (var (name, color) in accents)
                 {
-                    <button class="omni-card omni-card-clickable" style="padding: 12px 16px; min-width: 130px;"
-                            @onclick="@(_ => Theme.SetAccentAsync(name))">
-                        <div class="omni-row omni-row-gap-10">
+                    <OmniButton Variant="ButtonVariant.Ghost" Class="omni-card omni-card-clickable" Style="padding: 12px 16px; min-width: 130px;"
+                            OnClick="@(_ => Theme.SetAccentAsync(name))">
+                        <span class="omni-row omni-row-gap-10">
                             <span style="display:inline-block;width:18px;height:18px;border-radius:6px;background:@color;"></span>
                             <span style="font-weight:600; text-transform: capitalize;">@name</span>
                             @if (Theme.Accent == name)
                             {
                                 <OmniIcon Name="check" Size="ComponentSize.Sm" />
                             }
-                        </div>
-                    </button>
+                        </span>
+                    </OmniButton>
                 }
             </div>
             <p class="omni-muted omni-mono" style="font-size: 11px; margin-top: 12px;">ACENTO ATUAL → @Theme.Accent</p>

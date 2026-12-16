@@ -16,29 +16,35 @@
         fidelidade
     Footer fixo na base com Itens · Subtotal · Ajustar · Total · Finalizar F5. *@
 
-<div class="omni-pdv-page">
+<div class="omni-pdv-page" data-interactive="@RendererInfo.IsInteractive.ToString().ToLowerInvariant()">
 
     @* ─── Action bar (topo direito) ─────────────────────────── *@
     <div class="omni-pdv-actions-bar">
-        <button class="omni-pdv-action-btn">
+        <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                    Class="omni-pdv-action-btn">
             <OmniIcon Name="printer" Size="ComponentSize.Sm" /> Comanda
-        </button>
-        <button class="omni-pdv-action-btn">
+        </OmniButton>
+        <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                    Class="omni-pdv-action-btn">
             <OmniIcon Name="dollar-sign" Size="ComponentSize.Sm" /> Caixa
-        </button>
-        <button class="omni-pdv-action-btn">
+        </OmniButton>
+        <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                    Class="omni-pdv-action-btn">
             <OmniIcon Name="zap" Size="ComponentSize.Sm" /> Cozinha
-        </button>
-        <button class="omni-pdv-action-btn">
+        </OmniButton>
+        <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                    Class="omni-pdv-action-btn">
             <OmniIcon Name="clock" Size="ComponentSize.Sm" /> Histórico
-        </button>
-        <button class="omni-pdv-action-btn omni-pdv-action-btn-icon"
+        </OmniButton>
+        <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                    Class="omni-pdv-action-btn omni-pdv-action-btn-icon"
                 aria-label="Mais ações">
             <OmniIcon Name="more-horizontal" Size="ComponentSize.Sm" />
-        </button>
-        <button class="omni-pdv-action-primary">
+        </OmniButton>
+        <OmniButton Variant="ButtonVariant.Primary" Disabled title="@DemoOnly"
+                    Class="omni-pdv-action-primary">
             <OmniIcon Name="plus" Size="ComponentSize.Sm" /> Novo pedido
-        </button>
+        </OmniButton>
     </div>
 
     @* ─── Layout 2-colunas (main + aside) ───────────────────── *@
@@ -53,24 +59,27 @@
                     <OmniIcon Name="shopping-cart" Size="ComponentSize.Sm" />
                     Pedidos em atendimento
                 </span>
-                <button class="omni-pdv-tab omni-pdv-tab-active">
+                <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                            Class="omni-pdv-tab omni-pdv-tab-active">
                     <span class="omni-pdv-tab-dot"></span>
                     @(Order.Customer?.Name ?? "Pedido atual")
                     <span class="omni-pdv-tab-count omni-mono">@Order.ItemCount</span>
-                </button>
-                <button class="omni-pdv-tab omni-pdv-tab-ghost">
+                </OmniButton>
+                <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                            Class="omni-pdv-tab omni-pdv-tab-ghost">
                     <OmniIcon Name="clock" Size="ComponentSize.Sm" />
                     Pausar e iniciar novo
                     <OmniKbd Text="Ctrl+N" />
-                </button>
+                </OmniButton>
             </div>
 
             @* Omnibox principal *@
             <div class="omni-pdv-omnibox">
                 <OmniIcon Name="search" Size="ComponentSize.Sm" />
-                <input @bind="_query" @bind:event="oninput"
-                       placeholder="Digite código, nome ou use 101/102 para meio a meio…" />
-                <button class="omni-pdv-omnibox-help" aria-label="Ajuda da busca">?</button>
+                <OmniTextBox @bind-Value="_query" aria-label="Buscar produto"
+                             Placeholder="Digite código, nome ou use 101/102 para meio a meio…" />
+                <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                            Class="omni-pdv-omnibox-help" aria-label="Ajuda da busca">?</OmniButton>
             </div>
 
             @* Items header *@
@@ -82,14 +91,15 @@
                     </div>
                 </div>
                 <div class="omni-pdv-items-actions">
-                    <button class="omni-pdv-items-action">
+                    <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                                Class="omni-pdv-items-action">
                         <OmniIcon Name="file-text" Size="ComponentSize.Sm" />
                         Cardápio <OmniKbd Text="F2" />
-                    </button>
-                    <button class="omni-pdv-items-action" @onclick="() => Order.Clear()">
+                    </OmniButton>
+                    <OmniButton Size="ComponentSize.Sm" Class="omni-pdv-items-action" OnClick="() => Order.Clear()">
                         <OmniIcon Name="trash" Size="ComponentSize.Sm" />
                         Limpar <OmniKbd Text="F9" />
-                    </button>
+                    </OmniButton>
                 </div>
             </div>
 
@@ -100,7 +110,7 @@
                     <div class="omni-pdv-cart-empty-state">
                         <OmniIcon Name="shopping-cart" Size="ComponentSize.Lg" />
                         <p>Nenhum item adicionado.</p>
-                        <span class="omni-muted">Use a busca acima, escolha do cardápio (F2) ou pesquise produtos para começar.</span>
+                        <span class="omni-muted">Recarregue a página para restaurar o pedido de demonstração.</span>
                     </div>
                 }
                 else
@@ -133,10 +143,11 @@
                                             <div class="omni-pdv-cart-half-row">
                                                 <span class="omni-pdv-cart-half-ico omni-mono">½</span>
                                                 <span class="omni-pdv-cart-half-name">@half.Name</span>
-                                                <button class="omni-pdv-cart-half-edit">
+                                                <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                                                            Class="omni-pdv-cart-half-edit">
                                                     Personalizar
                                                     <OmniIcon Name="chevron-right" Size="ComponentSize.Sm" />
-                                                </button>
+                                                </OmniButton>
                                             </div>
                                             <div class="omni-pdv-cart-half-ing">@half.Ingredients</div>
                                         </div>
@@ -156,26 +167,29 @@
                                                  ValueChanged="@(q => Order.UpdateQty(item.Id, q))" />
                                 @if (item.Halves is { Count: > 0 })
                                 {
-                                    <button class="omni-pdv-cart-row-chip">
+                                    <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                                                Class="omni-pdv-cart-row-chip">
                                         <OmniIcon Name="circle-dot" Size="ComponentSize.Sm" /> Borda
-                                    </button>
+                                    </OmniButton>
                                 }
                                 else
                                 {
-                                    <button class="omni-pdv-cart-row-chip">
+                                    <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                                                Class="omni-pdv-cart-row-chip">
                                         <OmniIcon Name="file-text" Size="ComponentSize.Sm" />
                                         Observação
-                                    </button>
+                                    </OmniButton>
                                 }
-                                <button class="omni-pdv-cart-row-chip omni-pdv-cart-row-chip-pct"
+                                <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                                            Class="omni-pdv-cart-row-chip omni-pdv-cart-row-chip-pct"
                                         aria-label="Ajustar item">
                                     %
-                                </button>
+                                </OmniButton>
                                 <div style="flex: 1;"></div>
-                                <button class="omni-pdv-cart-row-x" aria-label="Remover"
-                                        @onclick="@(() => Order.Remove(item.Id))">
+                                <OmniButton Size="ComponentSize.Sm" Class="omni-pdv-cart-row-x" aria-label="Remover"
+                                        OnClick="@(() => Order.Remove(item.Id))">
                                     <OmniIcon Name="trash" Size="ComponentSize.Sm" />
-                                </button>
+                                </OmniButton>
                             </div>
                         </div>
                     }
@@ -187,23 +201,24 @@
         <aside class="omni-pdv-aside-v2">
             <PdvCustomerHead />
 
-            <div class="omni-pdv-mode-icons">
+            <div class="omni-pdv-mode-icons" role="group" aria-label="Modo de atendimento">
                 @foreach (var m in _modeIcons)
                 {
-                    <button class="@($"omni-pdv-mode-icon {(Order.Mode == m.Mode ? "omni-pdv-mode-icon-active" : "")}")"
-                            @onclick="@(() => Order.SetMode(m.Mode))">
+                    <OmniButton Variant="ButtonVariant.Ghost" Class="@($"omni-pdv-mode-icon {(Order.Mode == m.Mode ? "omni-pdv-mode-icon-active" : "")}")"
+                                @key="m.Mode" aria-pressed="@(Order.Mode == m.Mode ? "true" : "false")"
+                                OnClick="@(() => SelectMode(m.Mode))">
                         <OmniIcon Name="@m.Icon" Size="ComponentSize.Sm" />
                         <span>@m.Label</span>
-                    </button>
+                    </OmniButton>
                 }
             </div>
 
             <PdvModeDetails />
 
             <div class="omni-pdv-ident">
-                <input @bind="Order.Identification" @bind:event="oninput"
-                       @bind:after="Order.NotifyModeDetailsChanged"
-                       placeholder="Identificação opcional (ex: João, senha 42…)" />
+                <OmniTextBox @bind-Value="Order.Identification" aria-label="Identificação do pedido"
+                             @bind-Value:after="Order.NotifyModeDetailsChanged"
+                             Placeholder="Identificação opcional (ex: João, senha 42…)" />
             </div>
 
             <div class="omni-pdv-loyalty">
@@ -233,9 +248,10 @@
                         até − @Order.LoyaltyMaxFromPoints.ToString("C", _ptBr)
                     </span>
                 }
-                <button class="omni-pdv-loyalty-toggle" aria-label="Abrir fidelidade">
+                <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                            Class="omni-pdv-loyalty-toggle" aria-label="Abrir fidelidade">
                     <OmniIcon Name="chevron-down" Size="ComponentSize.Sm" />
-                </button>
+                </OmniButton>
             </div>
         </aside>
     </div>
@@ -270,9 +286,10 @@
                 </span>
             }
         </div>
-        <button class="omni-pdv-footer-adjust">
+        <OmniButton Size="ComponentSize.Sm" Disabled title="@DemoOnly"
+                    Class="omni-pdv-footer-adjust">
             <span>%</span> Ajustar
-        </button>
+        </OmniButton>
         <div class="omni-pdv-footer-total-box">
             <div class="omni-pdv-footer-total-label omni-mono">TOTAL A PAGAR</div>
             <div class="omni-pdv-footer-total-value omni-mono">
@@ -280,95 +297,12 @@
                 <OmniIcon Name="check" Size="ComponentSize.Sm" />
             </div>
         </div>
-        <button class="omni-pdv-footer-finish" @onclick="HandleCheckout"
-                disabled="@(Order.Cart.Count == 0)">
+        <OmniButton Variant="ButtonVariant.Primary" Class="omni-pdv-footer-finish" OnClick="HandleCheckout"
+                    Disabled="@(Order.Cart.Count == 0)">
             <OmniIcon Name="credit-card" Size="ComponentSize.Sm" />
             Finalizar
             <OmniKbd Text="F5" />
-        </button>
+        </OmniButton>
     </footer>
 
 </div>
-
-@code {
-    private static readonly System.Globalization.CultureInfo _ptBr = new("pt-BR");
-
-    private string _query = "";
-
-    // Mode icons — 5 modos exibidos como icon buttons compactos
-    private record ModeIcon(OrderMode Mode, string Label, string Icon);
-    private static readonly ModeIcon[] _modeIcons =
-    {
-        new(OrderMode.Balcao,   "Balcão",   "package"),
-        new(OrderMode.Delivery, "Delivery", "truck"),
-        new(OrderMode.Retirada, "Retirada", "shopping-cart"),
-        new(OrderMode.Mesa,     "Mesa",     "grid"),
-        new(OrderMode.Comanda,  "Comanda",  "file-text"),
-    };
-
-    protected override void OnInitialized()
-    {
-        Order.OnChange += StateHasChanged;
-        // Pré-popular com cenário Anthropic mock: pizza G meio-a-meio
-        // (Calabresa / Quatro Queijos) em modo Delivery — para a tela demo
-        // abrir já fiel ao screenshot.
-        if (Order.Cart.Count == 0)
-        {
-            var halves = new[]
-            {
-                new PizzaHalf("Calabresa",      "Calabresa fatiada, muçarela, cebola, orégano"),
-                new PizzaHalf("Quatro Queijos", "Muçarela, provolone, gorgonzola, parmesão"),
-            };
-            Order.AddComposite(
-                productId: "pg-meio",
-                name: "Grande",
-                unitPrice: 68.00m,
-                halves: halves,
-                qty: 1);
-
-            Order.SetCustomer(PdvMockData.Customers.First(c => c.Id == "c1"));
-            Order.LoyaltyCode = "BEM-VINDO15";
-
-            Order.SetMode(OrderMode.Delivery);
-            Order.ModeDetails.Hood = PdvMockData.Hoods.First(h => h.Name == "Vila Madalena");
-            Order.ModeDetails.ZipCode = "";
-            Order.ModeDetails.Address = "R. das Laranjeiras, 412 — Centro";
-            Order.NotifyModeDetailsChanged();
-        }
-    }
-    public void Dispose() => Order.OnChange -= StateHasChanged;
-
-    private static string ProductTag(string productId)
-    {
-        // IDs sintéticos para itens compostos do PDV (pizza meio-a-meio etc.)
-        if (productId.StartsWith("pg-meio") || productId == "pg-meio") return "PIZZA";
-
-        var p = PdvMockData.Products.FirstOrDefault(x => x.Id == productId);
-        if (p is null) return "";
-        return p.Category switch
-        {
-            "burgers"    => "BURGER",
-            "pizza-g"    => "G",
-            "pizza-m"    => "M",
-            "pizza-doce" => "DOCE",
-            "bebidas"    => p.Name.Contains("Lata") || p.Name.Contains("350") ? "LATA" : "",
-            "sobremesa"  => "DOCE",
-            _            => "",
-        };
-    }
-
-    private async Task HandleCheckout()
-    {
-        var lines = new List<string> { $"Itens: {Order.ItemCount}" };
-        if (Order.Customer is { } c) lines.Add($"Cliente: {c.Name}");
-        if (Order.Discount > 0)      lines.Add($"Desconto {Order.LoyaltyCode}: − {Order.Discount.ToString("C", _ptBr)}");
-        lines.Add($"TOTAL: {Order.Total.ToString("C", _ptBr)}");
-
-        var ok = await Dialog.Confirm(string.Join("\n", lines), "Finalizar pedido");
-        if (ok == true)
-        {
-            Toast.Success($"Pedido finalizado — {Order.Total.ToString("C", _ptBr)}");
-            Order.Clear();
-        }
-    }
-}

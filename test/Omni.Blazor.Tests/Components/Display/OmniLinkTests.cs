@@ -109,4 +109,33 @@ public class OmniLinkTests : TestContextBase
         cut.Find("a.omni-link").Click();
         Assert.Equal(1, fired);
     }
+
+    [Fact]
+    public void Render_ButtonStyle_PreservesNavigationAndConsumerClass()
+    {
+        var cut = Render<OmniLink>(p => p
+            .Add(c => c.Href, "/cards")
+            .Add(c => c.Target, "_blank")
+            .Add(c => c.ButtonStyle, ButtonVariant.Primary)
+            .Add(c => c.ButtonSize, ComponentSize.Sm)
+            .Add(c => c.Class, "custom"));
+
+        var link = cut.Find("a.omni-btn.omni-btn-primary.omni-btn-sm");
+        Assert.Equal("/cards", link.GetAttribute("href"));
+        Assert.Equal("_blank", link.GetAttribute("target"));
+        Assert.Equal("noopener noreferrer", link.GetAttribute("rel"));
+        Assert.EndsWith("custom", link.ClassName);
+    }
+
+    [Fact]
+    public void Render_DisabledButtonStyle_RemovesNavigation()
+    {
+        var cut = Render<OmniLink>(p => p
+            .Add(c => c.Href, "/cards")
+            .Add(c => c.Disabled, true)
+            .Add(c => c.ButtonStyle, ButtonVariant.Ghost));
+
+        Assert.Empty(cut.FindAll("a, [href]"));
+        Assert.NotNull(cut.Find("span.omni-btn-ghost[aria-disabled=true]"));
+    }
 }

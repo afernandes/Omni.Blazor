@@ -60,14 +60,14 @@
                 <ChildContent>
                     <p style="margin:0 0 12px">Selecione os filtros que deseja aplicar:</p>
                     <div style="display:flex; flex-direction:column; gap:10px">
-                        <label class="bs-check"><input type="checkbox" /> <span>Em produção</span></label>
-                        <label class="bs-check"><input type="checkbox" /> <span>Pronto pra retirada</span></label>
-                        <label class="bs-check"><input type="checkbox" /> <span>Entregue</span></label>
-                        <label class="bs-check"><input type="checkbox" /> <span>Cancelado</span></label>
+                        <OmniCheckBox Label="Em produção" @bind-Value="_statuses[0]" />
+                        <OmniCheckBox Label="Pronto pra retirada" @bind-Value="_statuses[1]" />
+                        <OmniCheckBox Label="Entregue" @bind-Value="_statuses[2]" />
+                        <OmniCheckBox Label="Cancelado" @bind-Value="_statuses[3]" />
                     </div>
                 </ChildContent>
                 <Footer>
-                    <OmniButton Text="Limpar" Variant="ButtonVariant.Ghost" OnClick="@(_ => _basicOpen = false)" />
+                    <OmniButton Text="Limpar" Variant="ButtonVariant.Ghost" OnClick="@(_ => Array.Clear(_statuses))" />
                     <OmniButton Text="Aplicar" Variant="ButtonVariant.Primary" OnClick="@(_ => _basicOpen = false)" />
                 </Footer>
             </OmniBottomSheet>
@@ -253,8 +253,6 @@
 </ShowcasePage>
 
 <style>
-    .bs-check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-    .bs-check input { accent-color: var(--omni-accent); }
     .bs-addr-card {
         display: flex; align-items: center; justify-content: space-between;
         gap: 12px;

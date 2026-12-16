@@ -52,6 +52,37 @@ public sealed record ThemeDefinition
     public int Density { get; private init; } = 8;
     public string Timing { get; private init; } = "ease";
 
+    public ThemeSignals Signals { get; private init; } = ThemeSignals.Default;
+
+    public ThemeDefinition WithSignals(ThemeSignals signals) =>
+        this with { Signals = signals ?? throw new ArgumentNullException(nameof(signals)) };
+
+    public ThemeSignals MessageColors => new(MessageColor(Signals.Success), MessageColor(Signals.Info),
+        MessageColor(Signals.Warning), MessageColor(Signals.Error));
+
+    private string MessageColor(string seed)
+    {
+        if (Contrast(Surface, seed) >= 4.5) return seed;
+        var hue = OklchHue.FromHex(seed);
+        var light = Luminance(Surface) < .179;
+        for (int i = 0; i <= 10; i++)
+        {
+            var level = .5 + (light ? 1 : -1) * i * .05;
+            var candidate = hue.Tone(level, .18);
+            if (Contrast(Surface, candidate) >= 4.5) return candidate;
+        }
+        return Focus;
+    }
+
+    public double MinimumMessageContrast
+    {
+        get
+        {
+            var colors = MessageColors;
+            return new[] { colors.Success, colors.Info, colors.Warning, colors.Error }.Min(color => Contrast(Surface, color));
+        }
+    }
+
     public static ThemeDefinition Default { get; } = new();
 
     public static bool TryParse(string? json, [NotNullWhen(true)] out ThemeDefinition? theme)
@@ -68,7 +99,15 @@ public sealed record ThemeDefinition
                 if (!names.Add(property.Name)) return false;
             string ReadText(string name) => root.GetProperty(name).GetString() ?? string.Empty;
             int ReadNumber(string name) => root.GetProperty(name).GetInt32();
-            if (names.Remove("version") && ReadNumber("version") != 1) return false;
+            var version = names.Remove("version") ? ReadNumber("version") : 1;
+            if (version is not (1 or 2)) return false;
+            var signals = ThemeSignals.Default;
+            if (version == 2)
+            {
+                if (!names.Remove("success") || !names.Remove("info") || !names.Remove("warning") || !names.Remove("error"))
+                    return false;
+                signals = new ThemeSignals(ReadText("success"), ReadText("info"), ReadText("warning"), ReadText("error"));
+            }
             if (names.Count is not (6 or 9 or 14)) return false;
             bool advanced = names.Count == 14;
             bool styled = names.Count >= 9;
@@ -77,7 +116,7 @@ public sealed record ThemeDefinition
                 styled ? ReadNumber("shadow") : Default.Shadow, styled ? ReadNumber("motion") : Default.Motion,
                 advanced ? ReadNumber("heading") : Default.Heading, advanced ? ReadNumber("body") : Default.Body,
                 advanced ? ReadNumber("border") : Default.Border, advanced ? ReadNumber("density") : Default.Density,
-                advanced ? ReadText("timing") : Default.Timing);
+                advanced ? ReadText("timing") : Default.Timing).WithSignals(signals);
             return true;
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException or KeyNotFoundException or FormatException or ArgumentException)
@@ -88,12 +127,16 @@ public sealed record ThemeDefinition
 
     private string Extra => (Heading, Body, Border, Density, Timing) == (18, 14, 1, 8, "ease") ? "" :
         $", \"heading\": {Heading}, \"body\": {Body}, \"border\": {Border}, \"density\": {Density}, \"timing\": \"{Timing}\"";
+    private string StatusJson => Signals == ThemeSignals.Default ? "" : $$"""
+        , "success": "{{Signals.Success}}", "info": "{{Signals.Info}}", "warning": "{{Signals.Warning}}", "error": "{{Signals.Error}}"
+        """;
+
     public string ToJson() => $$"""
         {
-          "version": 1, "accent": "{{Accent}}", "foreground": "{{Foreground}}",
+          "version": {{(Signals == ThemeSignals.Default ? 1 : 2)}}, "accent": "{{Accent}}", "foreground": "{{Foreground}}",
           "surface": "{{Surface}}", "text": "{{Text}}",
           "radius": {{Radius}}, "gap": {{Gap}},
-          "font": "{{Font}}", "shadow": {{Shadow}}, "motion": {{Motion}}{{Extra}}
+          "font": "{{Font}}", "shadow": {{Shadow}}, "motion": {{Motion}}{{Extra}}{{StatusJson}}
         }
         """;
 
@@ -189,6 +232,7 @@ public sealed record ThemeDefinition
         if (!char.IsAsciiLetter(className[0]) || className.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_'))
             throw new ArgumentException("Expected a simple CSS class name.", nameof(className));
 
+        var colors = MessageColors;
         var outline = NeedsButtonOutline
             ? $".{className} .omni-btn-primary {{ box-shadow: 0 0 0 1px var(--omni-focus); }}"
             : string.Empty;
@@ -198,6 +242,10 @@ public sealed record ThemeDefinition
               --omni-accent-fg: {{Foreground}};
               --omni-accent-hover: {{Hover}};
               --omni-focus: {{Focus}};
+              --omni-good-text: {{colors.Success}};
+              --omni-info-text: {{colors.Info}};
+              --omni-warn-text: {{colors.Warning}};
+              --omni-danger-text: {{colors.Error}};
               --omni-secondary: {{Secondary}};
               --omni-secondary-fg: {{SecondaryText}};
               --omni-bg-sunken: {{Secondary}};

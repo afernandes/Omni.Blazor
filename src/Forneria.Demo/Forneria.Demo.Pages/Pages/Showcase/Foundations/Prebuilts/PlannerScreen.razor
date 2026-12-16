@@ -1,0 +1,25 @@
+<PrebuiltFrame Title="Agenda de tarefas">
+    <label>Data da agenda <OmniDatePicker TValue="DateOnly" DateFormat="yyyy-MM-dd" Clearable="false" @bind-Value="_date" /></label>
+    <nav aria-label="Semana da agenda">
+        @foreach (var day in Week)
+        {
+            <OmniButton aria-pressed="@(day == _date ? "true" : "false")"
+                    OnClick="() => _date = day">
+                @day.ToString("dd/MM") · @_items.Count(item => item.Date == day && !_completed.Contains(item.Id))
+            </OmniButton>
+        }
+    </nav>
+    <label>Nova tarefa <OmniTextBox MaxLength="100" @bind-Value="_draft" /></label>
+    <OmniButton Variant="ButtonVariant.Primary" OnClick="Add" Disabled="@string.IsNullOrWhiteSpace(_draft)">Agendar tarefa</OmniButton>
+    <output>@Today.Count(item => _completed.Contains(item.Id)) de @Today.Count() concluídas</output>
+    @foreach (var item in Today)
+    {
+        <article @key="item.Id">
+            <OmniCheckBox AriaLabel="@($"Concluir {item.Label}")" Value="@_completed.Contains(item.Id)"
+                          ValueChanged="_ => Toggle(item.Id)" />
+            <strong>@item.Label</strong>
+            <OmniButton Disabled="@(_date == DateOnly.MaxValue)"
+                    OnClick="() => Postpone(item.Id)">Adiar um dia</OmniButton>
+        </article>
+    }
+</PrebuiltFrame>

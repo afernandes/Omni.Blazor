@@ -105,4 +105,34 @@ public class OmniSegmentedControlTests : TestContextBase
         Assert.NotNull(cut.Find(".omni-segmented"));
         Assert.Empty(cut.FindAll("button"));
     }
+
+    [Fact]
+    public void Render_ItemTemplate_PreservesLabelAndSelection()
+    {
+        string? selected = null;
+        var cut = Render<OmniSegmentedControl<string>>(p => p
+            .Add(c => c.Items, Items)
+            .Add(c => c.ItemTemplate, item => builder => builder.AddContent(0, $"{item.Label} 12"))
+            .Add(c => c.ValueChanged, value => selected = value));
+
+        var button = cut.Find("button[aria-label=Second]");
+        Assert.Equal("Second 12", button.TextContent.Trim());
+        button.Click();
+        Assert.Equal("b", selected);
+    }
+
+    [Theory]
+    [InlineData("ArrowLeft", "c")]
+    [InlineData("ArrowRight", "b")]
+    [InlineData("End", "c")]
+    public void NavigateAsync_FirstSegment_SelectsDestination(string key, string expected)
+    {
+        string? selected = null;
+        var cut = Render<OmniSegmentedControl<string>>(p => p
+            .Add(c => c.Items, Items)
+            .Add(c => c.ValueChanged, value => selected = value));
+
+        cut.Find("button").KeyDown(key);
+        Assert.Equal(expected, selected);
+    }
 }

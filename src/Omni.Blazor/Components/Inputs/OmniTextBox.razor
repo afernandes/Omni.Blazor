@@ -48,7 +48,7 @@ else
         <input class="@BuildInputCss()"
                id="@InputId"
                type="@Type"
-               value="@Value"
+               value="@DisplayValue"
                placeholder="@Placeholder"
                disabled="@Disabled"
                readonly="@ReadOnly"
@@ -58,8 +58,8 @@ else
                name="@Name"
                @oninput="OnInput"
                @ref="_inputElement"
-               @onkeydown="OnKeyDown"
-               @onblur="OnBlur"
+               @onkeydown="KeyHandler"
+               @onblur="BlurHandler"
                @attributes="@InnerAttributes" />
     };
 }

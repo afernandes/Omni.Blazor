@@ -1,19 +1,9 @@
 #!/usr/bin/env python3
 """Guard the Omni.Templates gallery against copy-paste drift.
 
-The gallery's promise is "copy the code, paste it into your project". The copyable
-block (the `_code` string) is a hand-maintained duplicate of the live markup, so it
-drifts: it has shipped classes that exist in no stylesheet, leaving consumers with
-silently broken layout.
-
-Two rules are enforced:
-
-1. COPYABLE CODE (`_code` strings) may only reference CSS classes that ship in the
-   library bundle (omni.css). A consumer has the library — they do NOT have the
-   gallery's own templates.css. Anything else must be an inline style.
-2. LIVE MARKUP may additionally use the gallery's own `tpl-*` classes (templates.css),
-   but nothing undefined.
-
+The gallery composes examples from the rendered Razor and its code-behind.
+The copied body must not depend on the host stylesheet. AppShell has two
+routes that both expose the same shared component.
 Usage: python scripts/check_template_code.py
 Exit code 0 when clean, 1 on the first violation found.
 """
@@ -51,19 +41,21 @@ def main() -> int:
         src = f.read_text(encoding="utf-8")
         rel = f.relative_to(REPO).as_posix()
 
-        # Rule 1 — copyable code: only library-bundle classes.
-        for block in re.finditer(r'_code\s*=\s*@"(.*?)";\s*$', src, re.S | re.M):
-            for m in re.finditer(r'class=""([^"]*)""', block.group(1)):
-                for cls in m.group(1).split():
+        # Inspect the actual copyable body, excluding gallery-only wrappers.
+        preview = re.search(r"<TemplateDoc\b[^>]*>(.*?)</TemplateDoc>", src, re.S)
+        if preview:
+            if f'SourceName="@nameof({f.stem})"' not in src or "private const string _code" in src:
+                violations.append(f"{rel}: the code panel must use the compiled template source")
+            body = preview.group(1)
+            if f.stem == "AppShellTemplate":
+                body = (TEMPLATES.parent / "Shared/AppShell.razor").read_text(encoding="utf-8")
+            for match in re.finditer(r'\b(?:class|Class)="([^"@]*)"', body):
+                for cls in match.group(1).split():
                     if cls not in shipped and cls not in IGNORE:
-                        violations.append(
-                            f"{rel}: copyable code uses '{cls}', which does not ship in omni.css. "
-                            "Consumers do not have the gallery stylesheet — use an inline style "
-                            "or a class from the library bundle.")
+                        violations.append(f"{rel}: copied class '{cls}' does not ship in omni.css")
 
-        # Rule 2 — live markup: library bundle or the gallery's own stylesheet.
-        live = re.sub(r'_code\s*=\s*@".*?";\s*$', "", src, flags=re.S | re.M)
-        for m in re.finditer(r'class="([^"@]*)"', live):
+        live = src
+        for m in re.finditer(r'(?:class|Class)="([^"@]*)"', live):
             for cls in m.group(1).split():
                 if cls not in shipped and cls not in gallery and cls not in IGNORE:
                     violations.append(

@@ -24,18 +24,18 @@ O [catálogo oficial](https://keenthemes.com/metronic) distingue demos de layout
 | Exemplo existente | Relação com o Builder |
 |---|---|
 | 01 · Só cabeçalho | Ponto de partida `?wireframe=top`, sem lateral, ações ou rodapé |
-| 02 · Lateral persistente | Futuro modo persistente, sem botão para recolher |
-| 03 · Lateral responsiva | Futuro modo overlay, com regras de breakpoint, foco e Escape |
+| 02 · Lateral persistente | `persistent` mantém o menu aberto |
+| 03 · Lateral responsiva | `responsive` usa o drawer responsivo da biblioteca |
 | 04 · Cabeçalho e ações | Ponto de partida `?wireframe=toolbar`, sem menu lateral |
-| 05 · Duas laterais | Futuro painel contextual independente no lado oposto |
+| 05 · Duas laterais | `inspector` combina menu responsivo e resumo recolhível |
 | 06 · Variantes de menu | Ponto de partida `?wireframe=mini`, variante Mini recolhida |
-| 07 · Barras superior e inferior | Futuro slot de comandos inferior, separado do rodapé |
-| 08 · Marketing | Estrutura pública com conteúdo editorial próprio |
-| 09 · Quiosque | Estrutura dedicada, sem navegação administrativa |
-| 10 · Híbrido | Candidato a combinar navegação global e barra contextual |
-| 11 · Estação de PDV | Estrutura de operação especializada, adequada a um Prebuilt de venda |
+| 07 · Barras superior e inferior | `bottom` posiciona a navegação inferior independentemente do rodapé |
+| 08 · Marketing | `marketing` usa navegação superior e rodapé |
+| 09 · Quiosque | `kiosk` usa largura fluida sem cabeçalho nem menu |
+| 10 · Híbrido | `hybrid` combina menu responsivo e navegação superior |
+| 11 · Estação de PDV | `pdv` combina largura fluida, ações e painel auxiliar |
 
-Os três links na [galeria](../../src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/WireframesPage.razor) carregam configurações estruturais equivalentes. Não importam o markup inteiro. Mantenha direção, presença do menu, estado inicial, largura, cabeçalho fixo, largura do conteúdo, ações e rodapé. Só habilite controles de menu quando ele estiver presente. Priorize lateral responsiva, painel auxiliar e posição das ações antes de novos ajustes cosméticos.
+Os onze links na [galeria](../../src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Navigation/WireframesPage.razor) carregam configurações estruturais equivalentes. Não importam o markup inteiro. Mantenha direção, presença do menu, estado inicial, largura, cabeçalho fixo, largura do conteúdo, ações e rodapé. Só habilite controles de menu quando ele estiver presente.
 
 ### Prebuilts
 
@@ -50,7 +50,7 @@ O construtor dá acesso a quatro exemplos da Forneria com layout próprio. Eles 
 
 O projeto [Omni.Templates](../../src/Omni.Templates/Omni.Templates/Pages/Templates) já reúne 26 páginas roteáveis. São nove de autenticação, seis de administração, quatro de erro, duas de shell, duas diversas, uma de perfil, uma de painel e uma de marketing. Seu roteador e host são independentes. Não há garantia de que as rotas /templates funcionem no host da Forneria.
 
-O próximo passo recomendado é um catálogo único de metadados com origem, rota, tipo, layouts compatíveis, dependências, dados de exemplo e disponibilidade de código. Começar por painel, tabela de usuários e perfil. Extrair o conteúdo reutilizável da página antes de oferecer “Usar neste layout”. Tratar os exemplos de PDV e quiosque como experiências completas. Diferenciar as ações apenas ilustrativas das operações implementadas.
+O [catálogo de Prebuilts](145-157-composicao.md) oferece o código dessas 26 páginas, quatro links para a Forneria e cinco telas interativas independentes para composição. As onze estruturas aceitam uma tela inicial. A composição de várias telas exige ao menos um menu para navegar entre elas.
 
 ## Referência de movimento da versão 9.6
 
@@ -65,11 +65,11 @@ O Omni combina superfícies e estados semânticos em OKLCH com acentos e presets
 3. A verificação usa a luminância relativa sRGB das cores já convertidas e quantizadas. A comparação é feita antes da formatação. O número exibido para texto é truncado para evitar apresentar 4,499 como aprovação em 4,50.
 4. Para botões e textos comuns, o limite é 4,5∶1. O editor testa texto sobre superfície, botão normal, hover e texto sobre secundária. O indicador de foco sobre a superfície é avaliado a 3∶1. Quando a cor do botão ou o hover não se destaca a 3∶1 do fundo, o CSS exportado inclui um contorno. Ver [WCAG 2.2, contraste mínimo](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) e [contraste não textual](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
 5. Se um par falhar, o Studio permite o rascunho local ou JSON e bloqueia a cópia e o download de CSS/SCSS. Corrigir contraste mantém a semente e o fundo e ajusta o texto necessário. A API de baixo nível ThemeDefinition.ToCss permanece disponível para prévia, inclusive de propostas em edição. Consumidores que exportam por conta própria devem verificar HasReadablePairs.
-6. As cores de sucesso, aviso, perigo e informação conservam sua semântica. Não é recomendável girá-las com a cor da marca. Antes de expor edição dessas cores, incluir testes por estado, função e superfície real.
+6. As cores de sucesso, aviso, perigo e informação conservam sua semântica. Não é recomendável girá-las com a cor da marca. O editor permite alterar as quatro sementes. A proposta deriva textos sobre a superfície selecionada. Consulte os limites da [homologação](145-157-composicao.md).
 
 Este controle não certifica toda a interface. Transparências, imagens, gradientes, estados desabilitados, componentes com overrides e overlays em outro contêiner precisam de inspeção adicional. O axe automatizado complementa as medições de pares, sem substituir a avaliação assistiva humana.
 
-## Verificações da revisão
+## Verificações anteriores aos lotes 145 a 157
 
 - 2.836 testes da biblioteca e 64 do manifesto passaram. A regressão de paleta abrange 125 sementes com dois modos (250 combinações), incluindo neutras, saturadas e intermediárias. Exercita correção sem mudar a semente, métodos de contraste, escala, JSON e CSS.
 - Chromium executou 24 casos em cada host. Firefox e WebKit executaram cinco regressões específicas em cada host. Foram 68 execuções aprovadas em Server e WebAssembly. O site WebAssembly usou o caminho base /Omni.Blazor, sem a otimização opcional wasm-tools.

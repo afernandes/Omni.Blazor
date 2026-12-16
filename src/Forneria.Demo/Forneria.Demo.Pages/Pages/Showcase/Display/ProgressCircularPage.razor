@@ -48,10 +48,10 @@
         <ShowcaseSection Title="INTERATIVO"
                          Description="Ajuste o valor — o arco e o rótulo acompanham."
                          Code="@(@"<OmniProgressCircular AriaLabel=""Progresso da simulação"" Value=""@v"" Size=""ComponentSize.Lg"" />
-<input aria-label=""Ajustar simulação"" type=""range"" min=""0"" max=""100"" @bind=""v"" @bind:event=""oninput"" />")">
+<OmniSlider AriaLabel=""Ajustar simulação"" @bind-Value=""value"" />")">
             <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
                 <OmniProgressCircular AriaLabel="Progresso da simulação" Value="_v" Size="ComponentSize.Lg" />
-                <input aria-label="Ajustar simulação" type="range" min="0" max="100" @bind="_v" @bind:event="oninput" style="width:220px" />
+                <OmniSlider AriaLabel="Ajustar simulação" Value="@_v" ValueChanged="@(value => _v = (int)value)" Style="width:220px" />
                 <span style="font-size:13px;color:var(--omni-fg-soft)">Value = <strong>@_v</strong></span>
             </div>
         </ShowcaseSection>

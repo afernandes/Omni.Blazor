@@ -34,11 +34,16 @@ public partial class OmniTextBox
     /// <summary>When true (and MaxLength is set), shows a character counter below the field.</summary>
     [Parameter] public bool ShowCharCount { get; set; }
 
-    private int CharCount => Value?.Length ?? 0;
-    private bool ShowClearButton => Clearable && !Disabled && !ReadOnly && !string.IsNullOrEmpty(Value);
+    /// <summary>Update Value on each input (default true). Set false to commit on Enter or blur.</summary>
+    [Parameter] public bool Immediate { get; set; } = true;
+
+    private string? _draft;
+    private string? DisplayValue => _draft ?? Value;
+    private int CharCount => DisplayValue?.Length ?? 0;
+    private bool ShowClearButton => Clearable && !Disabled && !ReadOnly && !string.IsNullOrEmpty(DisplayValue);
     private bool HasGroupAffix => !string.IsNullOrEmpty(LeadingIcon)
                                   || !string.IsNullOrEmpty(TrailingIcon)
-                                  || ShowClearButton;
+                                  || ShowClearButton || (Clearable && !Immediate);
 
     // When the textbox renders without any affix, the <input> itself is the
     // consumer-visible root — so Class is appended here. When wrapped in the
@@ -66,7 +71,7 @@ public partial class OmniTextBox
         {
             // Pad left when there's a leading icon; pad right when there's any trailing affix.
             var hasLeading = !string.IsNullOrEmpty(LeadingIcon);
-            var hasTrailing = !string.IsNullOrEmpty(TrailingIcon) || ShowClearButton;
+            var hasTrailing = !string.IsNullOrEmpty(TrailingIcon) || ShowClearButton || (Clearable && !Immediate);
             return CssBuilder.Default("omni-input-group")
                 .AddClass("omni-input-group-right", !hasLeading && hasTrailing)
                 .AddClass(Class)
@@ -108,7 +113,58 @@ public partial class OmniTextBox
     /// </summary>
     public ValueTask FocusAsync() => _inputElement.FocusAsync();
 
-    private Task OnInput(ChangeEventArgs e) => SetValueAsync(e.Value?.ToString());
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        RegisterParameter<string?>(nameof(Value))
+            .WithParameter(() => Value)
+            .WithChangeHandler(_ => _draft = null)
+            .Attach();
+        RegisterParameter<bool>(nameof(Immediate))
+            .WithParameter(() => Immediate)
+            .WithChangeHandler(_ => _draft = null)
+            .Attach();
+    }
 
-    private Task ClearAsync() => SetValueAsync(null);
+    private EventCallback<KeyboardEventArgs> KeyHandler => Immediate
+        ? OnKeyDown
+        : EventCallback.Factory.Create<KeyboardEventArgs>(this, HandleKeyAsync);
+
+    private EventCallback<FocusEventArgs> BlurHandler => Immediate
+        ? OnBlur
+        : EventCallback.Factory.Create<FocusEventArgs>(this, HandleBlurAsync);
+
+    private Task OnInput(ChangeEventArgs e)
+    {
+        if (Disabled || ReadOnly) return Task.CompletedTask;
+        if (Immediate) return SetValueAsync(e.Value?.ToString());
+        _draft = e.Value?.ToString() ?? string.Empty;
+        return Task.CompletedTask;
+    }
+
+    private async Task HandleKeyAsync(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" && !args.IsComposing)
+            await CommitAsync();
+        await OnKeyDown.InvokeAsync(args);
+    }
+
+    private async Task HandleBlurAsync(FocusEventArgs args)
+    {
+        await CommitAsync();
+        await OnBlur.InvokeAsync(args);
+    }
+
+    private Task CommitAsync()
+    {
+        var value = _draft;
+        _draft = null;
+        return value is null || Disabled || ReadOnly ? Task.CompletedTask : SetValueAsync(value);
+    }
+
+    private Task ClearAsync()
+    {
+        _draft = null;
+        return SetValueAsync(null);
+    }
 }

@@ -25,6 +25,14 @@ public partial class DataGridWindow
 
     private bool _showStock = true;
     private bool _showShortages;
+    private static readonly IReadOnlyDictionary<string, string> Formulas = new Dictionary<string, string>
+    {
+        ["SUM"] = "Soma",
+        ["AVERAGE"] = "Média",
+        ["MIN"] = "Mínimo",
+        ["MAX"] = "Máximo"
+    };
+
     private string _formula = "SUM";
     private DataGridCellRange? _selection;
     private string Result

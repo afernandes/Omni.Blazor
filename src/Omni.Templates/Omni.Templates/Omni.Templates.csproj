@@ -19,4 +19,8 @@
     <None Update="sasscompiler.json" Pack="false" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Pages/Templates/**/*.razor;Pages/Templates/**/*.razor.cs;Shared/AppShell.razor"
+                      LogicalName="Templates.%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

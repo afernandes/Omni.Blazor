@@ -6,7 +6,7 @@
 <div class="tpl-page">
     <TemplateDoc Title="Cadastro"
                  Description="Card central com medidor de força de senha e aceite de termos. OmniAuthLayout + OmniPasswordStrength."
-                 Code="@_code">
+                 SourceName="@nameof(RegisterTemplate)">
         <div style="min-height:560px">
             <OmniAuthLayout>
                 <div class="omni-auth-card">
@@ -27,12 +27,12 @@
 
                         <div style="margin:16px 0 4px">
                             <OmniCheckBox @bind-Value="_terms">
-                                Li e aceito os <a href="/templates/auth/register" class="omni-link">Termos de uso</a>
-                                e a <a href="/templates/auth/register" class="omni-link">Política de privacidade</a>.
+                                Li e aceito os <OmniLink Href="/templates/auth/register">Termos de uso</OmniLink>
+                                e a <OmniLink Href="/templates/auth/register">Política de privacidade</OmniLink>.
                             </OmniCheckBox>
                         </div>
 
-                        <button class="omni-btn omni-btn-primary omni-btn-block omni-btn-lg" style="margin-top:14px">Criar conta</button>
+                        <OmniButton Variant="ButtonVariant.Primary" Block Size="ComponentSize.Lg" Style="margin-top:14px" OnClick="Simulate">Criar conta</OmniButton>
                     </div>
 
                     <div class="omni-auth-divider">ou cadastre-se com</div>
@@ -44,41 +44,11 @@
                     </div>
 
                     <div style="margin-top:20px; text-align:center; font-size:13px; color:var(--omni-fg-muted)">
-                        Já tem conta? <a href="/templates/auth/login" class="omni-link">Entrar</a>
+                        Já tem conta? <OmniLink Href="/templates/auth/login">Entrar</OmniLink>
                     </div>
                 </div>
             </OmniAuthLayout>
         </div>
+        <p role="status">@_message</p>
     </TemplateDoc>
 </div>
-
-@code {
-    private string _name = "";
-    private string _email = "";
-    private string _pw = "";
-    private bool _terms;
-
-    private const string _code = @"<OmniAuthLayout>
-    <div class=""omni-auth-card"">
-        <div class=""omni-auth-head"">Criar conta</div>
-        <div class=""omni-auth-lede"">Comece grátis — leva menos de um minuto.</div>
-
-        <OmniFormField Label=""Nome completo"">
-            <OmniTextBox @bind-Value=""name"" LeadingIcon=""user"" Placeholder=""Seu nome"" />
-        </OmniFormField>
-        <OmniFormField Label=""E-mail"">
-            <OmniTextBox @bind-Value=""email"" Type=""email"" LeadingIcon=""mail"" Placeholder=""voce@empresa.com"" />
-        </OmniFormField>
-        <OmniFormField Label=""Senha"">
-            <OmniPassword @bind-Value=""pw"" Placeholder=""Crie uma senha forte"" />
-        </OmniFormField>
-        <OmniPasswordStrength Password=""@pw"" MinLength=""10"" />
-
-        <OmniCheckBox @bind-Value=""terms"">
-            Li e aceito os <a href=""#"" class=""omni-link"">Termos</a> e a <a href=""#"" class=""omni-link"">Privacidade</a>.
-        </OmniCheckBox>
-
-        <button class=""omni-btn omni-btn-primary omni-btn-block omni-btn-lg"" @onclick=""Register"">Criar conta</button>
-    </div>
-</OmniAuthLayout>";
-}

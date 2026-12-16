@@ -1,0 +1,19 @@
+<PrebuiltFrame Title="Acesso e perfil">
+    @if (!_signedIn)
+    {
+        <p>Conta de teste · ana@example.test · código 246810. Não informe dados reais.</p>
+        <label>E-mail de teste <OmniTextBox Type="email" @bind-Value="_email" /></label>
+        <label>Código de teste <OmniTextBox inputmode="numeric" MaxLength="6" @bind-Value="_code" /></label>
+        <OmniButton Variant="ButtonVariant.Primary" OnClick="SignIn">Acessar conta de teste</OmniButton>
+    }
+    else
+    {
+        <strong>Olá, @_name</strong>
+        <label>Nome de exibição <OmniTextBox MaxLength="60" @bind-Value="_draft" /></label>
+        <article>
+            <OmniButton Variant="ButtonVariant.Primary" OnClick="Save">Salvar perfil</OmniButton>
+            <OmniButton OnClick="SignOut">Sair da conta</OmniButton>
+        </article>
+    }
+    <output>@_message</output>
+</PrebuiltFrame>

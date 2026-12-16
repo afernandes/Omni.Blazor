@@ -29,15 +29,12 @@
         <div class="omni-theme-picker-panel">
             @if (ShowPresets)
             {
-                <label class="omni-theme-picker-section">
+                <div class="omni-theme-picker-section">
                     <span class="omni-theme-picker-label">@Texts.Theme</span>
-                    <select class="omni-input omni-theme-picker-presets" value="@ThemePresetCatalog.Key(Theme.Preset)" @onchange="SelectPresetAsync">
-                        @foreach (var preset in Enum.GetValues<ThemePreset>())
-                        {
-                            <option value="@ThemePresetCatalog.Key(preset)">@PresetLabel(preset)</option>
-                        }
-                    </select>
-                </label>
+                    <OmniSelect TValue="ThemePreset" Class="omni-theme-picker-presets" AriaLabel="@Texts.Theme"
+                                Items="@Presets" TextSelector="PresetLabel" Clearable="false"
+                                Value="@Theme.Preset" ValueChanged="Theme.SetPresetAsync" />
+                </div>
             }
             <div class="omni-theme-picker-section">
                 <div class="omni-theme-picker-label">@Texts.AccentColor</div>

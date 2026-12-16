@@ -22,15 +22,15 @@
                     <div class="palette">
                         @foreach (var kind in Kinds)
                         {
-                            <button @key="kind" type="button" class="omni-btn" draggable="true" data-omni-workflow-kind="@kind"
-                                    @onclick="() => Add(kind, 40 + _nos.Count % 3 * 270, 60 + _nos.Count / 3 * 140)">@kind</button>
+                            <OmniButton Variant="ButtonVariant.Ghost" @key="kind" draggable="true" data-omni-workflow-kind="@kind"
+                                    OnClick="() => Add(kind, 40 + _nos.Count % 3 * 270, 60 + _nos.Count / 3 * 140)">@kind</OmniButton>
                         }
                     </div>
                 </PaletteContent>
                 <ToolbarContent>
-                    <button class="omni-btn" type="button" @onclick="Arrange">Agrupar por responsável</button>
-                    <button class="omni-btn" type="button" @onclick="Simulate">Simular ordem</button>
-                    <label><input type="checkbox" @bind="_allowCycles" /> Permitir ciclos</label>
+                    <OmniButton OnClick="Arrange">Agrupar por responsável</OmniButton>
+                    <OmniButton OnClick="Simulate">Simular ordem</OmniButton>
+                    <OmniCheckBox @bind-Value="_allowCycles" Label="Permitir ciclos" />
                 </ToolbarContent>
             </OmniWorkflowDesigner>
             <output role="status">@_feedback</output>
@@ -41,8 +41,8 @@
             <OmniButton OnClick="@(_ => DownloadAsync())">Baixar fluxo JSON</OmniButton>
             <details>
                 <summary>Importar documento</summary>
-                <label>Documento JSON<textarea rows="5" maxlength="65536" @bind="_input"></textarea></label>
-                <button type="button" class="omni-btn" @onclick="Import">Importar fluxo</button>
+                <label>Documento JSON<OmniTextArea Rows="5" MaxLength="65536" @bind-Value="_input" /></label>
+                <OmniButton OnClick="Import">Importar fluxo</OmniButton>
             </details>
             @if (_savedDocument is not null)
             {
