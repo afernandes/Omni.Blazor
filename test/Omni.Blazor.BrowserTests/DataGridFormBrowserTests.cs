@@ -90,12 +90,18 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture)
 
         AssertNoAxeViolations(await scope.RunAxe());
 
-        await scope.GetByRole(AriaRole.Button, new() { Name = "Adicionar", Exact = true }).ClickAsync();
-        ILocator editor = scope.GetByRole(AriaRole.Dialog, new() { Name = "Novo cliente" });
-        await Assertions.Expect(editor).ToBeVisibleAsync();
-        await Assertions.Expect(editor.Locator(":focus")).ToHaveCountAsync(1);
-        AssertNoAxeViolations(await editor.RunAxe());
-        await editor.GetByRole(AriaRole.Button, new() { Name = "Cancelar", Exact = true }).ClickAsync();
+        var add = scope.GetByRole(AriaRole.Button, new() { Name = "Adicionar", Exact = true });
+        var editor = scope.GetByRole(AriaRole.Dialog, new() { Name = "Novo cliente" });
+        // Exercise both the initial editor and a fresh instance after teardown on the same page.
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            await add.ClickAsync();
+            await Assertions.Expect(editor).ToBeVisibleAsync();
+            await Assertions.Expect(editor.Locator(":focus")).ToHaveCountAsync(1);
+            AssertNoAxeViolations(await editor.RunAxe());
+            await editor.GetByRole(AriaRole.Button, new() { Name = "Cancelar", Exact = true }).ClickAsync();
+            await Assertions.Expect(editor).ToHaveCountAsync(0);
+        }
 
         ILocator moreActions = scope.GetByRole(AriaRole.Button, new() { Name = "Mais ações", Exact = true }).First;
         await moreActions.ClickAsync();
