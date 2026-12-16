@@ -40,6 +40,8 @@ public partial class OmniReportViewer : IDisposable
         if (ReferenceEquals(Source, _bound)) return Task.CompletedTask;
         ArgumentOutOfRangeException.ThrowIfLessThan(Source.PageCount, 1);
         _download?.Cancel();
+        _download = null;
+        _exporting = false;
         _bound = Source;
         _lines = [];
         _number = 1;
@@ -115,13 +117,17 @@ public partial class OmniReportViewer : IDisposable
         catch (OperationCanceledException) when (current.IsCancellationRequested) { }
         catch (Exception error)
         {
+            if (current.IsCancellationRequested) return;
             _status = Texts.InvalidValue;
             await Failed.InvokeAsync(error);
         }
         finally
         {
-            _download = null;
-            _exporting = false;
+            if (_download == current)
+            {
+                _download = null;
+                _exporting = false;
+            }
         }
     }
 

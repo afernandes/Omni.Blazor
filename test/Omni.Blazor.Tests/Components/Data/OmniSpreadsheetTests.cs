@@ -77,6 +77,45 @@ public sealed class OmniSpreadsheetTests : TestContextBase
     }
 
     [Fact]
+    public void WriteXlsx_LogicalResults_UsesNativeBooleansAndImportsAsText()
+    {
+        var book = new Workbook();
+        var sheet = book.Add("Logical");
+        sheet.Set("A1", "=2>1");
+        sheet.Set("B1", "=1>2");
+        using var stream = new MemoryStream();
+        WorkbookExchange.WriteXlsx(book, stream);
+        stream.Position = 0;
+        using (var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true))
+        {
+            using var part = archive.Entries.Single(e => e.FullName.StartsWith("xl/worksheets/", StringComparison.Ordinal)).Open();
+            var xml = System.Xml.Linq.XElement.Load(part);
+            var cells = xml.Descendants(xml.Name.Namespace + "c").ToArray();
+            Assert.Equal(2, cells.Length);
+            Assert.All(cells, cell => Assert.Equal("b", (string?)cell.Attribute("t")));
+            Assert.Equal("1", cells[0].Value);
+            Assert.Equal("0", cells[1].Value);
+        }
+        stream.Position = 0;
+        var copy = WorkbookExchange.ReadXlsx(stream).Sheets.Single();
+        Assert.Equal(bool.TrueString, copy.Raw(new(0, 0)));
+        Assert.Equal(bool.FalseString, copy.Raw(new(0, 1)));
+    }
+
+    [Fact]
+    public void ToCsv_SparseSheet_PreservesEmptyFieldsAndDecimalPrecision()
+    {
+        var sheet = new Workbook().Add("Sparse", 1000, 100);
+        sheet.Set("CV1000", "=1/8");
+        var start = GC.GetAllocatedBytesForCurrentThread();
+        var text = WorkbookExchange.ToCsv(sheet);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - start;
+        Assert.Equal(301005, text.Length);
+        Assert.EndsWith("\"\",\"0.125\"\r\n", text);
+        Assert.True(allocated < 5_000_000, $"Allocated {allocated} bytes");
+    }
+
+    [Fact]
     public void Exchange_TwoSheetsAndCsv_TransfersValuesAndEscapesUntrustedText()
     {
         var book = new Workbook();

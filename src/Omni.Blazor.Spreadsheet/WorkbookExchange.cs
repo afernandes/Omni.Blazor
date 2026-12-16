@@ -49,7 +49,9 @@ public static class WorkbookExchange
         {
             for (int c = 0; c < columns; c++)
             {
-                var value = sheet.Value(new(r, c));
+                var address = new CellAddress(r, c);
+                // Empty fields still occupy their position, but need no evaluation context.
+                var value = sheet.Raw(address).Length == 0 ? "" : sheet.Value(address);
                 var text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
                 if (value is string && text.TrimStart() is ['=' or '+' or '-' or '@' or '＝' or '＋' or '－' or '＠', ..])
                     text = "'" + text;
@@ -99,6 +101,8 @@ public static class WorkbookExchange
                     var cell = new XElement(Main + "c", new XAttribute("r", a.ToString()));
                     var value = sheet.Value(a);
                     if (value is decimal n) cell.Add(new XElement(Main + "v", n));
+                    else if (value is bool flag)
+                        cell.Add(new XAttribute("t", "b"), new XElement(Main + "v", flag ? "1" : "0"));
                     else cell.Add(new XAttribute("t", "inlineStr"), new XElement(Main + "is",
                         new XElement(Main + "t", new XAttribute(XNamespace.Xml + "space", "preserve"), value.ToString())));
                     row.Add(cell);
@@ -149,6 +153,9 @@ public static class WorkbookExchange
                 {
                     "s" when int.TryParse(text, out int i) && (uint)i < strings.Length => strings[i],
                     "s" => throw new InvalidDataException(),
+                    "b" when text is "1" or "true" => bool.TrueString,
+                    "b" when text is "0" or "false" => bool.FalseString,
+                    "b" => throw new InvalidDataException(),
                     "inlineStr" => cell.Element(Main + "is")?.Value ?? "",
                     _ => text
                 };

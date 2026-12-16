@@ -50,6 +50,22 @@ public sealed class BusinessEvolutionBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Report_ExportCsv_DownloadsEveryPageInOrder()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "report-viewer");
+        var viewer = page.Locator(".omni-report-viewer");
+        await Expect(viewer.Locator("article")).ToContainTextAsync("Produto 01");
+        var file = await page.RunAndWaitForDownloadAsync(() => viewer.GetByText("Baixar CSV").ClickAsync());
+        Assert.Equal("report.csv", file.SuggestedFilename);
+        await using var stream = await file.CreateReadStreamAsync();
+        using var reader = new StreamReader(stream);
+        var lines = (await reader.ReadToEndAsync(TestContext.Current.CancellationToken)).Split("\r\n");
+        Assert.Equal("Produto;Quantidade", lines[0]);
+        Assert.Equal(Enumerable.Range(1, 40).Select(n => $"Produto {n:00};{n * 4}"), lines.Skip(1));
+    }
+
+    [Fact]
     public async Task Report_SearchAndZoom_LoadsMatchingPage()
     {
         await using var context = await fixture.CreateContextAsync();
