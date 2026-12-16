@@ -457,12 +457,12 @@ ns.viewportHeight = function () {
   // initial focus and focus restoration as one deterministic unit.
   const contextMenuRegistry = new Map();
 
-  function contextMenuItems(root) {
-    return Array.from(root.querySelectorAll('[role="menuitem"]:not([disabled])'));
+  function menuItemAvailable(item) {
+    return !item.matches(':disabled, [aria-disabled="true"]') && !item.closest('[hidden], [inert]')
+      && item.getClientRects().length > 0 && getComputedStyle(item).visibility !== 'hidden';
   }
 
-  function contextMenuFocus(root, edgeOrDelta) {
-    const items = contextMenuItems(root);
+  function contextMenuFocus(root, edgeOrDelta, items = Array.from(root.querySelectorAll('[role="menuitem"]')).filter(menuItemAvailable)) {
     if (!items.length) return;
     const current = items.indexOf(document.activeElement);
     let next;
@@ -473,6 +473,47 @@ ns.viewportHeight = function () {
       : (current + edgeOrDelta + items.length) % items.length;
     try { items[next].focus({ preventScroll: true }); } catch { items[next].focus(); }
   }
+
+  // Context-menu hosts own their own focus and Escape handling. Other menus
+  // need one keyboard entry point, even when their children change.
+  const menuBindings = new WeakMap();
+  const menuSteps = new Map([['ArrowDown', 1], ['ArrowUp', -1], ['Home', 'first'], ['End', 'last']]);
+
+  ns.attachMenu = function (root) {
+    if (!root?.isConnected || root.closest('.omni-context-menu') || menuBindings.has(root)) return;
+    const items = () => Array.from(root.querySelectorAll('[role="menuitem"]'))
+      .filter(item => item.closest('[role="menu"]') === root);
+    function sync() {
+      const all = items();
+      const enabled = all.filter(menuItemAvailable);
+      const current = enabled.includes(document.activeElement) ? document.activeElement : enabled[0];
+      for (const item of all) item.tabIndex = item === current ? 0 : -1;
+    }
+    function navigate(event) {
+      if (event.target.closest('[role="menu"]') !== root || event.altKey || event.ctrlKey || event.metaKey) return;
+      const step = menuSteps.get(event.key);
+      if (step === undefined) return;
+      event.preventDefault();
+      event.stopPropagation();
+      contextMenuFocus(root, step, items().filter(menuItemAvailable));
+    }
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { childList: true, subtree: true, attributes: true,
+      attributeFilter: ['disabled', 'aria-disabled', 'hidden', 'inert'] });
+    root.addEventListener('keydown', navigate);
+    root.addEventListener('focusin', sync);
+    menuBindings.set(root, { observer, navigate, sync });
+    sync();
+  };
+
+  ns.detachMenu = function (root) {
+    const binding = menuBindings.get(root);
+    if (!binding) return;
+    binding.observer.disconnect();
+    root.removeEventListener('keydown', binding.navigate);
+    root.removeEventListener('focusin', binding.sync);
+    menuBindings.delete(root);
+  };
 
   function contextMenuOpener(entry) {
     if (entry.opener && entry.opener.isConnected) return entry.opener;

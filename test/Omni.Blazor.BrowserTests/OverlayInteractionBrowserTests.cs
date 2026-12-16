@@ -129,6 +129,37 @@ public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Menu_KeyboardInPopover_SkipsDisabledItemsAndWraps()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trigger = page.GetByRole(AriaRole.Button, new() { Name = "Mais opções", Exact = true }).First;
+        await trigger.FocusAsync();
+        await trigger.PressAsync("Enter");
+        var panel = page.GetByRole(AriaRole.Dialog, new() { Name = "Mais opções" });
+        var items = panel.GetByRole(AriaRole.Menuitem);
+        await Expect(items.First).ToHaveAttributeAsync("tabindex", "0");
+        await items.Nth(1).EvaluateAsync("item => item.disabled = true");
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(items.First).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("ArrowDown");
+        await Expect(items.Nth(2)).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("End");
+        await Expect(items.Last).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("ArrowDown");
+        await Expect(items.First).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("ArrowUp");
+        await Expect(items.Last).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Home");
+        await Expect(items.First).ToBeFocusedAsync();
+        await Expect(panel.Locator("[role=menuitem][tabindex='0']")).ToHaveCountAsync(1);
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(trigger).ToBeFocusedAsync();
+    }
+
+    [Fact]
     public async Task Popover_EscapeInsidePanel_ReturnsToTrigger()
     {
         await using var context = await fixture.CreateContextAsync();

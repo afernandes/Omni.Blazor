@@ -51,7 +51,7 @@
         <OmniMenuBarItem Icon=""package"" Text=""Prontos"" Description=""Aguardando retirada"" Meta=""6"" MetaKind=""MenuMetaKind.Good"" />
     </OmniMenuBarItem>
 </OmniMenuBar>")">
-            <OmniMenuBar>
+            <OmniMenuBar AriaLabel="Navegação básica">
                 <OmniMenuBarItem Text="Visão geral" Icon="layout-dashboard" OnClick="@(() => Pick("Visão geral"))" />
                 <OmniMenuBarItem Text="Pedidos" Icon="shopping-cart" Count="28">
                     <OmniMenuBarItem Icon="shopping-cart" Text="Em aberto" Description="Aguardando confirmação" Meta="4" OnClick="@(() => Pick("Em aberto"))" />
@@ -70,7 +70,7 @@
     <OmniMenuBarItem GroupLabel=""Frequentes"" Icon=""dollar-sign"" Text=""Vendas"" Description=""Por período e canal"" />
     <OmniMenuBarItem Icon=""dollar-sign"" Text=""Financeiro"" Description=""Fluxo de caixa e DRE"" />
 </OmniMenuBarItem>")">
-            <OmniMenuBar>
+            <OmniMenuBar AriaLabel="Grupos e rodapé">
                 <OmniMenuBarItem Text="Relatórios" Icon="bar-chart"
                                   FooterText="Criar relatório personalizado" FooterKbd="⌘ R">
                     <OmniMenuBarItem GroupLabel="Frequentes" Icon="dollar-sign" Text="Vendas" Description="Por período, canal e produto" OnClick="@(() => Pick("Vendas"))" />
@@ -96,7 +96,7 @@
         <div class=""omni-menubar-mega-promo"">…</div>
     </DropdownContent>
 </OmniMenuBarItem>")">
-            <OmniMenuBar>
+            <OmniMenuBar AriaLabel="Mega-menu">
                 <OmniMenuBarItem Text="Início" Icon="layout-dashboard" OnClick="@(() => Pick("Início"))" />
                 <OmniMenuBarItem Text="Cardápio" Icon="grid">
                     <DropdownContent>
@@ -142,7 +142,7 @@
         <OmniMenuBarItem Icon=""grid"" Text=""Burger""  Description=""Chapa""  Meta=""3"" />
     </OmniMenuBarItem>
 </OmniMenuBarItem>")">
-            <OmniMenuBar>
+            <OmniMenuBar AriaLabel="Submenus de vários níveis">
                 <OmniMenuBarItem Text="Pedidos" Icon="shopping-cart" Count="28">
                     <OmniMenuBarItem Icon="shopping-cart" Text="Em aberto" Description="Aguardando confirmação" Meta="4" OnClick="@(() => Pick("Em aberto"))" />
                     <OmniMenuBarItem Icon="zap" Text="Na cozinha" Description="Em preparação agora"
@@ -189,7 +189,7 @@
             <div class="omni-stack omni-stack-16">
                 <div>
                     <div class="omni-eyebrow" style="margin-bottom:6px;">Trigger = Hover</div>
-                    <OmniMenuBar Trigger="MenuTrigger.Hover">
+                    <OmniMenuBar AriaLabel="Abrir ao passar o ponteiro" Trigger="MenuTrigger.Hover">
                         <OmniMenuBarItem Text="Arquivo" Icon="file-text">
                             <OmniMenuBarItem Icon="plus" Text="Novo" OnClick="@(() => Pick("Novo"))" />
                             <OmniMenuBarItem Icon="grid" Text="Abrir" OnClick="@(() => Pick("Abrir"))" />
@@ -201,7 +201,7 @@
                 </div>
                 <div>
                     <div class="omni-eyebrow" style="margin-bottom:6px;">Trigger = Click</div>
-                    <OmniMenuBar Trigger="MenuTrigger.Click">
+                    <OmniMenuBar AriaLabel="Abrir ao clicar" Trigger="MenuTrigger.Click">
                         <OmniMenuBarItem Text="Arquivo" Icon="file-text">
                             <OmniMenuBarItem Icon="plus" Text="Novo" OnClick="@(() => Pick("Novo"))" />
                             <OmniMenuBarItem Icon="grid" Text="Abrir" OnClick="@(() => Pick("Abrir"))" />
