@@ -146,6 +146,9 @@ public partial class OmniTreeGrid<TItem>
     internal int ErrorCount => _hierarchy.ErrorCount;
 
     private IReadOnlyList<HierarchyRow<TItem>> Rows => _hierarchy.Rows;
+
+    private int AccessibleRowCount => 1 + Math.Max(1, Rows.Count)
+        + (ErrorCount == 0 ? 0 : Rows.Count(row => TryGetError(row.Key, out _)));
     private int ColumnSpan => Math.Max(1, _columns.Count);
     private bool LimitReached => _hierarchy.LimitReached;
     private OmniTreeGridColumn<TItem>? HierarchyColumn =>

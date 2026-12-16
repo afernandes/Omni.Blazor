@@ -81,20 +81,29 @@
                  OnFilesSelected=""UploadAsync"" />")">
             @if (Uploads.Enabled)
             {
-                <OmniFileUpload Multiple
-                                 Accept=".png,.jpg,.jpeg,.pdf"
-                                 MaxFileSize="@(10L * 1024 * 1024)"
-                                 MaxFileCount="5"
-                                 LabelText="Envia mesmo — solta uma imagem ou PDF"
-                                 HintText="JPG / PNG / PDF · até 10 MiB por lote"
-                                 OnFilesSelected="UploadAsync" />
-
+                <div inert="@_uploading">
+                    <OmniFileUpload @key="_batch" Multiple
+                                     Accept=".png,.jpg,.jpeg,.pdf"
+                                     MaxFileSize="@(10L * 1024 * 1024)"
+                                     MaxFileCount="5"
+                                     LabelText="Envia mesmo — solta uma imagem ou PDF"
+                                     HintText="JPG / PNG / PDF · até 10 MiB por lote"
+                                     OnFilesSelected="UploadAsync" />
+                </div>
                 @if (_uploading)
                 {
-                    <div class="omni-row omni-row-gap-8" style="margin-top:12px;">
-                        <OmniSpinner Size="ComponentSize.Sm" />
-                        <span class="omni-meta">Enviando @_pendingCount arquivo(s)…</span>
+                    <div class="omni-stack omni-stack-8">
+                        <OmniProgress Value="@_progress" role="progressbar" aria-label="Envio de arquivos"
+                                      aria-valuenow="@_progress" />
+                        <div class="omni-row omni-row-gap-8">
+                            <span class="omni-meta">@(_progress == 100 ? "Aguardando confirmação" : $"Enviando {_pendingCount} arquivo(s) · {_progress}%")</span>
+                            <OmniButton Text="Cancelar envio" OnClick="@(_ => CancelUpload())" />
+                        </div>
                     </div>
+                }
+                else if (_outcome is not null)
+                {
+                    <div role="status">@_outcome</div>
                 }
 
                 @if (_uploaded.Count > 0)

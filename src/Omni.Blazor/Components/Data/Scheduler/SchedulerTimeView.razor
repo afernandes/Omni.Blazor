@@ -366,7 +366,7 @@
     }
 
     private string AriaLabel(OmniAppointmentData a)
-        => $"{a.Text} — {a.Start.ToString(TimeFormat, Culture)}";
+        => $"{TimeRange(a)} {a.Text}";
 
     private void OnDragStart(OmniAppointmentData appt) => _dragged = appt;
 

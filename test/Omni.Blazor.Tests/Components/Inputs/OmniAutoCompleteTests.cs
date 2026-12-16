@@ -148,6 +148,44 @@ public class OmniAutoCompleteTests : TestContextBase
     }
 
     [Fact]
+    public async Task Open_AfterEscape_ActivatesFirstLocalOption()
+    {
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.Items, new[] { "First", "Last" })
+            .Add(c => c.TextSelector, value => value));
+        var input = cut.Find("input");
+        await input.FocusAsync(new());
+        input.KeyDown("End");
+        Assert.Equal("Last", cut.Find(".omni-autocomplete-option.omni-active").TextContent);
+        input.KeyDown("Escape");
+        input.KeyDown("ArrowDown");
+        Assert.Equal("First", cut.Find(".omni-autocomplete-option.omni-active").TextContent);
+    }
+
+    [Fact]
+    public async Task Enter_FailedNextPage_DoesNotSelectHiddenResult()
+    {
+        string? selection = null;
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.ItemsProvider, (request, _) => request.Skip == 0
+                ? ValueTask.FromResult(new OmniItemsPage<string>(["Ana"], 2))
+                : throw new InvalidOperationException("Page unavailable"))
+            .Add(c => c.ProviderPageSize, 1)
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.ValueChanged, value => selection = value)
+            .Add(c => c.TextSelector, value => value));
+
+        await cut.Find("input").FocusAsync(new());
+        await cut.Find(".omni-autocomplete-load-more").ClickAsync(new());
+        Assert.Empty(cut.FindAll("[role=option]"));
+        await cut.Find("input").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        Assert.Null(selection);
+        await cut.Find("[role=alert] button").ClickAsync(new());
+        await cut.Find("input").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        Assert.Equal("Ana", selection);
+    }
+
+    [Fact]
     public async Task ItemsProvider_cancels_superseded_search_and_latest_result_wins()
     {
         var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

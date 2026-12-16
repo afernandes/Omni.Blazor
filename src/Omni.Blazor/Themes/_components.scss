@@ -8337,6 +8337,9 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 }
 .omni-scheduler-nav-left {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
   align-items: center;
   gap: 10px;
 }
@@ -8367,9 +8370,12 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   font-size: 15px;
   font-weight: 600;
   text-transform: capitalize;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .omni-scheduler-nav-views {
+  max-width: 100%;
+  flex-wrap: wrap;
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -8467,6 +8473,8 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   color: var(--omni-fg-soft);
   transform: translateY(-7px);
 }
+// The first hour has no previous slot above it. Keep it below the sticky header.
+.omni-scheduler-tv-slotlabel:first-child { transform: none; }
 .omni-scheduler-tv-col {
   flex: 1 1 0;
   min-width: 0;

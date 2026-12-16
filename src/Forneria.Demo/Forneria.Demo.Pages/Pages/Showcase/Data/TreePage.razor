@@ -79,7 +79,7 @@
     <OmniTreeLevel Text=""@(o => ((MenuNode)o).Name)"" Icon=""@(o => ((MenuNode)o).Icon)"" HasChildren=""@(_ => false)"" />
 </OmniTree>")">
             <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;">
-                <div style="border:1px solid var(--omni-line);border-radius:8px;background:var(--omni-bg-elev);padding:8px;min-width:320px;">
+                <div style="border:1px solid var(--omni-line);border-radius:8px;background:var(--omni-bg-elev);padding:8px;width:min(100%, 320px);min-width:0;">
                     <OmniTree Data="@_cats" @bind-Value="_selected">
                         <OmniTreeLevel Text="@(o => ((MenuNode)o).Name)" Children="@(o => ((MenuNode)o).Children)" Icon="@(o => ((MenuNode)o).Icon)" Expanded="@(_ => true)" />
                         <OmniTreeLevel Text="@(o => ((MenuNode)o).Name)" Icon="@(o => ((MenuNode)o).Icon)" HasChildren="@(_ => false)" />
@@ -98,7 +98,7 @@
     <OmniTreeLevel Text=""@(o => ((MenuNode)o).Name)"" Icon=""@(o => ((MenuNode)o).Icon)"" HasChildren=""@(_ => false)"" />
 </OmniTree>")">
             <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;">
-                <div style="border:1px solid var(--omni-line);border-radius:8px;background:var(--omni-bg-elev);padding:8px;min-width:320px;">
+                <div style="border:1px solid var(--omni-line);border-radius:8px;background:var(--omni-bg-elev);padding:8px;width:min(100%, 320px);min-width:0;">
                     <OmniTree Data="@_cats" AllowCheckboxes @bind-CheckedValues="_checked">
                         <OmniTreeLevel Text="@(o => ((MenuNode)o).Name)" Children="@(o => ((MenuNode)o).Children)" Icon="@(o => ((MenuNode)o).Icon)" Expanded="@(_ => true)" />
                         <OmniTreeLevel Text="@(o => ((MenuNode)o).Name)" Icon="@(o => ((MenuNode)o).Icon)" HasChildren="@(_ => false)" />

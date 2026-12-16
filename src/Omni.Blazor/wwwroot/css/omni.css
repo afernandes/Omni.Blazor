@@ -12867,6 +12867,9 @@ button.omni-upload-file-remove:hover {
 
 .omni-scheduler-nav-left {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
   align-items: center;
   gap: 10px;
 }
@@ -12901,10 +12904,13 @@ button.omni-upload-file-remove:hover {
   font-size: 15px;
   font-weight: 600;
   text-transform: capitalize;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .omni-scheduler-nav-views {
+  max-width: 100%;
+  flex-wrap: wrap;
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -13030,6 +13036,10 @@ button.omni-upload-file-remove:hover {
   font-size: 11px;
   color: var(--omni-fg-soft);
   transform: translateY(-7px);
+}
+
+.omni-scheduler-tv-slotlabel:first-child {
+  transform: none;
 }
 
 .omni-scheduler-tv-col {

@@ -14,9 +14,9 @@
     per-level/per-item templates, and leading icons.
 *@
 
-<div class="@RootCss" style="@Style" @attributes="Attributes" role="tree"
+<div @ref="Element" class="@RootCss" style="@Style" @attributes="Attributes" role="tree"
      aria-multiselectable="@(AllowCheckboxes ? "true" : null)" tabindex="-1"
-     @onkeydown="OnKeyDownAsync" @onkeydown:preventDefault="_preventKeyDefault">
+     @onkeydown="OnKeyDownAsync">
     <ul class="omni-tree-list" role="none">
         <CascadingValue Value="this" IsFixed="true">
             @ChildContent
@@ -75,7 +75,6 @@
     private HashSet<object> _checked = new();
     private IEnumerable<object>? _checkedSnapshot;
     private OmniTreeItem? _focusedItem;
-    private bool _preventKeyDefault;
 
     private string RootCss => CssBuilder.Default("omni-tree")
         .AddClass("omni-tree-checkable", AllowCheckboxes)
@@ -145,69 +144,6 @@
         _focusedItem = item;
         NotifyItems();
         await item.FocusAsync();
-    }
-
-    private async Task OnKeyDownAsync(KeyboardEventArgs e)
-    {
-        var visible = VisibleNodes();
-        if (visible.Count == 0) { _preventKeyDefault = false; return; }
-
-        var current = _focusedItem is not null && visible.Contains(_focusedItem)
-            ? _focusedItem : visible[0];
-        var idx = visible.IndexOf(current);
-        _preventKeyDefault = false;
-
-        switch (e.Key)
-        {
-            case "ArrowDown":
-                _preventKeyDefault = true;
-                if (idx < visible.Count - 1) await FocusNodeAsync(visible[idx + 1]);
-                break;
-            case "ArrowUp":
-                _preventKeyDefault = true;
-                if (idx > 0) await FocusNodeAsync(visible[idx - 1]);
-                break;
-            case "ArrowRight":
-                _preventKeyDefault = true;
-                if (current.CanExpand && !current.IsExpanded)
-                {
-                    await current.ExpandAsync();
-                }
-                else if (current.CanExpand && current.IsExpanded)
-                {
-                    var first = current.ChildItems.FirstOrDefault();
-                    if (first is not null) await FocusNodeAsync(first);
-                }
-                break;
-            case "ArrowLeft":
-                _preventKeyDefault = true;
-                if (current.CanExpand && current.IsExpanded)
-                {
-                    await current.CollapseAsync();
-                }
-                else if (current.Parent is not null)
-                {
-                    await FocusNodeAsync(current.Parent);
-                }
-                break;
-            case "Home":
-                _preventKeyDefault = true;
-                await FocusNodeAsync(visible[0]);
-                break;
-            case "End":
-                _preventKeyDefault = true;
-                await FocusNodeAsync(visible[^1]);
-                break;
-            case " ":
-                _preventKeyDefault = true;
-                if (AllowCheckboxes) await current.CheckFromKeyboardAsync();
-                else await current.SelectFromKeyboardAsync();
-                break;
-            case "Enter":
-                if (AllowCheckboxes) await current.CheckFromKeyboardAsync();
-                else await current.SelectFromKeyboardAsync();
-                break;
-        }
     }
 
     // ─── Selection ────────────────────────────────────────────────────────

@@ -25,7 +25,7 @@
 
     @* @ref no SVG (não no wrapper) — wrapper inclui legenda, então tamanho
        do wrapper ≠ tamanho do SVG. ResizeObserver no SVG mede o que importa. *@
-    <svg @ref="_hostEl" class="omni-chart-svg" viewBox="@ViewBox" preserveAspectRatio="none" role="img" aria-label="@(AriaLabel ?? Title ?? Texts.Chart)">
+    <svg @ref="_hostEl" class="omni-chart-svg" viewBox="@ViewBox" preserveAspectRatio="none" role="img" aria-label="@AccessibleChartName">
         @if (_isPie && _series.Count > 0)
         {
             @foreach (var slice in PieSlices())
@@ -78,10 +78,11 @@
         }
         else if (_series.Count > 0 && _categories.Length > 0)
         {
+            var ticks = PrepareAxisLabels();
             @* Grid *@
             @if (ShowGrid)
             {
-                @foreach (var yTick in YTicks())
+                @foreach (var yTick in ticks)
                 {
                     <line x1="@F(_marginL)" x2="@F(VW - _marginR)"
                           y1="@F(yTick.Y)" y2="@F(yTick.Y)"
@@ -100,7 +101,7 @@
                   stroke="var(--omni-line-strong)" stroke-width="0.7" />
 
             @* Y tick labels *@
-            @foreach (var yTick in YTicks())
+            @foreach (var yTick in ticks)
             {
                 @RenderSvgText(_marginL - 5, yTick.Y + 3.5, yTick.Label, "end", "omni-chart-tick", null)
             }
@@ -110,14 +111,14 @@
             {
                 @foreach (var (label, x) in NumericXTicks())
                 {
-                    @RenderSvgText(x, VH - _marginB + 12, label, "middle", "omni-chart-tick", null)
+                    @RenderSvgText(TickCenter(x, label), VH - _marginB + 12, label, "middle", "omni-chart-tick", null)
                 }
             }
             else
             {
                 @foreach (var (label, x, _) in XTickLabels())
                 {
-                    @RenderSvgText(x, VH - _marginB + 12, label, "middle", "omni-chart-tick", null)
+                    @RenderSvgText(TickCenter(x, label), VH - _marginB + 12, label, "middle", "omni-chart-tick", null)
                 }
             }
 
@@ -555,10 +556,11 @@
 
     private IEnumerable<(string Label, double X, int Index)> XTickLabels()
     {
-        var labelEvery = Math.Max(1, _categories.Length / 12);
+        var labelEvery = CategoryStride();
         for (int i = 0; i < _categories.Length; i++)
         {
-            if (i % labelEvery != 0 && i != _categories.Length - 1) continue;
+            if (i != _categories.Length - 1 && (i % labelEvery != 0 ||
+                (i != 0 && _categories.Length - 1 - i < labelEvery))) continue;
             yield return (_categories[i], CategoryX(i), i);
         }
     }
