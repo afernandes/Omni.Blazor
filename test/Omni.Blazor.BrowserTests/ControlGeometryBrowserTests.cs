@@ -21,14 +21,19 @@ public sealed class ControlGeometryBrowserTests(BrowserFixture fixture)
         {
             await page.GotoAsync($"{fixture.BaseUrl}/showcase/{route}");
             await BrowserFixture.WaitForNavigationFocusAsync(page);
+            await page.AddStyleTagAsync(new() { Content = "* { transition: none !important; }" });
             var control = page.Locator($".omni-section-demo {selector}").First;
             await Expect(control).ToBeVisibleAsync();
             foreach (var density in new[] { "compact", "comfortable", "spacious" })
             {
-                await page.EvaluateAsync("d => document.documentElement.dataset.density = d", density);
-                var height = await control.EvaluateAsync<int>("e => e.offsetHeight");
+                var height = await control.EvaluateAsync<int>("""
+                    (element, density) => {
+                        document.documentElement.dataset.density = density;
+                        return element.offsetHeight;
+                    }
+                    """, density);
                 if (route == "textbox") reference.Add(density, height);
-                Assert.InRange(Math.Abs(reference[density] - height), 0, 1);
+                Assert.True(Math.Abs(reference[density] - height) <= 1, $"{selector} {density} {height} vs {reference[density]}");
                 if (route == "numeric")
                 {
                     var spin = control.Locator(".omni-numeric-spinner button");

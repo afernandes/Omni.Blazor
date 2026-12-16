@@ -77,7 +77,8 @@ ns.viewportHeight = function () {
     const maxHeight = Math.max(0, viewportHeight - margin * 2);
 
     floating.style.maxWidth = maxWidth + 'px';
-    floating.style.maxHeight = maxHeight + 'px';
+    const listbox = floating.getAttribute('role') === 'listbox';
+    floating.style.maxHeight = (listbox ? Math.min(maxHeight, 280) : maxHeight) + 'px';
     floating.style.overflow = 'auto';
     floating.style.inset = 'auto';
     floating.style.margin = '0';
@@ -85,6 +86,7 @@ ns.viewportHeight = function () {
     floating.style.top = '0px';
 
     const anchorRect = anchor.getBoundingClientRect();
+    if (listbox) floating.style.width = Math.min(maxWidth, anchorRect.width) + 'px';
     const floatingRect = floating.getBoundingClientRect();
     const direction = getComputedStyle(anchor).direction;
 
@@ -176,6 +178,42 @@ ns.viewportHeight = function () {
       try { floating.hidePopover(); } catch { }
     }
     detachFloatingPopoverListeners();
+  };
+
+  // Keep focus on the combobox. Scroll the panel only, never the document.
+  ns.mountOptionPanel = function (panel) {
+    const anchor = panel?.parentElement;
+    const trigger = anchor?.querySelector('[role="combobox"]');
+    if (!trigger || !panel.isConnected) return null;
+    const floating = typeof panel.showPopover === 'function';
+    if (floating) {
+      panel.setAttribute('popover', 'manual');
+      ns.floatingPopoverOpen(anchor, panel, 4);
+    }
+    function reveal() {
+      const active = panel.querySelector('[role="option"].omni-active');
+      if (!active) return;
+      const host = panel.getBoundingClientRect();
+      const item = active.getBoundingClientRect();
+      if (item.bottom > host.bottom - 4) panel.scrollTop += item.bottom - host.bottom + 4;
+      else if (item.top < host.top + 4) panel.scrollTop -= host.top + 4 - item.top;
+    }
+    function navigate(event) {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+      if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key) ||
+          (trigger.tagName === 'INPUT' && event.key === 'Enter')) event.preventDefault();
+    }
+    const observer = new MutationObserver(reveal);
+    observer.observe(panel, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    trigger.addEventListener('keydown', navigate);
+    reveal();
+    return {
+      dispose() {
+        observer.disconnect();
+        trigger.removeEventListener('keydown', navigate);
+        if (floating) ns.floatingPopoverClose(panel);
+      }
+    };
   };
 
   // Flyout viewport-flip helper — keeps nested submenus inside the window.

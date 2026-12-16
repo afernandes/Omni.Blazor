@@ -4698,6 +4698,12 @@ button.omni-calendar-day.omni-calendar-day-range-hover-end {
   padding-right: 38px;
 }
 
+.omni-autocomplete-panel[popover],
+.omni-select-panel[popover] {
+  position: fixed;
+  color: var(--omni-fg);
+}
+
 .omni-autocomplete-panel,
 .omni-select-panel {
   position: absolute;
@@ -4743,7 +4749,7 @@ button.omni-select-option.omni-active {
 
 button.omni-autocomplete-option.omni-selected,
 button.omni-select-option.omni-selected {
-  color: var(--omni-accent);
+  color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg));
 }
 
 .omni-select-option-text {

@@ -2442,6 +2442,11 @@ button.omni-calendar-day.omni-calendar-day-range-hover-end {
 // ——— AutoComplete ————————————————————————————————————————————————————
 .omni-autocomplete { position: relative; }
 .omni-autocomplete .omni-input { padding-right: 38px; }
+.omni-autocomplete-panel[popover],
+.omni-select-panel[popover] {
+  position: fixed;
+  color: var(--omni-fg);
+}
 .omni-autocomplete-panel,
 .omni-select-panel {
   position: absolute;
@@ -2473,7 +2478,7 @@ button.omni-autocomplete-option.omni-active,
 button.omni-select-option:hover,
 button.omni-select-option.omni-active { background: var(--omni-bg-sunken); }
 button.omni-autocomplete-option.omni-selected,
-button.omni-select-option.omni-selected { color: var(--omni-accent); }
+button.omni-select-option.omni-selected { color: color-mix(in oklab, var(--omni-accent) 40%, var(--omni-fg)); }
 .omni-select-option-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .omni-autocomplete-status,
 .omni-select-status {

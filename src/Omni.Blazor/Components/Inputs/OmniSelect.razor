@@ -3,6 +3,7 @@
 @inherits FormComponent<TValue>
 @implements IAsyncDisposable
 @inject ClickOutsideService ClickOutside
+@inject IOmniOverlayJsModule Overlay
 
 @* Single-choice select with bounded local or cancellable server-side options. *@
 
@@ -14,6 +15,7 @@
             disabled="@Disabled"
             role="combobox"
             aria-haspopup="listbox"
+            aria-activedescendant="@ActiveOptionId"
             aria-controls="@(_open ? $"{_id}-listbox" : null)"
             aria-expanded="@(_open ? "true" : "false")"
             aria-busy="@(_loading ? "true" : "false")"
@@ -50,7 +52,7 @@
 
     @if (_open)
     {
-        <div id="@($"{_id}-listbox")"
+        <div @ref="_panel" id="@($"{_id}-listbox")"
              class="omni-select-panel"
              role="listbox"
              @onclick:stopPropagation>
@@ -103,6 +105,8 @@
                     var active = index == _highlightedIndex;
                     <button @key="item"
                             type="button"
+                            id="@OptionId(index)"
+                            tabindex="-1"
                             role="option"
                             aria-selected="@(selected ? "true" : "false")"
                             class="@OptionCss(active, selected)"

@@ -21,6 +21,26 @@ public partial class OmniSelect<TValue>
     private bool _suppressNextTriggerClick;
     private ElementReference _trigger;
     private int _highlightedIndex;
+    private ElementReference _panel;
+    private OptionPanelRegistration? _panelRegistration;
+
+    private string OptionId(int index) => $"{_id}-option-{index}";
+
+    private string? ActiveOptionId => _open && _providerError is null && (uint)_highlightedIndex < (uint)_items.Count
+        ? OptionId(_highlightedIndex)
+        : null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (!_open || IsDisposed || _panelRegistration is not null) return;
+        _panelRegistration = new OptionPanelRegistration();
+        await _panelRegistration.AttachAsync(Overlay, _panel);
+    }
+
+    private ValueTask ReleasePanelAsync() =>
+        Interlocked.Exchange(ref _panelRegistration, null)?.DisposeAsync() ?? ValueTask.CompletedTask;
+
     private int _providerTotalCount;
     private string _typeBuffer = string.Empty;
     private DateTime _lastTypeUtc = DateTime.MinValue;
@@ -240,7 +260,9 @@ public partial class OmniSelect<TValue>
     {
         if (!_open && _clickOutsideHandle is null) return;
         _open = false;
+        var releasing = ReleasePanelAsync();
         CancelProviderRequest();
+        await releasing;
         await ReleaseClickOutsideAsync();
         if (!IsDisposed) StateHasChanged();
     }
@@ -414,13 +436,17 @@ public partial class OmniSelect<TValue>
         return true;
     }
 
-    private static async Task ReleaseOwnedResourcesAsync(
+    private async Task ReleaseOwnedResourcesAsync(
         IAsyncDisposable? handle,
         DotNetObjectReference<OmniSelect<TValue>>? reference)
     {
         try
         {
-            if (handle is not null) await handle.DisposeAsync();
+            try { await ReleasePanelAsync(); }
+            finally
+            {
+                if (handle is not null) await handle.DisposeAsync();
+            }
         }
         finally
         {
