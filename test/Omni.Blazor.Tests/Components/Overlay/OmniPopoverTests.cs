@@ -114,7 +114,7 @@ public class OmniPopoverTests : TestContextBase
     }
 
     [Fact]
-    public void Open_panel_is_an_aria_modal_dialog()
+    public void Popover_Open_LabelsNonModalDialogWithTrigger()
     {
         var cut = Render<OmniPopover>(p => p
             .Add(c => c.Trigger, Probe())
@@ -124,7 +124,8 @@ public class OmniPopoverTests : TestContextBase
 
         var panel = cut.Find(".omni-popover");
         Assert.Equal("dialog", panel.GetAttribute("role"));
-        Assert.Equal("true", panel.GetAttribute("aria-modal"));
+        Assert.Equal("false", panel.GetAttribute("aria-modal"));
+        Assert.Equal(cut.Find(".omni-popover-trigger").Id, panel.GetAttribute("aria-labelledby"));
     }
 
     [Fact]

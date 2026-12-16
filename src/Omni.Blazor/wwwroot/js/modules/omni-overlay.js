@@ -568,6 +568,14 @@ ns.viewportHeight = function () {
     popoverResizeTimer = setTimeout(popoverReflowAll, 60);
   }
 
+  ns.restorePopoverTrigger = function (wrap) {
+    const panel = wrap?.querySelector(':scope > .omni-popover');
+    if (!panel?.contains(document.activeElement)) return;
+    const trigger = wrap.querySelector(':scope > .omni-popover-trigger');
+    trigger?.querySelector('button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])')
+      ?.focus({ preventScroll: true });
+  };
+
   ns.popoverRegister = function (wrap) {
     if (!wrap) return;
     popoverRegistry.set(wrap, true);

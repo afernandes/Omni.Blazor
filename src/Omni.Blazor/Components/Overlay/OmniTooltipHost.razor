@@ -7,7 +7,7 @@
 
 @if (Tooltip.IsOpen)
 {
-    <div class="omni-tooltip" style="left:@(Tooltip.X)px; top:@(Tooltip.Y + 10)px; transform: translate(-50%, 0);">
+    <div class="omni-tooltip" role="tooltip" style="@Position">
         @if (Tooltip.Content is not null) { @Tooltip.Content }
         else { @Tooltip.Text }
     </div>

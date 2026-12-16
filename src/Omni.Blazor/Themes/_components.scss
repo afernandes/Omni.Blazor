@@ -4777,7 +4777,15 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 
 // ——— Tooltip —————————————————————————————————————————————————————————
 .omni-tooltip {
-  position: absolute;
+  position: fixed;
+  left: var(--omni-tip-x);
+  top: var(--omni-tip-y);
+  width: max-content;
+  overflow-wrap: anywhere;
+  transform: translate(
+    clamp(calc(8px - var(--omni-tip-x)), -50%, calc(100vw - var(--omni-tip-x) - 100% - 8px)),
+    clamp(calc(8px - var(--omni-tip-y)), 0px, calc(100vh - var(--omni-tip-y) - 100% - 8px))
+  );
   z-index: var(--omni-z-tooltip);
   background: var(--omni-fg);
   color: var(--omni-bg);
@@ -4786,7 +4794,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   font-size: 12px;
   font-weight: 500;
   box-shadow: var(--omni-shadow);
-  max-width: 240px;
+  max-width: min(240px, 100vw - 16px);
   pointer-events: none;
   animation: omni-fade-in 100ms ease-out;
 }
