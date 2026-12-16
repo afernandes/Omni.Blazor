@@ -1,0 +1,30 @@
+.wf-demo-content {
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+    .wf-demo-content {
+        padding: 20px 12px 80px;
+    }
+
+    .wf-demo-content > h1 {
+        font-size: 22px;
+    }
+
+    .wf-demo-content .omni-row-grid {
+        column-gap: 0;
+    }
+
+    .wf-demo-content ::deep .omni-card {
+        min-width: 0;
+    }
+}
+
+.wf-variants {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: 12px;
+}

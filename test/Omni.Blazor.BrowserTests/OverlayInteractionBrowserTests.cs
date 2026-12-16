@@ -160,6 +160,33 @@ public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Drawer_NarrowViewport_KeepsVariantSelectorReachable()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.SetViewportSizeAsync(360, 800);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/wireframes/drawer-variants");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var drawer = page.Locator(".omni-drawer").First;
+        await Expect(drawer).ToHaveAttributeAsync("inert", "");
+        var group = page.GetByRole(AriaRole.Group, new() { Name = "Variante do Drawer" });
+        foreach (var variant in new[] { "Persistent", "Mini", "Temporary", "Responsive" })
+        {
+            var button = group.GetByRole(AriaRole.Button, new() { Name = variant, Exact = true });
+            await button.ClickAsync();
+            await Expect(button).ToHaveAttributeAsync("aria-pressed", "true");
+            await Expect(drawer).ToHaveAttributeAsync("data-variant", variant.ToLowerInvariant());
+            if (variant is "Temporary" or "Responsive") await Expect(drawer).ToHaveAttributeAsync("inert", "");
+            await page.WaitForFunctionAsync("""
+                () => {
+                    const main = document.querySelector('.omni-main');
+                    return main.scrollWidth <= main.clientWidth + 1;
+                }
+                """);
+        }
+    }
+
+    [Fact]
     public async Task Popover_EscapeInsidePanel_ReturnsToTrigger()
     {
         await using var context = await fixture.CreateContextAsync();
