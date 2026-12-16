@@ -30,11 +30,11 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
         return true;
     }
 
-    private object Expression(int precedence = 0)
+    private object Expression(int precedence = 0, bool evaluate = true)
     {
         consume();
         if (++_depth > 40) throw new FormatException();
-        object value = Atom();
+        object value = Atom(evaluate);
         while (true)
         {
             Skip();
@@ -45,7 +45,8 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
             _index++;
             var equal = (op == '<' || op == '>') && Take("=");
             var different = op == '<' && !equal && Take(">");
-            var right = Expression(rank);
+            var right = Expression(rank, evaluate);
+            if (!evaluate) continue;
             value = op switch
             {
                 '+' => Number(value) + Number(right),
@@ -62,13 +63,18 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
         return value;
     }
 
-    private object Atom()
+    private object Atom(bool evaluate)
     {
-        if (Take("-")) return -Number(Expression(3));
-        if (Take("+")) return Number(Expression(3));
+        var negative = Take("-");
+        if (negative || Take("+"))
+        {
+            var operand = Expression(3, evaluate);
+            if (!evaluate) return 0m;
+            return negative ? -Number(operand) : Number(operand);
+        }
         if (Take("("))
         {
-            var value = Expression();
+            var value = Expression(evaluate: evaluate);
             if (!Take(")")) throw new FormatException();
             return value;
         }
@@ -85,17 +91,32 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
         if (bool.TryParse(token, out bool flag)) return flag;
         if (Take("("))
         {
+            // Parse both branches under the same depth and work limits. Only the
+            // selected branch may read cells, create dependencies or perform arithmetic.
+            if (token.Equals("IF", StringComparison.OrdinalIgnoreCase))
+            {
+                var condition = Expression(evaluate: evaluate);
+                var selected = evaluate && Convert.ToBoolean(condition, Culture);
+                if (!Take(",")) throw new FormatException();
+                var whenTrue = Expression(evaluate: selected);
+                if (!Take(",")) throw new FormatException();
+                var whenFalse = Expression(evaluate: evaluate && !selected);
+                if (!Take(")")) throw new FormatException();
+                return selected ? whenTrue : whenFalse;
+            }
+
             List<object> args = [];
-            do { args.Add(Expression()); } while (Take(","));
+            do { args.Add(Expression(evaluate: evaluate)); } while (Take(","));
             if (!Take(")")) throw new FormatException();
-            return Apply(token.ToUpperInvariant(), args);
+            return evaluate ? Apply(token.ToUpperInvariant(), args) : 0m;
         }
         var start = CellAddress.Parse(token);
-        if (!Take(":")) return read(start);
+        if (!Take(":")) return evaluate ? read(start) : 0m;
         var endCell = CellAddress.Parse(Word());
         int rows = endCell.Row - start.Row + 1;
         int cols = endCell.Column - start.Column + 1;
         if (rows < 1 || cols < 1 || (long)rows * cols > 10000) throw new FormatException();
+        if (!evaluate) return 0m;
         var values = new object[rows, cols];
         for (int r = 0; r < rows; r++)
             for (int c = 0; c < cols; c++)
@@ -154,7 +175,6 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
             "ABS" => Math.Abs(Number(first)),
             "ROUND" => decimal.Round(Number(first), Integer(1), MidpointRounding.ToEven),
             "MOD" => Number(first) - Number(Arg(1)) * decimal.Floor(Number(first) / Number(Arg(1))),
-            "IF" => Convert.ToBoolean(first, Culture) ? Arg(1) : Arg(2),
             "AND" => values.All(v => Convert.ToBoolean(v, Culture)),
             "OR" => values.Any(v => Convert.ToBoolean(v, Culture)),
             "NOT" => !Convert.ToBoolean(first, Culture),

@@ -55,7 +55,7 @@
         <OmniHtmlEditorButton Command="underline" Icon="underline" Title="@($"{Texts.Underline} (Ctrl+U)")" />
         <OmniHtmlEditorButton Command="strikeThrough" Icon="strikethrough" Title="@Texts.Strikethrough" />
         @Sep
-        <select class="omni-he-select" disabled="@(!CanEdit)" title="@Texts.BlockStyle"
+        <select class="omni-he-select" disabled="@(!CanEdit)" title="@Texts.BlockStyle" aria-label="@Texts.BlockStyle"
                 @onmousedown="@(_ => SaveSelectionAsync())" @onchange="OnFormatAsync">
             <option value="p" selected="@(State.FormatBlock == "p")">@Texts.Paragraph</option>
             <option value="h1" selected="@(State.FormatBlock == "h1")">@string.Format(FormattingCulture, Texts.Heading, 1)</option>

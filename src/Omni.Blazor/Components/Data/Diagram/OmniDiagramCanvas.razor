@@ -388,7 +388,7 @@
         if (_instance is null) return;
         var size = await _instance.InvokeAsync<JsSize>("measure");
         var zoom = Math.Min(DiagramGeometry.MaxZoom, Math.Max(DiagramGeometry.MinZoom,
-            _viewport.Zoom * (direction > 0 ? 1.2 : 0.83)));
+            direction > 0 ? _viewport.Zoom * 1.2 : _viewport.Zoom / 1.2));
         var cx = size.W / 2;
         var cy = size.H / 2;
         var wx = (cx - _viewport.X) / _viewport.Zoom;

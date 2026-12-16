@@ -21,6 +21,11 @@ public sealed class OmniSpreadsheetTests : TestContextBase
     [InlineData("XLOOKUP(10,A1:B1,B1:C1)", "7")]
     [InlineData("CONCAT(LEFT(\"abc\",1),RIGHT(\"abc\",1),LEN(\"abc\"))", "ac3")]
     [InlineData("YEAR(DATE(2026,1,1))+MONTH(DATE(2026,1,1))+DAY(DATE(2026,1,1))", "2028")]
+    [InlineData("IF(TRUE,42,1/0)", "42")]
+    [InlineData("IF(FALSE,D1,IF(TRUE,7,1/0))", "7")]
+    [InlineData("IF(FALSE,1,1/0)", "#DIV/0!")]
+    [InlineData("IF(TRUE,1,2+)", "#VALUE!")]
+    [InlineData("IF(TRUE,1,2,3)", "#VALUE!")]
     [InlineData("1/0", "#DIV/0!")]
     [InlineData("D1", "#CYCLE!")]
     [InlineData("UNKNOWN(2)", "#VALUE!")]
@@ -30,6 +35,19 @@ public sealed class OmniSpreadsheetTests : TestContextBase
         var sheet = new Worksheet("Test");
         sheet.Apply([(new(0, 0), "2"), (new(0, 1), "10"), (new(0, 2), "7"), (new(0, 3), "=" + formula)]);
         Assert.Equal(expected, Convert.ToString(sheet.Value(new(0, 3)), System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void Apply_ConditionalDependencyChanges_RecalculatesSelectedBranch()
+    {
+        var sheet = new Worksheet("Test");
+        CellAddress result = new(0, 2);
+        sheet.Apply([(new(0, 0), "0"), (new(0, 1), "5"), (result, "=IF(A1=0,0,B1/A1)")]);
+        Assert.Equal(0m, sheet.Value(result));
+        sheet.Apply([(new(0, 0), "2")]);
+        Assert.Equal(2.5m, sheet.Value(result));
+        sheet.Apply([(new(0, 1), "8")]);
+        Assert.Equal(4m, sheet.Value(result));
     }
 
     [Fact]
@@ -56,6 +74,45 @@ public sealed class OmniSpreadsheetTests : TestContextBase
         Assert.Throws<InvalidOperationException>(() => sheet.Set("D1", "covered"));
         sheet.Merge(new(0, 2), 1);
         Assert.Equal(1, sheet.Span(new(0, 3)));
+    }
+
+    [Fact]
+    public void WriteXlsx_LogicalResults_UsesNativeBooleansAndImportsAsText()
+    {
+        var book = new Workbook();
+        var sheet = book.Add("Logical");
+        sheet.Set("A1", "=2>1");
+        sheet.Set("B1", "=1>2");
+        using var stream = new MemoryStream();
+        WorkbookExchange.WriteXlsx(book, stream);
+        stream.Position = 0;
+        using (var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true))
+        {
+            using var part = archive.Entries.Single(e => e.FullName.StartsWith("xl/worksheets/", StringComparison.Ordinal)).Open();
+            var xml = System.Xml.Linq.XElement.Load(part);
+            var cells = xml.Descendants(xml.Name.Namespace + "c").ToArray();
+            Assert.Equal(2, cells.Length);
+            Assert.All(cells, cell => Assert.Equal("b", (string?)cell.Attribute("t")));
+            Assert.Equal("1", cells[0].Value);
+            Assert.Equal("0", cells[1].Value);
+        }
+        stream.Position = 0;
+        var copy = WorkbookExchange.ReadXlsx(stream).Sheets.Single();
+        Assert.Equal(bool.TrueString, copy.Raw(new(0, 0)));
+        Assert.Equal(bool.FalseString, copy.Raw(new(0, 1)));
+    }
+
+    [Fact]
+    public void ToCsv_SparseSheet_PreservesEmptyFieldsAndDecimalPrecision()
+    {
+        var sheet = new Workbook().Add("Sparse", 1000, 100);
+        sheet.Set("CV1000", "=1/8");
+        var start = GC.GetAllocatedBytesForCurrentThread();
+        var text = WorkbookExchange.ToCsv(sheet);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - start;
+        Assert.Equal(301005, text.Length);
+        Assert.EndsWith("\"\",\"0.125\"\r\n", text);
+        Assert.True(allocated < 5_000_000, $"Allocated {allocated} bytes");
     }
 
     [Fact]

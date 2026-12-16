@@ -12,6 +12,7 @@ public sealed class OmniReportViewerTests : TestContextBase, IReportSource
     private CancellationToken _cancelled;
     private MemoryStream? _export;
     private bool _fail;
+    private TaskCompletionSource<Stream>? _delayedExport;
 
     public ValueTask<IReadOnlyList<string>> PageAsync(int number, CancellationToken token)
     {
@@ -27,6 +28,7 @@ public sealed class OmniReportViewerTests : TestContextBase, IReportSource
     public ValueTask<Stream> ExportAsync(string format, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        if (_delayedExport is not null) return new(_delayedExport.Task);
         if (_fail) throw new InvalidDataException("export");
         _export = new MemoryStream("Order,1"u8.ToArray());
         return ValueTask.FromResult<Stream>(_export);
@@ -44,6 +46,26 @@ public sealed class OmniReportViewerTests : TestContextBase, IReportSource
         cut.FindAll("header button")[4].Click();
         Assert.Equal("0", cut.Find("output").TextContent);
         Assert.Equal("Order 3", cut.Find("article").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task Export_SourceReplaced_IgnoresLateFailureAndAllowsNewDownload()
+    {
+        using var replacement = new OmniReportViewerTests();
+        _delayedExport = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var failures = new List<Exception>();
+        var cut = Render<OmniReportViewer>(p => p.Add(c => c.Source, this).Add(c => c.Failed, failures.Add));
+        var pending = cut.FindAll("header button")[5].ClickAsync(new());
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll("header button")[5].HasAttribute("disabled")));
+        cut.Render(p => p.Add(c => c.Source, replacement));
+        var disabled = cut.FindAll("header button")[5].HasAttribute("disabled");
+        _delayedExport.SetException(new InvalidDataException("previous source"));
+        await pending;
+        Assert.Empty(failures);
+        Assert.False(disabled);
+        cut.FindAll("header button")[5].Click();
+        Assert.NotNull(replacement._export);
+        Assert.False(replacement._export.CanRead);
     }
 
     [Fact]

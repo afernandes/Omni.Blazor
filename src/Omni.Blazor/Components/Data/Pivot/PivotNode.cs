@@ -8,7 +8,7 @@ internal sealed class PivotNode<TItem>
     public object? Key;
     public OmniPivotFieldBase<TItem> Field = null!;
     public int Level;
-    public List<TItem> Items = new();
+    public List<int> Indices = new();
     public List<PivotNode<TItem>> Children = new();
     public PivotNode<TItem>? Parent;
     public string PathKey = "";

@@ -62,8 +62,8 @@
                    Selection=""_selection"" SelectionChanged=""s => _selection = s""
                    NodesMoved=""OnMoved"" OnConnect=""OnConnect""
                    OnDeleteRequested=""OnDelete"" OnExternalDrop=""OnDrop"" />")">
-            <div style="display:flex;gap:0;border:1px solid var(--omni-line);border-radius:10px;overflow:hidden;height:480px;">
-                <div style="width:170px;border-right:1px solid var(--omni-line);background:var(--omni-bg-elev);padding:10px;flex-shrink:0;">
+            <div class="diagram-example">
+                <div class="diagram-palette" role="region" aria-label="Paleta de atividades" tabindex="0">
                     <div style="font-size:10px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:var(--omni-fg-soft);margin-bottom:8px;">Palette</div>
                     @foreach (var item in _palette)
                     {
