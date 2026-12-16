@@ -390,25 +390,6 @@
         if (OnDateSelected.HasDelegate) await OnDateSelected.InvokeAsync(day);
     }
 
-    private async Task OnDayEnter(DateOnly day, string? tooltipText, MouseEventArgs e)
-    {
-        // Range hover preview lives in the parent (DateRangePicker); the
-        // tooltip is purely a calendar-local concern.
-        if (OnDayHover.HasDelegate) await OnDayHover.InvokeAsync(day);
-        if (!string.IsNullOrEmpty(tooltipText))
-            Tooltip.Open(e.ClientX, e.ClientY, tooltipText);
-        else
-            Tooltip.Close();
-    }
-
-    private void OnDayLeave() => Tooltip.Close();
-
-    private async Task OnGridLeave()
-    {
-        Tooltip.Close();
-        if (OnDayHover.HasDelegate) await OnDayHover.InvokeAsync(null);
-    }
-
     private Task OnHover(DateOnly? day)
         => OnDayHover.HasDelegate ? OnDayHover.InvokeAsync(day) : Task.CompletedTask;
 

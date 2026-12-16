@@ -4801,6 +4801,9 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 // ——— Tooltip —————————————————————————————————————————————————————————
 .omni-tooltip {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   left: var(--omni-tip-x);
   top: var(--omni-tip-y);
   width: max-content;

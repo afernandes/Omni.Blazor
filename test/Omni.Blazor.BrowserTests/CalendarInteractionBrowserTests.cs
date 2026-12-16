@@ -6,6 +6,45 @@ namespace Omni.Blazor.BrowserTests;
 [Collection(BrowserCollection.Name)]
 public sealed class CalendarInteractionBrowserTests(BrowserFixture fixture)
 {
+    [Theory]
+    [InlineData("#date-d6")]
+    [InlineData(".omni-daterange-input")]
+    public async Task Hover_AnnotatedDate_ShowsTooltipAboveCalendar(string selector)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datepicker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.Locator(selector).Last.ClickAsync();
+        var day = page.Locator(":popover-open .omni-calendar-day:disabled:not(.omni-calendar-day-out)").First;
+        await day.HoverAsync(new() { Timeout = 5000 });
+        var tip = page.GetByRole(AriaRole.Tooltip);
+        await Expect(tip).ToContainTextAsync("Domingo");
+        // The tooltip is normally transparent to hit testing. Probe its actual paint order.
+        Assert.True(await tip.EvaluateAsync<bool>("""
+            el => {
+                const rect = el.getBoundingClientRect();
+                const previous = el.style.pointerEvents;
+                el.style.pointerEvents = 'auto';
+                try {
+                    const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+                    return el.contains(top);
+                } finally {
+                    el.style.pointerEvents = previous;
+                }
+            }
+            """));
+        await page.Mouse.MoveAsync(1, 1);
+        await Expect(tip).ToHaveCountAsync(0);
+        await Expect(day).ToBeVisibleAsync();
+
+        await day.HoverAsync();
+        await Expect(tip).ToBeVisibleAsync();
+        await page.Locator(":popover-open .omni-calendar-grid").First.PressAsync("Escape");
+        await Expect(day).ToHaveCountAsync(0);
+        await Expect(tip).ToHaveCountAsync(0);
+    }
+
     [Fact]
     public async Task Calendar_ArrowThenTab_LeavesGridAndSelectionRestoresFocus()
     {
