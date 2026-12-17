@@ -219,6 +219,12 @@ ns.mentionInputReplace = replaceMention;
     if (max != null && n > max) { e.preventDefault(); return; }
   }
 
+  // A Server round trip can finish after the user has already started a new edit.
+  // Check and write in one browser turn, including for rejected or clamped input.
+  ns.numericCommit = function (el, raw, formatted) {
+    if (el && el.value === raw && raw !== formatted) el.value = formatted;
+  };
+
   const numericRegistry = new WeakMap();
 
   ns.numericAttach = function (el, isInteger, decimalSeparator, min, max, autoDecimalSeparator, scale) {
