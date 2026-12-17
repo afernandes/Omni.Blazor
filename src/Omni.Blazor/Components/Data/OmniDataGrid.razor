@@ -831,8 +831,16 @@
     // Frozen column inline styles (recomputed when visible columns / widths change)
     private readonly Dictionary<OmniDataGridColumn<TItem>, (string Css, string Style)> _frozenStyles = new();
 
-    private IEnumerable<OmniDataGridColumn<TItem>> VisibleColumns =>
-        _columns.Where(c => c.VisibleInternal && !(HideGroupedColumn && _groupLevels.Any(l => l.Column == c)));
+    private IEnumerable<OmniDataGridColumn<TItem>> VisibleColumns => _columns.Where(IsVisibleColumn);
+
+    private bool IsVisibleColumn(OmniDataGridColumn<TItem> column)
+    {
+        if (!column.VisibleInternal) return false;
+        if (!HideGroupedColumn) return true;
+        foreach (var level in _groupLevels)
+            if (level.Column == column) return false;
+        return true;
+    }
 
     private int TotalColCount =>
         VisibleColumns.Count()
@@ -1194,11 +1202,10 @@
     }
 
     // ——— Frozen column offsets ————————————————————————————————————————
-    private void RecomputeFrozenStyles()
+    internal void RecomputeFrozenStyles()
     {
         _frozenStyles.Clear();
-        var visibleCols = VisibleColumns.ToList();
-        if (!visibleCols.Any(c => c.EffectiveFrozen.HasValue)) return;
+        if (!_columns.Exists(static column => column.EffectiveFrozen.HasValue)) return;
 
         // Prefix offset: cols especiais antes das colunas declaradas (selection + expand)
         int prefixOffset = 0;
@@ -1208,9 +1215,9 @@
         // Left frozen — running offset cumulativo
         int leftOffset = prefixOffset;
         OmniDataGridColumn<TItem>? lastLeft = null;
-        foreach (var c in visibleCols)
+        foreach (var c in _columns)
         {
-            if (c.EffectiveFrozen != FrozenPosition.Left) continue;
+            if (c.EffectiveFrozen != FrozenPosition.Left || !IsVisibleColumn(c)) continue;
             var w = ParsePxWidth(c.EffectiveWidth);
             _frozenStyles[c] = (
                 Css: "omni-grid-frozen omni-grid-frozen-left",
@@ -1228,10 +1235,10 @@
         // Right frozen — running offset cumulativo da direita
         int rightOffset = 0;
         OmniDataGridColumn<TItem>? lastRight = null;
-        for (int i = visibleCols.Count - 1; i >= 0; i--)
+        for (int i = _columns.Count - 1; i >= 0; i--)
         {
-            var c = visibleCols[i];
-            if (c.EffectiveFrozen != FrozenPosition.Right) continue;
+            var c = _columns[i];
+            if (c.EffectiveFrozen != FrozenPosition.Right || !IsVisibleColumn(c)) continue;
             var w = ParsePxWidth(c.EffectiveWidth);
             _frozenStyles[c] = (
                 Css: "omni-grid-frozen omni-grid-frozen-right",
@@ -1488,14 +1495,10 @@
 
     private bool IsRowSelectable(TItem row) => RowSelectable?.Invoke(row) ?? true;
 
-    private int FlatRowTabIndex(int rowIndex)
-    {
-        if (rowIndex < 0) return -1;
-        var tabStop = _keyboardRowIndex >= 0
-            ? _keyboardRowIndex
-            : FindSelectableRowIndex(0, 1);
-        return rowIndex == tabStop ? 0 : -1;
-    }
+    // SynchronizeKeyboardRowIndex already scanned the view. A negative index
+    // also represents a completed search with no eligible rows.
+    private int FlatRowTabIndex(int rowIndex) =>
+        rowIndex >= 0 && rowIndex == _keyboardRowIndex ? 0 : -1;
 
     private int FindSelectableRowIndex(int startIndex, int direction)
     {
@@ -1520,7 +1523,7 @@
         if (SelectedItem is not null)
         {
             var selectedIndex = _view.FindIndex(item => EqualityComparer<TItem>.Default.Equals(item, SelectedItem));
-            if (selectedIndex >= 0)
+            if (selectedIndex >= 0 && IsRowSelectable(_view[selectedIndex]))
             {
                 _keyboardRowIndex = selectedIndex;
                 return;
