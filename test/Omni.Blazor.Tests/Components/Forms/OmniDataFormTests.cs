@@ -145,6 +145,18 @@ public class OmniDataFormTests : TestContextBase
     }
 
     [Fact]
+    public void GuardNavigationWithUnsavedChanges_EdicaoETrocaDeModelo_ProtegeApenasAlteracoes()
+    {
+        var cut = Render<OmniDataForm<Cadastro>>(p => p.Add(c => c.Model, new Cadastro())
+            .Add(c => c.GuardNavigationWithUnsavedChanges, true));
+        Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.enableExitPrompt");
+        cut.Find("input[name='Nome']").Input("Ana");
+        JSInterop.VerifyInvoke("omniBlazor.enableExitPrompt", 1);
+        cut.Render(p => p.Add(c => c.Model, new Cadastro()).Add(c => c.GuardNavigationWithUnsavedChanges, true));
+        JSInterop.VerifyInvoke("omniBlazor.disableExitPrompt", 1);
+    }
+
+    [Fact]
     public void FieldChanged_RecriacaoComCamposPermitidos_RestauraSemSubmeter()
     {
         var model = new Cadastro { Observacoes = "Não persistir" };
