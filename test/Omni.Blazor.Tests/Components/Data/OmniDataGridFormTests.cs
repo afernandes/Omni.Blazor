@@ -168,6 +168,51 @@ public sealed class OmniDataGridFormTests : TestContextBase
         if (!delete) Assert.Equal("Rascunho", cut.Find("input[name='Nome']").GetAttribute("value"));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Save_RespostaIndefinida_PreservaReciboAntesDoEnvioESemRepeticao(int scenario)
+    {
+        var row = new Cliente { Id = 1, Nome = "Ana" };
+        DataGridFormRecoveryEntry<Cliente, int>? saved = null;
+        var slot = new DataGridFormRecovery<Cliente, int>(
+            c => new Cliente { Id = c.Id, Nome = c.Nome }, TimeSpan.FromMinutes(5))
+        { CheckpointChanged = entry => saved = entry };
+        Guid? observed = null;
+        int writes = 0;
+        var provider = new DelegateDataGridFormProvider<Cliente, int>(
+            (_, _) => ValueTask.FromResult(new GridLoadResult<Cliente>([row], 1)),
+            (_, _) => throw new InvalidOperationException(),
+            (_, _, _) =>
+            {
+                writes++;
+                observed = saved?.PendingId;
+                return scenario switch
+                {
+                    0 => throw new InvalidOperationException("wrapped", new TimeoutException()),
+                    1 => ValueTask.FromResult(DataGridFormMutationResult<Cliente>.Deleted()),
+                    _ => ValueTask.FromResult(DataGridFormMutationResult<Cliente>.Success(new Cliente { Id = 2 }))
+                };
+            },
+            (_, _) => throw new InvalidOperationException());
+        var cut = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Schema, CreateSchema()).Add(c => c.Recovery, slot).Add(c => c.Provider, provider));
+        cut.FindAll("tbody button").Single(b => b.TextContent.Contains("Editar")).Click();
+        cut.Find("input[name='Nome']").Input("Rascunho");
+        cut.Find(".omni-data-grid-form-editor .omni-btn-primary").Click();
+        Assert.NotNull(observed);
+        Assert.Equal(observed, saved?.PendingId);
+        Assert.Equal(observed, cut.Instance.PendingMutation?.Id);
+        Assert.Single(cut.FindComponents<OmniExitPrompt>());
+        Assert.Empty(cut.FindAll(".omni-data-grid-form-editor"));
+        await cut.Instance.ResolveMutationAsync(observed.Value, false);
+        Assert.NotNull(saved);
+        Assert.Null(saved.PendingId);
+        Assert.Equal("Rascunho", saved.Item.Nome);
+        Assert.Equal(1, writes);
+    }
+
     [Fact]
     public async Task TryImport_EdicaoAntesDoDescarte_RecuperaCopiaSemCompartilharModelo()
     {

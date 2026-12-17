@@ -366,12 +366,21 @@ public partial class OmniDataGridForm<
             _operationFailure = null;
             if (!applied)
             {
-                if (_draft is not null) _restored = _editorDirty = true;
+                if (_draft is not null)
+                {
+                    _restored = _editorDirty = true;
+                    PublishDraft();
+                }
+                else _attachedRecovery?.CheckpointChanged?.Invoke(null);
                 StateHasChanged();
                 return;
             }
 
-            if (mutation.Operation == DataGridFormOperation.Delete) ClearConfirmation();
+            if (mutation.Operation == DataGridFormOperation.Delete)
+            {
+                ClearConfirmation();
+                _attachedRecovery?.CheckpointChanged?.Invoke(null);
+            }
             else CloseEditor();
             var row = mutation.Operation == DataGridFormOperation.Delete ? mutation.Item : persistedItem!;
             var key = ResolveKey(row);
@@ -760,6 +769,7 @@ public partial class OmniDataGridForm<
             notifyItemsChanged = result.LocalCollectionChanged;
             committed = true;
             ClearConfirmation();
+            _attachedRecovery?.CheckpointChanged?.Invoke(null);
             await RefreshCoreAsync(operation.Token);
             completed = true;
         }
@@ -1735,8 +1745,13 @@ public partial class OmniDataGridForm<
 
             var mutation = new DataGridFormMutation<TItem, TKey>(Guid.NewGuid(), operation, key, item);
             owner._dispatching = mutation;
+            bool dispatched = false;
+            bool succeeded = false;
             try
             {
+                owner._attachedRecovery?.Publish(operation, key, item, mutation.Id, owner._originalVersion);
+                token.ThrowIfCancellationRequested();
+                dispatched = true;
                 var result = provider is IDataGridFormTrackedProvider<TItem, TKey> tracked
                     ? await tracked.PersistAsync(mutation, token)
                     : operation switch
@@ -1747,12 +1762,21 @@ public partial class OmniDataGridForm<
                         _ => throw new InvalidOperationException("Unexpected mutation.")
                     };
 
+                if (result is null || (result.Status == DataGridFormMutationStatus.Success &&
+                    operation != DataGridFormOperation.Delete &&
+                    (result.Item is null || (operation == DataGridFormOperation.Edit &&
+                        !EqualityComparer<TKey>.Default.Equals(owner.ResolveKey(result.Item), key!)))))
+                {
+                    owner.PendingMutation = mutation;
+                    return EntityMutationResult<TItem>.Failure(owner.Texts.DataGridFormOutcomeUnknown);
+                }
+                succeeded = result.Status == DataGridFormMutationStatus.Success;
                 if (result.Status == DataGridFormMutationStatus.OutcomeUnknown ||
                     (result.Status == DataGridFormMutationStatus.Failure && IsAmbiguous(result.Exception)))
                     owner.PendingMutation = mutation;
                 return Convert(result);
             }
-            catch (Exception exception) when (IsAmbiguous(exception))
+            catch (Exception exception) when (dispatched && IsAmbiguous(exception))
             {
                 owner.PendingMutation = mutation;
                 throw;
@@ -1760,12 +1784,19 @@ public partial class OmniDataGridForm<
             finally
             {
                 owner._dispatching = null;
+                if (dispatched && !succeeded && owner.PendingMutation is null && owner._attachedRecovery is not null)
+                {
+                    if (operation == DataGridFormOperation.Delete) owner._attachedRecovery.CheckpointChanged?.Invoke(null);
+                    else owner.PublishDraft();
+                }
             }
         }
 
         private static bool IsAmbiguous(Exception? error)
             => error is HttpRequestException or IOException or TimeoutException or OperationCanceledException
-                or Microsoft.JSInterop.JSDisconnectedException;
+                or Microsoft.JSInterop.JSDisconnectedException
+                || (error is AggregateException group && group.InnerExceptions.Any(IsAmbiguous))
+                || (error is not AggregateException && error?.InnerException is { } inner && IsAmbiguous(inner));
 
         private IDataGridFormProvider<TItem, TKey> RequireProvider()
             => owner.Provider
