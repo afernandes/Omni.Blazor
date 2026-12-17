@@ -36,11 +36,81 @@ public sealed class CircuitRecoveryBrowserTests(BrowserFixture fixture)
                 firstSocket.close(4001, 'Test connection interruption');
             }
             """);
+        await WaitForRecoveryAsync(page);
+    }
+
+    private static async Task WaitForRecoveryAsync(IPage page)
+    {
         await using var reopened = await page.WaitForFunctionAsync("""
             () => window.firstSocket && firstSocket !== window.circuitSocket &&
                 circuitSocket.readyState === WebSocket.OPEN &&
                 document.getElementById('components-reconnect-modal')?.style.display === 'none'
             """, null, new() { Timeout = 15000 });
+    }
+
+    [Fact]
+    public async Task Reconnect_PendingConfirmation_PreservesOneDialogAndRestoresTrigger()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "dialog");
+        var trigger = page.GetByRole(AriaRole.Button, new() { Name = "Confirmar simples", Exact = true });
+        await trigger.PressAsync("Enter");
+        var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Confirmar", Exact = true });
+        await Expect(dialog.Locator(":focus")).ToHaveCountAsync(1);
+        await InterruptAsync(page);
+
+        await Expect(dialog).ToHaveCountAsync(1);
+        await Expect(dialog.Locator(":focus")).ToHaveCountAsync(1);
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(dialog).ToHaveCountAsync(0);
+        await Expect(trigger).ToBeFocusedAsync();
+        await Expect(trigger).ToHaveAttributeAsync("aria-busy", "false");
+        await trigger.PressAsync("Enter");
+        await Expect(dialog).ToHaveCountAsync(1);
+        await dialog.Locator("[data-omni-default]").ClickAsync();
+        await Expect(dialog).ToHaveCountAsync(0);
+        await Expect(trigger).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public async Task Reconnect_ProviderEditorAndPendingSave_PreservesDraftAndCreatesOneRow()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "data-grid-form");
+        var provider = page.GetByTestId("data-grid-form-provider");
+        await Expect(provider.GetByText("Alice Provider", new() { Exact = true })).ToBeVisibleAsync();
+        await provider.GetByRole(AriaRole.Button, new() { Name = "Adicionar", Exact = true }).ClickAsync();
+        var editor = provider.GetByRole(AriaRole.Dialog, new() { Name = "Novo cliente" });
+        var name = editor.GetByRole(AriaRole.Textbox, new() { Name = "Nome" });
+        var email = editor.GetByRole(AriaRole.Textbox, new() { Name = "E-mail" });
+        await name.FillAsync("Cliente reconectado");
+        await email.FillAsync("reconexao@exemplo.com");
+        await InterruptAsync(page);
+        await Expect(name).ToHaveValueAsync("Cliente reconectado");
+        await Expect(email).ToHaveValueAsync("reconexao@exemplo.com");
+
+        // Interrupt on the server-rendered busy transition, before the provider completes.
+        var save = editor.GetByRole(AriaRole.Button, new() { Name = "Salvar", Exact = true });
+        await save.EvaluateAsync("""
+            button => {
+                window.firstSocket = window.circuitSocket;
+                if (firstSocket.readyState !== WebSocket.OPEN) throw Error('Circuit is not open');
+                const observer = new MutationObserver(() => {
+                    if (button.getAttribute('aria-busy') !== 'true') return;
+                    observer.disconnect();
+                    firstSocket.close(4001, 'Interrupt pending save');
+                });
+                observer.observe(button, { attributes: true, attributeFilter: ['aria-busy'] });
+            }
+            """);
+        await save.ClickAsync();
+        await WaitForRecoveryAsync(page);
+        await Expect(editor).ToHaveCountAsync(0);
+        var rows = provider.Locator("tbody tr").Filter(new() { HasTextString = "Cliente reconectado" });
+        await Expect(rows).ToHaveCountAsync(1);
+        await provider.Locator(".omni-grid-search input").FillAsync("Cliente reconectado");
+        await Expect(provider.Locator("tbody tr")).ToHaveCountAsync(1);
+        await Expect(rows).ToHaveCountAsync(1);
     }
 
     [Fact]
