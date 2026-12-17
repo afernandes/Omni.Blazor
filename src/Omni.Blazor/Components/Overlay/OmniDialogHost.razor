@@ -7,14 +7,15 @@
 
 @* Portal host that renders modal and side dialogs opened via DialogService (stacked, with backdrop, focus trap, scroll lock and Esc); place once in the root layout. *@
 
-@if (_renderedDialogs.Count > 0 || _renderedSideDialog is not null)
+@if (_renderedDialogs.Count > 0)
 {
     <div class="omni-dialog-host">
         @foreach (var d in _renderedDialogs)
         {
             <div class="omni-dialog-overlay" @onclick="@(() => OverlayClick(d))"></div>
-            <div @key="d.Id" class="omni-dialog-wrap">
-                <div id="@d.Id" class="@DialogCss(d)" style="@DialogStyle(d)" role="dialog" aria-modal="true" aria-label="@d.Title">
+            <div @key="d.Id" class="@(d.IsSide ? "omni-side-dialog-wrap" : "omni-dialog-wrap")">
+                <div id="@d.Id" class="@(d.IsSide ? SideCss(d) : DialogCss(d))"
+                     style="@(d.IsSide ? null : DialogStyle(d))" role="dialog" aria-modal="true" aria-label="@d.Title">
                     @if (d.Options.ShowTitle)
                     {
                         <div class="omni-dialog-head">
@@ -22,39 +23,16 @@
                             else { <h3 class="omni-dialog-title">@d.Title</h3> }
                             @if (d.Options.ShowClose)
                             {
-                                <button class="omni-dialog-close" type="button" @onclick="@(() => Dialog.Close(null))" aria-label="@Texts.Close">
+                                <button class="omni-dialog-close" type="button" @onclick="@(() => CloseIfTopmost(d))" aria-label="@Texts.Close">
                                     <OmniIcon Name="x" Size="ComponentSize.Sm" />
                                 </button>
                             }
                         </div>
                     }
                     <div class="omni-dialog-body">
-                        <DynamicComponent Type="d.ComponentType" Parameters="d.Parameters" />
-                    </div>
-                </div>
-            </div>
-        }
-
-        @if (_renderedSideDialog is { } sd)
-        {
-            <div class="omni-dialog-overlay" @onclick="@(() => SideOverlayClick(sd))"></div>
-            <div @key="sd.Id" class="omni-side-dialog-wrap">
-                <div id="@sd.Id" class="@SideCss(sd)" role="dialog" aria-modal="true" aria-label="@sd.Title">
-                    @if (sd.Options.ShowTitle)
-                    {
-                        <div class="omni-dialog-head">
-                            @if (sd.Options.TitleContent is not null) { @sd.Options.TitleContent }
-                            else { <h3 class="omni-dialog-title">@sd.Title</h3> }
-                            @if (sd.Options.ShowClose)
-                            {
-                                <button class="omni-dialog-close" type="button" @onclick="@(() => Dialog.CloseSide(null))" aria-label="@Texts.Close">
-                                    <OmniIcon Name="x" Size="ComponentSize.Sm" />
-                                </button>
-                            }
-                        </div>
-                    }
-                    <div class="omni-dialog-body">
-                        <DynamicComponent Type="sd.ComponentType" Parameters="sd.Parameters" />
+                        <CascadingValue Value="d" IsFixed="true">
+                            <DynamicComponent Type="d.ComponentType" Parameters="d.Parameters" />
+                        </CascadingValue>
                     </div>
                 </div>
             </div>

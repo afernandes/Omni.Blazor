@@ -70,6 +70,7 @@ internal sealed class ScrollObserverPayload
 /// <typeparam name="T">Component that exposes the [JSInvokable] callback.</typeparam>
 internal sealed class OverlayEscapePayload<T> where T : class
 {
+    public bool IncludeId { get; init; }
     public DotNetObjectReference<T>? Dotnet { get; init; }
     public string Method { get; init; } = "";
 }

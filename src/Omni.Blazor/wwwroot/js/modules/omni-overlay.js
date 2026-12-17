@@ -585,8 +585,12 @@ ns.viewportHeight = function () {
     root.style.top = top + 'px';
     root.style.visibility = 'visible';
 
+    // Snapshot the opening revision. The same DOM node may later host another menu.
+    const revision = root.dataset.omniMenuRevision;
     const invoke = function (method) {
-      if (dotnet) dotnet.invokeMethodAsync(method).catch(() => {});
+      if (!dotnet) return;
+      const args = revision === undefined ? [method] : ['OnDismiss', Number(revision), method === 'OnEsc'];
+      dotnet.invokeMethodAsync(...args).catch(() => {});
     };
     const entry = { key, root, opener, onPointerDown: null, onKeyDown: null, focusTimers: [] };
     const onPointerDown = function (event) {
@@ -1067,6 +1071,7 @@ ns.viewportHeight = function () {
     // Esc bubbles up so other listeners can handle it.
     function escKey(e) {
       if (e.key !== 'Escape' && e.key !== 'Esc') return;
+      if (onEsc === false) return;
       const cancelBtn = el.querySelector('[data-omni-cancel]:not([disabled])');
       if (cancelBtn) {
         e.preventDefault();
@@ -1077,7 +1082,11 @@ ns.viewportHeight = function () {
       if (!onEsc || !onEsc.dotnet) return;
       e.preventDefault();
       e.stopPropagation();
-      try { onEsc.dotnet.invokeMethodAsync(onEsc.method || 'OnEscape'); }
+      try {
+        const args = onEsc.includeId ? [id] : [];
+        onEsc.dotnet.invokeMethodAsync(onEsc.method || 'OnEscape', ...args)
+          .catch(() => { /* circuit gone */ });
+      }
       catch { /* circuit gone */ }
     }
 

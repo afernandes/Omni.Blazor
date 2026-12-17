@@ -5,8 +5,9 @@ using Omni.Blazor.Models;
 
 namespace Omni.Blazor.Services;
 
-public class DialogService
+public class DialogService : IDisposable
 {
+    private bool _disposed;
     private readonly OmniTexts _texts;
     private readonly List<DialogReference> _openDialogs = new();
     private DialogReference? _openSideDialog;
@@ -16,6 +17,26 @@ public class DialogService
         => _texts = texts ?? OmniTexts.Default;
 
     public event Action? OnChange;
+
+    void IDisposable.Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        OnChange = null;
+        foreach (var dialog in _openDialogs)
+            dialog.Tcs.TrySetResult(null);
+
+        _openDialogs.Clear();
+        _openSideDialog?.Tcs.TrySetResult(null);
+        _openSideDialog = null;
+    }
+
+    internal void ClosePrompt(DialogReference? owner, bool result)
+    {
+        // Standalone prompts retain their existing behavior outside an OmniDialogHost.
+        if (owner is null || ReferenceEquals(owner, Topmost()))
+            Close(result);
+    }
 
     internal IReadOnlyList<DialogReference> OpenDialogs => _openDialogs;
     internal DialogReference? OpenSideDialog => _openSideDialog;
@@ -33,6 +54,7 @@ public class DialogService
         Dictionary<string, object?>? parameters = null,
         DialogOptions? options = null)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         var dialog = new DialogReference
         {
             Title = title,
@@ -60,7 +82,8 @@ public class DialogService
         Dictionary<string, object?>? parameters = null,
         SideDialogOptions? options = null)
     {
-        CloseSide();
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var previous = _openSideDialog;
         var dialog = new DialogReference
         {
             Title = title,
@@ -72,6 +95,8 @@ public class DialogService
             Sequence = ++_sequence
         };
         _openSideDialog = dialog;
+        // Publish the replacement before notifying subscribers that may open another panel.
+        previous?.Tcs.TrySetResult(null);
         OnChange?.Invoke();
         return dialog.Tcs.Task;
     }
@@ -171,7 +196,7 @@ public class DialogService
     /// <summary>Returns the topmost dialog by open-order. Compares the last
     /// main dialog's sequence with the side dialog's sequence; whichever was
     /// opened later "wins". Null when no dialog is open.</summary>
-    private DialogReference? Topmost()
+    internal DialogReference? Topmost()
     {
         var lastMain = _openDialogs.Count > 0 ? _openDialogs[^1] : null;
         var side = _openSideDialog;

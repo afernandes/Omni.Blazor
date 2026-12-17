@@ -12,20 +12,33 @@ public partial class OmniDialogHost
     // set up newly opened dialogs and tear down newly closed ones.
     private readonly HashSet<string> _activeOverlays = new();
     private IReadOnlyList<DialogReference> _renderedDialogs = [];
-    private DialogReference? _renderedSideDialog;
+    private bool _activating;
     private readonly HashSet<string> _pendingFocus = new();
     private bool _observingActivation;
     private bool _disposed;
     private DotNetObjectReference<OmniDialogHost>? _selfRef;
 
-    // Maps an active overlay id back to its DialogReference so OnEscape can
-    // know which dialog to ask to close (top of stack is innermost).
-    private readonly Dictionary<string, DialogReference> _overlayRefs = new();
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Dialog.OnChange += Refresh;
+        _renderedDialogs = Snapshot();
+    }
 
-    protected override void OnInitialized() => Dialog.OnChange += Refresh;
+    private IReadOnlyList<DialogReference> Snapshot()
+    {
+        if (Dialog.OpenSideDialog is not { } side)
+            return Dialog.OpenDialogs.ToArray();
+
+        var dialogs = Dialog.OpenDialogs.ToList();
+        int index = dialogs.FindIndex(dialog => dialog.Sequence > side.Sequence);
+        dialogs.Insert(index < 0 ? dialogs.Count : index, side);
+        return dialogs;
+    }
 
     public async ValueTask DisposeAsync()
     {
+        if (_disposed) return;
         _disposed = true;
         Dialog.OnChange -= Refresh;
         if (_observingActivation)
@@ -40,6 +53,9 @@ public partial class OmniDialogHost
         _selfRef?.Dispose();
         _selfRef = null;
     }
+
+    private bool IsOpen(DialogReference dialog) =>
+        dialog.IsSide ? ReferenceEquals(Dialog.OpenSideDialog, dialog) : Dialog.OpenDialogs.Contains(dialog);
 
     private void Refresh()
     {
@@ -57,8 +73,7 @@ public partial class OmniDialogHost
                 if (Dialog.OpenSideDialog?.Id != id && !Dialog.OpenDialogs.Any(dialog => dialog.Id == id))
                     await TeardownAsync(id);
             }
-            var dialogs = Dialog.OpenDialogs.ToList();
-            if (Dialog.OpenSideDialog is { } side) dialogs.Add(side);
+            var dialogs = Snapshot();
             foreach (var id in _pendingFocus.ToArray())
             {
                 if (!dialogs.Any(dialog => dialog.Id == id))
@@ -66,15 +81,16 @@ public partial class OmniDialogHost
             }
             foreach (var dialog in dialogs)
             {
-                if (!_activeOverlays.Contains(dialog.Id) && _pendingFocus.Add(dialog.Id))
+                if (_disposed) return;
+                if (IsOpen(dialog) && !_activeOverlays.Contains(dialog.Id) && _pendingFocus.Add(dialog.Id))
                 {
                     try { await JS.InvokeAsync<bool>("captureOverlayFocus", dialog.Id, opener); }
                     catch (JSDisconnectedException) { return; }
                     catch (InvalidOperationException) { _pendingFocus.Remove(dialog.Id); }
                 }
             }
-            _renderedDialogs = Dialog.OpenDialogs.ToArray();
-            _renderedSideDialog = Dialog.OpenSideDialog;
+            if (_disposed) return;
+            _renderedDialogs = Snapshot();
             StateHasChanged();
         }
         catch (Exception exception)
@@ -94,25 +110,29 @@ public partial class OmniDialogHost
                 return;
             }
         }
-        // Build set of currently-open ids (main + side).
-        var openIds = new HashSet<string>();
-        foreach (var d in _renderedDialogs) openIds.Add(d.Id);
-        if (_renderedSideDialog is { } side) openIds.Add(side.Id);
-
-        // Setup newly opened (in openIds but not yet active).
-        foreach (var d in _renderedDialogs)
+        // Renders can overlap while JS is pending. Only one pass establishes focus
+        // traps in opening order. RefreshAsync owns removal before the DOM changes.
+        if (_activating || _disposed) return;
+        _activating = true;
+        try
         {
-            if (!_activeOverlays.Contains(d.Id))
-                await SetupAsync(d);
+            IReadOnlyList<DialogReference> rendered;
+            do
+            {
+                rendered = _renderedDialogs;
+                foreach (var dialog in rendered)
+                {
+                    if (_disposed) return;
+                    if (!ReferenceEquals(rendered, _renderedDialogs)) break;
+                    if (!_activeOverlays.Contains(dialog.Id) && IsOpen(dialog))
+                        await SetupAsync(dialog);
+                }
+            }
+            while (!ReferenceEquals(rendered, _renderedDialogs));
         }
-        if (_renderedSideDialog is { } sd2 && !_activeOverlays.Contains(sd2.Id))
-            await SetupAsync(sd2);
-
-        // Teardown newly closed (active but not in openIds).
-        foreach (var id in _activeOverlays.ToArray())
+        finally
         {
-            if (!openIds.Contains(id))
-                await TeardownAsync(id);
+            _activating = false;
         }
     }
 
@@ -123,19 +143,18 @@ public partial class OmniDialogHost
     {
         _selfRef ??= DotNetObjectReference.Create(this);
         _activeOverlays.Add(d.Id);
-        _overlayRefs[d.Id] = d;
         try
         {
             // Body scroll lock — each overlay adds one lock; ScrollManager
             // is counter-based, so nested overlays compose correctly.
             await Scroll.LockScrollAsync("html");
-            // Focus trap + Esc handler. We only invoke OnEscape from JS if
-            // the dialog opts in (CloseDialogOnEsc=true, default).
+            if (_disposed || !_activeOverlays.Contains(d.Id)) return;
+            // Explicit false also prevents implicit activation of a cancel button.
             await JS.InvokeAsync<bool>("setupOverlay",
                 d.Id, "#" + d.Id,
                 d.Options.CloseDialogOnEsc
-                    ? new OverlayEscapePayload<OmniDialogHost> { Dotnet = _selfRef, Method = nameof(OnEscape) }
-                    : null);
+                    ? new OverlayEscapePayload<OmniDialogHost> { Dotnet = _selfRef, Method = nameof(OnOverlayEscape), IncludeId = true }
+                    : false);
             _pendingFocus.Remove(d.Id);
         }
         catch { /* SSR / JS gone */ }
@@ -158,8 +177,7 @@ public partial class OmniDialogHost
 
     private async Task TeardownAsync(string id)
     {
-        _activeOverlays.Remove(id);
-        _overlayRefs.Remove(id);
+        if (!_activeOverlays.Remove(id)) return;
         try { await JS.InvokeAsync<bool>("teardownOverlay", id); } catch { }
         try { await Scroll.UnlockScrollAsync("html"); } catch { }
     }
@@ -169,30 +187,28 @@ public partial class OmniDialogHost
     /// (innermost in z-order: side dialog wins over main, last opened main wins
     /// otherwise — matches user expectation that Esc closes "the dialog I see").</summary>
     [JSInvokable]
-    public Task OnEscape()
+    public Task OnEscape() => OnOverlayEscape(Dialog.Topmost()?.Id);
+
+    [JSInvokable]
+    public Task OnOverlayEscape(string? id)
     {
-        // Side dialog has higher z and stacks on top → close it first.
-        if (Dialog.OpenSideDialog is not null)
-        {
-            Dialog.CloseSide(null);
-            return Task.CompletedTask;
-        }
-        // Otherwise, close the last opened main dialog (top of stack).
-        if (Dialog.OpenDialogs.Count > 0)
-        {
-            Dialog.Close(null);
-        }
+        if (!_disposed && Dialog.Topmost() is { } current &&
+            current.Id == id && current.Options.CloseDialogOnEsc)
+            Dialog.Close();
+
         return Task.CompletedTask;
     }
 
-    private void OverlayClick(DialogReference d)
+    private void CloseIfTopmost(DialogReference dialog)
     {
-        if (d.Options.CloseDialogOnOverlayClick) Dialog.Close(null);
+        if (!_disposed && ReferenceEquals(dialog, Dialog.Topmost()))
+            Dialog.Close();
     }
 
-    private void SideOverlayClick(DialogReference d)
+    private void OverlayClick(DialogReference dialog)
     {
-        if (d.Options.CloseDialogOnOverlayClick) Dialog.CloseSide(null);
+        if (dialog.Options.CloseDialogOnOverlayClick)
+            CloseIfTopmost(dialog);
     }
 
     private string DialogCss(DialogReference d) => "omni-dialog " + (d.Options.CssClass ?? "");

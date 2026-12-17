@@ -4,6 +4,40 @@ namespace Omni.Blazor.Tests.Components.Display;
 
 public sealed class OmniNotificationCenterTests : TestContextBase
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MarkRead_GrupoAlteradoDuranteComando_IgnoraRespostaDoGrupoAnterior(bool falha)
+    {
+        var resposta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var consultas = 0;
+        var erros = 0;
+        var view = Render<OmniNotificationCenter>(p => p.Add(x => x.Grouped, true)
+            .Add(x => x.GroupsProvider, _ => ValueTask.FromResult<IReadOnlyList<NotificationGroup>>(
+                [new("a", "Primeiro", 1), new("b", "Segundo", 1)]))
+            .Add(x => x.GroupItemsProvider, (id, _, _) =>
+            {
+                consultas++;
+                return ValueTask.FromResult(new OmniItemsPage<NotificationItem>(
+                    [new("1", id, null, DateTimeOffset.UnixEpoch)], 1));
+            })
+            .Add(x => x.MarkRead, (_, _) => new ValueTask(resposta.Task))
+            .Add(x => x.OperationFailed, _ => { erros++; }));
+
+        var comando = view.Find("li button").ClickAsync(new());
+        view.WaitForAssertion(() => Assert.True(view.Find("li button").HasAttribute("disabled")));
+        await view.FindAll(".group-heading")[1].ClickAsync(new());
+        if (falha) resposta.SetException(new InvalidOperationException());
+        else resposta.SetResult();
+        await comando;
+
+        Assert.Equal("b", view.Find("li .notification-title").TextContent.Trim());
+        Assert.Equal(2, consultas);
+        Assert.Equal(0, erros);
+        Assert.Empty(view.FindAll("li [role=alert], li [role=status]"));
+        Assert.False(view.Find("li button").HasAttribute("disabled"));
+    }
+
     [Fact]
     public async Task ReloadAsync_UltimaPaginaRemovida_VoltaParaPaginaValida()
     {

@@ -28,12 +28,3 @@
         <OmniButton Text="@(Options.OkButtonText ?? Texts.Understood)" Variant="ButtonVariant.Primary" OnClick="OnOk" data-omni-default="true" />
     </div>
 </div>
-
-@code {
-    /// <summary>Texto da mensagem exibida no corpo do alerta.</summary>
-    [Parameter, EditorRequired] public string Message { get; set; } = "";
-    /// <summary>Opções do alerta (texto do botão OK, ícone). Default <c>new AlertOptions()</c>.</summary>
-    [Parameter] public AlertOptions Options { get; set; } = new();
-
-    private void OnOk(MouseEventArgs _) => Dialog.Close((object)true);
-}
