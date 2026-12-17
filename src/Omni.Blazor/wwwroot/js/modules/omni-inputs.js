@@ -55,26 +55,43 @@ ns.mentionInputReplace = replaceMention;
     return out;
   }
 
-  ns.applyMask = function (el, mask) {
-    if (!el || !mask) return el ? el.value : '';
-    var value = el.value;
-    var formatted = formatWithMask(value, mask);
-    if (formatted === value) return value;
+  ns.mountMask = function (el) {
+    if (!el) return null;
+    function format(event) {
+      const mask = el.dataset.omniMask;
+      if (!mask || el.disabled || el.readOnly || event.isComposing) return;
+      const value = el.value;
+      const formatted = formatWithMask(value, mask);
+      if (formatted === value) return;
 
-    var atEnd = el.selectionStart === value.length;
-    var start = el.selectionStart;
-    var end = el.selectionEnd;
-    el.value = formatted;
-    if (el.setSelectionRange) {
-      if (atEnd) {
-        try { el.setSelectionRange(formatted.length, formatted.length); } catch {}
-      } else {
-        var s = Math.min(start ?? formatted.length, formatted.length);
-        var e2 = Math.min(end ?? formatted.length, formatted.length);
-        try { el.setSelectionRange(s, e2); } catch {}
-      }
+      // The prefix determines the logical position after inserting separators
+      // or rejecting invalid characters in the middle of a value.
+      const position = offset => formatWithMask(value.slice(0, offset), mask).length;
+      const start = position(el.selectionStart);
+      const end = position(el.selectionEnd);
+      const direction = el.selectionDirection;
+      el.value = formatted;
+      el.setSelectionRange(start, end, direction);
     }
-    return formatted;
+
+    function paste(event) {
+      if (el.disabled || el.readOnly || !el.dataset.omniMask || event.defaultPrevented) return;
+      const text = event.clipboardData?.getData('text/plain');
+      if (!text || text.length + el.value.length - (el.selectionEnd - el.selectionStart) <= el.maxLength) return;
+      // Native maxlength truncates decorated clipboard text before input fires.
+      event.preventDefault();
+      el.setRangeText(text, el.selectionStart, el.selectionEnd, 'end');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    el.addEventListener('input', format);
+    el.addEventListener('paste', paste);
+    return {
+      dispose() {
+        el.removeEventListener('input', format);
+        el.removeEventListener('paste', paste);
+      }
+    };
   };
 
   ns.getInputValue = function (el) { return el ? el.value : ''; };
