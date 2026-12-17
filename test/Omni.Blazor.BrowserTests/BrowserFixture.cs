@@ -140,12 +140,13 @@ public sealed class BrowserFixture : IAsyncLifetime
         return startInfo;
     }
 
-    public async Task<IBrowserContext> CreateContextAsync()
+    public async Task<IBrowserContext> CreateContextAsync(bool hasTouch = false)
     {
         ObjectDisposedException.ThrowIf(_browser is null, this);
         IBrowserContext context = await _browser.NewContextAsync(new BrowserNewContextOptions
         {
             ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
+            HasTouch = hasTouch,
             ReducedMotion = ReducedMotion.Reduce,
             // Library strings resolve against the browser's UI culture now, so without a
             // fixed locale every assertion on one of them depends on the agent: the CI

@@ -37,6 +37,7 @@ public sealed class AdvancedDataEntryBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync();
         var page = await context.NewPageAsync();
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/numeric");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
         var input = page.GetByTestId("numeric-auto-2").Locator("input");
         await WaitForNumericInteractivityAsync(input);
         var accepted = await input.EvaluateAsync<bool>("""
@@ -53,7 +54,8 @@ public sealed class AdvancedDataEntryBrowserTests(BrowserFixture fixture)
         await input.EvaluateAsync("""
             e => {
                 e.value = '１２３';
-                e.dispatchEvent(new InputEvent('input', { bubbles: true }));
+                e.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+                e.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '１２３' }));
             }
             """);
         await Assertions.Expect(input).ToHaveValueAsync("1,23");

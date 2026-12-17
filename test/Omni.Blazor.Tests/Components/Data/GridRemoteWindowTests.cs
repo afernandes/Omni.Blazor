@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
 
@@ -19,6 +20,102 @@ public sealed class GridRemoteWindowTests : TestContextBase
             builder.CloseComponent();
         }
     };
+
+    [Fact]
+    public async Task RefreshAsync_RecoveryWindowDisconnects_RetryLoadsRemainingPage()
+    {
+        var shrink = false;
+        var offline = false;
+        var failures = new List<Exception>();
+        var cut = Render<OmniDataGrid<int>>(p => p
+            .Add(c => c.Columns, Columns(1))
+            .Add(c => c.PageSize, 1)
+            .Add(c => c.DataLoadFailed, failures.Add)
+            .Add(c => c.DataProvider, (state, token) =>
+            {
+                token.ThrowIfCancellationRequested();
+                if (!shrink)
+                    return ValueTask.FromResult(new GridLoadResult<int>([state.Skip + 1], 2));
+                if (state.Skip != 0)
+                    return ValueTask.FromResult(new GridLoadResult<int>([], 1));
+                if (offline)
+                    return ValueTask.FromException<GridLoadResult<int>>(new IOException("Disconnected"));
+                return ValueTask.FromResult(new GridLoadResult<int>([17], 1));
+            }));
+        await cut.FindAll(".omni-grid-pager button").Last().ClickAsync(new());
+        Assert.Equal("2", cut.Find("tbody td").TextContent.Trim());
+        shrink = offline = true;
+        var error = await Assert.ThrowsAsync<IOException>(() => cut.InvokeAsync(cut.Instance.RefreshAsync));
+        Assert.Same(error, Assert.Single(failures));
+        Assert.Equal("false", cut.Find(".omni-grid").GetAttribute("aria-busy"));
+        Assert.Empty(cut.FindAll(".omni-grid-pager"));
+
+        offline = false;
+        await cut.Find(".omni-grid-feedback button").ClickAsync(new());
+        Assert.Empty(cut.FindAll(".omni-grid-feedback"));
+        Assert.Equal("17", cut.Find("tbody td").TextContent.Trim());
+        Assert.Single(failures);
+    }
+
+    [Fact]
+    public async Task Search_ComposingEnter_OnlyCommittedKeySelectsRow()
+    {
+        var selected = new List<int>();
+        var cut = Render<OmniDataGrid<int>>(p => p
+            .Add(c => c.Columns, Columns(1))
+            .Add(c => c.AllowSearch, true)
+            .Add(c => c.SearchCursorNavigation, true)
+            .Add(c => c.OnRowClick, selected.Add)
+            .Add(c => c.Data, new[] { 11, 12 }));
+        var input = cut.Find(".omni-grid-search input");
+        await input.KeyDownAsync(new KeyboardEventArgs { Key = "ArrowDown", IsComposing = true });
+        await input.KeyDownAsync(new KeyboardEventArgs { Key = "Enter", IsComposing = true });
+        Assert.Empty(selected);
+        await input.KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+        Assert.Equal(11, Assert.Single(selected));
+    }
+
+    [Fact]
+    public async Task RefreshAsync_SearchSortAndPagingOverlap_OnlyLatestWindowWins()
+    {
+        var requests = new List<GridState<int>>();
+        var pending = new TaskCompletionSource<GridLoadResult<int>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken previous = default;
+        var failures = new List<Exception>();
+        var cut = Render<OmniDataGrid<int>>(p => p
+            .Add(c => c.Columns, Columns(1))
+            .Add(c => c.AllowSearch, true)
+            .Add(c => c.AllowSorting, true)
+            .Add(c => c.DebounceMs, 60000)
+            .Add(c => c.PageSize, 1)
+            .Add(c => c.DataLoadFailed, failures.Add)
+            .Add(c => c.DataProvider, (state, token) =>
+            {
+                requests.Add(state);
+                if (state.Skip == 1)
+                {
+                    previous = token;
+                    return new ValueTask<GridLoadResult<int>>(pending.Task);
+                }
+                return ValueTask.FromResult(new GridLoadResult<int>([state.Search == "42" ? 42 : 1], 3));
+            }));
+        var page = cut.FindAll(".omni-grid-pager button").Last().ClickAsync(new());
+        cut.WaitForAssertion(() => Assert.True(previous.CanBeCanceled));
+        await cut.Find(".omni-grid-search input").InputAsync("42");
+        await cut.Find("thead th").ClickAsync(new());
+        Assert.True(previous.IsCancellationRequested);
+        Assert.Equal("42", requests[^1].Search);
+        Assert.Single(requests[^1].Sort);
+        Assert.Equal(0, requests[^1].Skip);
+        await cut.InvokeAsync(cut.Instance.RefreshAsync);
+        pending.SetException(new IOException("Superseded"));
+        await page;
+
+        Assert.Empty(failures);
+        Assert.Empty(cut.FindAll(".omni-grid-feedback"));
+        Assert.Equal("42", cut.Find("tbody td").TextContent.Trim());
+        Assert.Equal("false", cut.Find(".omni-grid").GetAttribute("aria-busy"));
+    }
 
     [Fact]
     public void OnParametersSetAsync_LocalDataAfterProviderError_RemovesRetryAlert()

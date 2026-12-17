@@ -8,6 +8,44 @@ ns.mentionInputDestroy = destroyMention;
 ns.mentionInputSetOpen = setMentionOpen;
 ns.mentionInputReplace = replaceMention;
 
+// Some IMEs end with a composing input and compositionend. Others also send
+// a final input. Give that native event priority, then publish once if missing.
+function listenCommittedInput(el, format) {
+  let pending = false;
+  let timer;
+  function reset() {
+    clearTimeout(timer);
+    pending = false;
+  }
+  function input(event) {
+    reset();
+    if (event.isComposing) {
+      pending = true;
+      event.stopPropagation();
+      return;
+    }
+    format();
+  }
+  function finish() {
+    if (!pending) return;
+    const value = el.value;
+    reset();
+    timer = setTimeout(() => {
+      if (el.isConnected && !el.disabled && !el.readOnly && el.value === value)
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, 0);
+  }
+  el.addEventListener('compositionstart', reset);
+  el.addEventListener('input', input);
+  el.addEventListener('compositionend', finish);
+  return () => {
+    reset();
+    el.removeEventListener('compositionstart', reset);
+    el.removeEventListener('input', input);
+    el.removeEventListener('compositionend', finish);
+  };
+}
+
   // Mask helper — ported in spirit from Radzen.mask. Mask chars:
   //   9 = digit, A = letter, * = alphanumeric. Anything else is a literal.
   // Filters el.value to keep only chars that could fit any slot, then walks the
@@ -57,13 +95,9 @@ ns.mentionInputReplace = replaceMention;
 
   ns.mountMask = function (el) {
     if (!el) return null;
-    function format(event) {
+    function format() {
       const mask = el.dataset.omniMask;
       if (!mask || el.disabled || el.readOnly) return;
-      if (event.isComposing) {
-        event.stopPropagation();
-        return;
-      }
       const value = el.value;
       const formatted = formatWithMask(value, mask);
       if (formatted === value) return;
@@ -88,11 +122,13 @@ ns.mentionInputReplace = replaceMention;
       el.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
-    el.addEventListener('input', format);
+    const releaseInput = listenCommittedInput(el, format);
+    el.dataset.omniMaskReady = 'true';
     el.addEventListener('paste', paste);
     return {
       dispose() {
-        el.removeEventListener('input', format);
+        releaseInput();
+        delete el.dataset.omniMaskReady;
         el.removeEventListener('paste', paste);
       }
     };
@@ -258,12 +294,7 @@ ns.mentionInputReplace = replaceMention;
     const onPaste = function (e) {
       numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale);
     };
-    const onInput = function (event) {
-      if (event.isComposing) {
-        // Do not publish a partial composition to the delegated Blazor input handler.
-        event.stopPropagation();
-        return;
-      }
+    const onInput = function () {
       if (!autoDecimalSeparator) return;
       const formatted = formatFixedDecimalInput(el.value, decimalSeparator, scale);
       if (el.value !== formatted) el.value = formatted;
@@ -273,8 +304,8 @@ ns.mentionInputReplace = replaceMention;
 
     el.addEventListener('keydown', onKeyDown);
     el.addEventListener('paste', onPaste);
-    el.addEventListener('input', onInput);
-    numericRegistry.set(el, { onKeyDown, onPaste, onInput });
+    const releaseInput = listenCommittedInput(el, onInput);
+    numericRegistry.set(el, { onKeyDown, onPaste, releaseInput });
     el.dataset.omniNumericReady = "true";
   };
 
@@ -285,7 +316,7 @@ ns.mentionInputReplace = replaceMention;
 
     el.removeEventListener('keydown', entry.onKeyDown);
     el.removeEventListener('paste', entry.onPaste);
-    el.removeEventListener('input', entry.onInput);
+    entry.releaseInput();
     numericRegistry.delete(el);
     delete el.dataset.omniNumericReady;
   };
