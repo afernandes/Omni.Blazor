@@ -182,10 +182,28 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
         _registeredName = null;
     }
 
+    /// <inheritdoc />
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        // Compare before Blazor replaces Value. A binding echo of our own edit
+        // must not invalidate its pending callback or validation.
+        if (parameters.TryGetValue<TValue?>(nameof(Value), out var incoming)
+            && !EqualityComparer<TValue?>.Default.Equals(Value, incoming))
+        {
+            InvalidateValue();
+        }
+        return base.SetParametersAsync(parameters);
+    }
+
     private void InvalidateBinding()
     {
-        ++_bindingRevision;
         _isDirty = false;
+        InvalidateValue();
+    }
+
+    private void InvalidateValue()
+    {
+        ++_bindingRevision;
         CancellationTokenSource? validation;
         lock (_validationSync)
         {
@@ -201,6 +219,7 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
     {
         if (EqualityComparer<TValue?>.Default.Equals(Value, value)) return;
 
+        InvalidateValue();
         Value = value;
         _isDirty = true;
 
@@ -293,6 +312,7 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
 
             if (!isCurrent
                 || cts.IsCancellationRequested
+                || !EqualityComparer<TValue?>.Default.Equals(value, Value)
                 || !ReferenceEquals(context, _editContext)
                 || !ReferenceEquals(store, _messageStore)
                 || !field.Equals(FieldId))

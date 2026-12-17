@@ -8,6 +8,31 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class DataFormBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task Submit_RapidClicksAndNativeSubmit_ConfirmsOnlyOnce()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/form-validation");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var username = page.Locator("#formvalidation-asyncmodel-username");
+        var form = page.Locator("form:has(#formvalidation-asyncmodel-username)");
+        var save = form.GetByRole(AriaRole.Button, new() { Name = "Salvar", Exact = true });
+        await username.FillAsync("teste_rapido");
+        await Assertions.Expect(save).ToBeEnabledAsync();
+        // Issue the activations before a Server render can disable the button.
+        await save.EvaluateAsync("""
+            button => {
+                button.click();
+                button.click();
+                button.form.requestSubmit();
+            }
+            """);
+        await username.PressAsync("Enter");
+        await Assertions.Expect(page.GetByText("Conta criada", new() { Exact = true })).ToHaveCountAsync(1);
+        await Assertions.Expect(save).ToBeEnabledAsync();
+    }
+
+    [Fact]
     public async Task Labels_and_validation_summary_focus_the_real_editor()
     {
         await using IBrowserContext context = await fixture.CreateContextAsync();

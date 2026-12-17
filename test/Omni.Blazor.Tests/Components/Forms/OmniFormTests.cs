@@ -13,6 +13,81 @@ namespace Omni.Blazor.Tests.Components.Forms;
 /// </summary>
 public class OmniFormTests : TestContextBase
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SubmitAsync_ContextReplacedDuringSave_ProtectsSameModelUntilCallbackReturns(bool switchRecord)
+    {
+        var model = new Person { Name = "Original" };
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = new List<object>();
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.EditContext, new EditContext(model))
+            .Add(c => c.OnValidSubmit, async context =>
+            {
+                calls.Add(context.Model);
+                if (calls.Count == 1)
+                {
+                    started.SetResult();
+                    await release.Task;
+                }
+            })
+            .AddChildContent("body"));
+
+        var first = cut.Find("form").SubmitAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        try
+        {
+            if (switchRecord)
+            {
+                cut.Render(p => p.Add(c => c.EditContext, new EditContext(new Person { Name = "Other" })));
+                await cut.Find("form").SubmitAsync();
+            }
+            cut.Render(p => p.Add(c => c.EditContext, new EditContext(model)));
+            await cut.Find("form").SubmitAsync();
+            Assert.Equal(switchRecord ? 2 : 1, calls.Count);
+            Assert.Single(calls, item => ReferenceEquals(item, model));
+        }
+        finally
+        {
+            release.SetResult();
+            await first;
+        }
+        await cut.Find("form").SubmitAsync();
+        Assert.Equal(2, calls.Count(item => ReferenceEquals(item, model)));
+    }
+
+    [Fact]
+    public async Task Restore_PendingValidation_DiscardsStaleErrorsAndSubmission()
+    {
+        var model = new Person { Name = "Original" };
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var submitted = 0;
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.Model, model)
+            .Add(c => c.ValidationAsyncWithCancellation, async (context, store, token) =>
+            {
+                started.SetResult(token);
+                await release.Task;
+                store.Add(context.Field(nameof(Person.Name)), "stale");
+            })
+            .Add(c => c.OnInvalidSubmit, _ => submitted++)
+            .AddChildContent("body"));
+        cut.Instance.Snapshot();
+        model.Name = "Edited";
+        var attempt = cut.Find("form").SubmitAsync();
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await cut.InvokeAsync(cut.Instance.Restore);
+        release.SetResult();
+        await attempt;
+        Assert.True(token.IsCancellationRequested);
+        Assert.Equal("Original", model.Name);
+        Assert.Empty(cut.Instance.Errors);
+        Assert.Equal(0, submitted);
+    }
+
     private sealed class Person
     {
         [Required(ErrorMessage = "Name is required.")]

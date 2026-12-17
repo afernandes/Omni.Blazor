@@ -12,7 +12,7 @@
     <OmniForm TModel="TModel"
               Model="@Model"
               EditContext="@EditContext"
-              OnValidSubmit="@OnValidSubmit"
+              OnValidSubmit="@HandleValidSubmitAsync"
               OnInvalidSubmit="@HandleInvalidSubmitAsync"
               AddDataAnnotationsValidator="@AddDataAnnotationsValidator"
               Validation="@EffectiveValidation"

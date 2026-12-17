@@ -25,6 +25,8 @@ public partial class OmniForm<
     private CancellationTokenSource? _validationCts;
     private long _validationVersion;
     private FormSubmission? _submission;
+    // An EditContext may be replaced while its callback still saves the same record.
+    private readonly HashSet<object> _activeCallbacks = new(ReferenceEqualityComparer.Instance);
     private int _disposeState;
     private PropertySnapshot[]? _propertySnapshot;
     private TModel? _typedSnapshot;
@@ -77,8 +79,11 @@ public partial class OmniForm<
     public void Restore()
     {
         TModel? model = CurrentModel;
-        if (model is null) return;
+        if (model is null || (_typedSnapshot is null && _propertySnapshot is null)) return;
 
+        CancelPendingValidation();
+        _syncStore?.Clear();
+        _asyncStore?.Clear();
         if (_typedSnapshot is not null)
         {
             if (SnapshotRestorer is not null) SnapshotRestorer(model, _typedSnapshot);
@@ -156,7 +161,7 @@ public partial class OmniForm<
         lock (_validationSync)
         {
             if (IsDisposed || cancellationToken.IsCancellationRequested || _ctx is null
-                || _submission?.Blocks(_ctx) == true) return;
+                || _activeCallbacks.Contains(_ctx.Model) || _submission?.Blocks(_ctx) == true) return;
 
             _submission = submission = new FormSubmission(_ctx, cancellationToken);
         }
@@ -172,6 +177,7 @@ public partial class OmniForm<
                     return;
 
                 submission.BeginCallback();
+                _activeCallbacks.Add(context.Model);
             }
 
             var callback = context.GetValidationMessages().Any() ? OnInvalidSubmit : OnValidSubmit;
@@ -181,6 +187,7 @@ public partial class OmniForm<
         {
             lock (_validationSync)
             {
+                if (submission.IsInvokingCallback) _activeCallbacks.Remove(submission.Context.Model);
                 if (ReferenceEquals(_submission, submission)) _submission = null;
             }
         }

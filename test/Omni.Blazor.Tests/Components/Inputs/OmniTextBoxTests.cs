@@ -161,6 +161,65 @@ public class OmniTextBoxTests : TestContextBase
     }
 
     [Fact]
+    public async Task ValidateAsync_ExternalValueReplaced_IgnoresOldResultWithoutSecondValidation()
+    {
+        var model = new TextModel { Value = "first" };
+        var context = new EditContext(model);
+        var pending = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken token = default;
+        Func<string?, CancellationToken, Task<string?>> validator = (_, current) =>
+        {
+            token = current;
+            return pending.Task;
+        };
+        var cut = Render<OmniTextBox>(p => p
+            .AddCascadingValue(context)
+            .Add(c => c.Value, model.Value)
+            .Add(c => c.ValueExpression, () => model.Value)
+            .Add(c => c.Validation, validator)
+            .Add(c => c.OnlyValidateIfDirty, false));
+
+        var first = cut.Instance.ValidateAsync(Xunit.TestContext.Current.CancellationToken);
+        model.Value = "external";
+        cut.Render(p => p.Add(c => c.Value, model.Value));
+        pending.SetResult("stale");
+        await first;
+        Assert.True(token.IsCancellationRequested);
+        Assert.Empty(context.GetValidationMessages());
+    }
+
+    [Fact]
+    public async Task SetValueAsync_LateChangeCallback_NotifiesOnlyLatestEdit()
+    {
+        var model = new TextModel();
+        var context = new EditContext(model);
+        var changes = 0;
+        context.OnFieldChanged += (_, _) => changes++;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniTextBox>(p => p
+            .AddCascadingValue(context)
+            .Add(c => c.ValueExpression, () => model.Value)
+            .Add(c => c.ValueChanged, async value =>
+            {
+                model.Value = value;
+                if (value == "first")
+                {
+                    started.SetResult();
+                    await release.Task;
+                }
+            }));
+
+        var first = cut.Find("input").InputAsync("first");
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await cut.Find("input").InputAsync("second");
+        release.SetResult();
+        await first;
+        Assert.Equal("second", model.Value);
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
     public async Task New_input_validation_cancels_previous_token()
     {
         var model = new TextModel { Value = "first" };

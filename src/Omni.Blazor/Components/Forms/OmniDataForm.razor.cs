@@ -257,7 +257,14 @@ public partial class OmniDataForm<
 
     /// <summary>Submits the form programmatically and awaits all validation.</summary>
     public Task SubmitAsync(CancellationToken cancellationToken = default)
-        => _form?.SubmitAsync(cancellationToken) ?? Task.CompletedTask;
+        => SubmissionBlocked ? Task.CompletedTask : _form?.SubmitAsync(cancellationToken) ?? Task.CompletedTask;
+
+    private bool SubmissionBlocked => Disabled || ReadOnly || Submitting || Volatile.Read(ref _disposeState) != 0;
+
+    private Task HandleValidSubmitAsync(EditContext context) =>
+        SubmissionBlocked || !ReferenceEquals(context, CurrentEditContext)
+            ? Task.CompletedTask
+            : OnValidSubmit.InvokeAsync(context);
 
     /// <summary>Captures a restorable model snapshot through the underlying OmniForm.</summary>
     public void Snapshot() => _form?.Snapshot();
@@ -1032,8 +1039,10 @@ public partial class OmniDataForm<
 
     private async Task HandleInvalidSubmitAsync(EditContext context)
     {
+        if (SubmissionBlocked) return;
         if (FocusFirstInvalidOnSubmit) await FocusFirstInvalidAsync();
-        if (OnInvalidSubmit.HasDelegate) await OnInvalidSubmit.InvokeAsync(context);
+        if (!SubmissionBlocked && ReferenceEquals(context, CurrentEditContext) && OnInvalidSubmit.HasDelegate)
+            await OnInvalidSubmit.InvokeAsync(context);
     }
 
     private static bool HasRequiredValue(object? value)

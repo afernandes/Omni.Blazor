@@ -613,6 +613,27 @@ public class OmniDataFormTests : TestContextBase
         Assert.Contains("Observações obrigatórias.", cut.Instance.Errors);
     }
 
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public async Task SubmitAsync_BlockedForm_RejectsNativeAndProgrammaticSubmission(bool disabled, bool readOnly, bool submitting)
+    {
+        var calls = 0;
+        var cut = Render<OmniDataForm<Cadastro>>(p => p
+            .Add(c => c.Model, new Cadastro { Nome = "Ana Maria" })
+            .Add(c => c.Disabled, disabled)
+            .Add(c => c.ReadOnly, readOnly)
+            .Add(c => c.Submitting, submitting)
+            .Add(c => c.OnValidSubmit, _ => calls++));
+        await cut.Find("form").SubmitAsync();
+        await cut.InvokeAsync(() => cut.Instance.SubmitAsync(Xunit.TestContext.Current.CancellationToken));
+        Assert.Equal(0, calls);
+        cut.Render(p => p.Add(c => c.Disabled, false).Add(c => c.ReadOnly, false).Add(c => c.Submitting, false));
+        await cut.Find("form").SubmitAsync();
+        Assert.Equal(1, calls);
+    }
+
     [Fact]
     public void Accepts_external_EditContext_and_preserves_its_identity()
     {
