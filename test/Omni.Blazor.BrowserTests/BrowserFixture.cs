@@ -185,8 +185,28 @@ public sealed class BrowserFixture : IAsyncLifetime
     /// after navigating and before focusing anything, or the framework will take the focus
     /// back mid-test. See <see cref="NavigationFocusRecorder"/>.
     /// </summary>
-    public static Task WaitForNavigationFocusAsync(IPage page) =>
-        page.WaitForFunctionAsync("() => window.__omniNavigationFocusLanded === true");
+    public static async Task WaitForNavigationFocusAsync(IPage page)
+    {
+        try
+        {
+            await using var signal = await page.WaitForFunctionAsync(
+                "() => window.__omniNavigationFocusLanded === true");
+        }
+        catch (TimeoutException timeout) when (!page.IsClosed)
+        {
+            // Distinguish a slow boot from missing markup or focus without logging field values.
+            var state = await page.EvaluateAsync<string>("""
+                () => JSON.stringify({
+                    document: document.readyState,
+                    heading: !!document.querySelector('h1'),
+                    active: document.activeElement?.tagName,
+                    focusRecorded: window.__omniNavigationFocusLanded,
+                    elapsedMs: Math.round(performance.now())
+                })
+                """);
+            throw new TimeoutException($"Navigation focus timed out. {state}", timeout);
+        }
+    }
 
     /// <summary>
     /// Opens a page, optionally slowing its main thread down by
