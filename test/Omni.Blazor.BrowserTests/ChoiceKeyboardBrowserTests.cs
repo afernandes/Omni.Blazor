@@ -14,7 +14,7 @@ public sealed class ChoiceKeyboardBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync();
         var page = await OpenAsync(context);
         var list = page.GetByRole(AriaRole.Listbox, new() { Name = name, Exact = true });
-        await list.EvaluateAsync("el => el.scrollIntoView({block: 'center'})");
+        await list.EvaluateAsync("el => el.scrollIntoView({block: 'center', behavior: 'instant'})");
         await list.FocusAsync();
         var top = await list.EvaluateAsync<double>("el => el.getBoundingClientRect().top");
         foreach (var key in new[] { "End", "Home" })
@@ -23,6 +23,12 @@ public sealed class ChoiceKeyboardBrowserTests(BrowserFixture fixture)
             var options = list.GetByRole(AriaRole.Option);
             var current = key == "End" ? options.Last : options.First;
             await Expect(list).ToHaveAttributeAsync("aria-activedescendant", (await current.GetAttributeAsync("id"))!);
+            await Expect(current).ToBeInViewportAsync(new() { Ratio = 0.98f });
+            await Expect(list).ToBeFocusedAsync();
+            // A wheel gesture can hide the active item without changing its ID.
+            await list.EvaluateAsync("e => e.scrollTop = e.scrollTop ? 0 : e.scrollHeight");
+            await Expect(current).Not.ToBeInViewportAsync();
+            await page.Keyboard.PressAsync(key);
             await Expect(current).ToBeInViewportAsync(new() { Ratio = 0.98f });
             Assert.InRange(await list.EvaluateAsync<double>("el => el.getBoundingClientRect().top"), top - 1, top + 1);
         }
@@ -37,7 +43,7 @@ public sealed class ChoiceKeyboardBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync();
         var page = await OpenAsync(context);
         var trigger = page.GetByRole(AriaRole.Combobox, new() { Name = name, Exact = true });
-        await trigger.EvaluateAsync("e => e.scrollIntoView({block:'center'})");
+        await trigger.EvaluateAsync("e => e.scrollIntoView({block:'center', behavior:'instant'})");
         await trigger.PressAsync(key);
         await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
         var dialog = page.Locator(".omni-popover:has(.omni-multiselect-popover)");
@@ -52,7 +58,11 @@ public sealed class ChoiceKeyboardBrowserTests(BrowserFixture fixture)
         }
         await Expect(list).ToBeFocusedAsync();
         var option = list.GetByRole(AriaRole.Option).First;
+        await page.Keyboard.PressAsync("End");
+        await Expect(list.GetByRole(AriaRole.Option).Last).ToBeInViewportAsync();
+        await Expect(list).ToBeFocusedAsync();
         await list.PressAsync("Home");
+        await Expect(option).ToBeInViewportAsync();
         var selected = await option.GetAttributeAsync("aria-selected");
         await list.PressAsync("Space");
         await Expect(option).ToHaveAttributeAsync("aria-selected", selected == "true" ? "false" : "true");

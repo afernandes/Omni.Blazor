@@ -219,6 +219,18 @@ ns.viewportHeight = function () {
   };
 
   // Keep focus on the combobox. Scroll the panel only, never the document.
+  // The panel listener is attached too late to cancel the opening arrow key.
+  ns.mountSelectTrigger = function (trigger) {
+    if (!trigger) return null;
+    function onKey(event) {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
+          trigger.getAttribute('aria-readonly') === 'true') return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') event.preventDefault();
+    }
+    trigger.addEventListener('keydown', onKey);
+    return { dispose: () => trigger.removeEventListener('keydown', onKey) };
+  };
+
   ns.mountOptionPanel = function (panel) {
     const anchor = panel?.parentElement;
     const trigger = anchor?.querySelector('[role="combobox"]');

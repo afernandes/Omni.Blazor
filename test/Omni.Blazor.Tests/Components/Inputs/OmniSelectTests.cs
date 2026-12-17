@@ -21,6 +21,21 @@ public class OmniSelectTests : TestContextBase
     }
 
     [Fact]
+    public void OnKeyDown_ModifiedOrComposingArrow_KeepsPanelClosed()
+    {
+        var cut = Render<OmniSelect<string>>(p => p.Add(c => c.Items, new[] { "a", "b" }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.KeyDown(new KeyboardEventArgs { Key = "ArrowDown", CtrlKey = true });
+        Assert.Equal("false", trigger.GetAttribute("aria-expanded"));
+        trigger.KeyDown(new KeyboardEventArgs { Key = "ArrowDown", IsComposing = true });
+        Assert.Equal("false", trigger.GetAttribute("aria-expanded"));
+        cut.Render(p => p.Add(c => c.ReadOnly, true));
+        Assert.Equal("true", trigger.GetAttribute("aria-readonly"));
+        trigger.KeyDown("ArrowDown");
+        Assert.Equal("false", trigger.GetAttribute("aria-expanded"));
+    }
+
+    [Fact]
     public void Renders_trigger_with_base_class()
     {
         var cut = Render<OmniSelect<string>>();

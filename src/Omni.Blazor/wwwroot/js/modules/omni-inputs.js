@@ -523,8 +523,11 @@ ns.mountChoiceKeys = function (root) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     const key = event.key;
     if (list) {
-      if (event.target === root && ['ArrowUp', 'ArrowDown', 'Home', 'End', ' ', 'Enter'].includes(key))
+      if (event.target === root && ['ArrowUp', 'ArrowDown', 'Home', 'End', ' ', 'Enter'].includes(key)) {
         event.preventDefault();
+        // Repeating a boundary key after scrolling may leave the active ID unchanged.
+        if (key !== ' ' && key !== 'Enter') syncFocus();
+      }
       return;
     }
     if (key === 'Escape' || key === 'Tab') awaitingFocus = false;
@@ -549,6 +552,7 @@ ns.mountChoiceKeys = function (root) {
     ? { attributes: true, attributeFilter: ['aria-activedescendant'] }
     : { childList: true, subtree: true });
   root.addEventListener('keydown', onKey);
+  if (list) syncFocus();
   return {
     dispose() {
       observer.disconnect();
