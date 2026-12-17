@@ -249,25 +249,22 @@ function listenCommittedInput(el, format) {
     }
   };
 
-  function numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale) {
+  function numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator) {
     if (!e.clipboardData) return;
-    var value = e.clipboardData.getData('text');
-    if (!value) { e.preventDefault(); return; }
-    value = String(value).trim();
+    const text = e.clipboardData.getData('text');
+    if (!text) { e.preventDefault(); return; }
+    const input = e.target;
+    let value = (input.value.slice(0, input.selectionStart) + text +
+      input.value.slice(input.selectionEnd)).trim();
 
     if (autoDecimalSeparator) {
       value = formatFixedDecimalInput(value, decimalSeparator, scale)
         .replace(decimalSeparator, '.');
     } else {
-      var parts = new Intl.NumberFormat(navigator.language).formatToParts(1234567.89);
-      var group = ',', dec = '.';
-      for (var i = 0; i < parts.length; i++) {
-        if (parts[i].type === 'group') group = parts[i].value;
-        if (parts[i].type === 'decimal') dec = parts[i].value;
-      }
-      value = value.replace(/[  ]/g, ' ');
+      const group = groupSeparator ?? (decimalSeparator === ',' ? '.' : ',');
       if (group) value = value.split(group).join('');
-      if (dec !== '.') value = value.split(dec).join('.');
+      value = value.replace(/[\s\u00a0\u202f]/g, '');
+      if (decimalSeparator !== '.') value = value.split(decimalSeparator).join('.');
     }
     if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value)) { e.preventDefault(); return; }
     var n = Number(value);
@@ -284,7 +281,7 @@ function listenCommittedInput(el, format) {
 
   const numericRegistry = new WeakMap();
 
-  ns.numericAttach = function (el, isInteger, decimalSeparator, min, max, autoDecimalSeparator, scale) {
+  ns.numericAttach = function (el, isInteger, decimalSeparator, min, max, autoDecimalSeparator, scale, groupSeparator) {
     if (!el) return;
     ns.numericDetach(el);
 
@@ -292,13 +289,19 @@ function listenCommittedInput(el, format) {
       numericKeyPress(e, isInteger, decimalSeparator, autoDecimalSeparator);
     };
     const onPaste = function (e) {
-      numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale);
+      numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator);
     };
     const onInput = function () {
       if (!autoDecimalSeparator) return;
       const formatted = formatFixedDecimalInput(el.value, decimalSeparator, scale);
-      if (el.value !== formatted) el.value = formatted;
-      const caret = formatted.length;
+      if (el.value === formatted) return;
+      // Preserve the number of digits to the right when the separator moves.
+      const suffix = normalizeDecimalDigits(el.value.slice(el.selectionStart)).replace(/[^0-9]/g, '');
+      let caret = formatted.length;
+      for (let left = suffix.length; left > 0 && caret > 0;) {
+        if (/[0-9]/.test(formatted[--caret])) left--;
+      }
+      el.value = formatted;
       try { el.setSelectionRange(caret, caret); } catch {}
     };
 

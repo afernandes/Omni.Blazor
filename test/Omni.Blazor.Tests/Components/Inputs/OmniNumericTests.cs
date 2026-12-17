@@ -10,6 +10,33 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 /// </summary>
 public class OmniNumericTests : TestContextBase
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Change_OutsideIntegerRange_PreservesPreviousValue(bool step)
+    {
+        var values = new List<int>();
+        var cut = Render<OmniNumeric<int>>(p => p
+            .Add(c => c.Value, int.MaxValue)
+            .Add(c => c.ValueChanged, values.Add));
+        if (step) cut.Find("input").KeyDown("ArrowUp");
+        else cut.Find("input").Change("2147483648");
+        Assert.Empty(values);
+        Assert.Equal(int.MaxValue, cut.Instance.Value);
+    }
+
+    [Fact]
+    public void StepAsync_DecimalLimit_DoesNotOverflowOrPublishZero()
+    {
+        var values = new List<decimal>();
+        var cut = Render<OmniNumeric<decimal>>(p => p
+            .Add(c => c.Value, decimal.MaxValue)
+            .Add(c => c.ValueChanged, values.Add));
+        cut.Find("input").KeyDown("ArrowUp");
+        Assert.Empty(values);
+        Assert.Equal(decimal.MaxValue, cut.Instance.Value);
+    }
+
     [Fact]
     public async Task Dispose_AttachPending_DetachesLateRegistration()
     {
