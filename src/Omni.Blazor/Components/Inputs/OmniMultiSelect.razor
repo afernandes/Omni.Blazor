@@ -26,6 +26,7 @@
                  aria-busy="@(_loading ? "true" : "false")"
                  aria-disabled="@(Disabled ? "true" : "false")"
                  aria-readonly="@(ReadOnly ? "true" : "false")"
+                 @onkeydown="HandleTriggerKeyAsync"
                  @onclick:stopPropagation="@(Disabled || ReadOnly)">
                 <div class="omni-multiselect-chips">
                     @if (Value is null || !Value.Any())
@@ -45,6 +46,7 @@
                                             class="omni-multiselect-chip-x"
                                             aria-label="@string.Format(FormattingCulture, Texts.RemoveNamedItem, label)"
                                             @onclick="@(_ => RemoveAsync(value))"
+                                            @onkeydown:stopPropagation
                                             @onclick:stopPropagation>
                                         <OmniIcon Name="x" Size="ComponentSize.Sm" />
                                     </button>
