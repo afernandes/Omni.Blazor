@@ -1367,7 +1367,7 @@
 
     private async Task OnSearchKeyDownAsync(KeyboardEventArgs args)
     {
-        if (!SearchCursorNavigationEnabled || IsDataLoading || _view.Count == 0) return;
+        if (args.IsComposing || !SearchCursorNavigationEnabled || IsDataLoading || _view.Count == 0) return;
 
         int cursor = CursorInRange;
         int target = args.Key switch
