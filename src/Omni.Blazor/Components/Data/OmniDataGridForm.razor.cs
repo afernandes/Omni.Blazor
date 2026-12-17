@@ -1825,6 +1825,7 @@ public partial class OmniDataGridForm<
 
         private static bool IsAmbiguous(Exception? error)
             => error is HttpRequestException or IOException or TimeoutException or OperationCanceledException
+                or System.Net.Sockets.SocketException or System.Text.Json.JsonException
                 or Microsoft.JSInterop.JSDisconnectedException
                 || (error is AggregateException group && group.InnerExceptions.Any(IsAmbiguous))
                 || (error is not AggregateException && error?.InnerException is { } inner && IsAmbiguous(inner));

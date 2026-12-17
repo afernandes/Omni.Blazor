@@ -172,6 +172,8 @@ public sealed class OmniDataGridFormTests : TestContextBase
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
     public async Task Save_RespostaIndefinida_PreservaReciboAntesDoEnvioESemRepeticao(int scenario)
     {
         var row = new Cliente { Id = 1, Nome = "Ana" };
@@ -192,6 +194,8 @@ public sealed class OmniDataGridFormTests : TestContextBase
                 {
                     0 => throw new InvalidOperationException("wrapped", new TimeoutException()),
                     1 => ValueTask.FromResult(DataGridFormMutationResult<Cliente>.Deleted()),
+                    3 => throw new System.Text.Json.JsonException("Resposta incompleta"),
+                    4 => throw new System.Net.Sockets.SocketException(),
                     _ => ValueTask.FromResult(DataGridFormMutationResult<Cliente>.Success(new Cliente { Id = 2 }))
                 };
             },
@@ -206,7 +210,19 @@ public sealed class OmniDataGridFormTests : TestContextBase
         Assert.Equal(observed, cut.Instance.PendingMutation?.Id);
         Assert.Single(cut.FindComponents<OmniExitPrompt>());
         Assert.Empty(cut.FindAll(".omni-data-grid-form-editor"));
-        await cut.Instance.ResolveMutationAsync(observed.Value, false);
+        var json = System.Text.Json.JsonSerializer.Serialize(saved);
+        var snapshot = System.Text.Json.JsonSerializer.Deserialize<DataGridFormRecoveryEntry<Cliente, int>>(json);
+        Assert.NotNull(snapshot);
+        var next = new DataGridFormRecovery<Cliente, int>(
+            c => new Cliente { Id = c.Id, Nome = c.Nome }, TimeSpan.FromMinutes(5))
+        { CheckpointChanged = entry => saved = entry };
+        Assert.True(next.TryImport(snapshot));
+        var replacement = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Schema, CreateSchema()).Add(c => c.Recovery, next).Add(c => c.Provider, provider));
+        Assert.True(await replacement.Instance.RestoreDraftAsync(row));
+        Assert.Equal(observed, replacement.Instance.PendingMutation?.Id);
+        Assert.Empty(replacement.FindAll(".omni-data-grid-form-editor"));
+        await replacement.Instance.ResolveMutationAsync(observed.Value, false);
         Assert.NotNull(saved);
         Assert.Null(saved.PendingId);
         Assert.Equal("Rascunho", saved.Item.Nome);
