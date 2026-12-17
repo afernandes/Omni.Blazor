@@ -950,13 +950,18 @@ ns.viewportHeight = function () {
 
   const overlayStack = new Map(); // id -> { el, prevFocus, keyHandler, focusHandler, onEsc }
 
+  function availableForFocus(node) {
+    return !node.matches(':disabled, [disabled]') && !node.closest('[inert]') &&
+      node.getClientRects().length > 0 && getComputedStyle(node).visibility === 'visible';
+  }
+
   function focusableWithin(el) {
     if (!el) return [];
     const sel = 'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), ' +
                 'select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), ' +
                 'audio[controls], video[controls], iframe, object, embed, [contenteditable]:not([contenteditable="false"])';
     return Array.from(el.querySelectorAll(sel))
-      .filter(n => !n.hasAttribute('disabled') && n.offsetParent !== null);
+      .filter(n => (!n.hasAttribute('tabindex') || n.tabIndex >= 0) && availableForFocus(n));
   }
 
   // Picks the best initial focus target inside the overlay. Priority:
@@ -967,12 +972,12 @@ ns.viewportHeight = function () {
   //   5. The overlay itself (so focus is contained even with no controls)
   function preferredAutofocus(el) {
     const explicit = el.querySelector('.omni-autofocus');
-    if (explicit) return explicit;
+    if (explicit && availableForFocus(explicit)) return explicit;
     const inputs = Array.from(el.querySelectorAll('input, textarea, select'))
-      .filter(n => !n.disabled && !n.readOnly && n.type !== 'hidden' && n.offsetParent !== null);
+      .filter(n => !n.readOnly && n.type !== 'hidden' && n.tabIndex >= 0 && availableForFocus(n));
     if (inputs.length > 0) return inputs[0];
     const def = el.querySelector('[data-omni-default]');
-    if (def) return def;
+    if (def && def.tabIndex >= 0 && availableForFocus(def)) return def;
     const items = focusableWithin(el);
     return items[0] || el;
   }
