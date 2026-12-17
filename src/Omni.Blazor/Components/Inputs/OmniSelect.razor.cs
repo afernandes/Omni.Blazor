@@ -19,6 +19,7 @@ public partial class OmniSelect<TValue>
     private bool _open;
     private bool _loading;
     private bool _suppressNextTriggerClick;
+    private readonly ElementRegistration _triggerKeys = new();
     private ElementReference _trigger;
     private int _highlightedIndex;
     private ElementReference _panel;
@@ -33,6 +34,8 @@ public partial class OmniSelect<TValue>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
+        if (firstRender && !IsDisposed)
+            await _triggerKeys.AttachAsync(Overlay, "mountSelectTrigger", _trigger);
         if (!_open || IsDisposed || _panelRegistration is not null) return;
         _panelRegistration = new ElementRegistration();
         await _panelRegistration.AttachAsync(Overlay, "mountOptionPanel", _panel);
@@ -283,7 +286,7 @@ public partial class OmniSelect<TValue>
 
     private async Task OnKeyDownAsync(KeyboardEventArgs args)
     {
-        if (Disabled || ReadOnly || IsDisposed) return;
+        if (Disabled || ReadOnly || IsDisposed || args.IsComposing || args.AltKey || args.CtrlKey || args.MetaKey) return;
         if (!_open)
         {
             if (args.Key is "Enter" or " ") _suppressNextTriggerClick = true;
@@ -451,6 +454,7 @@ public partial class OmniSelect<TValue>
         finally
         {
             reference?.Dispose();
+            await _triggerKeys.DisposeAsync();
         }
     }
 }

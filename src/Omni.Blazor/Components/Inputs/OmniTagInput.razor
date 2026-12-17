@@ -57,7 +57,9 @@
                id="@InputId"
                class="omni-taginput-entry"
                type="text"
-               value="@_buffer"
+               @bind:get="_buffer"
+               @bind:set="OnInputAsync"
+               @bind:event="oninput"
                placeholder="@PlaceholderText"
                disabled="@Disabled"
                readonly="@ReadOnly"
@@ -68,7 +70,6 @@
                aria-controls="@(_open && _filtered.Count > 0 ? $"{Id}-panel" : null)"
                aria-activedescendant="@(_open && _highlighted >= 0 && _highlighted < _filtered.Count ? $"{Id}-option-{_highlighted}" : null)"
                aria-autocomplete="list"
-               @oninput="OnInputAsync"
                @onfocus="OnFocus"
                @onblur="OnBlur" />
     </div>
@@ -165,10 +166,10 @@
         .Build();
 
     // ── Entrada de texto (também a rede de segurança p/ colagens) ──────────
-    private async Task OnInputAsync(ChangeEventArgs e)
+    private async Task OnInputAsync(string? textValue)
     {
         if (Disabled || ReadOnly) return;
-        var text = e.Value?.ToString() ?? "";
+        var text = textValue ?? "";
 
         // Colagens / vírgulas que escaparam do interceptor: divide em várias tags.
         if (text.IndexOfAny(Delimiters) >= 0)

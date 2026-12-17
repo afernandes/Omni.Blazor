@@ -13,7 +13,9 @@
            aria-required="@(Required ? "true" : null)"
            class="omni-input omni-autocomplete-input"
            type="text"
-           value="@_searchText"
+           @bind:get="_searchText"
+           @bind:set="OnInputAsync"
+           @bind:event="oninput"
            placeholder="@EffectivePlaceholder"
            disabled="@Disabled"
            readonly="@ReadOnly"
@@ -25,7 +27,6 @@
            aria-controls="@(_open ? $"{_id}-listbox" : null)"
            aria-expanded="@(_open ? "true" : "false")"
            aria-busy="@(_loading ? "true" : "false")"
-           @oninput="OnInputAsync"
            @onchange="CommitSearchTextAsync"
            @onfocus="@(_ => OpenAsync())"
            @onkeydown="OnKeyDownAsync" />

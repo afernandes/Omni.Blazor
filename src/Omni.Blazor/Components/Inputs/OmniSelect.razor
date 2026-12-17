@@ -16,6 +16,7 @@
             class="omni-input omni-select-trigger"
             disabled="@Disabled"
             role="combobox"
+            aria-readonly="@(ReadOnly ? "true" : null)"
             aria-haspopup="listbox"
             aria-activedescendant="@ActiveOptionId"
             aria-controls="@(_open ? $"{_id}-listbox" : null)"

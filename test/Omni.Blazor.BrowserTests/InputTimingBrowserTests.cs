@@ -44,4 +44,36 @@ public sealed class InputTimingBrowserTests(BrowserFixture fixture)
         await input.BlurAsync();
         await Expect(value).ToHaveTextAsync("Valor confirmado: xyz");
     }
+
+    [Theory]
+    [InlineData("textbox", "#text-v1")]
+    [InlineData("textbox", "#timing-TextBox")]
+    [InlineData("formfield", "input[type=password]")]
+    [InlineData("datepicker", ".omni-datepicker-input")]
+    [InlineData("select", ".omni-autocomplete-input")]
+    [InlineData("taginput", ".omni-taginput-entry")]
+    public async Task Input_RapidEdits_PreservesCaretAfterRender(string route, string selector)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/{route}");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.Locator(selector).First;
+        await input.FocusAsync();
+        await input.EvaluateAsync("""
+            e => {
+                for (const value of ['1', '12', '123']) {
+                    e.value = value;
+                    e.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                e.setSelectionRange(1, 1);
+            }
+            """);
+        // A later render in the same circuit is a barrier without moving focus.
+        await page.Locator(".omni-section-code-toggle").First.DispatchEventAsync("click");
+        await Expect(page.Locator(".omni-section .omni-code-block").First).ToBeAttachedAsync();
+        await Expect(input).ToBeFocusedAsync();
+        await Expect(input).ToHaveValueAsync("123");
+        Assert.Equal(1, await input.EvaluateAsync<int>("e => e.selectionStart"));
+    }
 }
