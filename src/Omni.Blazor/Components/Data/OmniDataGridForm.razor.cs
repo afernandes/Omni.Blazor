@@ -335,7 +335,38 @@ public partial class OmniDataGridForm<
 
     /// <summary>Reloads the current provider window or reshapes the local grid.</summary>
     public Task RefreshAsync(CancellationToken cancellationToken = default)
-        => InvokeAsync(async () => await RefreshCoreAsync(cancellationToken));
+        => InvokeAsync(async () =>
+        {
+            var previous = _operationFailure;
+            await RefreshCoreAsync(cancellationToken);
+            if (previous?.Status == DataGridFormMutationStatus.RefreshFailed &&
+                ReferenceEquals(previous, _operationFailure) && Volatile.Read(ref _disposeState) == 0)
+            {
+                _operationFailure = null;
+                StateHasChanged();
+            }
+        });
+
+    private async Task<bool> RetryRefreshAsync()
+    {
+        if (_operationFailure is not { Status: DataGridFormMutationStatus.RefreshFailed } previous ||
+            HasActiveOperation || WriteBlocked || Volatile.Read(ref _disposeState) != 0) return false;
+        try
+        {
+            await RefreshCoreAsync(_lifetime.Token);
+            if (!ReferenceEquals(previous, _operationFailure) || Volatile.Read(ref _disposeState) != 0) return false;
+            _operationFailure = null;
+            return true;
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        catch (Exception error)
+        {
+            if (ReferenceEquals(previous, _operationFailure))
+                await ReportFailureAsync(previous.Operation, previous.Item, previous.Key,
+                    DataGridFormMutationResult<TItem>.RefreshFailure(error));
+        }
+        return false;
+    }
 
     /// <summary>Reevaluates every distinct schema authorization policy once, sequentially and latest-wins.</summary>
     public Task RefreshAuthorizationAsync(CancellationToken cancellationToken = default)

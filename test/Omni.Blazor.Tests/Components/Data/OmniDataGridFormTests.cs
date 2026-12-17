@@ -918,8 +918,16 @@ public sealed class OmniDataGridFormTests : TestContextBase
             Assert.Same(expected, failure?.Exception);
             Assert.Equal(DataGridFormMutationStatus.RefreshFailed, failure?.Status);
             Assert.Empty(cut.FindAll(".omni-data-grid-form-editor"));
-            Assert.Contains("Falha ao recarregar.", cut.Find(".omni-data-grid-form-error").TextContent);
+            var alert = cut.Find(".omni-data-grid-form-error");
+            Assert.Contains("A alteração foi salva", alert.TextContent);
+            Assert.DoesNotContain(expected.Message, alert.TextContent);
         });
+
+        int loads = provider.LoadCalls;
+        cut.Find(".omni-data-grid-form-error button").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".omni-data-grid-form-error")));
+        Assert.Equal(loads + 1, provider.LoadCalls);
+        Assert.Equal(1, provider.CreateCalls);
     }
 
     [Fact]

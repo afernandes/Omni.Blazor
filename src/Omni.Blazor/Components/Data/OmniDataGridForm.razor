@@ -48,6 +48,11 @@
         {
             @OperationErrorTemplate(_operationFailure)
         }
+        else if (_operationFailure.Status == DataGridFormMutationStatus.RefreshFailed)
+        {
+            <OmniGridRefreshAlert @key="_operationFailure" Refresh="@RetryRefreshAsync"
+                                  Disabled="@(HasActiveOperation || WriteBlocked)" />
+        }
         else
         {
             <div class="omni-alert omni-alert-danger omni-data-grid-form-error" role="alert">
