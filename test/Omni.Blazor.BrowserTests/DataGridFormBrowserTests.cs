@@ -5,7 +5,7 @@ using Microsoft.Playwright;
 namespace Omni.Blazor.BrowserTests;
 
 [Collection(BrowserCollection.Name)]
-public sealed class DataGridFormBrowserTests(BrowserFixture fixture)
+public sealed class DataGridFormBrowserTests(BrowserFixture fixture, ITestOutputHelper output)
 {
     [Fact]
     public async Task Local_crud_and_collection_grid_complete_through_the_generated_data_forms()
@@ -104,35 +104,70 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture)
         }
 
         ILocator moreActions = scope.GetByRole(AriaRole.Button, new() { Name = "Mais ações", Exact = true }).First;
-        await moreActions.ClickAsync();
         ILocator actionsMenu = page.Locator(".omni-context-menu");
-        await actionsMenu.WaitForAsync();
-        Assert.Equal("true", await moreActions.GetAttributeAsync("aria-expanded"));
-        var expanded = scope.Locator("button.omni-data-grid-form-more-actions[aria-expanded=true]");
-        await Assertions.Expect(expanded).ToHaveCountAsync(1);
-        var trigger = await moreActions.BoundingBoxAsync();
-        var menu = await actionsMenu.BoundingBoxAsync();
-        Assert.NotNull(trigger);
-        Assert.NotNull(menu);
-        Assert.True(menu.X < trigger.X + trigger.Width && menu.X + menu.Width > trigger.X &&
-                    menu.Y > 4 && menu.X > 4);
-        await page.WaitForFunctionAsync(
-            "() => document.activeElement?.getAttribute('role') === 'menuitem'");
-        Assert.Equal(
-            "Arquivar",
-            await page.EvaluateAsync<string>("document.activeElement?.querySelector('.omni-menu-item-label')?.textContent.trim()"));
-        await page.Keyboard.PressAsync("ArrowDown");
-        Assert.Equal(
-            "Remover",
-            await page.EvaluateAsync<string>("document.activeElement?.querySelector('.omni-menu-item-label')?.textContent.trim()"));
-        await page.Keyboard.PressAsync("Escape");
-        await actionsMenu.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
-        await Assertions.Expect(moreActions).ToBeFocusedAsync();
-        Assert.Equal("false", await moreActions.GetAttributeAsync("aria-expanded"));
+        await using var focus = await page.EvaluateHandleAsync("""
+            () => {
+                const events = [];
+                const describe = el => [el?.tagName, el?.getAttribute('role'), el?.getAttribute('aria-label'),
+                    el?.closest('.omni-context-menu')?.dataset.omniMenuRevision];
+                const record = e => {
+                    if (events.length === 64) events.shift();
+                    events.push([Math.round(performance.now()), e.type, ...describe(e.target)]);
+                };
+                const types = ['focusin', 'focusout', 'pointerdown', 'click', 'keydown'];
+                for (const type of types) document.addEventListener(type, record, true);
+                return {
+                    report: () => JSON.stringify({ active: describe(document.activeElement), events }),
+                    stop: () => types.forEach(type => document.removeEventListener(type, record, true))
+                };
+            }
+            """);
+        await context.Tracing.StartAsync(new() { Screenshots = true, Snapshots = true });
+        string? trace = null;
+        try
+        {
+            await moreActions.ClickAsync();
+            await actionsMenu.WaitForAsync();
+            Assert.Equal("true", await moreActions.GetAttributeAsync("aria-expanded"));
+            var expanded = scope.Locator("button.omni-data-grid-form-more-actions[aria-expanded=true]");
+            await Assertions.Expect(expanded).ToHaveCountAsync(1);
+            var trigger = await moreActions.BoundingBoxAsync();
+            var menu = await actionsMenu.BoundingBoxAsync();
+            Assert.NotNull(trigger);
+            Assert.NotNull(menu);
+            Assert.True(menu.X < trigger.X + trigger.Width && menu.X + menu.Width > trigger.X &&
+                        menu.Y > 4 && menu.X > 4);
+            await page.WaitForFunctionAsync(
+                "() => document.activeElement?.getAttribute('role') === 'menuitem'");
+            Assert.Equal(
+                "Arquivar",
+                await page.EvaluateAsync<string>("document.activeElement?.querySelector('.omni-menu-item-label')?.textContent.trim()"));
+            await page.Keyboard.PressAsync("ArrowDown");
+            Assert.Equal(
+                "Remover",
+                await page.EvaluateAsync<string>("document.activeElement?.querySelector('.omni-menu-item-label')?.textContent.trim()"));
+            await page.Keyboard.PressAsync("Escape");
+            await actionsMenu.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+            await Assertions.Expect(moreActions).ToBeFocusedAsync();
+            Assert.Equal("false", await moreActions.GetAttributeAsync("aria-expanded"));
 
-        await moreActions.ClickAsync();
-        await actionsMenu.WaitForAsync();
-        await Assertions.Expect(actionsMenu.GetByRole(AriaRole.Menuitem).First).ToBeFocusedAsync();
+            await moreActions.ClickAsync();
+            await actionsMenu.WaitForAsync();
+            await Assertions.Expect(actionsMenu.GetByRole(AriaRole.Menuitem).First).ToBeFocusedAsync();
+        }
+        catch
+        {
+            string directory = Path.Combine("TestResults", "focus");
+            Directory.CreateDirectory(directory);
+            trace = Path.Combine(directory, $"menu-{Guid.NewGuid():N}.zip");
+            output.WriteLine(await focus.EvaluateAsync<string>("probe => probe.report()"));
+            throw;
+        }
+        finally
+        {
+            await context.Tracing.StopAsync(new() { Path = trace });
+            await focus.EvaluateAsync("probe => probe.stop()");
+        }
         AssertNoAxeViolations(await actionsMenu.RunAxe());
         await actionsMenu.GetByRole(AriaRole.Menuitem, new() { NameRegex = new(@"^Remover\b") }).ClickAsync();
         ILocator confirmation = scope.GetByRole(AriaRole.Alertdialog);
