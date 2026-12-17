@@ -8,6 +8,25 @@ namespace Omni.Blazor.Tests.Components.Data;
 public sealed class GridColumnWindowTests : TestContextBase
 {
     [Fact]
+    public async Task GridFill_AposDescarte_NaoEmiteRejeicao()
+    {
+        var failures = new List<string>();
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, Enumerable.Range(1, 101).ToArray()).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowPaging, false).Add(g => g.VirtualizeColumns, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.AllowFillHandle, true)
+            .Add(g => g.ValidatePaste, _ => null).Add(g => g.CellsPasted, _ => { })
+            .Add(g => g.PasteRejected, failures.Add));
+        var version = int.Parse(cut.Find(".omni-grid-scroller").GetAttribute("data-range-version")!);
+        await cut.InvokeAsync(() => cut.Instance.SelectRangeAsync(new(0, 0, 0, 0)));
+        await cut.InvokeAsync(cut.Instance.Dispose);
+
+        await cut.InvokeAsync(() => cut.Instance.GridFill(version, 100, 99));
+
+        Assert.Empty(failures);
+    }
+
+    [Fact]
     public async Task CommitBatchAsync_ConcurrentCommitAndFailure_PreservesDraftForRetry()
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

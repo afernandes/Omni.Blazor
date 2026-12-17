@@ -43,6 +43,20 @@ public class OmniDataGridTests : TestContextBase
     }
 
     [Fact]
+    public async Task OnGroupGripDropped_AposDescarte_NaoNotificaAgrupamento()
+    {
+        var calls = 0;
+        var cut = RenderSalesGrid(p => p.Add(c => c.Grouped, _ => { calls++; }));
+        await cut.FindAll(".omni-grid-col-drag")[0]
+            .TriggerEventAsync("onpointerdown", new PointerEventArgs());
+        await cut.InvokeAsync(cut.Instance.Dispose);
+
+        await cut.InvokeAsync(cut.Instance.OnGroupGripDropped);
+
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
     public async Task ApplyViewStateAsync_UnfreezeAllColumns_ClearsStickyOffsets()
     {
         var cut = Render<OmniDataGrid<Person>>(p => p
@@ -687,6 +701,23 @@ public class OmniDataGridTests : TestContextBase
             .Add(c => c.Columns, ColumnsFragment()));
 
         Assert.Empty(cut.FindAll(".omni-grid-col-filler"));
+    }
+
+    [Fact]
+    public async Task OnColumnResized_AposDescarte_IgnoraEventoJsAtrasado()
+    {
+        var calls = 0;
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, Sample)
+            .Add(c => c.AllowColumnResize, true)
+            .Add(c => c.ColumnResized, _ => { calls++; })
+            .Add(c => c.Columns, ColumnsFragment()));
+        var grid = cut.Instance;
+        await cut.InvokeAsync(grid.Dispose);
+
+        await cut.InvokeAsync(() => grid.OnColumnResized(0, 222));
+
+        Assert.Equal(0, calls);
     }
 
     [Fact]
