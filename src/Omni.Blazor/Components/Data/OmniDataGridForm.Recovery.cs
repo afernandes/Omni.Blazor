@@ -28,7 +28,10 @@ public partial class OmniDataGridForm<TItem, TKey>
     private void DiscardSavedDraft()
     {
         if (_attachedRecovery?.Peek() is { PendingId: null })
+        {
             _attachedRecovery.Consume();
+            _attachedRecovery.CheckpointChanged?.Invoke(null);
+        }
     }
 
     private void DetachRecovery()

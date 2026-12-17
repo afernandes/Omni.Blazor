@@ -129,6 +129,38 @@ public sealed class OmniDataGridFormTests : TestContextBase
     }
 
     [Fact]
+    public async Task TryImport_EdicaoAntesDoDescarte_RecuperaCopiaSemCompartilharModelo()
+    {
+        static Cliente Copy(Cliente row) => new() { Id = row.Id, Nome = row.Nome };
+        var age = TimeSpan.FromMinutes(10);
+        DataGridFormRecoveryEntry<Cliente, int>? saved = null;
+        var slot = new DataGridFormRecovery<Cliente, int>(Copy, age) { CheckpointChanged = entry => saved = entry };
+        var rows = new List<Cliente> { new() { Id = 1, Nome = "Ana", Segredo = "privado" } };
+        var first = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Items, rows).Add(c => c.Schema, CreateSchema()).Add(c => c.Recovery, slot)
+            .Add(c => c.ConfirmDiscardChanges, false));
+        first.FindAll("tbody button").Single(b => b.TextContent.Contains("Editar")).Click();
+        first.Find("input[name='Nome']").Input("Nova");
+        Assert.NotNull(saved);
+        Assert.Equal("Nova", saved.Item.Nome);
+        Assert.Null(saved.Item.Segredo);
+        Assert.False(slot.TryImport(saved));
+        var next = new DataGridFormRecovery<Cliente, int>(Copy, age);
+        Assert.False(next.TryImport(saved with { CapturedAt = saved.CapturedAt - age }));
+        Assert.False(next.TryImport(saved with { PendingId = Guid.Empty }));
+        Assert.True(next.TryImport(saved));
+        Assert.False(next.TryImport(saved));
+        saved.Item.Nome = "Alteração posterior";
+        var second = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Items, rows).Add(c => c.Schema, CreateSchema()).Add(c => c.Recovery, next));
+        Assert.True(await second.Instance.RestoreDraftAsync(rows[0]));
+        Assert.Equal("Nova", second.Find("input[name='Nome']").GetAttribute("value"));
+        Assert.Equal("Ana", rows[0].Nome);
+        first.Find(".omni-data-grid-form-editor-header button").Click();
+        Assert.Null(saved);
+    }
+
+    [Fact]
     public void Schema_is_typed_immutable_and_infers_only_requested_columns()
     {
         DataGridFormSchemaBuilder<Cliente, int> builder = DataGridFormSchema<Cliente, int>.Builder();

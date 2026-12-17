@@ -1328,6 +1328,7 @@ public partial class OmniDataGridForm<
     private Task EditorDirtyChangedAsync(bool dirty)
     {
         _editorDirty = _restored || dirty;
+        PublishDraft();
         return Task.CompletedTask;
     }
 
@@ -1350,6 +1351,13 @@ public partial class OmniDataGridForm<
         return Task.CompletedTask;
     }
 
+    private void PublishDraft()
+    {
+        if (_attachedRecovery?.CheckpointChanged is null || WriteBlocked ||
+            _draft is null || _editorOperation is not { } operation) return;
+        _attachedRecovery.Publish(operation, _editingSource is null ? default : ResolveKey(_editingSource), _draft);
+    }
+
     private void CloseEditor()
     {
         _draft = null;
@@ -1358,6 +1366,7 @@ public partial class OmniDataGridForm<
         _editor = null;
         _restored = _editorDirty = false;
         _discardConfirmationOpen = false;
+        _attachedRecovery?.CheckpointChanged?.Invoke(null);
     }
 
     private void ClearConfirmation()
