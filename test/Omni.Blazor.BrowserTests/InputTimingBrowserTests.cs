@@ -7,6 +7,47 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class InputTimingBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task CompositionEnd_OptionalFinalInput_PublishesOnceAndCancelsOnDispose()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/masked");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var commits = await page.EvaluateAsync<string[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-inputs.js', document.baseURI));
+                const host = document.createElement('div');
+                const input = document.createElement('input');
+                input.dataset.omniMask = '999.999';
+                host.append(input);
+                document.body.append(host);
+                const seen = [];
+                host.addEventListener('input', () => seen.push(input.value));
+                const handle = invoke('mountMask', [input]);
+                async function compose(value, native, dispose) {
+                    input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+                    input.value = value;
+                    input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+                    input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: value }));
+                    if (native) input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+                    if (dispose) handle.dispose();
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                }
+                try {
+                    await compose('123456', false, false);
+                    await compose('654321', true, false);
+                    await compose('111222', false, true);
+                    return seen;
+                } finally {
+                    handle.dispose();
+                    host.remove();
+                }
+            }
+            """);
+        Assert.Equal(["123.456", "654.321"], commits);
+    }
+
+    [Fact]
     public async Task TagInput_ComposingEnter_WaitsForCommittedText()
     {
         await using var context = await fixture.CreateContextAsync();
@@ -32,6 +73,7 @@ public sealed class InputTimingBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/masked");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var input = page.GetByPlaceholder("000.000.000-00", new() { Exact = true }).First;
+        await Expect(input).ToHaveAttributeAsync("data-omni-mask-ready", "true");
         await input.FocusAsync();
         await input.EvaluateAsync("""
             e => {
