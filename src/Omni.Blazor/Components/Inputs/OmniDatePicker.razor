@@ -356,57 +356,6 @@ else
         _textValue = FormatValue(Value);
     }
 
-    private Task OnInput(string? textValue)
-    {
-        _textValue = textValue ?? "";
-        if (TryParseUserInput(_textValue, out var parsed))
-        {
-            if (parsed is DateOnly d)  { _selected = d; }
-            if (parsed is DateTime dt) { _selected = DateOnly.FromDateTime(dt); _time = TimeOnly.FromDateTime(dt); }
-            if (parsed is TimeOnly t)  { _time = t; }
-            return SetValueAsync(BuildValue());
-        }
-        return Task.CompletedTask;
-    }
-
-    private bool TryParseUserInput(string text, out object? parsed)
-    {
-        parsed = null;
-        if (string.IsNullOrWhiteSpace(text)) return false;
-        // Custom parser wins.
-        if (ParseInput is not null)
-        {
-            var custom = ParseInput(text);
-            if (custom.HasValue) { parsed = custom.Value; return true; }
-            return false;
-        }
-        var ci = EffectiveCulture;
-        if (IsTimeOnlyMode)
-        {
-            if (System.TimeOnly.TryParse(text, ci, DateTimeStyles.None, out var t))
-            { parsed = t; return true; }
-            return false;
-        }
-        // Try the exact format first (with our effective culture so "PM" parses back),
-        // then fall back to a permissive parse.
-        if (DateTime.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var exact))
-        {
-            parsed = exact; return true;
-        }
-        if (DateTime.TryParse(text, ci, DateTimeStyles.None, out var fuzzy))
-        {
-            parsed = fuzzy; return true;
-        }
-        return false;
-    }
-
-    private Task OnBlur(FocusEventArgs _)
-    {
-        _restoringInputFocus = false;
-        _textValue = FormatValue(Value);
-        return Task.CompletedTask;
-    }
-
     private async Task ClearAsync()
     {
         _selected = null;

@@ -104,7 +104,14 @@
                 @if (ShowFooter)
                 {
                     <footer class="omni-daterange-footer">
-                        <span class="omni-daterange-summary">@RangeSummary</span>
+                        @if (_invalidRange)
+                        {
+                            <span class="omni-daterange-summary" role="alert">@Texts.InvalidValue</span>
+                        }
+                        else
+                        {
+                            <span class="omni-daterange-summary">@RangeSummary</span>
+                        }
                         <div class="omni-row omni-row-gap-8">
                             @if (ShowClearButton)
                             {
@@ -349,6 +356,7 @@
 
     private async Task OnDayClick(DateOnly day)
     {
+        _invalidRange = false;
         if (_pendingFrom is null || _pendingTo is not null)
         {
             // Start a fresh selection
@@ -381,17 +389,10 @@
     private Task OnDayHover(DateOnly? day)
     {
         // Only meaningful while user is mid-selection.
+        _invalidRange = false;
         if (_pendingFrom is null || _pendingTo is not null) { _hover = null; return Task.CompletedTask; }
         _hover = day;
         return Task.CompletedTask;
-    }
-
-    private async Task ApplyPresetAsync(DateRangePreset preset)
-    {
-        var (from, to) = preset.Resolve();
-        _pendingFrom = from;
-        _pendingTo   = to;
-        await CommitAsync();
     }
 
     private async Task ClearAsync()
@@ -403,14 +404,6 @@
         if (ToChanged.HasDelegate)   await ToChanged.InvokeAsync(null);
         NotifyEditContext();
         StateHasChanged();
-    }
-
-    private async Task CommitAsync()
-    {
-        if (FromChanged.HasDelegate) await FromChanged.InvokeAsync(_pendingFrom);
-        if (ToChanged.HasDelegate)   await ToChanged.InvokeAsync(_pendingTo);
-        NotifyEditContext();
-        await CloseAndFocusAsync();
     }
 
     private void NotifyEditContext()
@@ -431,6 +424,7 @@
     private async Task OpenAsync()
     {
         if (Disabled || _open) return;
+        _invalidRange = false;
         _open = true;
         _positionPending = true;
         _floatingGeneration++;

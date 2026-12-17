@@ -46,6 +46,29 @@ public sealed class CalendarInteractionBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task DatePicker_BlurAfterBlockedDayOrTime_RestoresValidDisplay()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datepicker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var date = page.Locator("#date-d5");
+        await date.FillAsync("16/12/2026");
+        await date.BlurAsync();
+        await Expect(date).ToHaveValueAsync("16/12/2026");
+        await date.FillAsync("19/12/2026");
+        await date.BlurAsync();
+        await Expect(date).ToHaveValueAsync("16/12/2026");
+
+        var time = page.Locator("#date-tReminder");
+        await time.FillAsync("17:42:05");
+        await time.BlurAsync();
+        await time.FillAsync("25:72:99");
+        await time.BlurAsync();
+        await Expect(time).ToHaveValueAsync("17:42:05");
+    }
+
+    [Fact]
     public async Task Calendar_ArrowThenTab_LeavesGridAndSelectionRestoresFocus()
     {
         await using var context = await fixture.CreateContextAsync();
