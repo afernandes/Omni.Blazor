@@ -20,6 +20,9 @@ public sealed class OmniEntityEditor<TItem, TKey> : IDisposable
     private bool _cancellationCompleted;
     private bool _lifetimeDisposed;
 
+    // A long-lived form must not apply a stale draft or confirmation to a replacement row.
+    internal bool RequireOriginalInstance { get; init; }
+
     /// <summary>Creates a coordinator with a stable key selector.</summary>
     public OmniEntityEditor(Func<TItem, TKey> keySelector)
     {
@@ -130,6 +133,8 @@ public sealed class OmniEntityEditor<TItem, TKey> : IDisposable
             IList<TItem> source = RequireMutableItems(items);
             int index = FindUniqueIndex(source, key);
             if (index < 0) return EntityMutationResult<TItem>.NotFound();
+            if (RequireOriginalInstance && !ReferenceEquals(source[index], sourceItem))
+                return EntityMutationResult<TItem>.Conflict(source[index]);
             source[index] = editedItem;
             return EntityMutationResult<TItem>.Success(editedItem, localCollectionChanged: true);
         }
@@ -181,6 +186,8 @@ public sealed class OmniEntityEditor<TItem, TKey> : IDisposable
                     ["The configured minimum entity count was reached."]);
             int index = FindUniqueIndex(source, key);
             if (index < 0) return EntityMutationResult<TItem>.NotFound();
+            if (RequireOriginalInstance && !ReferenceEquals(source[index], item))
+                return EntityMutationResult<TItem>.Conflict(source[index]);
             source.RemoveAt(index);
             return EntityMutationResult<TItem>.Deleted(localCollectionChanged: true);
         }
