@@ -78,11 +78,11 @@ public partial class OmniExitPrompt
                 Text ?? Texts.ExitWithoutSavingMessage,
                 Title ?? Texts.ExitWithoutSavingTitle,
                 new Models.ConfirmOptions
-            {
-                OkButtonText = ConfirmText ?? Texts.ExitWithoutSaving,
-                CancelButtonText = CancelText ?? Texts.ContinueEditing,
-                Icon = "alert-triangle"
-            });
+                {
+                    OkButtonText = ConfirmText ?? Texts.ExitWithoutSaving,
+                    CancelButtonText = CancelText ?? Texts.ContinueEditing,
+                    Icon = "alert-triangle"
+                });
         }
 
         if (confirmed != true)

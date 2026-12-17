@@ -21,8 +21,10 @@ public sealed class ConcurrentInteractionBrowserTests(BrowserFixture fixture)
         var page = await context.NewPageAsync();
         var errors = new ConcurrentQueue<string>();
         page.PageError += (_, error) => errors.Enqueue(error);
-        await page.GotoAsync($"{fixture.BaseUrl}/showcase/data-grid-form");
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/data-grid-form",
+            new() { WaitUntil = WaitUntilState.DOMContentLoaded });
         await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(page.GetByTestId("data-grid-form-interactive")).ToHaveCountAsync(1);
         var scope = page.GetByTestId("data-grid-form-recovery");
         await scope.GetByRole(AriaRole.Button, new() { Name = "Experimentar recuperação" }).ClickAsync();
         var edit = scope.GetByRole(AriaRole.Button, new() { Name = "Editar" }).First;

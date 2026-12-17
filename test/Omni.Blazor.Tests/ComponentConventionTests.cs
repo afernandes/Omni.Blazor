@@ -126,6 +126,7 @@ public class ComponentConventionTests
         // page never places directly, only their owning composite component does.
         "OmniDataFilterItem", "OmniDataFormCollectionEditor", "OmniDataFormFieldRenderer",
         "OmniDataFormGroupRenderer", "OmniDataFormLookupEditor", "OmniDataGridFormEditor",
+        "OmniGridRefreshAlert", // Rendered by OmniDataGridForm only after a committed write and failed reload.
         "SchedulerTimeView", "SchedulerYearGrid",
     };
 
