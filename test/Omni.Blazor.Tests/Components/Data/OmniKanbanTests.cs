@@ -54,6 +54,21 @@ public class OmniKanbanTests : TestContextBase
         });
 
     [Fact]
+    public async Task DisposeAsync_KeyRegistrationPending_ReleasesLateListenerOnce()
+    {
+        var pending = JSInterop.SetupVoid("omniBlazor.attachKeyListener", _ => true);
+        var service = Services.GetRequiredService<KeyInterceptorService>();
+        var cut = Render(new() { new Card { Id = 1 } }, TwoCols());
+        var id = Assert.Single(pending.Invocations).Arguments[0];
+        Assert.Equal(1, service.AttachmentCount);
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        await cut.InvokeAsync(() => pending.SetVoidResult());
+        cut.WaitForAssertion(() => Assert.Equal(0, service.AttachmentCount));
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        Assert.Equal(id, JSInterop.VerifyInvoke("omniBlazor.detachKeyListener").Arguments[0]);
+    }
+
+    [Fact]
     public void Renders_board_and_columns()
     {
         var cut = Render(new() { new Card { Id = 1 } }, TwoCols());

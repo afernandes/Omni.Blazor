@@ -60,6 +60,7 @@ public partial class OmniNumeric<TValue>
     // Only external changes and explicit step commands own the rendered attribute.
     private string _displayValue = "";
     private bool _jsAttached;
+    private bool _disposed;
 
     // ParameterState fires only on consumer-driven changes, so blur reformat /
     // step / Enter mutations don't trigger an extra reformat that would race
@@ -200,7 +201,7 @@ public partial class OmniNumeric<TValue>
 
     private async Task OnKeyDownAsync(KeyboardEventArgs e)
     {
-        if (Disabled || ReadOnly) return;
+        if (Disabled || ReadOnly || e.IsComposing) return;
         if (e.Key == "ArrowUp") { await StepAsync(+1); }
         else if (e.Key == "ArrowDown") { await StepAsync(-1); }
         else if (e.Key == "Enter")
@@ -220,6 +221,7 @@ public partial class OmniNumeric<TValue>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
+        if (_disposed) return;
         try
         {
             await JS.InvokeVoidAsync(
@@ -231,6 +233,11 @@ public partial class OmniNumeric<TValue>
                 Max,
                 AutoDecimalSeparator,
                 EffectiveDecimals);
+            if (_disposed)
+            {
+                await JS.InvokeVoidAsync("numericDetach", _input);
+                return;
+            }
             _jsAttached = true;
         }
         catch (Exception exception) when (exception is InvalidOperationException
@@ -353,6 +360,8 @@ public partial class OmniNumeric<TValue>
 
     public override void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
         _editRevision++;
         base.Dispose();
         if (!_jsAttached) return;

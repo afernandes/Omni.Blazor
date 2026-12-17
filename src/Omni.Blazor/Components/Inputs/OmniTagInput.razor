@@ -140,7 +140,7 @@
     private bool _open;
     private int _highlighted;
     private ElementReference _inputRef;
-    private IAsyncDisposable? _keyHandle;
+    private readonly KeyListenerRegistration _keys = new();
     private List<string> _filtered = new();
     private static readonly char[] Delimiters = { ',', '\n', '\r' };
 
@@ -308,7 +308,7 @@
 
         try
         {
-            _keyHandle = await KeyInterceptor.AttachAsync(_inputRef, new[]
+            await _keys.AttachAsync(KeyInterceptor.AttachAsync(_inputRef, new[]
             {
                 new KeyInterceptorOption("Enter",     PreventDefault: true),
                 new KeyInterceptorOption(",",         PreventDefault: true),
@@ -316,7 +316,7 @@
                 new KeyInterceptorOption("ArrowDown", PreventDefault: true),
                 new KeyInterceptorOption("ArrowUp",   PreventDefault: true),
                 new KeyInterceptorOption("Escape"),
-            }, OnKeyAsync);
+            }, OnKeyAsync));
         }
         catch { /* SSR / pre-render: re-attaches on next firstRender */ }
     }
@@ -325,9 +325,6 @@
     {
         // Base Dispose unregisters from the form registry and detaches the EditContext.
         Dispose();
-        if (_keyHandle is not null)
-        {
-            try { await _keyHandle.DisposeAsync(); } catch { }
-        }
+        await _keys.DisposeAsync();
     }
 }

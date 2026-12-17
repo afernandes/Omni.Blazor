@@ -1,6 +1,8 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Omni.Blazor.Components;
+using Omni.Blazor.Services;
 
 namespace Omni.Blazor.Tests.Components.Inputs;
 
@@ -13,6 +15,21 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 /// </summary>
 public class OmniTagInputTests : TestContextBase
 {
+    [Fact]
+    public async Task DisposeAsync_KeyRegistrationPending_ReleasesLateListenerOnce()
+    {
+        var pending = JSInterop.SetupVoid("omniBlazor.attachKeyListener", _ => true);
+        var service = Services.GetRequiredService<KeyInterceptorService>();
+        var cut = Render<OmniTagInput>();
+        var id = Assert.Single(pending.Invocations).Arguments[0];
+        Assert.Equal(1, service.AttachmentCount);
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        await cut.InvokeAsync(() => pending.SetVoidResult());
+        cut.WaitForAssertion(() => Assert.Equal(0, service.AttachmentCount));
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        Assert.Equal(id, JSInterop.VerifyInvoke("omniBlazor.detachKeyListener").Arguments[0]);
+    }
+
     [Fact]
     public void Focus_Suggestions_ExposesActiveDescendantUntilBlur()
     {

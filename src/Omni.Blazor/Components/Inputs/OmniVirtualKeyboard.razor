@@ -194,7 +194,7 @@
 
             case VirtualKeyboardKeyKind.Backspace:
                 if (current.Length > 0)
-                    await SetValueAsync(current[..^1]);
+                    await SetValueAsync(RemoveLastGrapheme(current));
                 break;
 
             case VirtualKeyboardKeyKind.Clear:

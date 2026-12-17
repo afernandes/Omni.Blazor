@@ -224,6 +224,7 @@ const ns = {};
     if (keyInterceptors.has(id)) return; // idempotent
 
     const listener = function (e) {
+      if (e.isComposing) return;
       for (let i = 0; i < keys.length; i++) {
         const opt = keys[i];
         if (keyMatchesOption(e, opt)) {

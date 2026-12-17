@@ -331,7 +331,7 @@
     private readonly HashSet<KanbanQuickFilter<TCard>> _activeFilters = new();
     private KanbanSchema<TCard>? _lastSchema;
     private string? _pendingFocusId;
-    private IAsyncDisposable? _keyHandle;
+    private readonly KeyListenerRegistration _keys = new();
 
     private IReadOnlyList<KanbanColumn> Cols =>
         Columns is null ? Array.Empty<KanbanColumn>() : Columns as IReadOnlyList<KanbanColumn> ?? Columns.ToList();
@@ -964,13 +964,13 @@
             {
                 await NavigationJS.InvokeVoidAsync("prepareDrag", _boardRef);
                 await NavigationJS.InvokeVoidAsync("kanbanAutoScroll", _boardRef);
-                _keyHandle = await KeyInterceptor.AttachAsync(_boardRef, new[]
+                await _keys.AttachAsync(KeyInterceptor.AttachAsync(_boardRef, new[]
                 {
                     new KeyInterceptorOption("ArrowUp", PreventDefault: true),
                     new KeyInterceptorOption("ArrowDown", PreventDefault: true),
                     new KeyInterceptorOption("ArrowLeft", PreventDefault: true),
                     new KeyInterceptorOption("ArrowRight", PreventDefault: true),
-                }, OnKeyAsync);
+                }, OnKeyAsync));
             }
             catch { /* SSR / JS indisponível */ }
         }
@@ -985,9 +985,6 @@
 
     public async ValueTask DisposeAsync()
     {
-        if (_keyHandle is not null)
-        {
-            try { await _keyHandle.DisposeAsync(); } catch { }
-        }
+        await _keys.DisposeAsync();
     }
 }

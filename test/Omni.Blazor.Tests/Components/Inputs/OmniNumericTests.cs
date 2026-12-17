@@ -11,6 +11,31 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniNumericTests : TestContextBase
 {
     [Fact]
+    public async Task Dispose_AttachPending_DetachesLateRegistration()
+    {
+        var pending = JSInterop.SetupVoid("omniBlazor.numericAttach", _ => true);
+        var cut = Render<OmniNumeric<int>>();
+        Assert.Single(pending.Invocations);
+        await cut.InvokeAsync(cut.Instance.Dispose);
+        await cut.InvokeAsync(() => pending.SetVoidResult());
+        cut.WaitForAssertion(() => JSInterop.VerifyInvoke("omniBlazor.numericDetach"));
+        cut.Instance.Dispose();
+        JSInterop.VerifyInvoke("omniBlazor.numericDetach");
+    }
+
+    [Fact]
+    public void KeyDown_ComposingArrowOrEnter_DoesNotStepOrCommit()
+    {
+        var values = new List<int>();
+        var cut = Render<OmniNumeric<int>>(p => p.Add(c => c.ValueChanged, values.Add));
+        var input = cut.Find("input");
+        input.KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "ArrowUp", IsComposing = true });
+        input.KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter", IsComposing = true });
+        Assert.Empty(values);
+        Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.getInputValue");
+    }
+
+    [Fact]
     public void Renders_root_with_input_and_spinner_by_default()
     {
         var cut = Render<OmniNumeric<int>>();
