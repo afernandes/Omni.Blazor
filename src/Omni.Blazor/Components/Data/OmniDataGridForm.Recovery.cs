@@ -6,6 +6,21 @@ namespace Omni.Blazor.Components;
 public partial class OmniDataGridForm<TItem, TKey>
 {
     private DataGridFormRecovery<TItem, TKey>? _attachedRecovery;
+    private string? _originalVersion;
+
+    /// <summary>Optional stable, nonempty row version captured before editing or deleting. Providers must also enforce concurrency atomically.</summary>
+    [Parameter]
+    public Func<TItem, string>? VersionSelector { get; set; }
+
+    private string? ReadVersion(TItem item)
+    {
+        if (VersionSelector is null) return null;
+        var version = VersionSelector(item);
+        if (string.IsNullOrWhiteSpace(version))
+            throw new InvalidOperationException("VersionSelector must return a nonempty row version.");
+        return version;
+    }
+
     private bool _restored;
 
     /// <summary>
@@ -42,7 +57,7 @@ public partial class OmniDataGridForm<TItem, TKey>
         var pending = PendingMutation ?? _dispatching;
         var key = _editingSource is null ? default : ResolveKey(_editingSource);
         slot.Detach(pending?.Operation ?? _editorOperation,
-            pending is null ? key : pending.Key, pending?.Item ?? _draft, pending?.Id);
+            pending is null ? key : pending.Key, pending?.Item ?? _draft, pending?.Id, _originalVersion);
     }
 
     /// <summary>
@@ -82,6 +97,7 @@ public partial class OmniDataGridForm<TItem, TKey>
                 return false;
         }
 
+        _originalVersion = entry.OriginalVersion;
         if (entry.Operation == DataGridFormOperation.Delete)
         {
             _confirmationItem = current;

@@ -64,8 +64,8 @@ public sealed class DataGridFormRecovery<TItem, TKey>
         }
     }
 
-    internal void Publish(DataGridFormOperation operation, TKey? key, TItem item, Guid? pendingId = null)
-        => CheckpointChanged?.Invoke(new(operation, key, Copy(item), pendingId, _clock.GetUtcNow()));
+    internal void Publish(DataGridFormOperation operation, TKey? key, TItem item, Guid? pendingId = null, string? originalVersion = null)
+        => CheckpointChanged?.Invoke(new(operation, key, Copy(item), pendingId, _clock.GetUtcNow(), originalVersion));
 
     private TItem Copy(TItem item)
     {
@@ -100,14 +100,14 @@ public sealed class DataGridFormRecovery<TItem, TKey>
         lock (_sync) _entry = null;
     }
 
-    internal void Detach(DataGridFormOperation? operation, TKey? key, TItem? item, Guid? pendingId)
+    internal void Detach(DataGridFormOperation? operation, TKey? key, TItem? item, Guid? pendingId, string? originalVersion = null)
     {
         try
         {
             if (operation is null || item is null) return;
             var copy = Copy(item);
             lock (_sync)
-                _entry = new(operation.Value, key, copy, pendingId, _clock.GetUtcNow());
+                _entry = new(operation.Value, key, copy, pendingId, _clock.GetUtcNow(), originalVersion);
         }
         finally
         {

@@ -28,6 +28,9 @@ public sealed class OmniDataGridFormTests : TestContextBase
         [ScaffoldColumn(false)]
         public string? Segredo { get; set; }
 
+        [ScaffoldColumn(false)]
+        public string Versao { get; set; } = "v1";
+
         public bool Ativo { get; set; }
     }
 
@@ -126,6 +129,43 @@ public sealed class OmniDataGridFormTests : TestContextBase
             Assert.False(cut.Instance.HasActiveOperation);
             if (!delete) Assert.Equal("Rascunho", cut.Find("input[name='Nome']").GetAttribute("value"));
         });
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Save_VersaoAlteradaNaMesmaInstancia_PreservaRegistroAtual(bool delete, bool restore)
+    {
+        var row = new Cliente { Id = 1, Nome = "Ana", Versao = "v1" };
+        var rows = new List<Cliente> { row };
+        var failures = new List<DataGridFormOperationFailedEventArgs<Cliente, int>>();
+        var slot = new DataGridFormRecovery<Cliente, int>(
+            c => new Cliente { Id = c.Id, Nome = c.Nome }, TimeSpan.FromMinutes(5));
+        var schema = CreateSchema();
+        IRenderedComponent<OmniDataGridForm<Cliente, int>> Open() =>
+            Render<OmniDataGridForm<Cliente, int>>(p => p
+                .Add(c => c.Items, rows).Add(c => c.Schema, schema)
+                .Add(c => c.Recovery, slot).Add(c => c.VersionSelector, c => c.Versao)
+                .Add(c => c.OperationFailed, failures.Add));
+        var cut = Open();
+        cut.FindAll("tbody button").Single(b => b.TextContent.Contains(delete ? "Remover" : "Editar")).Click();
+        if (!delete) cut.Find("input[name='Nome']").Input("Rascunho");
+        row.Nome = "Outra edição";
+        row.Versao = "v2";
+        if (restore)
+        {
+            await cut.InvokeAsync(cut.Instance.Dispose);
+            cut = Open();
+            Assert.True(await cut.Instance.RestoreDraftAsync(row));
+        }
+
+        cut.Find(delete ? ".omni-data-grid-form-confirm .omni-btn-danger"
+            : ".omni-data-grid-form-editor .omni-btn-primary").Click();
+        Assert.Equal(DataGridFormMutationStatus.Conflict, Assert.Single(failures).Status);
+        Assert.Same(row, Assert.Single(rows));
+        Assert.Equal("Outra edição", row.Nome);
+        if (!delete) Assert.Equal("Rascunho", cut.Find("input[name='Nome']").GetAttribute("value"));
     }
 
     [Fact]

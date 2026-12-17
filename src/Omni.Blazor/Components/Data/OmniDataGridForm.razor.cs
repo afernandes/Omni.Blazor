@@ -485,6 +485,7 @@ public partial class OmniDataGridForm<
         TItem draft = options.Factory()
             ?? throw new InvalidOperationException("DataGridForm create factory returned null.");
         _operationFailure = null;
+        _originalVersion = null;
         _editingSource = null;
         _draft = draft;
         _editorOperation = DataGridFormOperation.Create;
@@ -508,6 +509,7 @@ public partial class OmniDataGridForm<
         if (!EqualityComparer<TKey>.Default.Equals(sourceKey, draftKey))
             throw new InvalidOperationException("DataGridForm edit Clone must preserve the stable row key.");
         _operationFailure = null;
+        _originalVersion = ReadVersion(item);
         _editingSource = item;
         _draft = draft;
         _editorOperation = DataGridFormOperation.Edit;
@@ -652,6 +654,12 @@ public partial class OmniDataGridForm<
                     "DataGridForm does not allow changing a stable row key during edit."));
             return;
         }
+        if (!string.Equals(_originalVersion, ReadVersion(source), StringComparison.Ordinal))
+        {
+            await ReportFailureAsync(DataGridFormOperation.Edit, draft, key,
+                DataGridFormMutationResult<TItem>.Conflict(source));
+            return;
+        }
         if (!TryBeginRowOperation(key, DataGridFormOperation.Edit, null, out CancellationTokenSource operation))
             return;
         TItem? completedItem = null;
@@ -712,6 +720,7 @@ public partial class OmniDataGridForm<
             return Task.CompletedTask;
         }
         _operationFailure = null;
+        _originalVersion = ReadVersion(item);
         _confirmationItem = item;
         _confirmationAction = null;
         return Task.CompletedTask;
@@ -721,6 +730,12 @@ public partial class OmniDataGridForm<
     {
         if (!CanDelete(item)) return;
         TKey key = ResolveKey(item);
+        if (!string.Equals(_originalVersion, ReadVersion(item), StringComparison.Ordinal))
+        {
+            await ReportFailureAsync(DataGridFormOperation.Delete, item, key,
+                DataGridFormMutationResult<TItem>.Conflict(item));
+            return;
+        }
         if (!TryBeginRowOperation(key, DataGridFormOperation.Delete, null, out CancellationTokenSource operation))
             return;
         bool completed = false;
@@ -1355,7 +1370,8 @@ public partial class OmniDataGridForm<
     {
         if (_attachedRecovery?.CheckpointChanged is null || WriteBlocked ||
             _draft is null || _editorOperation is not { } operation) return;
-        _attachedRecovery.Publish(operation, _editingSource is null ? default : ResolveKey(_editingSource), _draft);
+        _attachedRecovery.Publish(operation, _editingSource is null ? default : ResolveKey(_editingSource), _draft,
+            originalVersion: _originalVersion);
     }
 
     private void CloseEditor()

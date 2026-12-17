@@ -6,6 +6,7 @@ public sealed record DataGridFormRecoveryEntry<TItem, TKey>(
     TKey? Key,
     TItem Item,
     Guid? PendingId,
-    DateTimeOffset CapturedAt)
+    DateTimeOffset CapturedAt,
+    string? OriginalVersion = null)
     where TItem : class
     where TKey : notnull;
