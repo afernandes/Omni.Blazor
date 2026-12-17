@@ -28,12 +28,16 @@ public sealed class HotkeyService : IAsyncDisposable
     private readonly IOmniNavigationJsModule _js;
     private readonly Dictionary<string, Entry> _entries = new();
     private DotNetObjectReference<HotkeyService>? _selfRef;
+    private readonly object _sync = new();
     private bool _disposed;
 
     internal HotkeyService(IOmniNavigationJsModule js) => _js = js;
 
     /// <summary>Number of active registrations (handy for leak tests).</summary>
-    public int RegistrationCount => _entries.Count;
+    public int RegistrationCount
+    {
+        get { lock (_sync) return _entries.Count; }
+    }
 
     private static readonly IReadOnlyList<HotkeyCombo[]> NoSequences = Array.Empty<HotkeyCombo[]>();
     private static readonly char[] SeqSeparators = { ' ', ',' };   // sequence steps: "g d" or VS-style "Ctrl+K, Ctrl+D"
@@ -88,31 +92,36 @@ public sealed class HotkeyService : IAsyncDisposable
         bool preventDefault,
         bool stopPropagation)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(handler);
         if (combos.Count == 0 && sequences.Count == 0)
             throw new ArgumentException("At least one combo or sequence is required.");
 
         var id = $"hk-{Guid.NewGuid():N}";
-        var entry = new Entry(id, handler);
-        _entries[id] = entry;
-        _selfRef ??= DotNetObjectReference.Create(this);
+        DotNetObjectReference<HotkeyService> reference;
+        lock (_sync)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            reference = _selfRef ??= DotNetObjectReference.Create(this);
+        }
 
-        try
+        await _js.InvokeVoidAsync("registerHotkey",
+            id, reference, nameof(OnHotkeyAsync),
+            combos.Select(ToJs),
+            sequences.Select(seq => seq.Select(ToJs)),
+            preventDefault, stopPropagation);
+
+        lock (_sync)
         {
-            await _js.InvokeVoidAsync("registerHotkey",
-                id, _selfRef, nameof(OnHotkeyAsync),
-                combos.Select(ToJs),
-                sequences.Select(seq => seq.Select(ToJs)),
-                preventDefault, stopPropagation);
+            if (!_disposed)
+            {
+                _entries.Add(id, new Entry(id, handler));
+                return new Handle(this, id);
+            }
         }
-        catch
-        {
-            // Roll back partial state so a failed register doesn't leave a ghost entry.
-            _entries.Remove(id);
-            throw;
-        }
-        return new Handle(this, id);
+
+        // Disposal could not see a registration that was still being installed.
+        await DetachAsync(id);
+        throw new ObjectDisposedException(nameof(HotkeyService));
 
         static HotkeyComboPayload ToJs(HotkeyCombo c) => new()
         {
@@ -163,17 +172,21 @@ public sealed class HotkeyService : IAsyncDisposable
     /// <summary>Toggle a registration without unregistering it.</summary>
     public async Task SetDisabledAsync(IAsyncDisposable handle, bool disabled)
     {
-        if (handle is Handle h && !h.Disposed && _entries.ContainsKey(h.Id))
+        if (handle is not Handle h) return;
+        lock (_sync)
         {
-            try { await _js.InvokeVoidAsync("setHotkeyDisabled", h.Id, disabled); }
-            catch { }
+            if (!_entries.ContainsKey(h.Id)) return;
         }
+        try { await _js.InvokeVoidAsync("setHotkeyDisabled", h.Id, disabled); }
+        catch { }
     }
 
     [JSInvokable]
     public async Task OnHotkeyAsync(string id, KeyboardEventArgs args)
     {
-        if (_entries.TryGetValue(id, out var entry))
+        Entry? entry;
+        lock (_sync) _entries.TryGetValue(id, out entry);
+        if (entry is not null)
         {
             try { await entry.Handler(args); }
             catch { /* swallow handler exceptions to keep dispatch alive */ }
@@ -182,28 +195,41 @@ public sealed class HotkeyService : IAsyncDisposable
 
     private async ValueTask UnregisterAsync(string id)
     {
-        if (!_entries.Remove(id)) return;
-        if (_disposed) return;
+        lock (_sync)
+        {
+            if (!_entries.Remove(id)) return;
+        }
+        await DetachAsync(id);
+    }
+
+    private async ValueTask DetachAsync(string id)
+    {
         try { await _js.InvokeVoidAsync("unregisterHotkey", id); }
-        catch { /* JS may already be gone during teardown */ }
+        catch { /* JS may already be gone during teardown. */ }
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (_disposed) return;
-        _disposed = true;
-
-        // Snapshot ids before iterating — UnregisterAsync mutates the dictionary.
-        var ids = _entries.Keys.ToArray();
-        foreach (var id in ids)
+        string[] ids;
+        DotNetObjectReference<HotkeyService>? reference;
+        lock (_sync)
         {
-            _entries.Remove(id);
-            try { await _js.InvokeVoidAsync("unregisterHotkey", id); }
-            catch { }
+            if (_disposed) return;
+            _disposed = true;
+            ids = _entries.Keys.ToArray();
+            _entries.Clear();
+            reference = _selfRef;
+            _selfRef = null;
         }
 
-        _selfRef?.Dispose();
-        _selfRef = null;
+        try
+        {
+            foreach (var id in ids) await DetachAsync(id);
+        }
+        finally
+        {
+            reference?.Dispose();
+        }
     }
 
     private sealed record Entry(string Id, Func<KeyboardEventArgs, Task> Handler);
@@ -212,14 +238,11 @@ public sealed class HotkeyService : IAsyncDisposable
     {
         private readonly HotkeyService _svc;
         public string Id { get; }
-        public bool Disposed { get; private set; }
 
         public Handle(HotkeyService svc, string id) { _svc = svc; Id = id; }
 
         public async ValueTask DisposeAsync()
         {
-            if (Disposed) return;
-            Disposed = true;
             await _svc.UnregisterAsync(Id);
         }
     }

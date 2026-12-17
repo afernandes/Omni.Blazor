@@ -68,26 +68,6 @@
     private Task OnDisabledChangedAsync(bool disabled)
         => _interactive ? ApplyDisabledAsync(disabled) : Task.CompletedTask;
 
-    private async Task ReRegisterAsync(string? spec)
-    {
-        // Drop any existing registration first — covers both spec change and
-        // spec became invalid (null).
-        if (_handle is not null)
-        {
-            try { await _handle.DisposeAsync(); } catch { }
-            _handle = null;
-        }
-        if (spec is null) return;
-
-        var combos = HotkeyCombo.ParseMany(spec);
-        if (combos.Length == 0) return;
-        _handle = await Hotkeys.RegisterAsync(combos, OnPressedAsync, PreventDefault, StopPropagation);
-
-        // If we just (re)registered, sync the Disabled flag from current value
-        // since registration creates the entry enabled by default.
-        if (Disabled) await Hotkeys.SetDisabledAsync(_handle, true);
-    }
-
     private async Task ApplyDisabledAsync(bool disabled)
     {
         if (_handle is null) return;
@@ -110,13 +90,4 @@
 
     private Task OnPressedAsync(KeyboardEventArgs args)
         => OnPressed.HasDelegate ? OnPressed.InvokeAsync(args) : Task.CompletedTask;
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_handle is not null)
-        {
-            try { await _handle.DisposeAsync(); } catch { }
-            _handle = null;
-        }
-    }
 }
