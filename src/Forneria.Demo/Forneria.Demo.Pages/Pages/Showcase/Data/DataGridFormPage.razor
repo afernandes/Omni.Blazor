@@ -95,10 +95,31 @@
                 </div>
             }
         </ShowcaseSection>
+        <ShowcaseSection Title="RECUPERAÇÃO DE RASCUNHO"
+                         Description="Edite o nome e recrie o formulário. Escolha Editar para retomar ou Descartar para começar de novo. A cópia fica apenas na memória desta página por até dez minutos.">
+            <div data-testid="data-grid-form-recovery">
+                @if (_recuperacao is null)
+                {
+                    <OmniButton Text="Experimentar recuperação" OnClick="@(_ => RecriarFormulario())" />
+                }
+                else
+                {
+                    <OmniButton Text="Recriar formulário" Variant="ButtonVariant.Ghost" OnClick="@(_ => RecriarFormulario())" />
+                    <OmniDataGridForm TItem="ClienteCadastro" TKey="Guid"
+                                      @key="_recuperacao" Items="@_clientesRecuperacao"
+                                      Schema="@EsquemaRecuperacao" Recovery="@_recuperacao"
+                                      VersionSelector="@VersaoCliente" />
+                }
+            </div>
+        </ShowcaseSection>
+
     </ChildContent>
 
     <Api>
         <ShowcaseApiTable Title="OmniDataGridForm&lt;TItem,TKey&gt;">
+            <ShowcaseApiRow Name="Recovery" Type="DataGridFormRecovery" Default="null" Description="Recebe cópias autorizadas, prazo de validade e recibos de gravações inconclusivas." />
+            <ShowcaseApiRow Name="VersionSelector" Type="Func&lt;TItem, string&gt;" Default="null" Description="Verifica a versão original antes de alterar ou excluir. O serviço também deve validar a versão." />
+
             <ShowcaseApiRow Name="Schema" Type="DataGridFormSchema&lt;TItem,TKey&gt;" Default="obrigatório" Description="Colunas, DataForm, chave e operações imutáveis." />
             <ShowcaseApiRow Name="Items / Provider" Type="IList&lt;TItem&gt; / IDataGridFormProvider" Default="mutuamente exclusivos" Description="Fonte local mutável ou persistência server-side cancelável." />
             <ShowcaseApiRow Name="AllowCreate / AllowEdit / AllowDelete" Type="bool" Default="true" Description="Capabilities sobrepostas ao schema, úteis para permissões de UI." />

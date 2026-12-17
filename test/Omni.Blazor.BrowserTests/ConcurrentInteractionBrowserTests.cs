@@ -8,6 +8,53 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class ConcurrentInteractionBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task Restaurar_TresSessoesComRascunhosDistintos_IsolaEdicoesEDescarte()
+    {
+        var cycles = int.TryParse(Environment.GetEnvironmentVariable("OMNI_STRESS_CYCLES"), out var requested)
+            ? Math.Clamp(requested, 1, 1000) : 3;
+        await Task.WhenAll(Enumerable.Range(1, 3).Select(session => ExerciseDraftAsync(session, cycles)));
+    }
+
+    private async Task ExerciseDraftAsync(int session, int cycles)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        var errors = new ConcurrentQueue<string>();
+        page.PageError += (_, error) => errors.Enqueue(error);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/data-grid-form");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var scope = page.GetByTestId("data-grid-form-recovery");
+        await scope.GetByRole(AriaRole.Button, new() { Name = "Experimentar recuperação" }).ClickAsync();
+        var edit = scope.GetByRole(AriaRole.Button, new() { Name = "Editar" }).First;
+        var input = scope.Locator("input[name='Nome']");
+        var available = scope.Locator(".omni-data-grid-form-recovery");
+        var recreate = scope.GetByRole(AriaRole.Button, new() { Name = "Recriar formulário" });
+        await edit.ClickAsync();
+        await Expect(input).ToHaveValueAsync("Ana");
+        for (int cycle = 0; cycle < cycles; cycle++)
+        {
+            var value = $"Sessão {session} edição {cycle}";
+            await input.FillAsync(value);
+            await recreate.ClickAsync();
+            await Expect(available).ToBeVisibleAsync();
+            await Expect(input).ToHaveCountAsync(0);
+            await edit.ClickAsync();
+            await Expect(input).ToHaveValueAsync(value);
+            await using var guarded = await page.WaitForFunctionAsync(
+                "() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))");
+        }
+
+        await recreate.ClickAsync();
+        await available.GetByRole(AriaRole.Button).ClickAsync();
+        await Expect(available).ToHaveCountAsync(0);
+        await edit.ClickAsync();
+        await Expect(input).ToHaveValueAsync("Ana");
+        await using var released = await page.WaitForFunctionAsync(
+            "() => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))");
+        Assert.Empty(errors);
+    }
+
+    [Fact]
     public async Task Interagir_TresSessoesSimultaneas_MantemFocoEEditoresIndependentes()
     {
         var cycles = int.TryParse(Environment.GetEnvironmentVariable("OMNI_STRESS_CYCLES"), out var requested)
