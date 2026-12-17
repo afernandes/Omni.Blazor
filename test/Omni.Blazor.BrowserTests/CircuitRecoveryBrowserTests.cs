@@ -49,6 +49,43 @@ public sealed class CircuitRecoveryBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Reconnect_CircuitoPerdido_NaoReenviaRascunhoEPermiteNovaEdicao()
+    {
+        if (!IsServer) Assert.Skip("Requires a Blazor Server circuit.");
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        int port;
+        var provider = page.GetByTestId("data-grid-form-provider");
+        var add = provider.GetByRole(AriaRole.Button, new() { Name = "Adicionar", Exact = true });
+        var editor = provider.GetByRole(AriaRole.Dialog, new() { Name = "Novo cliente" });
+        var name = editor.GetByRole(AriaRole.Textbox, new() { Name = "Nome" });
+        await using (var original = new BrowserFixture())
+        {
+            await original.StartCircuitHostAsync();
+            port = new Uri(original.BaseUrl).Port;
+            await page.GotoAsync($"{original.BaseUrl}/showcase/data-grid-form");
+            await BrowserFixture.WaitForNavigationFocusAsync(page);
+            await add.ClickAsync();
+            await name.FillAsync("Rascunho sem envio");
+            await Expect(name).ToHaveValueAsync("Rascunho sem envio");
+            await page.EvaluateAsync("window.originalDocument = true");
+        }
+
+        await using var replacement = new BrowserFixture();
+        await replacement.StartCircuitHostAsync(port);
+        await using var reloaded = await page.WaitForFunctionAsync(
+            "() => !window.originalDocument && document.readyState === 'complete'", null, new() { Timeout = 45000 });
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(provider.GetByText("Alice Provider", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(editor).ToHaveCountAsync(0);
+        await Expect(provider.GetByText("Rascunho sem envio")).ToHaveCountAsync(0);
+        await add.ClickAsync();
+        await Expect(name).ToHaveValueAsync("");
+        await name.FillAsync("Novo rascunho");
+        await Expect(name).ToHaveValueAsync("Novo rascunho");
+    }
+
+    [Fact]
     public async Task Reconnect_PendingConfirmation_PreservesOneDialogAndRestoresTrigger()
     {
         await using var context = await fixture.CreateContextAsync();
