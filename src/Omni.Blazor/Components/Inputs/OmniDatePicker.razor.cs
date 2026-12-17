@@ -70,7 +70,9 @@ public partial class OmniDatePicker<TValue>
             {
                 _time = time;
             }
-            return SetValueAsync(BuildValue());
+            var kind = parsed is DateTime { Kind: not DateTimeKind.Unspecified } timestamp
+                ? timestamp.Kind : (DateTimeKind?)null;
+            return SetValueAsync(BuildValue(kind));
         }
         return Task.CompletedTask;
     }
@@ -96,11 +98,22 @@ public partial class OmniDatePicker<TValue>
         }
         // Try the exact format first (with our effective culture so "PM" parses back),
         // then fall back to a permissive parse.
-        if (DateTime.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var exact))
+        if (IsDateOnlyType)
+        {
+            if (!DateOnly.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var date)
+                && !DateOnly.TryParse(text, ci, DateTimeStyles.None, out date)) return false;
+            parsed = date.ToDateTime(TimeOnly.MinValue);
+            return true;
+        }
+        // Convert an explicit offset before validating the calendar day. A bare
+        // wall time stays unspecified and inherits the bound value's kind.
+        var styles = Value is DateTime { Kind: DateTimeKind.Local }
+            ? DateTimeStyles.None : DateTimeStyles.AdjustToUniversal;
+        if (DateTime.TryParseExact(text, ResolvedDateFormat, ci, styles, out var exact))
         {
             parsed = exact; return true;
         }
-        if (DateTime.TryParse(text, ci, DateTimeStyles.None, out var fuzzy))
+        if (DateTime.TryParse(text, ci, styles, out var fuzzy))
         {
             parsed = fuzzy; return true;
         }

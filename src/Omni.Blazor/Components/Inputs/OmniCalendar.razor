@@ -16,7 +16,7 @@
     <div class="omni-calendar-head">
         @if (ShowNavButtons && ShowPrevButton)
         {
-            <button type="button" class="omni-calendar-nav" @onclick="@(_ => Move(-1))" aria-label="@Texts.PreviousMonth">
+            <button type="button" class="omni-calendar-nav" disabled="@(!CanMove(_view, -1))" @onclick="@(_ => Move(-1))" aria-label="@Texts.PreviousMonth">
                 <OmniIcon Name="chevron-left" Size="ComponentSize.Sm" />
             </button>
         }
@@ -28,7 +28,7 @@
         </div>
         @if (ShowNavButtons && ShowNextButton)
         {
-            <button type="button" class="omni-calendar-nav" @onclick="@(_ => Move(+1))" aria-label="@Texts.NextMonth">
+            <button type="button" class="omni-calendar-nav" disabled="@(!CanMove(_view, +1))" @onclick="@(_ => Move(+1))" aria-label="@Texts.NextMonth">
                 <OmniIcon Name="chevron-right" Size="ComponentSize.Sm" />
             </button>
         }
@@ -38,7 +38,7 @@
     @if (_showYears)
     {
         <div class="omni-calendar-years">
-            @for (int y = _view.Year - 6; y <= _view.Year + 5; y++)
+            @for (int y = Math.Max(1, _view.Year - 6); y <= Math.Min(9999, _view.Year + 5); y++)
             {
                 var year = y;
                 var active = year == _view.Year;
@@ -64,15 +64,21 @@
              @ref="_gridRef"
              @onkeydown="OnKeyDown"
              @onmouseleave="@(_ => OnGridLeave())">
-            @for (int i = 0; i < _days.Count; i++)
+            @for (int i = 0; i < 42; i++)
             {
                 var dayIdx = i;
-                var day = _days[dayIdx];
+                var number = _firstDayNumber + dayIdx;
                 // Render the week-number cell on the first day of each week (every 7th iteration).
                 @if (ShowWeekNumbers && (dayIdx % 7) == 0)
                 {
-                    <span class="omni-calendar-week-num">@IsoWeekOf(day)</span>
+                    <span class="omni-calendar-week-num">@(IsValidDay(number) ? IsoWeekOf(DateOnly.FromDayNumber(number)) : (int?)null)</span>
                 }
+                @if (!IsValidDay(number))
+                {
+                    <span aria-hidden="true"></span>
+                    continue;
+                }
+                var day = DateOnly.FromDayNumber(number);
                 var (css, disabled, attrs, tooltipText) = ResolveDayRender(day);
                 var isFocused = _focusedDay.HasValue && day == _focusedDay.Value;
                 <button type="button"
@@ -182,7 +188,7 @@
     private bool _focusPending;           // request DOM focus on next render
     private bool _showYears;
     private bool _initialApplied;
-    private readonly List<DateOnly> _days = new(42);
+    private int _firstDayNumber;
     private string[] _weekdays = Array.Empty<string>();
 
     private string RootCss => CssBuilder.Default("omni-calendar")
@@ -308,18 +314,17 @@
 
     private void BuildDays()
     {
-        _days.Clear();
         var first = new DateOnly(_view.Year, _view.Month, 1);
         var firstDow = (int)FirstDow;
         var dayDow = (int)first.DayOfWeek;
         // How many days before `first` we need to back-fill so the row starts on FirstDow.
         var offset = (dayDow - firstDow + 7) % 7;
-        var start = first.AddDays(-offset);
-        for (int i = 0; i < 42; i++) _days.Add(start.AddDays(i));
+        _firstDayNumber = first.DayNumber - offset;
     }
 
     private async Task Move(int monthsDelta)
     {
+        if (!CanMove(_view, monthsDelta)) return;
         _view = _view.AddMonths(monthsDelta);
         BuildDays();
         if (ViewMonthChanged.HasDelegate) await ViewMonthChanged.InvokeAsync(_view);
@@ -346,14 +351,14 @@
         DateOnly? next = null;
         switch (e.Key)
         {
-            case "ArrowLeft":  next = focus.AddDays(-1); break;
-            case "ArrowRight": next = focus.AddDays(+1); break;
-            case "ArrowUp":    next = focus.AddDays(-7); break;
-            case "ArrowDown":  next = focus.AddDays(+7); break;
-            case "Home":       next = focus.AddDays(-((int)focus.DayOfWeek - (int)FirstDow + 7) % 7); break;
-            case "End":        next = focus.AddDays(6 - ((int)focus.DayOfWeek - (int)FirstDow + 7) % 7); break;
-            case "PageUp":     next = focus.AddMonths(e.ShiftKey ? -12 : -1); break;
-            case "PageDown":   next = focus.AddMonths(e.ShiftKey ? +12 : +1); break;
+            case "ArrowLeft":  next = MoveDays(focus, -1); break;
+            case "ArrowRight": next = MoveDays(focus, +1); break;
+            case "ArrowUp":    next = MoveDays(focus, -7); break;
+            case "ArrowDown":  next = MoveDays(focus, +7); break;
+            case "Home":       next = MoveDays(focus, -((int)focus.DayOfWeek - (int)FirstDow + 7) % 7); break;
+            case "End":        next = MoveDays(focus, 6 - ((int)focus.DayOfWeek - (int)FirstDow + 7) % 7); break;
+            case "PageUp":     next = MoveMonths(focus, e.ShiftKey ? -12 : -1); break;
+            case "PageDown":   next = MoveMonths(focus, e.ShiftKey ? +12 : +1); break;
             case "Enter":
             case " ":
             case "Spacebar":
@@ -366,6 +371,7 @@
                 return;
         }
 
+        if (next is null) return;
         _focusedDay = next;
         // Scroll the view to keep the focused day visible.
         if (next.Value.Year != _view.Year || next.Value.Month != _view.Month)

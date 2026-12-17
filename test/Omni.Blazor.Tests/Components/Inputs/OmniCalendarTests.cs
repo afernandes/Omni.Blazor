@@ -9,6 +9,23 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 /// </summary>
 public class OmniCalendarTests : TestContextBase
 {
+    [Theory]
+    [InlineData(false, "ArrowLeft", "PageUp")]
+    [InlineData(true, "ArrowRight", "PageDown")]
+    public void Navigate_DateOnlyBoundary_PreventsInvalidDaysAndYears(bool last, string arrow, string page)
+    {
+        var day = last ? DateOnly.MaxValue : DateOnly.MinValue;
+        var cut = Render<OmniCalendar>(p => p
+            .Add(c => c.Selected, day)
+            .Add(c => c.FirstDayOfWeek, DayOfWeek.Sunday)
+            .Add(c => c.ShowWeekNumbers, true));
+        cut.Find(".omni-calendar-grid").KeyDown(arrow);
+        cut.Find(".omni-calendar-grid").KeyDown(page);
+        Assert.Equal(day.Day.ToString(), cut.Find(".omni-calendar-day-focused").TextContent.Trim());
+        cut.Find(".omni-calendar-title-btn").Click();
+        Assert.All(cut.FindAll(".omni-calendar-year"), year => Assert.InRange(int.Parse(year.TextContent), 1, 9999));
+    }
+
     [Fact]
     public void Renders_calendar_with_base_class()
     {
