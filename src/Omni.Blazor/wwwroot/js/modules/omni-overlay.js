@@ -1067,6 +1067,7 @@ ns.viewportHeight = function () {
     // Esc bubbles up so other listeners can handle it.
     function escKey(e) {
       if (e.key !== 'Escape' && e.key !== 'Esc') return;
+      if (onEsc === false) return;
       const cancelBtn = el.querySelector('[data-omni-cancel]:not([disabled])');
       if (cancelBtn) {
         e.preventDefault();
@@ -1077,7 +1078,11 @@ ns.viewportHeight = function () {
       if (!onEsc || !onEsc.dotnet) return;
       e.preventDefault();
       e.stopPropagation();
-      try { onEsc.dotnet.invokeMethodAsync(onEsc.method || 'OnEscape'); }
+      try {
+        const args = onEsc.includeId ? [id] : [];
+        onEsc.dotnet.invokeMethodAsync(onEsc.method || 'OnEscape', ...args)
+          .catch(() => { /* circuit gone */ });
+      }
       catch { /* circuit gone */ }
     }
 

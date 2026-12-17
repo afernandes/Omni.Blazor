@@ -60,7 +60,7 @@ public class DialogService
         Dictionary<string, object?>? parameters = null,
         SideDialogOptions? options = null)
     {
-        CloseSide();
+        var previous = _openSideDialog;
         var dialog = new DialogReference
         {
             Title = title,
@@ -72,6 +72,8 @@ public class DialogService
             Sequence = ++_sequence
         };
         _openSideDialog = dialog;
+        // Publish the replacement before notifying subscribers that may open another panel.
+        previous?.Tcs.TrySetResult(null);
         OnChange?.Invoke();
         return dialog.Tcs.Task;
     }
@@ -171,7 +173,7 @@ public class DialogService
     /// <summary>Returns the topmost dialog by open-order. Compares the last
     /// main dialog's sequence with the side dialog's sequence; whichever was
     /// opened later "wins". Null when no dialog is open.</summary>
-    private DialogReference? Topmost()
+    internal DialogReference? Topmost()
     {
         var lastMain = _openDialogs.Count > 0 ? _openDialogs[^1] : null;
         var side = _openSideDialog;

@@ -10,6 +10,132 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 public class OmniDialogHostTests : TestContextBase
 {
     [Fact]
+    public void Render_HostMontadoComDialogosAbertos_RespeitaOrdemDeAbertura()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        _ = service.OpenAsync<OmniMenuSeparator>("Primeiro");
+        _ = service.OpenSideAsync<OmniMenuSeparator>("Painel");
+        _ = service.OpenAsync<OmniMenuSeparator>("Último");
+
+        var host = Render<OmniDialogHost>();
+
+        Assert.Equal(new[] { "Primeiro", "Painel", "Último" },
+            host.FindAll("[role=dialog]").Select(element => element.GetAttribute("aria-label")));
+        Assert.Equal(host.FindAll("[role=dialog]").Select(element => element.Id),
+            JSInterop.Invocations.Where(call => call.Identifier == "omniBlazor.setupOverlay")
+                .Select(call => (string?)call.Arguments[0]));
+        service.Close();
+        service.Close();
+        service.Close();
+    }
+
+    [Fact]
+    public async Task SetupAsync_AberturaConcorrente_NaoDesmontaCamadaMaisRecente()
+    {
+        var setup = JSInterop.Setup<bool>("omniBlazor.setupOverlay", _ => true);
+        var service = Services.GetRequiredService<DialogService>();
+        var host = Render<OmniDialogHost>();
+        _ = service.OpenAsync<OmniMenuSeparator>("Primeiro");
+        host.WaitForAssertion(() => Assert.Single(setup.Invocations));
+        _ = service.OpenAsync<OmniMenuSeparator>("Segundo");
+        host.WaitForAssertion(() => Assert.Equal(2, host.FindAll("[role=dialog]").Count));
+
+        await host.InvokeAsync(() => setup.SetResult(true));
+        host.WaitForAssertion(() => Assert.Equal(2, setup.Invocations.Count));
+        await host.InvokeAsync(() => { });
+
+        Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.teardownOverlay");
+        service.Close();
+        service.Close();
+    }
+
+    [Fact]
+    public async Task OnOverlayEscape_EventoDuplicado_PreservaDialogoAnterior()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var host = Render<OmniDialogHost>();
+        var first = service.OpenAsync<OmniMenuSeparator>("Primeiro");
+        var second = service.OpenAsync<OmniMenuSeparator>("Segundo");
+        var id = service.OpenDialogs[^1].Id;
+
+        await host.InvokeAsync(() => host.Instance.OnOverlayEscape(id));
+        await host.InvokeAsync(() => host.Instance.OnOverlayEscape(id));
+
+        Assert.True(second.IsCompletedSuccessfully);
+        Assert.False(first.IsCompleted);
+        service.Close();
+    }
+
+    [Fact]
+    public async Task OnEscape_ModalAbertoDepoisDoPainel_FechaSomenteModal()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var host = Render<OmniDialogHost>();
+        var panel = service.OpenSideAsync<OmniMenuSeparator>("Painel");
+        var modal = service.OpenAsync<OmniMenuSeparator>("Modal");
+
+        await host.InvokeAsync(host.Instance.OnEscape);
+
+        Assert.True(modal.IsCompletedSuccessfully);
+        Assert.False(panel.IsCompleted);
+        service.CloseSide();
+    }
+
+    [Fact]
+    public async Task OnEscape_FechamentoBloqueado_MantemDialogo()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var host = Render<OmniDialogHost>();
+        var modal = service.OpenAsync<OmniMenuSeparator>("Modal", options: new() { CloseDialogOnEsc = false });
+
+        await host.InvokeAsync(host.Instance.OnEscape);
+
+        Assert.False(modal.IsCompleted);
+        service.Close();
+    }
+
+    [Theory]
+    [InlineData(".omni-dialog-overlay")]
+    [InlineData(".omni-dialog-close")]
+    public async Task Close_CliqueEmCamadaAnterior_PreservaAmbasAsCamadas(string selector)
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var host = Render<OmniDialogHost>();
+        var first = service.OpenAsync<OmniMenuSeparator>("Primeiro");
+        var second = service.OpenAsync<OmniMenuSeparator>("Segundo");
+        host.WaitForAssertion(() => Assert.Equal(2, host.FindAll(selector).Count));
+
+        await host.FindAll(selector)[0].ClickAsync(new());
+
+        Assert.False(first.IsCompleted);
+        Assert.False(second.IsCompleted);
+        await host.FindAll(selector)[1].ClickAsync(new());
+        Assert.True(second.IsCompletedSuccessfully);
+        service.Close();
+    }
+
+    [Fact]
+    public void OpenSideAsync_AberturaReentrante_ConcluiTodasAsTarefasSubstituidas()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var first = service.OpenSideAsync<OmniMenuSeparator>("Primeiro");
+        Task<object?>? nested = null;
+        void Replace()
+        {
+            service.OnChange -= Replace;
+            nested = service.OpenSideAsync<OmniMenuSeparator>("Terceiro");
+        }
+        service.OnChange += Replace;
+
+        var second = service.OpenSideAsync<OmniMenuSeparator>("Segundo");
+        service.CloseSide();
+
+        Assert.True(first.IsCompletedSuccessfully);
+        Assert.True(second.IsCompletedSuccessfully);
+        Assert.True(nested?.IsCompletedSuccessfully);
+    }
+
+    [Fact]
     public void Renders_nothing_when_no_open_dialogs()
     {
         var cut = Render<OmniDialogHost>();

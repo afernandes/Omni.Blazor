@@ -7,6 +7,45 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task Escape_DialogIdentityAndDisabledDismissal_RespectCurrentLayer()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var calls = await page.EvaluateAsync<string[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const host = document.createElement('div');
+                const button = document.createElement('button');
+                host.append(button);
+                document.body.append(host);
+                const calls = [];
+                const dotnet = { invokeMethodAsync: async (name, id) => calls.push(name + '/' + id) };
+                const escape = () => button.dispatchEvent(new KeyboardEvent('keydown',
+                    { key: 'Escape', cancelable: true, bubbles: true }));
+                try {
+                    invoke('setupOverlay', ['first', host, { dotnet, method: 'close', includeId: true }]);
+                    escape();
+                    invoke('teardownOverlay', ['first']);
+                    button.setAttribute('data-omni-cancel', '');
+                    button.onclick = () => calls.push('cancel');
+                    invoke('setupOverlay', ['locked', host, false]);
+                    escape();
+                    invoke('teardownOverlay', ['locked']);
+                    invoke('setupOverlay', ['enabled', host, { dotnet, method: 'close', includeId: true }]);
+                    escape();
+                    return calls;
+                } finally {
+                    for (const id of ['first', 'locked', 'enabled']) invoke('teardownOverlay', [id]);
+                    host.remove();
+                }
+            }
+            """);
+        Assert.Equal(new[] { "close/first", "cancel" }, calls);
+    }
+
+    [Fact]
     public async Task Dialog_CompositionInNestedDialog_PreservesFocusUntilCommittedKeys()
     {
         await using var context = await fixture.CreateContextAsync();
