@@ -172,10 +172,10 @@ public partial class OmniAutoComplete<TItem>
         return CloseAsync();
     }
 
-    private async Task OnInputAsync(ChangeEventArgs args)
+    private async Task OnInputAsync(string? textValue)
     {
         if (Disabled || ReadOnly || IsDisposed) return;
-        _searchText = args.Value?.ToString() ?? string.Empty;
+        _searchText = textValue ?? string.Empty;
         _highlightedIndex = 0;
         if (!_open) await OpenAsync();
         else await TriggerSearchAsync();

@@ -134,11 +134,11 @@ public partial class OmniTextBox
         ? OnBlur
         : EventCallback.Factory.Create<FocusEventArgs>(this, HandleBlurAsync);
 
-    private Task OnInput(ChangeEventArgs e)
+    private Task OnInput(string? textValue)
     {
         if (Disabled || ReadOnly) return Task.CompletedTask;
-        if (Immediate) return SetValueAsync(e.Value?.ToString());
-        _draft = e.Value?.ToString() ?? string.Empty;
+        if (Immediate) return SetValueAsync(textValue);
+        _draft = textValue ?? string.Empty;
         return Task.CompletedTask;
     }
 

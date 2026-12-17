@@ -58,7 +58,9 @@ else
                id="@InputId"
                role="combobox"
                type="text"
-               value="@_textValue"
+               @bind:get="_textValue"
+               @bind:set="OnInput"
+               @bind:event="oninput"
                placeholder="@(Placeholder ?? EffectivePlaceholder)"
                disabled="@Disabled"
                readonly="@ReadOnly"
@@ -66,7 +68,6 @@ else
                aria-haspopup="dialog"
                aria-expanded="@(_open ? "true" : "false")"
                aria-controls="@(_open ? PopoverId : null)"
-               @oninput="OnInput"
                @onblur="OnBlur"
                @onfocus="HandleInputFocus" @onclick="Open" />
         @if (Clearable && !Disabled && !ReadOnly && HasValue)
@@ -355,9 +356,9 @@ else
         _textValue = FormatValue(Value);
     }
 
-    private Task OnInput(ChangeEventArgs e)
+    private Task OnInput(string? textValue)
     {
-        _textValue = e.Value?.ToString() ?? "";
+        _textValue = textValue ?? "";
         if (TryParseUserInput(_textValue, out var parsed))
         {
             if (parsed is DateOnly d)  { _selected = d; }
