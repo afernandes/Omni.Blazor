@@ -65,7 +65,10 @@ internal sealed class OverlayLifecycle : IAsyncDisposable
     private readonly string _id;
     private readonly string _selector;
     private readonly string _scrollTarget;
+    private readonly SemaphoreSlim _gate = new(1, 1);
     private bool _isActive;
+    private bool _ownsScroll;
+    private bool _disposed;
 
     /// <summary>True quando o overlay está com scroll lock + JS handlers ativos.</summary>
     public bool IsActive => _isActive;
@@ -104,44 +107,54 @@ internal sealed class OverlayLifecycle : IAsyncDisposable
     public async Task ActivateAsync<T>(DotNetObjectReference<T> dotnetRef,
         string escMethod = "OnEscape", bool lockScroll = true) where T : class
     {
-        if (_isActive) return;
+        if (_disposed || _isActive) return;
         _isActive = true;
-
-        if (lockScroll)
-        {
-            try { await _scroll.LockScrollAsync(_scrollTarget); } catch { /* SSR / JS gone */ }
-        }
-
+        await _gate.WaitAsync();
         try
         {
+            _ownsScroll = lockScroll;
+            if (lockScroll) await _scroll.LockScrollAsync(_scrollTarget);
+            if (_disposed) return;
             await _js.InvokeAsync<bool>("setupOverlay", _id, _selector,
                 new OverlayEscapePayload<T> { Dotnet = dotnetRef, Method = escMethod });
         }
-        catch { /* SSR / JS gone */ }
-    }
-
-    /// <summary>
-    /// Libera: unlock scroll + teardown JS handlers. Idempotente.
-    /// </summary>
-    /// <param name="unlockScroll">Se <c>true</c> (default), desbloqueia scroll.
-    /// Deve bater com o valor passado em <see cref="ActivateAsync"/>.</param>
-    public async Task DeactivateAsync(bool unlockScroll = true)
-    {
-        if (!_isActive) return;
-        _isActive = false;
-
-        try { await _js.InvokeAsync<bool>("teardownOverlay", _id); }
-        catch { /* SSR / JS gone */ }
-
-        if (unlockScroll)
+        catch (JSDisconnectedException) { }
+        catch (InvalidOperationException) { }
+        finally
         {
-            try { await _scroll.UnlockScrollAsync(_scrollTarget); } catch { /* SSR / JS gone */ }
+            _gate.Release();
         }
     }
 
-    /// <summary>Garantia de cleanup quando o componente dispõe.</summary>
+    public async Task DeactivateAsync()
+    {
+        if (!_isActive) return;
+        _isActive = false;
+        await _gate.WaitAsync();
+        try
+        {
+            await _js.InvokeAsync<bool>("teardownOverlay", _id);
+        }
+        catch (JSDisconnectedException) { }
+        catch (InvalidOperationException) { }
+        finally
+        {
+            if (_ownsScroll)
+            {
+                _ownsScroll = false;
+                await _scroll.UnlockScrollAsync(_scrollTarget);
+            }
+            _gate.Release();
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
-        if (_isActive) await DeactivateAsync();
+        if (_disposed) return;
+        _disposed = true;
+        await DeactivateAsync();
+        // A previous close may have already changed IsActive while still awaiting JS.
+        await _gate.WaitAsync();
+        _gate.Dispose();
     }
 }

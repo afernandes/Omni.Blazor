@@ -75,7 +75,7 @@ public partial class OmniBottomSheet
     {
         await SetDragAsync(false);
         if (_lifecycle is null) return;
-        await _lifecycle.DeactivateAsync(unlockScroll: _lockedScroll);
+        await _lifecycle.DisposeAsync();
         _lifecycle = null;
         _lockedScroll = false;
     }
