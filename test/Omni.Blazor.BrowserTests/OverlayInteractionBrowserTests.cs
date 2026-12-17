@@ -7,6 +7,43 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task ContextMenu_ReusedElement_DismissesOnlyTheOpeningRevision()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/context-menu");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var calls = await page.EvaluateAsync<string[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const root = document.createElement('div');
+                document.body.append(root);
+                const calls = [];
+                const dotnet = { invokeMethodAsync: async (...args) => calls.push(args.join('/')) };
+                const open = () => invoke('contextMenuOpen', ['test-menu', root, 1, 1, false, false, dotnet]);
+                const key = key => root.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+                try {
+                    root.dataset.omniMenuRevision = '4';
+                    open();
+                    root.dataset.omniMenuRevision = '5';
+                    key('Escape');
+                    open();
+                    key('Tab');
+                    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+                    delete root.dataset.omniMenuRevision;
+                    open();
+                    key('Escape');
+                    return calls;
+                } finally {
+                    invoke('contextMenuClose', ['test-menu', false]);
+                    root.remove();
+                }
+            }
+            """);
+        Assert.Equal(new[] { "OnDismiss/4/true", "OnDismiss/5/false", "OnDismiss/5/false", "OnEsc" }, calls);
+    }
+
+    [Fact]
     public async Task Escape_DialogIdentityAndDisabledDismissal_RespectCurrentLayer()
     {
         await using var context = await fixture.CreateContextAsync();

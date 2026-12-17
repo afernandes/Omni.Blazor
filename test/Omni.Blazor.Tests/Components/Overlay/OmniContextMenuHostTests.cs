@@ -10,6 +10,76 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 /// </summary>
 public class OmniContextMenuHostTests : TestContextBase
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OnDismiss_MenuSubstituido_ExigeRevisaoAtual(bool restoreFocus)
+    {
+        var menu = Services.GetRequiredService<ContextMenuService>();
+        var host = Render<OmniContextMenuHost>();
+        await host.InvokeAsync(() => menu.Open(1, 2, [new ContextMenuItem { Text = "A" }]));
+        int revision = menu.Revision;
+        await host.InvokeAsync(() => menu.Open(3, 4, [new ContextMenuItem { Text = "B" }]));
+
+        await host.InvokeAsync(() => host.Instance.OnDismiss(revision, restoreFocus));
+
+        Assert.True(menu.IsOpen);
+        Assert.Equal("B", host.Find(".omni-menu-item").TextContent.Trim());
+        await host.InvokeAsync(() => host.Instance.OnDismiss(menu.Revision, restoreFocus));
+        Assert.False(menu.IsOpen);
+        Assert.Equal(restoreFocus, menu.RestoreFocusOnClose);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ActivateAsync_EventoAnterior_NaoExecutaComandoNemFechaMenuAtual(bool reabrir)
+    {
+        var menu = Services.GetRequiredService<ContextMenuService>();
+        var host = Render<OmniContextMenuHost>();
+        var chamadas = 0;
+        var item = new ContextMenuItem
+        {
+            Text = "Excluir",
+            OnClick = () =>
+            {
+                chamadas++;
+                return Task.CompletedTask;
+            }
+        };
+        await host.InvokeAsync(() => menu.Open(1, 2, [item]));
+        var anterior = host.FindComponent<OmniMenuItem>().Instance.OnClick;
+        if (reabrir)
+            await host.InvokeAsync(() => menu.Open(3, 4, [item]));
+        else
+            await host.InvokeAsync(() => menu.Close());
+
+        await host.InvokeAsync(() => anterior.InvokeAsync(new MouseEventArgs()));
+
+        Assert.Equal(0, chamadas);
+        Assert.Equal(reabrir, menu.IsOpen);
+        if (reabrir)
+        {
+            await host.Find(".omni-menu-item").ClickAsync(new());
+            Assert.Equal(1, chamadas);
+            Assert.False(menu.IsOpen);
+        }
+    }
+
+    [Fact]
+    public async Task OnEsc_HostDescartado_NaoFechaMenuDeOutroHost()
+    {
+        var menu = Services.GetRequiredService<ContextMenuService>();
+        var host = Render<OmniContextMenuHost>();
+        await host.Instance.DisposeAsync();
+        menu.Open(3, 4, [new ContextMenuItem { Text = "Atual" }]);
+
+        host.Instance.OnEsc();
+
+        Assert.True(menu.IsOpen);
+        menu.Close();
+    }
+
     [Fact]
     public async Task DisposeAsync_NeverOpened_SkipsJavaScriptCleanup()
     {

@@ -585,8 +585,12 @@ ns.viewportHeight = function () {
     root.style.top = top + 'px';
     root.style.visibility = 'visible';
 
+    // Snapshot the opening revision. The same DOM node may later host another menu.
+    const revision = root.dataset.omniMenuRevision;
     const invoke = function (method) {
-      if (dotnet) dotnet.invokeMethodAsync(method).catch(() => {});
+      if (!dotnet) return;
+      const args = revision === undefined ? [method] : ['OnDismiss', Number(revision), method === 'OnEsc'];
+      dotnet.invokeMethodAsync(...args).catch(() => {});
     };
     const entry = { key, root, opener, onPointerDown: null, onKeyDown: null, focusTimers: [] };
     const onPointerDown = function (event) {
