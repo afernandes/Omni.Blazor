@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 using Omni.Blazor.State;
 using Omni.Blazor.Utilities;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.JSInterop;
 
 namespace Omni.Blazor.Components;
 
@@ -96,10 +96,10 @@ public partial class OmniPopover
     private string PopoverCss => CssBuilder.Default("omni-popover")
         .AddClass(Position switch
         {
-            PopoverPosition.Top   => "omni-popover-top",
-            PopoverPosition.Left  => "omni-popover-left",
+            PopoverPosition.Top => "omni-popover-top",
+            PopoverPosition.Left => "omni-popover-left",
             PopoverPosition.Right => "omni-popover-right",
-            _                     => "omni-popover-bottom"
+            _ => "omni-popover-bottom"
         })
         .AddClass("omni-popover-no-arrow", !ShowArrow)
         .AddClass("omni-popover-align-end", AlignEnd)
