@@ -56,7 +56,10 @@ internal sealed class ItemsProviderCoordinator<TItem> : IDisposable
             IReadOnlyList<TItem> bounded = count == items.Count
                 ? items
                 : Copy(items, count);
-            var minimumTotal = request.Skip + bounded.Count;
+            // An empty page cannot advance the next offset. Ignore a stale total until
+            // the next search or source refresh, but allow short nonempty pages.
+            if (bounded.Count == 0) return new(bounded, request.Skip);
+            var minimumTotal = checked(request.Skip + bounded.Count);
             return new(bounded, Math.Max(minimumTotal, page.TotalCount));
         }
         catch (OperationCanceledException) when (source.IsCancellationRequested && !cancellationToken.IsCancellationRequested)

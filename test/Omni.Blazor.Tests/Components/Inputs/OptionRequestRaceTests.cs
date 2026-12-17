@@ -7,6 +7,81 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OptionRequestRaceTests : TestContextBase
 {
     [Fact]
+    public async Task LoadAsync_OffsetOverflow_RejectsInvalidRange()
+    {
+        using var coordinator = new ItemsProviderCoordinator<string>();
+        await Assert.ThrowsAsync<OverflowException>(() => coordinator.LoadAsync(
+            (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["last"], int.MaxValue)),
+            new OmniItemsRequest(null, int.MaxValue, 1), TimeSpan.Zero, Xunit.TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData("select")]
+    [InlineData("multi")]
+    [InlineData("autocomplete")]
+    public async Task LoadMoreAsync_EmptyPageWithStaleTotal_StopsAtLastAvailableOption(string mode)
+    {
+        var offsets = new List<int>();
+        ValueTask<OmniItemsPage<string>> Provider(OmniItemsRequest request, CancellationToken token)
+        {
+            offsets.Add(request.Skip);
+            return ValueTask.FromResult(new OmniItemsPage<string>(request.Skip == 0 ? ["alpha"] : [], 10));
+        }
+
+        if (mode == "select")
+        {
+            var view = Render<OmniSelect<string>>(p => p.Add(c => c.ItemsProvider, Provider));
+            await view.Find(".omni-select-trigger").ClickAsync(new());
+            await VerifyAsync(view, ".omni-select-load-more");
+        }
+        else if (mode == "multi")
+        {
+            var view = Render<OmniMultiSelect<string>>(p => p.Add(c => c.ItemsProvider, Provider));
+            await view.Find(".omni-multiselect-trigger").ClickAsync(new());
+            await VerifyAsync(view, ".omni-select-load-more");
+        }
+        else
+        {
+            var view = Render<OmniAutoComplete<string>>(p => p.Add(c => c.ItemsProvider, Provider)
+                .Add(c => c.DebounceMs, 0));
+            await view.Find("input").InputAsync("a");
+            await VerifyAsync(view, ".omni-autocomplete-load-more");
+        }
+
+        async Task VerifyAsync<T>(IRenderedComponent<T> view, string selector) where T : IComponent
+        {
+            await view.Find(selector).ClickAsync(new());
+            Assert.Equal([0, 1], offsets);
+            Assert.Contains("alpha", view.Find("[role=option]").TextContent);
+            Assert.Empty(view.FindAll(selector));
+        }
+    }
+
+    [Fact]
+    public async Task LoadMoreAsync_ProviderReplacedDuringSecondPage_IgnoresOldPage()
+    {
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken previous = default;
+        var view = Render<OmniSelect<string>>(p => p.Add(c => c.ItemsProvider, (request, token) =>
+        {
+            if (request.Skip == 0) return ValueTask.FromResult(new OmniItemsPage<string>(["first"], 2));
+            previous = token;
+            return new(pending.Task);
+        }));
+        await view.Find(".omni-select-trigger").ClickAsync(new());
+        var load = view.Find(".omni-select-load-more").ClickAsync(new());
+        view.WaitForAssertion(() => Assert.True(previous.CanBeCanceled));
+        view.Render(p => p.Add(c => c.ItemsProvider, (_, _) =>
+            ValueTask.FromResult(new OmniItemsPage<string>(["replacement"], 1))));
+        pending.SetResult(new(["obsolete"], 2));
+        await load;
+
+        Assert.True(previous.IsCancellationRequested);
+        Assert.Equal("replacement", Assert.Single(view.FindAll("[role=option]")).TextContent.Trim());
+        Assert.Empty(view.FindAll(".omni-select-load-more"));
+    }
+
+    [Fact]
     public async Task OpenAsync_NewSearchDuringRegistration_DoesNotRestartLatestQuery()
     {
         var pending = JSInterop.SetupVoid("omniBlazor.registerClickOutside", _ => true);
