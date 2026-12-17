@@ -393,14 +393,8 @@
     private Task OnHover(DateOnly? day)
         => OnDayHover.HasDelegate ? OnDayHover.InvokeAsync(day) : Task.CompletedTask;
 
-    private bool IsBuiltinDisabled(DateOnly d)
-    {
-        if (MinDate.HasValue && d < MinDate.Value) return true;
-        if (MaxDate.HasValue && d > MaxDate.Value) return true;
-        if (DisableWeekends && (d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday)) return true;
-        if (DisabledDates is not null && DisabledDates(d)) return true;
-        return false;
-    }
+    private bool IsBuiltinDisabled(DateOnly day) =>
+        DateSelectionRules.IsBlocked(day, MinDate, MaxDate, DisableWeekends, DisabledDates);
 
     private DateRenderEventArgs NewArgs(DateOnly day) => new()
     {

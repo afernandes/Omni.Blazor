@@ -39,6 +39,25 @@ public class OmniMaskedTextBoxTests : TestContextBase
         Assert.Contains("omni-input", cut.Find("input").ClassName);
     }
 
+    [Theory]
+    [InlineData(true, "ABC-1234")]
+    [InlineData(false, "ABC1234")]
+    public void Input_MixedMaskAndExternalReset_RespectsBinding(bool keepMask, string expected)
+    {
+        string? published = null;
+        var cut = Render<OmniMaskedTextBox>(p => p
+            .Add(c => c.Mask, "AAA-9999")
+            .Add(c => c.KeepMask, keepMask)
+            .Add(c => c.ValueChanged, value => published = value));
+
+        cut.Find("input").Input("A1BC-1234");
+        Assert.Equal(expected, published);
+        cut.Render(p => p.Add(c => c.Value, "XYZ9876"));
+        Assert.Equal("XYZ-9876", cut.Find("input").GetAttribute("value"));
+        cut.Render(p => p.Add(c => c.Mask, "AAA/9999"));
+        Assert.Equal("XYZ/9876", cut.Find("input").GetAttribute("value"));
+    }
+
     [Fact]
     public void Honors_mask_maxlength()
     {

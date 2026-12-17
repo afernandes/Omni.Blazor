@@ -49,6 +49,7 @@ public partial class OmniSelect<TValue>
     private DateTime _lastTypeUtc = DateTime.MinValue;
     private Exception? _providerError;
     private long _providerVersion;
+    private long _opening;
     private int _disposeState;
 
     /// <summary>Initializes the JavaScript callback reference.</summary>
@@ -230,25 +231,28 @@ public partial class OmniSelect<TValue>
     {
         if (Disabled || ReadOnly || _open || IsDisposed) return;
         if (ItemsProvider is not null) _items.Clear();
+        var opening = ++_opening;
+        var version = Volatile.Read(ref _providerVersion);
         _open = true;
         StateHasChanged();
 
-        await RegisterClickOutsideAsync();
-        if (ItemsProvider is not null && _open && !IsDisposed)
+        await RegisterClickOutsideAsync(opening);
+        if (ItemsProvider is not null && _open && !IsDisposed && opening == _opening &&
+            version == Volatile.Read(ref _providerVersion))
             await LoadProviderPageAsync(append: false);
     }
 
-    private async Task RegisterClickOutsideAsync()
+    private async Task RegisterClickOutsideAsync(long opening)
     {
         await ReleaseClickOutsideAsync();
         var receiver = _dotnetReference;
-        if (receiver is null) return;
+        if (receiver is null || !_open || opening != _opening) return;
         var handle = await ClickOutside.RegisterAsync(
-            _id,
+            $"{_id}-{opening}",
             $"[data-omni-scid=\"{_id}\"]",
             receiver,
             nameof(OnClickOutsideAsync));
-        if (!_open || IsDisposed)
+        if (!_open || IsDisposed || opening != _opening)
         {
             if (handle is not null) await handle.DisposeAsync();
             return;
@@ -265,8 +269,12 @@ public partial class OmniSelect<TValue>
         _open = false;
         var releasing = ReleasePanelAsync();
         CancelProviderRequest();
-        await releasing;
-        await ReleaseClickOutsideAsync();
+        var outside = Interlocked.Exchange(ref _clickOutsideHandle, null);
+        try { await releasing; }
+        finally
+        {
+            if (outside is not null) await outside.DisposeAsync();
+        }
         if (!IsDisposed) StateHasChanged();
     }
 
