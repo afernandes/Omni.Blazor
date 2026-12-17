@@ -72,7 +72,6 @@ public partial class OmniNotificationCenter
                 if (Grouped ? GroupsProvider is null || GroupItemsProvider is null : ItemsProvider is null)
                     throw new InvalidOperationException("Configure the providers required by the notification center mode.");
 
-                _configuration++;
                 _groups = [];
                 _groupId = SelectedGroupId;
                 ResetPage();
@@ -89,6 +88,8 @@ public partial class OmniNotificationCenter
 
     private void ResetPage()
     {
+        // A command may finish after a group switch, even when both groups reuse an item ID.
+        _configuration++;
         _page = _total = 0;
         _items = [];
         _menuId = _feedback = _failedAction = null;
