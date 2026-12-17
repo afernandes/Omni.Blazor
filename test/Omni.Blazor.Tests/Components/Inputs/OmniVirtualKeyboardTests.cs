@@ -86,6 +86,18 @@ public class OmniVirtualKeyboardTests : TestContextBase
         Assert.Equal("abc", bound);
     }
 
+    [Theory]
+    [InlineData("á")]
+    [InlineData("👩🏽‍💻")]
+    [InlineData("🇧🇷")]
+    public void Backspace_CombinedCharacter_RemovesOneGrapheme(string suffix)
+    {
+        string? bound = null;
+        var cut = RenderKeyboard(p => p.Add(c => c.ValueChanged, value => bound = value), "texto" + suffix);
+        Key(cut, "⌫").Click();
+        Assert.Equal("texto", bound);
+    }
+
     [Fact]
     public void Backspace_removes_the_last_character()
     {

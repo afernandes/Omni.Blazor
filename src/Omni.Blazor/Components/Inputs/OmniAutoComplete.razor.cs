@@ -287,7 +287,7 @@ public partial class OmniAutoComplete<TItem>
 
     private async Task OnKeyDownAsync(KeyboardEventArgs args)
     {
-        if (Disabled || ReadOnly || IsDisposed) return;
+        if (Disabled || ReadOnly || IsDisposed || args.IsComposing) return;
         if (!_open && args.Key is "ArrowDown" or "Enter")
         {
             await OpenAsync();

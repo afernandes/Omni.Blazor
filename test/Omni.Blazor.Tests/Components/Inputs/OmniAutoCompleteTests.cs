@@ -12,6 +12,19 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniAutoCompleteTests : TestContextBase
 {
     [Fact]
+    public void KeyDown_ComposingEnter_DoesNotAcceptHighlightedOption()
+    {
+        var cut = Render<OmniAutoComplete<string>>(p => p.Add(c => c.Items, new[] { "abc" }));
+        var input = cut.Find("input");
+        input.Input("a");
+        input.KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter", IsComposing = true });
+        Assert.Equal("true", input.GetAttribute("aria-expanded"));
+        Assert.Null(cut.Instance.Value);
+        input.KeyDown("Enter");
+        Assert.Equal("abc", cut.Instance.Value);
+    }
+
+    [Fact]
     public void Render_CollapsedTrigger_OmitsMissingPopupReference()
     {
         var cut = Render<OmniAutoComplete<string>>();

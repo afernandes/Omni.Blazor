@@ -7,6 +7,46 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class InputTimingBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task TagInput_ComposingEnter_WaitsForCommittedText()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/taginput");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.Locator(".omni-taginput-entry").First;
+        await input.FillAsync("東京");
+        Assert.True(await input.EvaluateAsync<bool>("""
+            e => e.dispatchEvent(new KeyboardEvent('keydown', {
+                key: 'Enter', isComposing: true, bubbles: true, cancelable: true
+            }))
+            """));
+        await input.PressAsync("Enter");
+        await Expect(page.Locator(".omni-taginput-chip-label").Filter(new() { HasText = "東京" })).ToHaveCountAsync(1);
+    }
+
+    [Fact]
+    public async Task Masked_ComposingInput_PreservesIntermediateTextUntilCommit()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/masked");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.GetByPlaceholder("000.000.000-00", new() { Exact = true }).First;
+        await input.FocusAsync();
+        await input.EvaluateAsync("""
+            e => {
+                e.value = '12x';
+                e.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+            }
+            """);
+        await page.Locator(".omni-section-code-toggle").First.DispatchEventAsync("click");
+        await Expect(page.Locator(".omni-section .omni-code-block").First).ToBeAttachedAsync();
+        await Expect(input).ToHaveValueAsync("12x");
+        await input.FillAsync("123456");
+        await Expect(input).ToHaveValueAsync("123.456");
+    }
+
+    [Fact]
     public async Task Numeric_ImmediateBinding_KeepsDraftUntilCommit()
     {
         await using var context = await fixture.CreateContextAsync();

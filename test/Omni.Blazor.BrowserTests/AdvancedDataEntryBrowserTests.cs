@@ -8,6 +8,58 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class AdvancedDataEntryBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task Numeric_RepeatedNavigation_ReleasesHandlersOnDetachedInputs()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/numeric");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        for (var iteration = 0; iteration < 3; iteration++)
+        {
+            var input = page.Locator(".omni-numeric-input").First;
+            await WaitForNumericInteractivityAsync(input);
+            await using var previous = (await input.ElementHandleAsync())!;
+            await page.EvaluateAsync("url => Blazor.navigateTo(url, false, false)", $"{fixture.BaseUrl}/showcase/textbox");
+            await Assertions.Expect(page.Locator("#text-v1")).ToBeVisibleAsync();
+            await using var detached = await page.WaitForFunctionAsync(
+                "e => !e.isConnected && !e.dataset.omniNumericReady", previous);
+            Assert.True(await previous.EvaluateAsync<bool>("""
+                e => e.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', cancelable: true }))
+                """));
+            await page.EvaluateAsync("url => Blazor.navigateTo(url, false, false)", $"{fixture.BaseUrl}/showcase/numeric");
+        }
+        await WaitForNumericInteractivityAsync(page.Locator(".omni-numeric-input").First);
+    }
+
+    [Fact]
+    public async Task Numeric_Composition_DoesNotFilterOrFormatIntermediateText()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/numeric");
+        var input = page.GetByTestId("numeric-auto-2").Locator("input");
+        await WaitForNumericInteractivityAsync(input);
+        var accepted = await input.EvaluateAsync<bool>("""
+            e => {
+                const allowed = e.dispatchEvent(new KeyboardEvent('keydown', {
+                    key: 'x', isComposing: true, bubbles: true, cancelable: true
+                }));
+                e.value = '１２';
+                e.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+                return allowed && e.value === '１２';
+            }
+            """);
+        Assert.True(accepted);
+        await input.EvaluateAsync("""
+            e => {
+                e.value = '１２３';
+                e.dispatchEvent(new InputEvent('input', { bubbles: true }));
+            }
+            """);
+        await Assertions.Expect(input).ToHaveValueAsync("1,23");
+    }
+
+    [Fact]
     public async Task Numeric_filters_invalid_keys_without_relying_on_browser_globals()
     {
         await using IBrowserContext context = await fixture.CreateContextAsync();

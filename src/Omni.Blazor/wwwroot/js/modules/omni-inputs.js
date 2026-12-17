@@ -59,7 +59,11 @@ ns.mentionInputReplace = replaceMention;
     if (!el) return null;
     function format(event) {
       const mask = el.dataset.omniMask;
-      if (!mask || el.disabled || el.readOnly || event.isComposing) return;
+      if (!mask || el.disabled || el.readOnly) return;
+      if (event.isComposing) {
+        event.stopPropagation();
+        return;
+      }
       const value = el.value;
       const formatted = formatWithMask(value, mask);
       if (formatted === value) return;
@@ -153,7 +157,7 @@ ns.mentionInputReplace = replaceMention;
   // numpad decimal key into the culture's separator. Control keys and meta/
   // ctrl/alt combinations pass through so copy/paste/select-all still work.
   function numericKeyPress(e, isInteger, decimalSeparator, autoDecimalSeparator) {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
     var k = e.key;
     if (k === 'Tab' || k === 'Backspace' || k === 'Delete' || k === 'Enter' ||
         k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown' ||
@@ -254,7 +258,12 @@ ns.mentionInputReplace = replaceMention;
     const onPaste = function (e) {
       numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale);
     };
-    const onInput = function () {
+    const onInput = function (event) {
+      if (event.isComposing) {
+        // Do not publish a partial composition to the delegated Blazor input handler.
+        event.stopPropagation();
+        return;
+      }
       if (!autoDecimalSeparator) return;
       const formatted = formatFixedDecimalInput(el.value, decimalSeparator, scale);
       if (el.value !== formatted) el.value = formatted;

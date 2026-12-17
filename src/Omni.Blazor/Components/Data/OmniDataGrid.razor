@@ -1413,7 +1413,7 @@
 
     private async Task HandleRowClick(TItem row)
     {
-        if (IsDataLoading || _editingRow is not null) return;
+        if (IsDataLoading || _editingRowIndex.HasValue) return;
         if (AllowKeyboardNavigation && IsRowSelectable(row)) await SelectSingleRowAsync(row);
         if (OnRowClick.HasDelegate) await OnRowClick.InvokeAsync(row);
     }
@@ -2013,7 +2013,7 @@
         var row = tr.Item;
         var level = tr.Level;
         var hasChildren = tr.HasChildren;
-        var isEditing = _editingRow is not null && ReferenceEquals(_editingRow, row);
+        var isEditing = IsEditingRow(row);
         var isSelected = AllowMultiSelection && Selection.Contains(row);
         var isDetailExpanded = DetailTemplate is not null && _expanded.Contains(row);
         var anchorCol = HierarchyAnchorColumn;
@@ -2113,7 +2113,7 @@
                     else
                     {
                         <OmniButton Icon="edit" IconOnly Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
-                                     aria-label="@Texts.Edit" Disabled="@_savingRow"
+                                     aria-label="@Texts.Edit" Disabled="@(_savingRow || _editingRowIndex.HasValue || _editor.HasValue || _pasting)"
                                      OnClick="@(_ => BeginEdit(row))" />
                     }
                 </td>
@@ -2142,7 +2142,7 @@
 
     private RenderFragment RenderFlatRowFragment(TItem row, int rowIndex = -1) => __builder =>
     {
-        var isEditing = _editingRow is not null && ReferenceEquals(_editingRow, row);
+        var isEditing = IsEditingRow(row, rowIndex);
         var isSelected = (AllowMultiSelection && Selection.Contains(row)) || IsSingleRowSelected(row);
         var isExpanded = DetailTemplate is not null && _expanded.Contains(row);
         <tr class="@RowCss(row, isEditing, isSelected)"
@@ -2198,6 +2198,7 @@
                     @if (CanEditCells && _editor == (rowIndex, slot.Index))
                     {
                         <input class="omni-grid-cell-editor" aria-label="@(c.Title ?? Texts.Edit)" @bind="_inputText" @bind:event="oninput"
+                               readonly="@_pasting" aria-invalid="@(_invalidCell == _editor ? "true" : null)"
                                @onkeydown="EditKeyAsync" @onkeydown:stopPropagation @onblur="FinishEditAsync" @onclick:stopPropagation />
                     }
                     else if (_draft[rowIndex, slot.Index] is { } pending) { @pending }
@@ -2217,7 +2218,7 @@
                     {
                         <OmniButton Icon="check" IconOnly Variant="ButtonVariant.Primary" Size="ComponentSize.Sm"
                                      aria-label="@Texts.Save" Disabled="@_savingRow"
-                                     OnClick="@(_ => SaveAsync(row))" />
+                                     OnClick="@(_ => SaveAsync(row, rowIndex))" />
                         <OmniButton Icon="x" IconOnly Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
                                      aria-label="@Texts.Cancel" Disabled="@_savingRow"
                                      OnClick="@(_ => CancelEdit())" />
@@ -2225,8 +2226,8 @@
                     else
                     {
                         <OmniButton Icon="edit" IconOnly Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
-                                     aria-label="@Texts.Edit" Disabled="@_savingRow"
-                                     OnClick="@(_ => BeginEdit(row))" />
+                                     aria-label="@Texts.Edit" Disabled="@(_savingRow || _editingRowIndex.HasValue || _editor.HasValue || _pasting)"
+                                     OnClick="@(_ => BeginEdit(row, rowIndex))" />
                     }
                 </td>
             }

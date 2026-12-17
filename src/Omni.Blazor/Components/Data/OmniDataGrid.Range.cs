@@ -40,7 +40,7 @@ public partial class OmniDataGrid<TItem>
     }
 
     private bool RangeEnabled => AllowCellRange && !IsGroupMode && !IsHierarchyMode &&
-        (EditMode == DataGridEditMode.None || _editingRow is null);
+        (EditMode == DataGridEditMode.None || !_editingRowIndex.HasValue);
     private bool CanPaste => RangeEnabled && ValidatePaste is not null && CellsPasted.HasDelegate;
 
     private void SynchronizeRange(OmniDataGridColumn<TItem>[] columns)
@@ -122,13 +122,13 @@ public partial class OmniDataGrid<TItem>
     public Task PasteRangeAsync(string text) =>
         _range is { } range ? PasteAtAsync(text, range) : Task.CompletedTask;
 
-    private async Task PasteAtAsync(string text, DataGridCellRange range)
+    private async Task<bool> PasteAtAsync(string text, DataGridCellRange range)
     {
-        if (_disposeState != 0 || !CanPaste || !ReferenceEquals(_rangeView, _view)) return;
+        if (_disposeState != 0 || !CanPaste || !ReferenceEquals(_rangeView, _view)) return false;
         if (_pasting)
         {
             await PasteRejected.InvokeAsync("busy");
-            return;
+            return false;
         }
         _pasting = true;
         try
@@ -136,7 +136,7 @@ public partial class OmniDataGrid<TItem>
             if (text is null || text.Length > MaxCharacters)
             {
                 await PasteRejected.InvokeAsync("size");
-                return;
+                return false;
             }
             var normalized = text.ReplaceLineEndings("\n");
             if (normalized.EndsWith('\n')) normalized = normalized[..^1];
@@ -145,12 +145,12 @@ public partial class OmniDataGrid<TItem>
             if ((long)width * lines.Length > MaxCells)
             {
                 await PasteRejected.InvokeAsync("size");
-                return;
+                return false;
             }
             if (width > _logicalColumns.Length - range.Left || lines.Length > _view.Count - range.Top)
             {
                 await PasteRejected.InvokeAsync("bounds");
-                return;
+                return false;
             }
             var batch = new List<DataGridCellChange<TItem>>(width * lines.Length);
             for (var r = 0; r < lines.Length; r++)
@@ -159,7 +159,7 @@ public partial class OmniDataGrid<TItem>
                 if (values.Length != width)
                 {
                     await PasteRejected.InvokeAsync("shape");
-                    return;
+                    return false;
                 }
                 for (var c = 0; c < width; c++)
                 {
@@ -174,7 +174,7 @@ public partial class OmniDataGrid<TItem>
                 _invalidCell = (range.Top, range.Left);
                 await PasteRejected.InvokeAsync(error);
                 if (_disposeState == 0) StateHasChanged();
-                return;
+                return false;
             }
             _invalidCell = null;
             if (AllowBatchEditing)
@@ -186,11 +186,12 @@ public partial class OmniDataGrid<TItem>
                 catch (ArgumentOutOfRangeException)
                 {
                     await PasteRejected.InvokeAsync("size");
-                    return;
+                    return false;
                 }
             }
             else await CellsPasted.InvokeAsync(changes);
             if (_disposeState == 0) await InvokeAsync(StateHasChanged);
+            return true;
         }
         finally
         {
