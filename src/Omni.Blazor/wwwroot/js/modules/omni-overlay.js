@@ -63,7 +63,7 @@ ns.viewportHeight = function () {
   // The dialog's capture listener must not dismiss the parent while a
   // registered popup owns the focused control. Pick the innermost owner.
   document.addEventListener('keydown', function (event) {
-    if (event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size) return;
+    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size) return;
     const top = Array.from(overlayStack.values()).at(-1)?.el;
     let selected = null;
     let owner = null;
@@ -1094,7 +1094,7 @@ ns.viewportHeight = function () {
 
     // Combine into one keydown handler on document.
     function keyHandler(e) {
-      if (!isTopmost() || e.defaultPrevented) return;
+      if (e.isComposing || !isTopmost() || e.defaultPrevented) return;
       if (standardSheet()) {
         if (el.contains(e.target)) escKey(e);
         return;
@@ -1165,7 +1165,7 @@ ns.viewportHeight = function () {
   // Coexists with [data-omni-default] on overlay Enter handler: the marker
   // takes priority (advances), and only on the last field does default fire.
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter') return;
+    if (e.isComposing || e.key !== 'Enter') return;
     if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
 
     const target = e.target;

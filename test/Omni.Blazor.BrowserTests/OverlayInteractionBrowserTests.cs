@@ -7,6 +7,91 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task Dialog_CompositionInNestedDialog_PreservesFocusUntilCommittedKeys()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trace = await page.EvaluateAsync<string[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const root = document.createElement('div');
+                root.innerHTML = `
+                    <button id="launch">Launch</button>
+                    <section id="parent"><button id="childLaunch">Open</button></section>
+                    <section id="child"><input id="entry">
+                        <button data-omni-default>Save</button>
+                        <button id="cancel" data-omni-cancel>Cancel</button>
+                    </section>`;
+                document.body.append(root);
+                const trace = [];
+                const get = id => root.querySelector('#' + id);
+                const recordFocus = () => trace.push(document.activeElement.id);
+                const press = (key, isComposing = false, shiftKey = false) =>
+                    document.activeElement.dispatchEvent(new KeyboardEvent('keydown',
+                        { key, isComposing, shiftKey, bubbles: true, cancelable: true }));
+                try {
+                    get('launch').focus();
+                    invoke('setupOverlay', ['parent', get('parent')]);
+                    invoke('setupOverlay', ['child', get('child')]);
+                    get('child').onclick = e => trace.push(e.target.textContent);
+                    get('launch').focus();
+                    recordFocus();
+                    press('Tab', false, true);
+                    recordFocus();
+                    press('Tab');
+                    recordFocus();
+                    get('child').setAttribute('data-omni-enter-as-tab', 'true');
+                    press('Enter', true);
+                    recordFocus();
+                    get('child').removeAttribute('data-omni-enter-as-tab');
+                    press('Enter', true);
+                    press('Escape', true);
+                    recordFocus();
+                    press('Enter');
+                    press('Escape');
+                    invoke('teardownOverlay', ['child']);
+                    recordFocus();
+                    invoke('teardownOverlay', ['parent']);
+                    recordFocus();
+                    return trace;
+                } finally {
+                    invoke('teardownOverlay', ['child']);
+                    invoke('teardownOverlay', ['parent']);
+                    root.remove();
+                }
+            }
+            """);
+        Assert.Equal(["entry", "cancel", "entry", "entry", "entry", "Save", "Cancel", "childLaunch", "launch"], trace);
+    }
+
+    [Fact]
+    public async Task VirtualKeyboard_NarrowTouchScreen_TypesAndDeletesWithoutOverflow()
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true);
+        var page = await context.NewPageAsync();
+        await page.SetViewportSizeAsync(360, 800);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/virtual-keyboard");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.Locator(".vkb-demo").First;
+        var input = demo.Locator("input");
+        var key = demo.GetByText("a", new() { Exact = true });
+        await Expect(key).ToBeVisibleAsync();
+        // The mobile sidebar collapses after first render. Measure the settled layout.
+        await using var fits = await page.WaitForFunctionAsync("""
+            () => [...document.querySelector('.vkb-demo').querySelectorAll('button')].every(button => {
+                const rect = button.getBoundingClientRect();
+                return rect.width > 0 && rect.left >= 0 && rect.right <= document.documentElement.clientWidth;
+            })
+            """);
+        await key.TapAsync();
+        await Expect(input).ToHaveValueAsync("a");
+        await demo.GetByText("⌫", new() { Exact = true }).TapAsync();
+        await Expect(input).ToHaveValueAsync("");
+    }
+
+    [Fact]
     public async Task Escape_NestedPopoversInDialog_ClosesOnlyInnermostLayer()
     {
         await using var context = await fixture.CreateContextAsync();
@@ -32,10 +117,11 @@ public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
                         invoke('registerClickOutside', [id, '#' + id, dotnet]);
                         invoke('registerEsc', [id, dotnet, id]);
                     }
-                    function escape() {
+                    function escape(isComposing = false) {
                         host.querySelector('button').dispatchEvent(new KeyboardEvent('keydown',
-                            { key: 'Escape', cancelable: true, bubbles: true }));
+                            { key: 'Escape', isComposing, cancelable: true, bubbles: true }));
                     }
+                    escape(true);
                     escape();
                     release('inner-panel');
                     escape();
@@ -162,7 +248,7 @@ public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
     [Fact]
     public async Task Drawer_NarrowViewport_KeepsVariantSelectorReachable()
     {
-        await using var context = await fixture.CreateContextAsync();
+        await using var context = await fixture.CreateContextAsync(hasTouch: true);
         var page = await context.NewPageAsync();
         await page.SetViewportSizeAsync(360, 800);
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/wireframes/drawer-variants");
