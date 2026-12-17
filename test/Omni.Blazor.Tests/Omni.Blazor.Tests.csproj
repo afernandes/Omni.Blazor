@@ -9,6 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../../src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Forms/UploadFileContent.cs"
+             Link="Components/Inputs/UploadFileContent.cs" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio">

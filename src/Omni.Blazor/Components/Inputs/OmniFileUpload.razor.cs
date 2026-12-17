@@ -68,8 +68,9 @@ public partial class OmniFileUpload
         .AddClass(Class)
         .Build();
 
-    private async Task OnChangeAsync(InputFileChangeEventArgs e)
+    private async Task OnChangeAsync(string selectedInputId, InputFileChangeEventArgs e)
     {
+        if (_disposed || selectedInputId != _id || e.FileCount == 0) return;
         _error = null;
         if (Multiple && MaxFileCount > 0 && e.FileCount > MaxFileCount - _files.Count)
         {
@@ -78,7 +79,6 @@ public partial class OmniFileUpload
             return;
         }
         var incoming = Multiple ? e.GetMultipleFiles(e.FileCount) : new[] { e.File };
-        string selectedInputId = _id;
         bool accepted = false;
 
         foreach (var file in incoming)
@@ -111,18 +111,17 @@ public partial class OmniFileUpload
 
     private async Task RemoveAsync(UploadFileEntry entry)
     {
+        if (_disposed || !_files.Remove(entry)) return;
         _error = null;
-        _files.Remove(entry);
         PruneInputs();
         if (OnFileRemoved.HasDelegate) await OnFileRemoved.InvokeAsync(entry.File);
         NotifyEditContext();
-        await ClearNativeInputAsync();
     }
 
     private void NotifyEditContext()
     {
         // Sibling validators (OmniRequiredValidator etc.) reagem ao field change.
-        if (_hasFieldId) FormEditContext?.NotifyFieldChanged(_fieldId);
+        if (!_disposed && _hasFieldId) FormEditContext?.NotifyFieldChanged(_fieldId);
     }
 
     protected override void OnParametersSet()
@@ -145,7 +144,14 @@ public partial class OmniFileUpload
         }
     }
 
-    public void Dispose() => FormRegistry?.UnregisterComponent(this);
+    private bool _disposed;
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        FormRegistry?.UnregisterComponent(this);
+    }
 
     private void PruneInputs()
     {
