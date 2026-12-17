@@ -24,6 +24,7 @@ internal sealed class ItemsProviderCoordinator<TItem> : IDisposable
         if (request.Skip < 0) throw new ArgumentOutOfRangeException(nameof(request), "Skip cannot be negative.");
         if (request.Take <= 0) throw new ArgumentOutOfRangeException(nameof(request), "Take must be positive.");
 
+        cancellationToken.ThrowIfCancellationRequested();
         CancellationTokenSource source;
         CancellationTokenSource? previous;
         long version;
@@ -37,10 +38,10 @@ internal sealed class ItemsProviderCoordinator<TItem> : IDisposable
             _currentSource = source;
             version = ++_version;
         }
-        CancelSafely(previous);
-
         try
         {
+            CancelSafely(previous);
+            source.Token.ThrowIfCancellationRequested();
             if (delay > TimeSpan.Zero)
                 await Task.Delay(delay, source.Token).ConfigureAwait(false);
 

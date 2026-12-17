@@ -42,6 +42,7 @@ public partial class OmniAutoComplete<TItem>
 
     private int _providerTotalCount;
     private long _providerVersion;
+    private long _opening;
     private int _disposeState;
     private Exception? _providerError;
 
@@ -324,24 +325,27 @@ public partial class OmniAutoComplete<TItem>
         if (Disabled || ReadOnly || _open || IsDisposed) return;
         _filtered.Clear();
         _highlightedIndex = 0;
+        var opening = ++_opening;
+        var version = Volatile.Read(ref _providerVersion);
         _open = true;
         StateHasChanged();
 
         await ReleaseClickOutsideAsync();
         var receiver = _dotnetReference;
-        if (receiver is null) return;
+        if (receiver is null || !_open || opening != _opening) return;
         var handle = await ClickOutside.RegisterAsync(
-            _id,
+            $"{_id}-{opening}",
             $"[data-omni-acid=\"{_id}\"]",
             receiver,
             nameof(OnClickOutsideAsync));
-        if (!_open || IsDisposed)
+        if (!_open || IsDisposed || opening != _opening)
         {
             if (handle is not null) await handle.DisposeAsync();
             return;
         }
         _clickOutsideHandle = handle;
-        await TriggerSearchAsync();
+        // A newer input or source refresh may already have started the query.
+        if (version == Volatile.Read(ref _providerVersion)) await TriggerSearchAsync();
     }
 
     [JSInvokable]
@@ -353,8 +357,12 @@ public partial class OmniAutoComplete<TItem>
         _open = false;
         var releasing = ReleasePanelAsync();
         CancelProviderRequest();
-        await releasing;
-        await ReleaseClickOutsideAsync();
+        var outside = Interlocked.Exchange(ref _clickOutsideHandle, null);
+        try { await releasing; }
+        finally
+        {
+            if (outside is not null) await outside.DisposeAsync();
+        }
         if (!IsDisposed) StateHasChanged();
     }
 
