@@ -165,6 +165,11 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture)
         await Expect(cell).ToHaveAttributeAsync("aria-selected", "true");
         await plan.Locator(".omni-grid-scroller").PressAsync("F2");
         var input = cell.Locator("input");
+        await input.FillAsync("bad");
+        await input.PressAsync("Enter");
+        await Expect(input).ToHaveAttributeAsync("aria-invalid", "true");
+        await Expect(input).ToHaveValueAsync("bad");
+        await Expect(input).ToBeFocusedAsync();
         await input.FillAsync("123");
         await input.PressAsync("Enter");
         await Expect(cell).ToHaveAttributeAsync("data-draft", "true");

@@ -101,12 +101,13 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
     private void PrepareColumns()
     {
         var columns = VisibleColumns.ToArray();
+        ReconcileRowEdit();
         SynchronizeRange(columns);
         _logicalColumns = columns;
         _slots.Clear();
         _windowStyle = null;
         if (!VirtualizeColumns || columns.Length == 0 ||
-            (EditMode != DataGridEditMode.None && _editingRow is not null) ||
+            (EditMode != DataGridEditMode.None && _editingRowIndex.HasValue) ||
             columns.Any(c => ParsePxWidth(c.EffectiveWidth) is not > 0))
         {
             for (var i = 0; i < columns.Length; i++)

@@ -9,24 +9,44 @@ public partial class OmniDataGrid<TItem>
 {
     private bool _savingRow;
 
-    private void BeginEdit(TItem row)
+    private int? _editingRowIndex;
+
+    private bool IsEditingRow(TItem row, int index = -1) =>
+        _editingRowIndex == index && (typeof(TItem).IsValueType
+            ? EqualityComparer<TItem>.Default.Equals(_editingRow, row)
+            : ReferenceEquals(_editingRow, row));
+
+    private void BeginEdit(TItem row, int index = -1)
     {
-        if (!_savingRow && !IsDataLoading) _editingRow = row;
+        if (_savingRow || _editingRowIndex.HasValue || _editor.HasValue || _pasting || IsDataLoading) return;
+        _editingRow = row;
+        _editingRowIndex = index;
     }
 
     private void CancelEdit()
     {
-        if (!_savingRow) _editingRow = default;
+        if (_savingRow) return;
+        _editingRow = default;
+        _editingRowIndex = null;
     }
 
-    private async Task SaveAsync(TItem row)
+    private void ReconcileRowEdit()
     {
-        if (_savingRow || !ReferenceEquals(_editingRow, row) || _disposeState != 0) return;
+        if (_editingRowIndex is not { } index || _savingRow) return;
+        if (EditMode == DataGridEditMode.None ||
+            (index >= 0 && (index >= _view.Count || !IsEditingRow(_view[index], index))))
+            CancelEdit();
+    }
+
+    private async Task SaveAsync(TItem row, int index = -1)
+    {
+        if (_savingRow || !IsEditingRow(row, index) || _disposeState != 0) return;
         _savingRow = true;
         try
         {
             await RowUpdated.InvokeAsync(row);
             _editingRow = default;
+            _editingRowIndex = null;
         }
         finally
         {
@@ -106,31 +126,42 @@ public partial class OmniDataGrid<TItem>
     [JSInvokable]
     public async Task GridBeginEdit(int version, int row, int column)
     {
-        if (!CanEditCells || _pasting || _disposeState != 0 || version != _rangeVersion ||
+        if (!CanEditCells || _editor.HasValue || _pasting || _disposeState != 0 || version != _rangeVersion ||
             (uint)row >= _view.Count || (uint)column >= _logicalColumns.Length ||
             _logicalColumns[column].Template is not null) return;
         _inputText = _draft[row, column] ?? EditText?.Invoke(_view[row], column) ?? ReadCell(row, column);
+        _invalidCell = null;
         _editor = (row, column);
         await SelectRangeAsync(new(row, column, row, column));
     }
 
     private async Task EditKeyAsync(KeyboardEventArgs args)
     {
-        if (args.Key == "Escape") _editor = null;
+        if (_pasting || args.IsComposing) return;
+        if (args.Key == "Escape") _editor = _invalidCell = null;
         if (args.Key == "Enter") await FinishEditAsync();
     }
 
     private async Task FinishEditAsync()
     {
-        if (_editor is not { } address || _pasting) return;
-        _editor = null;
-        if ((_draft[address.Row, address.Column] ?? EditText?.Invoke(_view[address.Row], address.Column) ?? ReadCell(address.Row, address.Column)) == _inputText) return;
+        if (_editor is not { } address || _pasting || _disposeState != 0) return;
+        var original = _draft[address.Row, address.Column] ??
+            EditText?.Invoke(_view[address.Row], address.Column) ?? ReadCell(address.Row, address.Column);
+        if (original == _inputText)
+        {
+            _editor = _invalidCell = null;
+            return;
+        }
         if (_inputText.IndexOfAny(['\r', '\n', '\t']) >= 0)
         {
+            _invalidCell = address;
             await PasteRejected.InvokeAsync("shape");
             return;
         }
-        await PasteAtAsync(_inputText, new(address.Row, address.Column, address.Row, address.Column));
+
+        var version = _rangeVersion;
+        var applied = await PasteAtAsync(_inputText, new(address.Row, address.Column, address.Row, address.Column));
+        if (version == _rangeVersion && applied) _editor = null;
     }
 
     [JSInvokable]
@@ -180,7 +211,7 @@ public partial class OmniDataGrid<TItem>
 
     public async Task CommitBatchAsync()
     {
-        if (!CanPaste || _pasting || _draft.Count == 0 || _disposeState != 0) return;
+        if (!CanPaste || _editor.HasValue || _pasting || _draft.Count == 0 || _disposeState != 0) return;
         _pasting = true;
         var version = _rangeVersion;
         try

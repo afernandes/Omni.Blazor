@@ -8,6 +8,94 @@ namespace Omni.Blazor.Tests.Components.Data;
 public sealed class GridColumnWindowTests : TestContextBase
 {
     [Fact]
+    public async Task CommitBatchAsync_ConcurrentCommitAndFailure_PreservesDraftForRetry()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true)
+            .Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.CellsPasted, async batch =>
+            {
+                Assert.Equal("42", Assert.Single(batch).Text);
+                if (++calls == 1)
+                {
+                    started.SetResult();
+                    await release.Task;
+                    throw new IOException("Save failed");
+                }
+            }));
+        await cut.InvokeAsync(() => cut.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await cut.InvokeAsync(() => cut.Instance.PasteRangeAsync("42"));
+        var first = cut.InvokeAsync(cut.Instance.CommitBatchAsync);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await cut.InvokeAsync(cut.Instance.CommitBatchAsync);
+        await cut.InvokeAsync(cut.Instance.CancelBatch);
+        release.SetResult();
+        await Assert.ThrowsAsync<IOException>(() => first);
+        Assert.Equal(1, calls);
+        Assert.Equal(1, cut.Instance.PendingChanges);
+
+        await cut.InvokeAsync(cut.Instance.CommitBatchAsync);
+        Assert.Equal(2, calls);
+        Assert.Equal(0, cut.Instance.PendingChanges);
+    }
+
+    [Fact]
+    public async Task GridBeginEdit_RejectedText_KeepsDraftUntilRetryOrEscape()
+    {
+        var batches = new List<IReadOnlyList<DataGridCellChange<int>>>();
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 1, 2 }).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowCellEditing, true)
+            .Add(g => g.ValidatePaste, cells => cells[0].Text == "!" ? "invalid" : null)
+            .Add(g => g.CellsPasted, batches.Add));
+        var version = int.Parse(cut.Find(".omni-grid-scroller").GetAttribute("data-range-version")!);
+        await cut.InvokeAsync(() => cut.Instance.GridBeginEdit(version, 0, 1));
+        const string editor = ".omni-grid-cell-editor";
+        cut.Find(editor).Input("!");
+        cut.Find(editor).KeyDown("Enter");
+        Assert.Equal("!", cut.Find(editor).GetAttribute("value"));
+        Assert.Equal("true", cut.Find(editor).GetAttribute("aria-invalid"));
+        await cut.InvokeAsync(() => cut.Instance.GridBeginEdit(version, 1, 1));
+        Assert.Equal("!", cut.Find(editor).GetAttribute("value"));
+        cut.Find(editor).Input("42");
+        cut.Find(editor).KeyDown("Enter");
+        Assert.Equal("42", Assert.Single(Assert.Single(batches)).Text);
+        Assert.Empty(cut.FindAll(editor));
+
+        await cut.InvokeAsync(() => cut.Instance.GridBeginEdit(version, 0, 1));
+        cut.Find(editor).Input("!");
+        cut.Find(editor).KeyDown("Enter");
+        cut.Find(editor).KeyDown("Escape");
+        Assert.Empty(cut.FindAll(editor));
+        Assert.Empty(cut.FindAll("td[aria-invalid=true]"));
+        Assert.Single(batches);
+    }
+
+    [Fact]
+    public void BeginEdit_ValueTypeRows_OnlyEditsSelectedRowAndAllowsCancel()
+    {
+        var saved = new List<int>();
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 0, 0, 1 })
+            .Add(g => g.EditMode, DataGridEditMode.Row)
+            .Add(g => g.RowUpdated, saved.Add));
+        const string actions = "tbody .omni-grid-edit-actions button[aria-label]";
+        cut.FindAll(actions)[1].Click();
+        Assert.Equal(4, cut.FindAll(actions).Count);
+        cut.FindAll(actions)[2].Click();
+        Assert.Empty(saved);
+        cut.FindAll(actions)[2].Click();
+        cut.FindAll(actions)[2].Click();
+        Assert.Equal([1], saved);
+        Assert.Equal(3, cut.FindAll(actions).Count);
+    }
+
+    [Fact]
     public async Task DisposeAsync_ViewportImportPending_CancelsObservationAndDetachesOnce()
     {
         var pending = JSInterop.SetupVoid("omniBlazor.gridObserveViewport", _ => true);
