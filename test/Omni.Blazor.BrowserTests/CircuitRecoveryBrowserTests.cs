@@ -122,22 +122,27 @@ public sealed class CircuitRecoveryBrowserTests(BrowserFixture fixture)
         var email = editor.GetByRole(AriaRole.Textbox, new() { Name = "E-mail" });
         await name.FillAsync("Cliente reconectado");
         await email.FillAsync("reconexao@exemplo.com");
+        // Require a server round trip after the inputs. DOM values alone do not imply delivery.
+        await editor.GetByRole(AriaRole.Button, new() { Name = "Cancelar", Exact = true }).ClickAsync();
+        var discard = provider.GetByRole(AriaRole.Alertdialog);
+        await discard.GetByRole(AriaRole.Button, new() { Name = "Continuar editando" }).ClickAsync();
+        await Expect(discard).ToHaveCountAsync(0);
         await InterruptAsync(page);
         await Expect(name).ToHaveValueAsync("Cliente reconectado");
         await Expect(email).ToHaveValueAsync("reconexao@exemplo.com");
 
-        // Interrupt on the server-rendered busy transition, before the provider completes.
+        // The click itself sets aria-busy before validation. Loading is bound to the active save.
         var save = editor.GetByRole(AriaRole.Button, new() { Name = "Salvar", Exact = true });
         await save.EvaluateAsync("""
             button => {
                 window.firstSocket = window.circuitSocket;
                 if (firstSocket.readyState !== WebSocket.OPEN) throw Error('Circuit is not open');
                 const observer = new MutationObserver(() => {
-                    if (button.getAttribute('aria-busy') !== 'true') return;
+                    if (!button.classList.contains('omni-btn-loading') || !button.disabled) return;
                     observer.disconnect();
                     firstSocket.close(4001, 'Interrupt pending save');
                 });
-                observer.observe(button, { attributes: true, attributeFilter: ['aria-busy'] });
+                observer.observe(button, { attributes: true, attributeFilter: ['class', 'disabled'] });
             }
             """);
         await save.ClickAsync();
