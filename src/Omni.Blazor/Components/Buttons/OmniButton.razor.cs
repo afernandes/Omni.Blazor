@@ -64,9 +64,19 @@ public partial class OmniButton
         _ => ComponentSize.Sm
     };
 
-    private Task HandleClickAsync(MouseEventArgs args)
+    private bool _executing;
+
+    private async Task HandleClickAsync(MouseEventArgs args)
     {
-        if (Disabled || Loading || !OnClick.HasDelegate) return Task.CompletedTask;
-        return ButtonActivation.Invoke(Element, OnClick, args);
+        if (Disabled || Loading || _executing || !OnClick.HasDelegate) return;
+        _executing = true;
+        try
+        {
+            await ButtonActivation.Invoke(Element, OnClick, args);
+        }
+        finally
+        {
+            _executing = false;
+        }
     }
 }
