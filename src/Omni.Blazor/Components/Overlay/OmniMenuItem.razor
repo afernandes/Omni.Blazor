@@ -8,6 +8,7 @@
         class="@RootCss"
         style="@Style"
         disabled="@Disabled"
+        aria-busy="@(_executing ? "true" : null)"
         role="menuitem"
         tabindex="-1"
         aria-label="@AccessibleLabel"
@@ -33,35 +34,3 @@
         <span class="omni-menu-item-kbd"><OmniKbd Text="@Shortcut" /></span>
     }
 </button>
-
-@code {
-    /// <summary>Label text (ignored when <c>ChildContent</c> is supplied).</summary>
-    [Parameter] public string? Text { get; set; }
-    /// <summary>Optional leading icon name.</summary>
-    [Parameter] public string? Icon { get; set; }
-    /// <summary>Optional keyboard-shortcut hint shown trailing (e.g. <c>"⌘D"</c>), rendered as a kbd.</summary>
-    [Parameter] public string? Shortcut { get; set; }
-    /// <summary>Optional secondary description rendered below the label.</summary>
-    [Parameter] public string? Description { get; set; }
-    /// <summary>Styles the item as a destructive action (danger color). Default <c>false</c>.</summary>
-    [Parameter] public bool IsDanger { get; set; }
-    /// <summary>Disables the item (no click, dimmed). Default <c>false</c>.</summary>
-    [Parameter] public bool Disabled { get; set; }
-    /// <summary>Raised when the item is clicked (suppressed while <see cref="Disabled"/>).</summary>
-    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
-
-    private string RootCss => CssBuilder.Default("omni-menu-item")
-        .AddClass("omni-menu-item-danger", IsDanger)
-        .AddClass(Class)
-        .Build();
-
-    private string? AccessibleLabel => ChildContent is null && !string.IsNullOrWhiteSpace(Text)
-        ? string.Join(" ", new[] { Text, Description, Shortcut }.Where(value => !string.IsNullOrWhiteSpace(value)))
-        : null;
-
-    private async Task HandleClickAsync(MouseEventArgs args)
-    {
-        if (Disabled) return;
-        if (OnClick.HasDelegate) await OnClick.InvokeAsync(args);
-    }
-}

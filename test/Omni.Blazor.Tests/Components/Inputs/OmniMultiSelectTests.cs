@@ -13,6 +13,25 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public class OmniMultiSelectTests : TestContextBase
 {
     [Theory]
+    [InlineData("Enter")]
+    [InlineData("ArrowDown")]
+    [InlineData(" ")]
+    public async Task OnKeyDown_SemRegistroJavaScript_AbreUmaVez(string key)
+    {
+        var calls = 0;
+        var view = Render<OmniMultiSelect<string>>(p => p.Add(c => c.ItemsProvider, (_, _) =>
+        {
+            calls++;
+            return ValueTask.FromResult(new OmniItemsPage<string>(["Centro"], 1));
+        }));
+        var trigger = view.Find(".omni-multiselect-trigger");
+        await trigger.KeyDownAsync(new KeyboardEventArgs { Key = key });
+        await trigger.KeyDownAsync(new KeyboardEventArgs { Key = key, Repeat = true });
+        Assert.Equal("true", trigger.GetAttribute("aria-expanded"));
+        Assert.Equal(1, calls);
+    }
+
+    [Theory]
     [InlineData("aria-label", "Categorias")]
     [InlineData("aria-labelledby", "category-label")]
     public void Render_AccessibleName_LabelsCombobox(string attribute, string value)

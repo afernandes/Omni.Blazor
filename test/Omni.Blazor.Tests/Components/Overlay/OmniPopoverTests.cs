@@ -8,6 +8,47 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 public class OmniPopoverTests : TestContextBase
 {
     [Fact]
+    public void Open_AlteradoPeloConsumidor_RegistraELiberaEventosSemNotificarDeVolta()
+    {
+        var states = new List<bool>();
+        var cut = Render<OmniPopover>(p => p.Add(c => c.Trigger, Probe())
+            .Add(c => c.Open, true).Add(c => c.OpenChanged, states.Add));
+        JSInterop.VerifyInvoke("omniBlazor.registerEsc", 1);
+        JSInterop.VerifyInvoke("omniBlazor.popoverRegister", 1);
+
+        cut.Render(p => p.Add(c => c.Open, false));
+
+        JSInterop.VerifyInvoke("omniBlazor.unregisterEsc", 1);
+        JSInterop.VerifyInvoke("omniBlazor.unregisterClickOutside", 1);
+        JSInterop.VerifyInvoke("omniBlazor.popoverUnregister", 1);
+        Assert.Empty(states);
+    }
+
+    [Fact]
+    public async Task CloseAsync_ReaberturaDuranteCallback_MantemNovosRegistros()
+    {
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniPopover>(p => p.Add(c => c.Trigger, Probe())
+            .Add(c => c.OpenChanged, open => open ? Task.CompletedTask : pending.Task));
+        cut.Find(".omni-popover-trigger").Click();
+        var closing = cut.InvokeAsync(cut.Instance.OnClickOutsideAsync);
+        try
+        {
+            cut.WaitForAssertion(() => JSInterop.VerifyInvoke("omniBlazor.unregisterEsc", 1));
+            cut.Find(".omni-popover-trigger").Click();
+        }
+        finally
+        {
+            pending.SetResult();
+            await closing;
+        }
+
+        Assert.NotNull(cut.Find(".omni-popover"));
+        JSInterop.VerifyInvoke("omniBlazor.registerEsc", 2);
+        JSInterop.VerifyInvoke("omniBlazor.unregisterEsc", 1);
+    }
+
+    [Fact]
     public async Task OpenAsync_EscapeInsidePanelBeforeRegistration_ClosesOnce()
     {
         var pending = JSInterop.SetupVoid("omniBlazor.registerClickOutside", _ => true);

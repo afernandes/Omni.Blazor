@@ -79,7 +79,6 @@ def control(browser):
 
 
 def measure(page, url, mode, cycles):
-    session = page.context.new_cdp_session(page)
     page.goto(f"{url}/showcase/{'dialog' if mode == 'dialog' else 'playground'}")
     if mode == "dialog":
         trigger = page.get_by_role("button", name="Modal pequeno (320px)")
@@ -89,15 +88,25 @@ def measure(page, url, mode, cycles):
         panel.get_by_role("combobox", name="Componente", exact=True).select_option("OmniBottomSheet")
         trigger = panel.locator(".preview").get_by_role("button", name="Ver detalhes")
         popup = page.locator("[data-omni-sheet]")
+    return measure_cycles(page, trigger, popup, cycles)
+
+
+def measure_cycles(page, trigger, popup, cycles, *, ready=None, warmup=0):
     trigger.wait_for()
+    session = page.context.new_cdp_session(page)
     references = page.evaluate_handle("[]")
     samples = []
     try:
-        for cycle in range(cycles + 1):
+        for cycle in range(-warmup, cycles + 1):
             trigger.click()
             popup.wait_for()
-            if cycle:
+            if ready is not None:
+                ready.wait_for(state="attached")
+            if cycle > 0:
                 popup.evaluate("(element, refs) => refs.push(new WeakRef(element))", references)
+            elif warmup:
+                # Initialize Playwright's element evaluation world before the baseline.
+                popup.evaluate("element => Boolean(new WeakRef(element).deref())")
             page.keyboard.press("Escape")
             popup.wait_for(state="detached")
             if cycle in (0, cycles // 2, cycles):

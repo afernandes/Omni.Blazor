@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Omni.Blazor.Models;
 using Omni.Blazor.Services;
 using Omni.Blazor.Utilities;
@@ -185,6 +186,16 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             }
         }
         return ItemText(value);
+    }
+
+    // Before the isolated module is mounted, Blazor can already receive keyboard events.
+    private Task HandleTriggerKeyAsync(KeyboardEventArgs args)
+    {
+        if (_open || Disabled || ReadOnly || IsDisposed || args.Repeat ||
+            args.AltKey || args.CtrlKey || args.MetaKey || args.IsComposing)
+            return Task.CompletedTask;
+
+        return args.Key is "Enter" or "ArrowDown" or " " ? OnOpenChangedAsync(true) : Task.CompletedTask;
     }
 
     private async Task OnOpenChangedAsync(bool open)

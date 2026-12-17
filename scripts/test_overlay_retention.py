@@ -3,10 +3,27 @@ import sys
 import unittest
 from pathlib import Path
 
-from overlay_retention import summarize
+from unittest.mock import Mock, patch
+
+from overlay_retention import measure_cycles, summarize
 
 
 class OverlayRetentionTests(unittest.TestCase):
+    def test_warmup_waits_for_focus_without_counting_transient_elements(self):
+        page, button, popup, ready = Mock(), Mock(), Mock(), Mock()
+
+        def sample(page, session, refs, cycle):
+            return dict(cycle=cycle, tracked=cycle, alive=0, nodes=10,
+                        jsEventListeners=1, js_bytes=200, listeners={})
+
+        with patch("overlay_retention.checkpoint", side_effect=sample):
+            result = measure_cycles(page, button, popup, 10, ready=ready, warmup=2)
+        self.assertEqual(13, ready.wait_for.call_count)
+        self.assertEqual(10, sum("refs.push" in call.args[0] for call in popup.evaluate.call_args_list))
+        self.assertEqual([0, 5, 10], [row["cycle"] for row in result["samples"]])
+        page.evaluate_handle.return_value.dispose.assert_called_once()
+        page.context.new_cdp_session.return_value.detach.assert_called_once()
+
     def test_summary_without_site_packages_imports_successfully(self):
         subprocess.run(
             [sys.executable, "-S", "-c", "from overlay_retention import summarize"],

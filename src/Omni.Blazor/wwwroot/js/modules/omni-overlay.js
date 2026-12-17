@@ -80,7 +80,10 @@ ns.viewportHeight = function () {
         selected = entry;
       }
     }
-    if (!selected) return;
+    // While a new popover is registering, its local Escape handler owns this key.
+    // A previous (or parent) popup may still have a callback in the registry.
+    const popover = event.target.closest?.('.omni-popover-open[data-omni-ppid]');
+    if (!selected || (popover && (!owner || !popover.contains(owner)))) return;
     event.preventDefault();
     event.stopPropagation();
     selected.dotnet.invokeMethodAsync(selected.method || 'OnEsc').catch(() => {});

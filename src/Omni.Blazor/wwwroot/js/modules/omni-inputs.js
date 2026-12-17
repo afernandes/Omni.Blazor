@@ -556,7 +556,8 @@ ns.mountChoiceKeys = function (root) {
   if (!root) return null;
   const list = root.getAttribute('role') === 'listbox';
   const trigger = () => root.querySelector('.omni-multiselect-trigger');
-  let awaitingFocus = false;
+  // The server may have already received a key before this module attached.
+  let awaitingFocus = !list && document.activeElement === trigger();
 
   function syncFocus() {
     if (list) {
@@ -594,6 +595,8 @@ ns.mountChoiceKeys = function (root) {
     if (event.target === trigger() && ['Enter', ' ', 'ArrowDown'].includes(key)) {
       if (event.target.matches('[aria-disabled=true], [aria-readonly=true]')) return;
       event.preventDefault();
+      // This handler synthesizes the click. Do not also send the fallback key to Blazor.
+      event.stopPropagation();
       if (event.repeat) return;
       awaitingFocus = true;
       if (event.target.getAttribute('aria-expanded') !== 'true') event.target.click();
@@ -612,7 +615,7 @@ ns.mountChoiceKeys = function (root) {
     ? { attributes: true, attributeFilter: ['aria-activedescendant'] }
     : { childList: true, subtree: true });
   root.addEventListener('keydown', onKey);
-  if (list) syncFocus();
+  if (list || awaitingFocus) syncFocus();
   return {
     dispose() {
       observer.disconnect();

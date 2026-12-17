@@ -7,6 +7,38 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task Escape_PopoverAwaitingRegistration_PreservesLocalHandler()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var calls = await page.EvaluateAsync<string[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const host = document.createElement('div');
+                host.innerHTML = '<div id="old-menu"></div><div class="omni-popover-open" data-omni-ppid="current"><button>Menu</button></div>';
+                document.body.append(host);
+                const calls = [];
+                const dotnet = { invokeMethodAsync: async name => calls.push(name) };
+                const trigger = host.querySelector('button');
+                trigger.addEventListener('keydown', () => calls.push('local'));
+                try {
+                    invoke('registerClickOutside', ['old-menu', '#old-menu', dotnet]);
+                    invoke('registerEsc', ['old-menu', dotnet, 'old']);
+                    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                    return calls;
+                } finally {
+                    invoke('unregisterEsc', ['old-menu']);
+                    invoke('unregisterClickOutside', ['old-menu']);
+                    host.remove();
+                }
+            }
+            """);
+        Assert.Equal(new[] { "local" }, calls);
+    }
+
+    [Fact]
     public async Task ContextMenu_ReusedElement_DismissesOnlyTheOpeningRevision()
     {
         await using var context = await fixture.CreateContextAsync();
