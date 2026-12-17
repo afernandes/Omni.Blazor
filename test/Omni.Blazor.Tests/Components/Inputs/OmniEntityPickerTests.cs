@@ -307,8 +307,12 @@ public sealed class OmniEntityPickerTests : TestContextBase
             .Add(component => component.ResolveItem, resolver)
             .Add(component => component.Value, 2));
 
-        cut.WaitForAssertion(() => Assert.Contains("Mais recente", cut.Markup));
         Assert.True(firstToken.IsCancellationRequested);
+        await cut.WaitForAssertionAsync(() =>
+        {
+            Assert.Contains("Mais recente", cut.Markup);
+            Assert.DoesNotContain("Antigo", cut.Markup);
+        }, TimeSpan.FromSeconds(5));
     }
 
     [Fact]

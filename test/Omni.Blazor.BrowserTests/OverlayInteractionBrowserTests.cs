@@ -7,6 +7,39 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task Tab_DialogosAninhados_IgnoraControlesInertesEOcultosERestauraFoco()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.EvaluateAsync("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const host = document.createElement('div');
+                host.innerHTML = '<button id="start-modal">Open</button><div role="dialog"><button id="open-child">Child</button></div>' +
+                    '<div role="dialog"><div inert><input></div><input id="first-enabled"><button id="last-enabled">Done</button>' +
+                    '<button tabindex="-1">Skip</button><button style="visibility:hidden">Hidden</button></div>';
+                document.body.append(host);
+                const [opener, parent, child] = host.children;
+                opener.focus();
+                invoke('setupOverlay', ['parent', parent]);
+                invoke('setupOverlay', ['child', child]);
+                window.closeLayer = id => invoke('teardownOverlay', [id]);
+            }
+            """);
+        await Expect(page.Locator("#first-enabled")).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Shift+Tab");
+        await Expect(page.Locator("#last-enabled")).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(page.Locator("#first-enabled")).ToBeFocusedAsync();
+        await page.EvaluateAsync("closeLayer('child')");
+        await Expect(page.Locator("#open-child")).ToBeFocusedAsync();
+        await page.EvaluateAsync("closeLayer('parent')");
+        await Expect(page.Locator("#start-modal")).ToBeFocusedAsync();
+    }
+
+    [Fact]
     public async Task Escape_PopoverAwaitingRegistration_PreservesLocalHandler()
     {
         await using var context = await fixture.CreateContextAsync();

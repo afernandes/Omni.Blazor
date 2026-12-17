@@ -26,7 +26,11 @@ public sealed class BrowserFixture : IAsyncLifetime
 
     internal ValueTask StartTemplatesAsync() => StartAsync(null, templates: true);
 
-    private async ValueTask StartAsync(string? uploadEnvironment, bool templates = false)
+    internal ValueTask StartCircuitHostAsync(int? port = null)
+        => StartAsync(null, circuitOnly: true, circuitPort: port);
+
+    private async ValueTask StartAsync(string? uploadEnvironment, bool templates = false,
+        bool circuitOnly = false, int? circuitPort = null)
     {
         string repositoryRoot = FindRepositoryRoot();
         string configuration = Environment.GetEnvironmentVariable("OMNI_BROWSER_CONFIGURATION") ?? "Release";
@@ -44,7 +48,7 @@ public sealed class BrowserFixture : IAsyncLifetime
             : "src/Forneria.Demo/Forneria.Demo/Forneria.Demo.csproj";
         if (templates)
             project = "src/Omni.Templates/Omni.Templates.Host/Omni.Templates.Host.csproj";
-        int port = ReservePort();
+        int port = circuitPort ?? ReservePort();
         string origin = $"http://127.0.0.1:{port}";
         BaseUrl = $"{origin}{pathBase}";
 
@@ -68,7 +72,7 @@ public sealed class BrowserFixture : IAsyncLifetime
         try
         {
             await WaitForServerAsync();
-            if (uploadEnvironment is not null) return;
+            if (uploadEnvironment is not null || circuitOnly) return;
             _playwright = await Playwright.CreateAsync();
             IBrowserType browserType = (Environment.GetEnvironmentVariable("OMNI_BROWSER_ENGINE") ?? "chromium").ToLowerInvariant() switch
             {

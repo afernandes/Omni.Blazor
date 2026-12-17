@@ -1950,6 +1950,7 @@
     [JSInvokable]
     public async Task OnGroupGripDropped()
     {
+        if (Volatile.Read(ref _disposeState) != 0) return;
         var col = _draggingGroupCol;
         _draggingGroupCol = null;
         if (col is not null) await AddGroupColumnAsync(col);
@@ -2375,6 +2376,7 @@
     [JSInvokable]
     public async Task OnColumnResized(int visibleIndex, double width)
     {
+        if (Volatile.Read(ref _disposeState) != 0) return;
         var cols = VisibleColumns.ToList();
         if (visibleIndex < 0 || visibleIndex >= cols.Count) return;
         var col = cols[visibleIndex];

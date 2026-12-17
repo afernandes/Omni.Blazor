@@ -167,7 +167,7 @@ public partial class OmniDataGrid<TItem>
     [JSInvokable]
     public async Task GridFill(int version, int row, int column)
     {
-        if (!AllowFillHandle || !CanPaste || version != _rangeVersion || _range is not { } source ||
+        if (_disposeState != 0 || !AllowFillHandle || !CanPaste || version != _rangeVersion || _range is not { } source ||
             row < source.Bottom || column < source.Right || row >= _view.Count || column >= _logicalColumns.Length)
             return;
         var area = new DataGridCellRange(source.Top, source.Left, row, column);
