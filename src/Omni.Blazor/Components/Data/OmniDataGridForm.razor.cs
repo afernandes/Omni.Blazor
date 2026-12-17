@@ -73,7 +73,7 @@ public partial class OmniDataGridForm<
         _providerDelegate = LoadProviderAsync;
         _gridKeySelector = item => ResolveKey(item);
         _unsavedChangesPredicate = () => _editorDirty;
-        _entityEditor = new OmniEntityEditor<TItem, TKey>(ResolveKey);
+        _entityEditor = new OmniEntityEditor<TItem, TKey>(ResolveKey) { RequireOriginalInstance = true };
         _entityMutationProvider = new DataGridFormMutationProviderAdapter(this);
     }
 

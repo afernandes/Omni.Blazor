@@ -9,6 +9,20 @@ public partial class OmniCalendar : IAsyncDisposable
     [Inject] private IOmniInputsJsModule Inputs { get; set; } = default!;
     private ElementRegistration? _keys;
 
+    private static bool IsValidDay(int number) => number >= 0 && number <= DateOnly.MaxValue.DayNumber;
+
+    private static DateOnly? MoveDays(DateOnly day, int delta) =>
+        IsValidDay(day.DayNumber + delta) ? day.AddDays(delta) : null;
+
+    private static bool CanMove(DateOnly day, int delta)
+    {
+        int monthIndex = (day.Year - 1) * 12 + day.Month - 1 + delta;
+        return monthIndex is >= 0 and < 9999 * 12;
+    }
+
+    private static DateOnly? MoveMonths(DateOnly day, int delta) =>
+        CanMove(day, delta) ? day.AddMonths(delta) : null;
+
     private bool IsChosen(DateOnly day) =>
         day == Selected || day == RangeStart ||
         (RangeStart is { } start && RangeEnd is { } end &&

@@ -10,6 +10,46 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 /// </summary>
 public class OmniDatePickerTests : TestContextBase
 {
+    [Theory]
+    [InlineData("dd/MM/yyyy", 4, 3)]
+    [InlineData("MM/dd/yyyy", 3, 4)]
+    public void OnInput_AmbiguousDate_UsesExplicitOrderAndKeepsUtcKind(string format, int month, int day)
+    {
+        DateTime? result = null;
+        var cut = Render<OmniDatePicker<DateTime?>>(p => p
+            .Add(c => c.Value, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc))
+            .Add(c => c.DateFormat, format + " HH:mm")
+            .Add(c => c.ValueChanged, value => result = value));
+        cut.Find(".omni-datepicker-input").Input("03/04/2026 17:35");
+        Assert.Equal(new DateTime(2026, month, day, 17, 35, 0, DateTimeKind.Utc), result);
+        Assert.Equal(DateTimeKind.Utc, result?.Kind);
+    }
+
+    [Theory]
+    [InlineData("2026-04-03T23:30:00-03:00", true)]
+    [InlineData("2026-04-04T02:30:00Z", false)]
+    public void OnInput_ExplicitInstant_PreservesUtcAcrossDayBoundary(string text, bool hasValue)
+    {
+        DateTime? result = null;
+        var cut = Render<OmniDatePicker<DateTime?>>(p => p
+            .Add(c => c.Value, hasValue ? new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) : null)
+            .Add(c => c.DateFormat, "yyyy-MM-dd'T'HH:mm:ssK")
+            .Add(c => c.ValueChanged, value => result = value));
+        cut.Find(".omni-datepicker-input").Input(text);
+        Assert.Equal(new DateTime(2026, 4, 4, 2, 30, 0, DateTimeKind.Utc), result);
+        Assert.Equal(DateTimeKind.Utc, result?.Kind);
+    }
+
+    [Fact]
+    public void OnInput_TimeWithoutDate_DoesNotSelectToday()
+    {
+        var calls = 0;
+        var cut = Render<OmniDatePicker<DateOnly?>>(p => p
+            .Add(c => c.ValueChanged, _ => calls++));
+        cut.Find(".omni-datepicker-input").Input("13:45");
+        Assert.Equal(0, calls);
+    }
+
     [Fact]
     public void Render_CollapsedTrigger_OmitsMissingPopupReference()
     {

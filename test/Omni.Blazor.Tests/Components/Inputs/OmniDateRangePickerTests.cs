@@ -21,6 +21,21 @@ public class OmniDateRangePickerTests : TestContextBase
         Assert.Equal(expected, cut.Find(".omni-daterange-input").TextContent.Trim());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Open_DateOnlyBoundary_ShowsTwoDistinctMonthsWithoutOverflow(bool last)
+    {
+        var day = last ? DateOnly.MaxValue : DateOnly.MinValue;
+        var cut = Render<OmniDateRangePicker>(p => p.Add(c => c.From, day).Add(c => c.To, day));
+        cut.Find(".omni-daterange-input").Click();
+        var titles = cut.FindAll(".omni-calendar-title-btn");
+        Assert.Equal(2, titles.Count);
+        Assert.NotEqual(titles[0].TextContent, titles[1].TextContent);
+        var nav = cut.FindAll(".omni-calendar-nav");
+        Assert.True(nav[last ? 1 : 0].HasAttribute("disabled"));
+    }
+
     [Fact]
     public void Render_CollapsedTrigger_OmitsMissingPopupReference()
     {

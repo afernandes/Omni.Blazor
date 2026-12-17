@@ -25,6 +25,97 @@ public class OmniDataGridTests : TestContextBase
         new("Carol", 41)
     };
 
+    [Theory]
+    [InlineData(100)]
+    [InlineData(300)]
+    public void Render_NoSelectableRows_EvaluatesPredicateLinearly(int count)
+    {
+        var calls = 0;
+        var rows = Enumerable.Range(0, count).Select(index => new Person($"Row {index}", index)).ToArray();
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, rows)
+            .Add(c => c.Columns, ColumnsFragment())
+            .Add(c => c.AllowPaging, false)
+            .Add(c => c.AllowKeyboardNavigation, true)
+            .Add(c => c.RowSelectable, _ => { calls++; return false; }));
+        Assert.Equal(count, cut.FindAll("tbody tr[tabindex='-1']").Count);
+        Assert.InRange(calls, count, 10 * count);
+    }
+
+    [Fact]
+    public async Task ApplyViewStateAsync_UnfreezeAllColumns_ClearsStickyOffsets()
+    {
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, Sample)
+            .Add(c => c.Columns, StateColumns()));
+        DataGridViewState frozen = new(
+            [new("Name", 0, "120px", true, FrozenPosition.Left),
+             new("Age", 1, "80px", true, FrozenPosition.Right)], [], [], [], null);
+        await cut.InvokeAsync(() => cut.Instance.ApplyViewStateAsync(frozen));
+        Assert.Equal(2, cut.FindAll("thead th.omni-grid-frozen").Count);
+
+        DataGridViewState plain = new(
+            [new("Name", 0, "120px", true, null),
+             new("Age", 1, "80px", true, null)], [], [], [], null);
+        await cut.InvokeAsync(() => cut.Instance.ApplyViewStateAsync(plain));
+        Assert.Empty(cut.FindAll(".omni-grid-frozen"));
+        Assert.All(cut.FindAll("thead th"), header =>
+            Assert.DoesNotContain("sticky", header.GetAttribute("style") ?? ""));
+    }
+
+    [Fact]
+    public void RecomputeFrozenStyles_NoFrozenColumns_AvoidsTemporaryColumnLists()
+    {
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, Sample)
+            .Add(c => c.Columns, ColumnsFragment()));
+        Action recompute = cut.Instance.RecomputeFrozenStyles;
+        for (var i = 0; i < 100; i++) recompute();
+        var start = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 1000; i++) recompute();
+        var bytes = GC.GetAllocatedBytesForCurrentThread() - start;
+        Assert.Equal(0L, bytes);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_SelectedRemoteRowBecomesDisabled_MovesTabStopToEligibleRow()
+    {
+        var allowed = true;
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Columns, ColumnsFragment())
+            .Add(c => c.AllowKeyboardNavigation, true)
+            .Add(c => c.SelectedItem, Sample[0])
+            .Add(c => c.RowSelectable, person => allowed || person.Name != "Alice")
+            .Add(c => c.DataProvider, (_, _) => ValueTask.FromResult(
+                new GridLoadResult<Person>(Sample.Select(person => person with { }).ToList(), Sample.Length))));
+        cut.WaitForAssertion(() => Assert.Equal("0", cut.Find("tbody tr").GetAttribute("tabindex")));
+
+        allowed = false;
+        await cut.InvokeAsync(cut.Instance.RefreshAsync);
+
+        var rows = cut.FindAll("tbody tr");
+        Assert.Equal("true", rows[0].GetAttribute("aria-disabled"));
+        Assert.Equal("-1", rows[0].GetAttribute("tabindex"));
+        Assert.Equal("0", rows[1].GetAttribute("tabindex"));
+        Assert.Single(cut.FindAll("tbody tr[tabindex='0']"));
+    }
+
+    [Fact]
+    public async Task RefreshAsync_RemoteRowReplaced_CancelsEditorEvenWhenValuesMatch()
+    {
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Columns, ColumnsFragment())
+            .Add(c => c.EditMode, DataGridEditMode.Row)
+            .Add(c => c.DataProvider, (_, _) => ValueTask.FromResult(
+                new GridLoadResult<Person>([Sample[0] with { }], 1))));
+        const string actions = ".omni-grid-edit-actions button";
+        cut.Find(actions).Click();
+        Assert.Equal(2, cut.FindAll(actions).Count);
+
+        await cut.InvokeAsync(cut.Instance.RefreshAsync);
+        Assert.False(Assert.Single(cut.FindAll(actions)).HasAttribute("disabled"));
+    }
+
     [Fact]
     public async Task SaveAsync_PendingCallback_KeepsEditorAndBlocksConcurrentActions()
     {

@@ -25,7 +25,7 @@
                    disabled="@(inputId != _id)"
                    multiple="@Multiple"
                    accept="@Accept"
-                   OnChange="OnChangeAsync"
+                   OnChange="args => OnChangeAsync(inputId, args)"
                    class="omni-upload-input" />
         }
         <OmniIcon Name="upload" Size="ComponentSize.Lg" />

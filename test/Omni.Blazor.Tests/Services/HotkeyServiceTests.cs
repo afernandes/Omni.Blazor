@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Omni.Blazor.Tests.Services;
 
 /// <summary>
@@ -13,6 +15,61 @@ public class HotkeyServiceTests : TestContextBase
     private HotkeyService NewService() => new(new TestJsModule(JSInterop.JSRuntime));
 
     private static Func<KeyboardEventArgs, Task> NoOpHandler => _ => Task.CompletedTask;
+
+    [Fact]
+    public async Task RegisterAsync_DisposedDuringRegistration_DetachesOnlyAfterCompletion()
+    {
+        var svc = NewService();
+        var pending = JSInterop.SetupVoid("omniBlazor.registerHotkey", _ => true);
+        var register = svc.RegisterAsync("Ctrl+K", NoOpHandler);
+        Assert.Single(pending.Invocations);
+        await svc.DisposeAsync();
+        var premature = JSInterop.Invocations.Count(x => x.Identifier == "omniBlazor.unregisterHotkey");
+        pending.SetVoidResult();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => register);
+        Assert.Equal(0, premature);
+        Assert.Equal(0, svc.RegistrationCount);
+        JSInterop.VerifyInvoke("omniBlazor.unregisterHotkey");
+    }
+
+    [Fact]
+    public async Task DisposeAsync_UnregisterPending_StopsDispatchForAllHandles()
+    {
+        var svc = NewService();
+        var calls = 0;
+        await svc.RegisterAsync("Ctrl+A", NoOpHandler);
+        await svc.RegisterAsync("Ctrl+B", _ => { calls++; return Task.CompletedTask; });
+        var id = (string)JSInterop.Invocations.Last(x => x.Identifier == "omniBlazor.registerHotkey").Arguments[0]!;
+        var pending = JSInterop.SetupVoid("omniBlazor.unregisterHotkey", _ => true);
+        var dispose = svc.DisposeAsync();
+        await svc.OnHotkeyAsync(id, new KeyboardEventArgs());
+        pending.SetVoidResult();
+        await dispose;
+        Assert.Equal(0, calls);
+        Assert.Equal(0, svc.RegistrationCount);
+    }
+
+    [Fact]
+    public async Task AddOmniComponents_ConcurrentScopes_IsolatesHandlersAndSharedServices()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(JSInterop.JSRuntime);
+        services.AddScoped<IOmniNavigationJsModule>(_ => new TestJsModule(JSInterop.JSRuntime));
+        services.AddOmniComponents();
+        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        await using var first = provider.CreateAsyncScope();
+        await using var second = provider.CreateAsyncScope();
+        var a = first.ServiceProvider.GetRequiredService<HotkeyService>();
+        var b = second.ServiceProvider.GetRequiredService<HotkeyService>();
+        Assert.NotSame(a, b);
+        Assert.Same(a, first.ServiceProvider.GetRequiredService<HotkeyService>());
+        Assert.NotSame(first.ServiceProvider.GetRequiredService<DialogService>(),
+            second.ServiceProvider.GetRequiredService<DialogService>());
+        await using var registration = await a.RegisterAsync("Ctrl+K", NoOpHandler);
+        Assert.Equal(1, a.RegistrationCount);
+        Assert.Equal(0, b.RegistrationCount);
+    }
 
     [Fact]
     public void New_service_has_no_registrations()

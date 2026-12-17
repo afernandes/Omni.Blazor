@@ -323,7 +323,7 @@ else
     }
 
     /// <summary>Build the bound value from current _selected and _time according to TValue.</summary>
-    private TValue? BuildValue()
+    private TValue? BuildValue(DateTimeKind? inputKind = null)
     {
         var t = UnderlyingType;
         if (t == typeof(DateOnly))  return _selected.HasValue ? (TValue)(object)_selected.Value : default;
@@ -332,7 +332,8 @@ else
         {
             if (!_selected.HasValue && !IsTimeOnlyMode) return default;
             var d  = _selected ?? DateOnly.FromDateTime(DateTime.Today);
-            return (TValue)(object)d.ToDateTime(EffectiveShowTime ? _time : TimeOnly.MinValue);
+            var kind = inputKind ?? (Value is DateTime current ? current.Kind : DateTimeKind.Unspecified);
+            return (TValue)(object)d.ToDateTime(EffectiveShowTime ? _time : TimeOnly.MinValue, kind);
         }
         return default;
     }

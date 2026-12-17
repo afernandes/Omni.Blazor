@@ -12,6 +12,22 @@ namespace Omni.Blazor.Tests.Components.Navigation;
 public class OmniHotkeyTests : TestContextBase
 {
     [Fact]
+    public async Task DisposeAsync_RegistrationInFlight_ReleasesLateHandle()
+    {
+        var hotkeys = Services.GetRequiredService<HotkeyService>();
+        var pending = JSInterop.SetupVoid("omniBlazor.registerHotkey", _ => true);
+        var cut = Render<OmniHotkey>(p => p.Add(c => c.Combo, "Ctrl+K"));
+        Assert.Single(pending.Invocations);
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        await cut.InvokeAsync(() => pending.SetVoidResult());
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(0, hotkeys.RegistrationCount);
+            JSInterop.VerifyInvoke("omniBlazor.unregisterHotkey");
+        });
+    }
+
+    [Fact]
     public void Renders_no_dom()
     {
         var cut = Render<OmniHotkey>(p => p

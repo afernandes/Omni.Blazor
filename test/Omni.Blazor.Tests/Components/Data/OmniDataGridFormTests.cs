@@ -98,6 +98,36 @@ public sealed class OmniDataGridFormTests : TestContextBase
             .Add(component => component.Schema, schema ?? CreateSchema())
             .Add(component => component.Items, items));
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Save_LocalRowReplacedWhileEditing_ReportsConflictWithoutMutatingReplacement(bool delete)
+    {
+        List<Cliente> items = [new() { Id = 1, Nome = "Ana", Ativo = true }];
+        Cliente replacement = new() { Id = 1, Nome = "Ana atualizada", Ativo = true };
+        var failures = new List<DataGridFormOperationFailedEventArgs<Cliente, int>>();
+        var cut = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Schema, CreateSchema())
+            .Add(c => c.Items, items)
+            .Add(c => c.OperationFailed, failures.Add));
+        cut.FindAll("tbody button").Single(button => button.TextContent.Contains(delete ? "Remover" : "Editar")).Click();
+        if (!delete) cut.Find("input[name='Nome']").Input("Rascunho");
+
+        items[0] = replacement;
+        cut.Find(delete ? ".omni-data-grid-form-confirm .omni-btn-danger"
+            : ".omni-data-grid-form-editor .omni-btn-primary").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            var failure = Assert.Single(failures);
+            Assert.Equal(DataGridFormMutationStatus.Conflict, failure.Status);
+            Assert.Same(replacement, failure.CurrentItem);
+            Assert.Same(replacement, Assert.Single(items));
+            Assert.False(cut.Instance.HasActiveOperation);
+            if (!delete) Assert.Equal("Rascunho", cut.Find("input[name='Nome']").GetAttribute("value"));
+        });
+    }
+
     [Fact]
     public void Schema_is_typed_immutable_and_infers_only_requested_columns()
     {

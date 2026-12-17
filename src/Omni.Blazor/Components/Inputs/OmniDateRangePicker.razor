@@ -412,8 +412,6 @@
         if (_hasFieldId) FormEditContext?.NotifyFieldChanged(_fieldId);
     }
 
-    private void OnLeftMonthChanged(DateOnly v)  { _leftMonth = v;  _rightMonth = v.AddMonths(1); }
-    private void OnRightMonthChanged(DateOnly v) { _rightMonth = v; _leftMonth  = v.AddMonths(-1); }
 
     private async Task ToggleAsync()
     {
@@ -433,8 +431,7 @@
         // Sync the months we'll show to the current value when reopening.
         if (From.HasValue)
         {
-            _leftMonth  = new DateOnly(From.Value.Year, From.Value.Month, 1);
-            _rightMonth = _leftMonth.AddMonths(1);
+            OnLeftMonthChanged(From.Value);
         }
         StateHasChanged();
         try

@@ -7,6 +7,20 @@ public partial class OmniDateRangePicker
 {
     private bool _invalidRange;
 
+    private void OnLeftMonthChanged(DateOnly value)
+    {
+        _leftMonth = new DateOnly(value.Year, value.Month, 1);
+        if (_leftMonth is { Year: 9999, Month: 12 }) _leftMonth = _leftMonth.AddMonths(-1);
+        _rightMonth = _leftMonth.AddMonths(1);
+    }
+
+    private void OnRightMonthChanged(DateOnly value)
+    {
+        _rightMonth = new DateOnly(value.Year, value.Month, 1);
+        if (_rightMonth == DateOnly.MinValue) _rightMonth = _rightMonth.AddMonths(1);
+        _leftMonth = _rightMonth.AddMonths(-1);
+    }
+
     private bool CanCommit(DateOnly? from, DateOnly? to) =>
         from is { } start && to is { } end && start <= end &&
         !IsBlocked(start) && (start == end || !IsBlocked(end));

@@ -232,7 +232,8 @@ public partial class OmniNumeric<TValue>
                 Min,
                 Max,
                 AutoDecimalSeparator,
-                EffectiveDecimals);
+                EffectiveDecimals,
+                Culture.NumberFormat.NumberGroupSeparator);
             if (_disposed)
             {
                 await JS.InvokeVoidAsync("numericDetach", _input);
@@ -258,27 +259,32 @@ public partial class OmniNumeric<TValue>
         if (Value is not null)
         {
             try { current = Convert.ToDecimal(Value, System.Globalization.CultureInfo.InvariantCulture); }
-            catch { current = 0; }
+            catch (OverflowException) { return; }
         }
-        var raw = current + sign * Step;
-        // Wrap mode cycles around Min↔Max instead of clamping — used by
-        // cyclical inputs like hours (23→00) or minutes (59→00).
         TValue? next;
-        if (Wrap && Min.HasValue && Max.HasValue)
+        try
         {
-            var min = Min.Value;
-            var max = Max.Value;
-            var span = max - min + 1; // inclusive range
-            if (span > 0)
+            var raw = current + sign * Step;
+            if (Wrap && Min is { } min && Max is { } max)
             {
-                var offset = ((raw - min) % span + span) % span;
-                raw = min + offset;
+                var span = max - min + 1;
+                if (span > 0)
+                {
+                    var offset = (raw - min) % span;
+                    raw = min + (offset < 0 ? offset + span : offset);
+                }
+            }
+            else
+            {
+                if (Min.HasValue && raw < Min.Value) raw = Min.Value;
+                if (Max.HasValue && raw > Max.Value) raw = Max.Value;
             }
             next = ConvertToT(raw);
         }
-        else
+        catch (OverflowException)
         {
-            next = Clamp(ConvertToT(raw));
+            // A step outside the representable range must leave the model unchanged.
+            return;
         }
         var revision = ++_editRevision;
         _hasPublished = true;
@@ -311,19 +317,11 @@ public partial class OmniNumeric<TValue>
             || decimal.TryParse(normalized.Replace(',', '.'), System.Globalization.NumberStyles.Any,
                                 System.Globalization.CultureInfo.InvariantCulture, out dec))
         {
-            // Preserve legacy conversion on commit for existing consumers.
-            if (!Immediate)
-            {
-                value = ConvertToT(dec);
-                return true;
-            }
-
-            if (IsIntegerType && decimal.Truncate(dec) != dec)
+            if (Immediate && IsIntegerType && decimal.Truncate(dec) != dec)
                 return false;
             try
             {
-                value = (TValue?)Convert.ChangeType(dec, Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue),
-                    System.Globalization.CultureInfo.InvariantCulture);
+                value = ConvertToT(dec);
                 return true;
             }
             catch (OverflowException)
@@ -337,12 +335,7 @@ public partial class OmniNumeric<TValue>
     private TValue? ConvertToT(decimal value)
     {
         var target = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
-        try
-        {
-            object converted = Convert.ChangeType(value, target, System.Globalization.CultureInfo.InvariantCulture);
-            return (TValue?)converted;
-        }
-        catch { return default; }
+        return (TValue?)Convert.ChangeType(value, target, System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private TValue? Clamp(TValue? value)

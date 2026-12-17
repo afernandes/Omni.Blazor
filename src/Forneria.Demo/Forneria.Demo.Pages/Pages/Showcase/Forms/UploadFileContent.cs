@@ -36,12 +36,17 @@ internal sealed class UploadFileContent : HttpContent
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetime, cancellationToken);
         var token = linked.Token;
+        token.ThrowIfCancellationRequested();
         await using var source = _file.OpenReadStream(10L * 1024 * 1024, token);
         var buffer = new byte[32 * 1024];
+        long remaining = _file.Size;
         long sent = _offset;
         int previous = -1;
         while (await source.ReadAsync(buffer.AsMemory(), token) is > 0 and var count)
         {
+            if (count > remaining)
+                throw new InvalidDataException("The upload exceeded its declared size.");
+            remaining -= count;
             await stream.WriteAsync(buffer.AsMemory(0, count), token);
             sent += count;
             int percent = (int)Math.Min(100, sent * 100 / Math.Max(1, _total));
@@ -49,5 +54,8 @@ internal sealed class UploadFileContent : HttpContent
             previous = percent;
             await _report(percent);
         }
+        token.ThrowIfCancellationRequested();
+        if (remaining != 0)
+            throw new InvalidDataException("The upload ended before its declared size.");
     }
 }
