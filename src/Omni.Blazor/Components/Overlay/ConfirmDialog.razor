@@ -28,13 +28,3 @@
         <OmniButton Text="@(Options.OkButtonText ?? Texts.Confirm)" Variant="ButtonVariant.Primary" OnClick="OnOk" data-omni-default="true" />
     </div>
 </div>
-
-@code {
-    /// <summary>Texto da mensagem exibida no corpo da confirmação.</summary>
-    [Parameter, EditorRequired] public string Message { get; set; } = "";
-    /// <summary>Opções da confirmação (textos dos botões OK/Cancelar, ícone). Default <c>new ConfirmOptions()</c>.</summary>
-    [Parameter] public ConfirmOptions Options { get; set; } = new();
-
-    private void OnOk(MouseEventArgs _)     => Dialog.Close((object)true);
-    private void OnCancel(MouseEventArgs _) => Dialog.Close((object)false);
-}

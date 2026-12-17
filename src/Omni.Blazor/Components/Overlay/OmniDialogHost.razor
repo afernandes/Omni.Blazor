@@ -30,7 +30,9 @@
                         </div>
                     }
                     <div class="omni-dialog-body">
-                        <DynamicComponent Type="d.ComponentType" Parameters="d.Parameters" />
+                        <CascadingValue Value="d" IsFixed="true">
+                            <DynamicComponent Type="d.ComponentType" Parameters="d.Parameters" />
+                        </CascadingValue>
                     </div>
                 </div>
             </div>

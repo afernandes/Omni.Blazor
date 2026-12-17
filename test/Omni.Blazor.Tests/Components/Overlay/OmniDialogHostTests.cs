@@ -9,6 +9,27 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 /// </summary>
 public class OmniDialogHostTests : TestContextBase
 {
+    [Theory]
+    [InlineData(true, "[data-omni-default]")]
+    [InlineData(true, "[data-omni-cancel]")]
+    [InlineData(false, "[data-omni-default]")]
+    public async Task Close_AcaoDePromptAnterior_PreservaResultadoDoPromptAtual(bool confirm, string selector)
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var host = Render<OmniDialogHost>();
+        Task first = confirm ? service.Confirm("Continuar?") : service.Alert("Aviso");
+        var second = service.Confirm("Excluir?");
+        host.WaitForAssertion(() => Assert.Equal(2, host.FindAll("[role=dialog]").Count));
+
+        await host.FindAll("[role=dialog]")[0].QuerySelector(selector)!.ClickAsync(new());
+
+        Assert.Equal(2, service.OpenDialogs.Count);
+        await host.FindAll("[role=dialog]")[1].QuerySelector("[data-omni-cancel]")!.ClickAsync(new());
+        Assert.False(await second.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken));
+        await host.Find("[data-omni-default]").ClickAsync(new());
+        await first.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+    }
+
     [Fact]
     public void Render_HostMontadoComDialogosAbertos_RespeitaOrdemDeAbertura()
     {

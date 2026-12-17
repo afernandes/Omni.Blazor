@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Omni.Blazor.Localization;
 
 namespace Omni.Blazor.Tests.Services;
@@ -14,6 +15,34 @@ public class DialogServiceTests : TestContextBase
     // A minimal component to open — never actually rendered here; the service
     // only stores its Type on the DialogReference.
     private sealed class DummyDialog : ComponentBase { }
+
+    [Fact]
+    public async Task Dispose_EscopoComDialogosPendentes_LiberaChamadoresSemConfirmar()
+    {
+        var services = new ServiceCollection();
+        services.AddOmniComponents();
+        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        var scope = provider.CreateAsyncScope();
+        var service = scope.ServiceProvider.GetRequiredService<DialogService>();
+        var modal = service.OpenAsync<DummyDialog>("Editar");
+        var panel = service.OpenSideAsync<DummyDialog>("Painel");
+        var confirm = service.Confirm("Excluir?");
+        var notificationCount = 0;
+        service.OnChange += () => notificationCount++;
+
+        await scope.DisposeAsync();
+
+        Assert.True(modal.IsCompletedSuccessfully);
+        Assert.True(panel.IsCompletedSuccessfully);
+        Assert.Null(await modal);
+        Assert.Null(await panel);
+        Assert.Null(await confirm.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken));
+        Assert.Empty(service.OpenDialogs);
+        Assert.Null(service.OpenSideDialog);
+        Assert.Equal(0, notificationCount);
+        Assert.Throws<ObjectDisposedException>(() => { _ = service.OpenAsync<DummyDialog>("Editar"); });
+        Assert.Throws<ObjectDisposedException>(() => { _ = service.OpenSideAsync<DummyDialog>("Painel"); });
+    }
 
     [Fact]
     public void Alert_puts_the_caller_title_on_the_dialog_bar()
