@@ -5,7 +5,8 @@ using Omni.Blazor;
 using Omni.Blazor.Interactions;
 
 bool recovery = args is ["--recovery"];
-if (recovery) args = [];
+bool transport = args is ["--http"];
+if (recovery || transport) args = [];
 int cycles = args.Length == 0 ? 100 : int.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture);
 int pause = args.Length < 2 ? 0 : int.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture);
 ArgumentOutOfRangeException.ThrowIfNegative(pause);
@@ -24,6 +25,11 @@ builder.Services.AddSingleton(counters);
 builder.Services.AddSingleton<CircuitHandler>(counters);
 builder.Services.AddSingleton(validation);
 if (recovery) builder.Services.AddSingleton<RecoveryTrial>();
+if (transport)
+{
+    builder.Services.AddSingleton<HttpTrial>();
+    builder.Services.AddScoped<TrialProvider>();
+}
 builder.Services.AddRazorComponents().AddInteractiveServerComponents(options =>
 {
     if (recovery) options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromSeconds(8);
@@ -33,6 +39,7 @@ builder.Services.AddOmniComponents();
 await using var app = builder.Build();
 app.UseAntiforgery();
 app.MapStaticAssets();
+if (transport) app.Services.GetRequiredService<HttpTrial>().Map(app);
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.Urls.Clear();
 app.Urls.Add("http://127.0.0.1:0");
@@ -41,6 +48,11 @@ try
 {
     using var playwright = await Playwright.CreateAsync();
     await using var browser = await playwright.Chromium.LaunchAsync();
+    if (transport)
+    {
+        await app.Services.GetRequiredService<HttpTrial>().RunAsync(browser, app.Urls.Single(), counters);
+        return;
+    }
     if (recovery)
     {
         await app.Services.GetRequiredService<RecoveryTrial>().RunAsync(browser, app.Urls.Single(), counters);

@@ -27,18 +27,22 @@ internal sealed class RecoveryTrial
             var edit = page.Locator("tbody button").Filter(new() { HasText = "Editar" });
             var input = page.Locator("input[name=Name]");
             await edit.ClickAsync();
+            await Assertions.Expect(input).ToHaveValueAsync("Ana");
+            await input.FocusAsync();
             await input.FillAsync("Ana Maria");
             await page.Locator("#ping").DispatchEventAsync("click");
             await page.WaitForFunctionAsync("() => document.querySelector('#renders').textContent === '1'");
+            await Assertions.Expect(input).ToHaveValueAsync("Ana Maria");
             int opened = counters.Opened;
             int connected = counters.Connected;
             await page.EvaluateAsync("() => window.circuitSocket.close(4001, 'Reconnect')");
             await page.WaitForFunctionAsync("() => window.circuitSocket.readyState === WebSocket.OPEN");
             await page.Locator("#ping").DispatchEventAsync("click");
             await page.WaitForFunctionAsync("() => document.querySelector('#renders').textContent === '2'");
-            if (counters.Opened != opened || counters.Connected != connected + 1 ||
-                await input.InputValueAsync() != "Ana Maria")
-                throw new InvalidOperationException("Draft lost on reconnect.");
+            if (counters.Opened != opened || counters.Connected != connected + 1)
+                throw new InvalidOperationException(
+                    $"Recovery={enabled}: circuits {opened}->{counters.Opened}, connections {connected}->{counters.Connected}.");
+            await Assertions.Expect(input).ToHaveValueAsync("Ana Maria");
 
             await context.SetOfflineAsync(true);
             await page.EvaluateAsync("() => window.circuitSocket.close(4001, 'Expire')");

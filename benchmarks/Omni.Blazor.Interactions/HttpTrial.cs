@@ -1,0 +1,181 @@
+using System.Net;
+using Microsoft.Playwright;
+using Omni.Blazor.Models;
+using static Microsoft.Playwright.Assertions;
+using Mutation = Omni.Blazor.Models.DataGridFormMutation<Omni.Blazor.Interactions.RecoveryRow, int>;
+
+namespace Omni.Blazor.Interactions;
+
+internal sealed class HttpTrial : IDisposable
+{
+    private readonly string _prefix = Guid.NewGuid().ToString("N");
+    private readonly Lock _gate = new();
+    private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private RecoveryRow _row = new() { Id = 1, Name = "Ana", Version = 1 };
+    private Mutation? _first;
+    private int _requests;
+    private int _receipts;
+    private int _staleWrites;
+    private int _validations;
+    internal HttpClient Client { get; } = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+    internal void Map(WebApplication app)
+    {
+        var api = app.MapGroup("/" + _prefix);
+        api.MapGet("/row", () =>
+        {
+            lock (_gate) return Results.Ok(_row);
+        });
+        api.MapGet("/receipts/{id:guid}", (Guid id) =>
+        {
+            lock (_gate)
+            {
+                _receipts++;
+                return _first?.Id == id ? Results.Ok(_row) : Results.NotFound();
+            }
+        });
+        api.MapPost("/row", Write);
+        api.MapGet("/validate/{name}", ValidateAsync);
+    }
+
+    private IResult Write(HttpContext context, Mutation mutation)
+    {
+        lock (_gate)
+        {
+            _requests++;
+            if (mutation.Operation != DataGridFormOperation.Edit || mutation.Id == Guid.Empty ||
+                mutation.Key != _row.Id || mutation.Item.Id != _row.Id)
+                return Results.BadRequest();
+
+            if (_first?.Id == mutation.Id)
+                return _first.Item.Name == mutation.Item.Name && _first.Item.Version == mutation.Item.Version
+                    ? Results.Ok(_row) : Results.Conflict();
+
+            if (mutation.Item.Version != _row.Version)
+            {
+                _staleWrites++;
+                return Results.Conflict();
+            }
+
+            if (_first is not null)
+                throw new InvalidOperationException("Unexpected second commit.");
+
+            _first = mutation;
+            _row = new() { Id = _row.Id, Name = mutation.Item.Name, Version = _row.Version + 1 };
+        }
+
+        // Drop the connection only after the version and receipt have been committed together.
+        context.Abort();
+        return Results.Empty;
+    }
+
+    private async Task<bool> ValidateAsync(string name, CancellationToken token)
+    {
+        Interlocked.Increment(ref _validations);
+        if (name == "pending")
+        {
+            _started.TrySetResult();
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(20), token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                _cancelled.TrySetResult();
+                throw;
+            }
+        }
+        return name != "bad";
+    }
+
+    internal async Task RunAsync(IBrowser browser, string url, CircuitCounters counters)
+    {
+        Client.BaseAddress = new Uri($"{url}/{_prefix}/");
+        await using var context = await browser.NewContextAsync(new() { Locale = "pt-BR" });
+        var errors = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        context.Page += (_, page) => page.PageError += (_, error) => errors.Enqueue(error);
+        var first = await context.NewPageAsync();
+        var second = await context.NewPageAsync();
+        await Task.WhenAll(EditAsync(first, url, "Ana Maria"), EditAsync(second, url, "Ana B"));
+        await first.Locator(".omni-data-grid-form-editor .omni-btn-primary").ClickAsync();
+        var pending = first.Locator(".omni-data-grid-form-pending code");
+        await Expect(pending).ToBeVisibleAsync();
+        var id = Guid.Parse(await pending.InnerTextAsync());
+        Mutation original;
+        lock (_gate)
+        {
+            original = _first ?? throw new InvalidOperationException("Missing commit.");
+            if (id != original.Id || _requests != 1)
+                throw new InvalidOperationException("Unexpected write or receipt ID.");
+        }
+        await first.GetByText("Consultar recibo", new() { Exact = true }).ClickAsync();
+        await Expect(pending).ToHaveCountAsync(0);
+        await Expect(first.Locator("tbody")).ToContainTextAsync("Ana Maria");
+        lock (_gate)
+        {
+            if (_receipts != 1 || _requests != 1)
+                throw new InvalidOperationException("Reconciliation must only read the receipt.");
+        }
+
+        await second.Locator(".omni-data-grid-form-editor .omni-btn-primary").ClickAsync();
+        await Expect(second.Locator(".omni-data-grid-form-error")).ToContainTextAsync("alterado");
+        await Expect(second.Locator(".omni-data-grid-form-editor input[name=Name]")).ToHaveValueAsync("Ana B");
+
+        using var replay = await Client.PostAsJsonAsync("row", original);
+        var receipt = await replay.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<RecoveryRow>();
+        var changed = original.Item.Copy();
+        changed.Name = "Changed";
+        using var mismatch = await Client.PostAsJsonAsync("row", original with { Item = changed });
+        lock (_gate)
+        {
+            if (receipt is not { Version: 2, Name: "Ana Maria" } || mismatch.StatusCode != HttpStatusCode.Conflict ||
+                _staleWrites != 1 || _requests != 4 || _row.Version != 2 || _row.Name != receipt.Name)
+                throw new InvalidOperationException("Unexpected replay result.");
+        }
+
+        await CheckValidationAsync(first);
+        if (!errors.IsEmpty)
+            throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
+        if (counters.Opened != 2 || Volatile.Read(ref _validations) != 3)
+            throw new InvalidOperationException($"Expected 2 circuits and 3 validations, observed {counters.Opened} and {_validations}.");
+        Console.WriteLine("HTTP: 2 circuits, 4 POSTs, 1 commit, 1 receipt lookup, 2 conflicts, 3 validations (1 cancelled).");
+    }
+
+    private static async Task EditAsync(IPage page, string url, string name)
+    {
+        await page.GotoAsync(url);
+        await page.Locator("tbody button").Filter(new() { HasText = "Editar" }).ClickAsync();
+        var input = page.Locator(".omni-data-grid-form-editor input[name=Name]");
+        await Expect(input).ToHaveValueAsync("Ana");
+        await input.FocusAsync();
+        await input.FillAsync(name);
+        await Expect(input).ToHaveValueAsync(name);
+    }
+
+    private async Task CheckValidationAsync(IPage page)
+    {
+        var section = page.Locator("#validation");
+        var input = section.Locator("input[name=Name]");
+        var submit = section.Locator("button[type=submit]");
+        var toggle = section.GetByText("Alternar formulário", new() { Exact = true });
+        var accepted = section.Locator("#accepted");
+        await input.FillAsync("bad");
+        await submit.ClickAsync();
+        await Expect(section).ToContainTextAsync("Nome indisponível");
+        await Expect(accepted).ToHaveTextAsync("0");
+        await input.FillAsync("pending");
+        await submit.ClickAsync();
+        await _started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await toggle.ClickAsync();
+        await _cancelled.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await Expect(input).ToHaveCountAsync(0);
+        await Expect(accepted).ToHaveTextAsync("0");
+        await toggle.ClickAsync();
+        await input.FillAsync("ok");
+        await submit.ClickAsync();
+        await Expect(accepted).ToHaveTextAsync("1");
+    }
+
+    public void Dispose() => Client.Dispose();
+}

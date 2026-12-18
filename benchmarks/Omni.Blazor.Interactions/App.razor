@@ -8,7 +8,11 @@
     <OmniTheme />
 </head>
 <body>
-    @if (Trial is not null)
+    @if (Transport)
+    {
+        <TransportGrid @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    }
+    else if (Trial is not null)
     {
         <RecoveryGrid @rendermode="new InteractiveServerRenderMode(prerender: false)" />
     }

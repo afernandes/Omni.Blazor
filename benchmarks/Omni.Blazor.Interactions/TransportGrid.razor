@@ -1,0 +1,18 @@
+@implements IDisposable
+
+<OmniDataGridForm TItem="RecoveryRow" TKey="int" @ref="_grid" Schema="Schema" Provider="Provider">
+    <PendingMutationTemplate Context="pending">
+        <OmniButton Text="Consultar recibo" OnClick="@(_ => ReconcileAsync(pending.Id))" />
+    </PendingMutationTemplate>
+</OmniDataGridForm>
+
+<section id="validation">
+    @if (_visible)
+    {
+        <OmniDataForm TModel="RecoveryRow" Model="_model" Schema="Fields"
+                      ValidationDelay="60000" ValidationAsyncWithCancellation="ValidateAsync" SubmitText="Verificar"
+                      OnValidSubmit="@(_ => _accepted++)" />
+    }
+    <OmniButton Text="Alternar formulário" OnClick="@(_ => _visible = !_visible)" />
+    <output id="accepted">@_accepted</output>
+</section>
