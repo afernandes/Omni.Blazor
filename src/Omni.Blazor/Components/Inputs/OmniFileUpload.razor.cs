@@ -28,12 +28,12 @@ public partial class OmniFileUpload
     /// <summary>Fires when a file is removed from the list, with the removed file.</summary>
     [Parameter] public EventCallback<IBrowserFile> OnFileRemoved { get; set; }
 
-    // ── Integração com EditContext / validators irmãos ──
-    /// <summary>Expression apontando pra coleção de files no model — habilita validators irmãos.
+    // â”€â”€ IntegraÃ§Ã£o com EditContext / validators irmÃ£os â”€â”€
+    /// <summary>Expression apontando pra coleÃ§Ã£o de files no model â€” habilita validators irmÃ£os.
     /// Ex: <c>FilesExpression="@(() => model.Anexos)"</c>.</summary>
     [Parameter] public Expression<Func<IReadOnlyList<IBrowserFile>?>>? FilesExpression { get; set; }
 
-    /// <summary>Nome lógico — registra com OmniForm para validators irmãos.</summary>
+    /// <summary>Nome lÃ³gico â€” registra com OmniForm para validators irmÃ£os.</summary>
     [Parameter] public string? Name { get; set; }
 
     [CascadingParameter] protected EditContext? FormEditContext { get; set; }
@@ -42,7 +42,10 @@ public partial class OmniFileUpload
     private FieldIdentifier _fieldId;
     private bool _hasFieldId;
 
-    string IOmniFormComponent.ResolvedName => Name ?? (_hasFieldId ? _fieldId.FieldName : string.Empty);
+    private IOmniFormRegistry? _registeredForm;
+    private string _resolvedName = string.Empty;
+
+    string IOmniFormComponent.ResolvedName => _resolvedName;
     FieldIdentifier IOmniFormComponent.FieldIdentifier => _fieldId;
     /// <summary>Lista de IBrowserFile selecionados (para validators custom).</summary>
     object? IOmniFormComponent.GetValue() => _files.Select(f => f.File).ToList();
@@ -58,7 +61,7 @@ public partial class OmniFileUpload
         {
             if (MaxFileSize <= 0) return Accept ?? string.Empty;
             string size = string.Format(FormattingCulture, Texts.UpToSize, FormatSize(MaxFileSize));
-            return string.IsNullOrEmpty(Accept) ? size : string.Concat(Accept, " · ", size);
+            return string.IsNullOrEmpty(Accept) ? size : string.Concat(Accept, " Â· ", size);
         }
     }
 
@@ -129,20 +132,29 @@ public partial class OmniFileUpload
         base.OnParametersSet();
         ArgumentOutOfRangeException.ThrowIfNegative(MaxFileSize);
         ArgumentOutOfRangeException.ThrowIfNegative(MaxFileCount);
-        _hasFieldId = false;
-        if (FilesExpression is not null)
+        _fieldId = FilesExpression is null ? default : FieldIdentifier.Create(FilesExpression);
+        _hasFieldId = FilesExpression is not null;
+        var name = Name ?? (_hasFieldId ? _fieldId.FieldName : string.Empty);
+        if (!ReferenceEquals(_registeredForm, FormRegistry) || name != _resolvedName)
         {
-            _fieldId = FieldIdentifier.Create(FilesExpression);
-            _hasFieldId = true;
+            Unregister();
+            _resolvedName = name;
         }
     }
 
     protected override void OnAfterRender(bool firstRender)
     {
-        if (firstRender && !string.IsNullOrEmpty(((IOmniFormComponent)this).ResolvedName))
-        {
-            FormRegistry?.RegisterComponent(this);
-        }
+        if (_disposed || _registeredForm is not null || FormRegistry is null || _resolvedName.Length == 0)
+            return;
+
+        _registeredForm = FormRegistry;
+        _registeredForm.RegisterComponent(this);
+    }
+
+    private void Unregister()
+    {
+        _registeredForm?.UnregisterComponent(this);
+        _registeredForm = null;
     }
 
     private bool _disposed;
@@ -152,7 +164,7 @@ public partial class OmniFileUpload
         if (_disposed) return;
         _disposed = true;
         _files.Clear();
-        FormRegistry?.UnregisterComponent(this);
+        Unregister();
     }
 
     private void PruneInputs()
