@@ -11,12 +11,11 @@ public sealed class ChoiceKeyboardBrowserTests(BrowserFixture fixture)
     [InlineData("Mesas")]
     public async Task ListBox_EndAndHome_RevealsOptionWithoutMovingPage(string name)
     {
-        await using var context = await fixture.CreateContextAsync();
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
         var page = await OpenAsync(context);
         var list = page.GetByRole(AriaRole.Listbox, new() { Name = name, Exact = true });
-        await list.EvaluateAsync("el => el.scrollIntoView({block: 'center', behavior: 'instant'})");
         await list.FocusAsync();
-        await list.ScrollIntoViewIfNeededAsync();
+        await BrowserFixture.PositionControlAsync(list);
         await Expect(list).ToBeInViewportAsync();
         var top = await list.EvaluateAsync<double>("el => el.getBoundingClientRect().top");
         foreach (var key in new[] { "End", "Home" })
@@ -42,7 +41,7 @@ public sealed class ChoiceKeyboardBrowserTests(BrowserFixture fixture)
     [InlineData("Bairros da consulta remota", "ArrowDown", true)]
     public async Task MultiSelect_KeyboardOpenAndEscape_ManagesFocusAndSelection(string name, string key, bool searchable)
     {
-        await using var context = await fixture.CreateContextAsync();
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
         var page = await OpenAsync(context);
         var trigger = page.GetByRole(AriaRole.Combobox, new() { Name = name, Exact = true });
         await trigger.EvaluateAsync("e => e.scrollIntoView({block:'center', behavior:'instant'})");
@@ -68,8 +67,21 @@ public sealed class ChoiceKeyboardBrowserTests(BrowserFixture fixture)
         var selected = await option.GetAttributeAsync("aria-selected");
         await list.PressAsync("Space");
         await Expect(option).ToHaveAttributeAsync("aria-selected", selected == "true" ? "false" : "true");
+        await trigger.EvaluateAsync("""
+            trigger => {
+                const id = trigger.getAttribute("aria-controls");
+                const watcher = new MutationObserver(() => {
+                    if (document.getElementById(id)) return;
+                    watcher.disconnect();
+                    trigger.dataset.closedTogether = String(!trigger.hasAttribute("aria-controls")
+                        && trigger.getAttribute("aria-expanded") === "false");
+                });
+                watcher.observe(document.body, { childList: true, subtree: true });
+            }
+            """);
         await page.Keyboard.PressAsync("Escape");
         await Expect(dialog).ToHaveCountAsync(0);
+        await Expect(trigger).ToHaveAttributeAsync("data-closed-together", "true");
         await Expect(trigger).ToBeFocusedAsync();
         Assert.Null(await trigger.GetAttributeAsync("aria-controls"));
     }
@@ -77,7 +89,6 @@ public sealed class ChoiceKeyboardBrowserTests(BrowserFixture fixture)
     private async Task<IPage> OpenAsync(IBrowserContext context)
     {
         var page = await BrowserFixture.NewPageAsync(context);
-        await page.SetViewportSizeAsync(360, 800);
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/selection-extras");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         return page;

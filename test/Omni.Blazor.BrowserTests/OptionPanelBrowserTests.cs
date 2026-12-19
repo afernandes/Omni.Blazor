@@ -11,23 +11,21 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
     [InlineData("ArrowUp")]
     public async Task Select_OpeningWithArrow_PreventsPageScroll(string key)
     {
-        await using var context = await fixture.CreateContextAsync();
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
         var page = await context.NewPageAsync();
-        await page.SetViewportSizeAsync(360, 800);
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         await page.GetByTestId("select-interactive").WaitForAsync(new() { State = WaitForSelectorState.Attached });
         var trigger = page.GetByRole(AriaRole.Combobox, new() { Name = "Ano", Exact = true });
         await trigger.EvaluateAsync("""
             e => {
-                e.scrollIntoView({ block: 'center', behavior: 'instant' });
                 window.addEventListener('keydown', event => {
                     e.dataset.prevented = String(event.defaultPrevented);
                 }, { once: true });
             }
             """);
         await trigger.FocusAsync();
-        await trigger.ScrollIntoViewIfNeededAsync();
+        await BrowserFixture.PositionControlAsync(trigger);
         await Expect(trigger).ToBeInViewportAsync();
         var top = await trigger.EvaluateAsync<double>("e => e.getBoundingClientRect().top");
         await page.Keyboard.PressAsync(key);
@@ -40,19 +38,20 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
     [Fact]
     public async Task ArrowDown_LastRemoteOption_RevealsNextPageWithoutLosingFocus()
     {
-        await using var context = await fixture.CreateContextAsync();
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 540);
         var page = await context.NewPageAsync();
-        await page.SetViewportSizeAsync(360, 540);
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         await page.GetByTestId("select-interactive").WaitForAsync(new() { State = WaitForSelectorState.Attached });
         var trigger = page.GetByRole(AriaRole.Combobox, new() { Name = "Categoria remota", Exact = true });
+        await BrowserFixture.PositionControlAsync(trigger);
         await trigger.PressAsync("ArrowDown");
         var list = page.GetByRole(AriaRole.Listbox, new() { Name = "Categoria remota", Exact = true });
         var options = list.GetByRole(AriaRole.Option);
         await Expect(options).ToHaveCountAsync(4);
         await trigger.PressAsync("End");
         await Expect(trigger).ToHaveAttributeAsync("aria-activedescendant", (await options.Last.GetAttributeAsync("id"))!);
+        await BrowserFixture.PositionControlAsync(trigger);
         await trigger.PressAsync("ArrowDown");
         var next = options.Nth(4);
         await Expect(next).ToBeInViewportAsync();
@@ -68,9 +67,8 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
     [InlineData(".omni-autocomplete-input")]
     public async Task Listbox_KeyboardAndClipping_ExposesVisibleActiveOption(string selector)
     {
-        await using var context = await fixture.CreateContextAsync();
+        await using var context = await fixture.CreateContextAsync(width: 390, height: 510);
         var page = await context.NewPageAsync();
-        await page.SetViewportSizeAsync(390, 510);
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         await page.GetByTestId("select-interactive").WaitForAsync(new() { State = WaitForSelectorState.Attached });
@@ -78,9 +76,9 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
         await trigger.EvaluateAsync("""
             e => {
                 e.closest('.omni-section-demo').style.overflow = 'hidden';
-                e.scrollIntoView({ block: 'end', behavior: 'instant' });
             }
             """);
+        await BrowserFixture.PositionControlAsync(trigger, "end");
         await trigger.ClickAsync();
         var panel = page.Locator(".omni-section-demo [role=listbox]:visible").First;
         await Expect(panel.Locator("[role=option]").First).ToBeVisibleAsync();

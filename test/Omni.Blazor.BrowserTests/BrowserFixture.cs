@@ -144,12 +144,12 @@ public sealed class BrowserFixture : IAsyncLifetime
         return startInfo;
     }
 
-    public async Task<IBrowserContext> CreateContextAsync(bool hasTouch = false)
+    public async Task<IBrowserContext> CreateContextAsync(bool hasTouch = false, int width = 1280, int height = 900)
     {
         ObjectDisposedException.ThrowIf(_browser is null, this);
         IBrowserContext context = await _browser.NewContextAsync(new BrowserNewContextOptions
         {
-            ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
+            ViewportSize = new ViewportSize { Width = width, Height = height },
             HasTouch = hasTouch,
             ReducedMotion = ReducedMotion.Reduce,
             // Library strings resolve against the browser's UI culture now, so without a
@@ -334,6 +334,27 @@ public sealed class BrowserFixture : IAsyncLifetime
         }
         throw new DirectoryNotFoundException("Could not locate the Omni.Blazor repository root.");
     }
+
+    // Settle the initial route scroll before measuring keyboard-induced movement.
+    // Never reposition after the key under test.
+    internal static Task PositionControlAsync(ILocator control, string block = "center") =>
+        control.EvaluateAsync("""
+            async (element, block) => {
+                const deadline = performance.now() + 5000;
+                let previous;
+                while (performance.now() < deadline) {
+                    if (!element.isConnected) throw Error("Control detached during positioning");
+                    element.scrollIntoView({ block, behavior: "instant" });
+                    await new Promise(requestAnimationFrame);
+                    const r = element.getBoundingClientRect();
+                    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                    if (element.contains(hit) && Math.abs(previous - r.top) < 1) return;
+                    previous = r.top;
+                }
+                throw Error("Control did not settle in the viewport");
+            }
+            """, block);
+
 }
 
 [CollectionDefinition(Name)]
