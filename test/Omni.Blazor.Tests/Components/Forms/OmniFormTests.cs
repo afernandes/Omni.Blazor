@@ -13,6 +13,55 @@ namespace Omni.Blazor.Tests.Components.Forms;
 /// </summary>
 public class OmniFormTests : TestContextBase
 {
+    [Fact]
+    public async Task SubmitAsync_ValidatorReplaced_RejectsOldApprovalAndUsesNewRule()
+    {
+        var context = new EditContext(new Person { Name = "valid" });
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.EditContext, context)
+            .Add(c => c.ValidationAsyncWithCancellation, (_, _, token) =>
+            {
+                started.SetResult(token);
+                return release.Task;
+            })
+            .Add(c => c.OnValidSubmit, _ => calls++)
+            .AddChildContent("body"));
+        var submit = cut.InvokeAsync(() => cut.Instance.SubmitAsync(Xunit.TestContext.Current.CancellationToken));
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        cut.Render(p => p.Add(c => c.ValidationAsyncWithCancellation, (ctx, messages, _) =>
+        {
+            messages.Add(ctx.Field(nameof(Person.Name)), "new rule");
+            return Task.CompletedTask;
+        }));
+        var cancelled = token.IsCancellationRequested;
+        release.SetResult();
+        await submit;
+        Assert.Equal(0, calls);
+        Assert.True(cancelled);
+        await cut.InvokeAsync(() => cut.Instance.SubmitAsync(Xunit.TestContext.Current.CancellationToken));
+        Assert.Equal(0, calls);
+        Assert.Equal("new rule", Assert.Single(context.GetValidationMessages()));
+    }
+
+    [Fact]
+    public async Task ValidateAsync_RuleRemoved_ClearsOnlyOwnedMessages()
+    {
+        var context = new EditContext(new Person { Name = "valid" });
+        var external = new ValidationMessageStore(context);
+        external.Add(context.Field(nameof(Person.Name)), "external");
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.EditContext, context)
+            .Add(c => c.Validation, (ctx, messages) => messages.Add(ctx.Field(nameof(Person.Name)), "old"))
+            .AddChildContent("body"));
+        await cut.InvokeAsync(() => cut.Instance.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        Assert.Contains("old", context.GetValidationMessages());
+        cut.Render(p => p.Add(c => c.Validation, null));
+        Assert.Equal("external", Assert.Single(context.GetValidationMessages()));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
