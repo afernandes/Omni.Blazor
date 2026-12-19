@@ -321,6 +321,98 @@ public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Dispose_RepeatedInputAndOptionMounts_ReleasesListenersAndObservers()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var counts = await page.EvaluateAsync<int[]>("""
+            async () => {
+                const load = name => import(new URL('_content/Omni.Blazor/js/modules/omni-' + name + '.js', document.baseURI));
+                const inputs = await load('inputs');
+                const overlay = await load('overlay');
+                const anchor = document.createElement('div');
+                anchor.innerHTML = '<input role="combobox"><div role="listbox"></div>';
+                document.body.append(anchor);
+                const [input, panel] = anchor.children;
+                const observers = new Set();
+                const listeners = [];
+                const Observer = window.MutationObserver;
+                window.MutationObserver = class extends Observer {
+                    observe(target, options) {
+                        if (target === panel) observers.add(this);
+                        super.observe(target, options);
+                    }
+                    disconnect() { observers.delete(this); super.disconnect(); }
+                };
+                for (const el of [input, panel]) {
+                    const add = el.addEventListener.bind(el), remove = el.removeEventListener.bind(el);
+                    el.addEventListener = (type, fn, options) => {
+                        listeners.push({el, type, fn});
+                        add(type, fn, options);
+                    };
+                    el.removeEventListener = (type, fn, options) => {
+                        const i = listeners.findIndex(x => x.el === el && x.type === type && x.fn === fn);
+                        if (i >= 0) listeners.splice(i, 1);
+                        remove(type, fn, options);
+                    };
+                }
+                try {
+                    let cycles = 0;
+                    for (; cycles < 25; cycles++) {
+                        const handles = [inputs.invoke('mountMask', [input]), inputs.invoke('mountCalendarKeys', [panel]),
+                            inputs.invoke('mountChoiceKeys', [panel]), overlay.invoke('mountOptionPanel', [panel])];
+                        if (observers.size !== 2 || listeners.length < 4) throw Error('Registration missing');
+                        for (const handle of handles.reverse()) handle.dispose();
+                        const key = new KeyboardEvent('keydown', {key: 'ArrowDown', cancelable: true});
+                        if (!input.dispatchEvent(key) || listeners.length || observers.size) break;
+                    }
+                    return [cycles, listeners.length, observers.size];
+                } finally {
+                    window.MutationObserver = Observer;
+                    anchor.remove();
+                }
+            }
+            """);
+        Assert.Equal(new[] { 25, 0, 0 }, counts);
+    }
+
+    [Fact]
+    public async Task Popover_ShallowContainer_KeepsTriggerClickableAndRestoresPreferredSide()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(page.Locator(".omni-popover-wrap").First).ToHaveCSSAsync("position", "relative");
+        var results = await page.EvaluateAsync<bool[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const outer = document.createElement('div');
+                outer.style.cssText = 'position:fixed;z-index:99999;top:20px;left:20px;width:350px;height:76px;overflow:hidden;transition:none';
+                outer.innerHTML = '<div class="omni-popover-wrap" style="margin:20px">' +
+                    '<button style="width:70px;height:36px">Open</button>' +
+                    '<div class="omni-popover omni-popover-bottom" style="height:44px;animation:none">Menu</div></div>';
+                document.body.append(outer);
+                try {
+                    const panel = outer.querySelector('.omni-popover');
+                    const button = outer.querySelector('button');
+                    invoke('popoverAutoFlip', [panel.parentElement]);
+                    const menu = panel.getBoundingClientRect();
+                    const trigger = button.getBoundingClientRect();
+                    const clear = menu.left >= trigger.right && menu.right <= outer.getBoundingClientRect().right;
+                    const hit = document.elementFromPoint(trigger.left + 30, trigger.top + 18) === button;
+                    outer.style.height = '260px';
+                    invoke('popoverAutoFlip', [panel.parentElement]);
+                    return [clear, hit, panel.getBoundingClientRect().top >= trigger.bottom];
+                } finally { outer.remove(); }
+            }
+            """);
+        Assert.Equal(new[] { true, true, true }, results);
+    }
+
+    [Fact]
     public async Task Popover_NestedClippingContainers_StaysInsideIntersectionAndRecoversOnResize()
     {
         await using var context = await fixture.CreateContextAsync();

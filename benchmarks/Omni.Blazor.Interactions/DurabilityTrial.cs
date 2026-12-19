@@ -8,6 +8,15 @@ internal static class DurabilityTrial
 {
     internal static async Task RunAsync()
     {
+        await RestartAsync(false);
+        await RestartAsync(true);
+        await InterruptedWrite.VerifyAsync();
+        await ConcurrentWrites.RunAsync();
+        IsolationTrial.Run();
+    }
+
+    private static async Task RestartAsync(bool recovery)
+    {
         var id = Guid.NewGuid();
         var operation = new Mutation(Guid.NewGuid(), DataGridFormOperation.Edit, 1,
             new RecoveryRow { Id = 1, Name = "Ana Maria", Version = 1 });
@@ -15,6 +24,14 @@ internal static class DurabilityTrial
         {
             await WithHostAsync(id, async client =>
             {
+                if (recovery)
+                {
+                    using var checkpoint = await client.PostAsJsonAsync("checkpoint", operation);
+                    checkpoint.EnsureSuccessStatusCode();
+                    using var early = await client.DeleteAsync($"pending/{operation.Id}");
+                    if (early.StatusCode != System.Net.HttpStatusCode.Conflict)
+                        throw new InvalidOperationException("Removed a pending operation without a receipt.");
+                }
                 try
                 {
                     using var response = await client.PostAsJsonAsync("row", operation);
@@ -28,7 +45,21 @@ internal static class DurabilityTrial
 
             await WithHostAsync(id, async client =>
             {
-                var receipt = await client.GetFromJsonAsync<RecoveryRow>($"receipt/{operation.Id}");
+                var restored = await client.GetFromJsonAsync<Guid?>("pending");
+                if (restored != (recovery ? operation.Id : (Guid?)null))
+                    throw new InvalidOperationException("Unexpected checkpoint after restart.");
+                var receipt = await client.GetFromJsonAsync<RecoveryRow>($"receipt/{restored ?? operation.Id}");
+                if (recovery)
+                {
+                    if (receipt is not { Version: 2, Name: "Ana Maria" })
+                        throw new InvalidOperationException("Missing receipt after restart.");
+                    using var wrong = await client.DeleteAsync($"pending/{Guid.NewGuid()}");
+                    if (wrong.StatusCode != System.Net.HttpStatusCode.Conflict)
+                        throw new InvalidOperationException("Removed an unrelated checkpoint.");
+                    using var clear = await client.DeleteAsync($"pending/{restored}");
+                    clear.EnsureSuccessStatusCode();
+                    return;
+                }
                 using var replay = await client.PostAsJsonAsync("row", operation);
                 var result = await replay.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<RecoveryRow>();
                 var current = await client.GetFromJsonAsync<RecoveryRow>("row");
@@ -38,10 +69,13 @@ internal static class DurabilityTrial
                         throw new InvalidOperationException("Receipt or row changed across restart.");
                 }
             });
-            await InterruptedWrite.VerifyAsync();
-            await ConcurrentWrites.RunAsync();
-            IsolationTrial.Run();
-            Console.WriteLine("Restart: two server processes, one version increment, receipt recovered.");
+            await WithHostAsync(id, async client =>
+            {
+                if (await client.GetFromJsonAsync<Guid?>("pending") is not null ||
+                    await client.GetFromJsonAsync<RecoveryRow>("row") is not { Version: 2, Name: "Ana Maria" })
+                    throw new InvalidOperationException("Checkpoint or row changed on the second restart.");
+            });
+            Console.WriteLine($"Restart: recovery={recovery}, three processes, one increment, receipt recovered.");
         }
         finally
         {

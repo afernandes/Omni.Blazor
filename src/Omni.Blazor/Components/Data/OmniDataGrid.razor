@@ -882,8 +882,9 @@
         if (!_columns.Contains(col))
         {
             _columns.Add(col);
-            // Registration only changes the layout of a remote result.
-            if (DataProvider is not null)
+            // Only active local searches and structural views need new column data.
+            if (DataProvider is not null ||
+                (!IsHierarchyMode && !IsGroupMode && string.IsNullOrWhiteSpace(_search)))
             {
                 _pendingFrozenLayout = true;
                 StateHasChanged();
@@ -1022,7 +1023,8 @@
         if (DataProvider is not null || IsHierarchyMode) return null;
         if (Data is not ICollection<TItem> colecao) return null;
         return new ShapeStamp(Data, colecao.Count, _search, _shapeMutation,
-            _page, PageSize, EffectivePaging, AllowSorting, _columns.Count);
+            _page, PageSize, EffectivePaging, AllowSorting,
+            IsGroupMode || !string.IsNullOrWhiteSpace(_search) ? _columns.Count : 0);
     }
 
     /// <summary>
