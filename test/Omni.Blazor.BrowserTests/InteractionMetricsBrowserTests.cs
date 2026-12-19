@@ -17,6 +17,30 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
         var trigger = page.GetByRole(AriaRole.Combobox, new() { Name = "Ano", Exact = true });
         await trigger.FocusAsync();
         await BrowserFixture.PositionControlAsync(trigger);
+        var delay = int.Parse(Environment.GetEnvironmentVariable("OMNI_METRIC_UPLINK_MS") ?? "0",
+            System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(delay, 0, 500);
+        if (delay > 0)
+        {
+            // Simulate only the client-to-server leg of this page's Blazor socket.
+            await page.EvaluateAsync("""
+                delay => {
+                    const send = WebSocket.prototype.send;
+                    window.delayedMessages = 0;
+                    WebSocket.prototype.send = function(data) {
+                        if (!new URL(this.url).pathname.endsWith('/_blazor')) return send.call(this, data);
+                        const payload = ArrayBuffer.isView(data)
+                            ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice()
+                            : data instanceof ArrayBuffer ? data.slice(0) : data;
+                        setTimeout(() => {
+                            if (this.readyState !== WebSocket.OPEN) return;
+                            send.call(this, payload);
+                            window.delayedMessages++;
+                        }, delay);
+                    };
+                }
+                """, delay);
+        }
         var chromium = context.Browser?.BrowserType.Name == "chromium";
         var cdp = chromium ? await context.NewCDPSessionAsync(page) : null;
         var updates = new List<double>();
@@ -86,6 +110,8 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
             await Expect(page.Locator($"[id='{id}']")).ToHaveCountAsync(0);
             await Expect(trigger).ToBeFocusedAsync();
         }
+        if (delay > 0) Assert.True(await page.EvaluateAsync<int>("window.delayedMessages") >= samples);
+        output.WriteLine($"metrics uplinkMs={delay} settle={settle}");
         await SampleAsync(cdp, "after");
         if (cdp is not null) await cdp.DetachAsync();
         Report("dom", updates);
