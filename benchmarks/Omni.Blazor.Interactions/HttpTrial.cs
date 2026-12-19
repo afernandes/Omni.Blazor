@@ -118,7 +118,11 @@ internal sealed class HttpTrial : IDisposable
             if (id != original.Id || _requests != 1)
                 throw new InvalidOperationException("Unexpected write or receipt ID.");
         }
-        await first.GetByText("Consultar recibo", new() { Exact = true }).ClickAsync();
+        var alert = first.GetByRole(AriaRole.Alert).Filter(new() { HasText = id.ToString() });
+        var reconcile = alert.GetByRole(AriaRole.Button, new() { Name = "Consultar recibo" });
+        await Expect(reconcile).ToBeVisibleAsync();
+        await reconcile.FocusAsync();
+        await first.Keyboard.PressAsync("Enter");
         await Expect(pending).ToHaveCountAsync(0);
         await Expect(first.Locator("tbody")).ToContainTextAsync("Ana Maria");
         lock (_gate)
@@ -128,7 +132,7 @@ internal sealed class HttpTrial : IDisposable
         }
 
         await second.Locator(".omni-data-grid-form-editor .omni-btn-primary").ClickAsync();
-        await Expect(second.Locator(".omni-data-grid-form-error")).ToContainTextAsync("alterado");
+        await Expect(second.GetByRole(AriaRole.Alert).Filter(new() { HasText = "alterado" })).ToBeVisibleAsync();
         await Expect(second.Locator(".omni-data-grid-form-editor input[name=Name]")).ToHaveValueAsync("Ana B");
 
         using var replay = await Client.PostAsJsonAsync("row", original);
@@ -179,11 +183,13 @@ internal sealed class HttpTrial : IDisposable
 
         await FillAsync("bad");
         await submit.ClickAsync();
-        await Expect(section).ToContainTextAsync("Nome indisponível");
+        var summary = section.GetByRole(AriaRole.Alert).Filter(new() { HasText = "Corrija" });
+        await Expect(summary).ToContainTextAsync("Nome indisponível");
+        await Expect(section.GetByRole(AriaRole.Textbox, new() { Name = "Name" })).ToHaveAttributeAsync("aria-invalid", "true");
         await Expect(accepted).ToHaveTextAsync("0");
         await FillAsync("offline");
         await submit.ClickAsync();
-        await Expect(section).ToContainTextAsync("Serviço indisponível");
+        await Expect(summary).ToContainTextAsync("Serviço indisponível");
         await Expect(accepted).ToHaveTextAsync("0");
 
         await FillAsync("pending");
@@ -203,6 +209,8 @@ internal sealed class HttpTrial : IDisposable
         await Expect(accepted).ToHaveTextAsync("1");
         _release.TrySetResult();
         await Expect(section.Locator("#completed")).ToHaveTextAsync("slow=False");
+        await Expect(summary).ToHaveCountAsync(0);
+        await Expect(input).Not.ToHaveAttributeAsync("aria-invalid", "true");
         await Expect(section).Not.ToContainTextAsync("Nome indisponível");
         await Expect(section).Not.ToContainTextAsync("Serviço indisponível");
         await Expect(accepted).ToHaveTextAsync("1");

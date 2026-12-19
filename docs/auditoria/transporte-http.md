@@ -17,12 +17,50 @@ dotnet run --project benchmarks/Omni.Blazor.Interactions -c Release --no-launch-
 
 ## Limites
 
-A recuperação de rascunhos permanece opcional e desligada em `--http`. O modo `--recovery` compara as duas configurações. A API de ensaio guarda uma linha sintética e um recibo em memória por execução. A deduplicação e a verificação de versão são responsabilidades do servidor. Cada aplicação precisa validar seu próprio armazenamento, autenticação, concorrência entre instâncias e comportamento após reinício.
+A recuperação de rascunhos permanece opcional e desligada em `--http`. O modo `--recovery` compara as duas configurações. A API de ensaio guarda uma linha sintética e o recibo em SQLite temporário. Cada operação abre uma conexão física nova, com pooling desativado. A alteração condicional por versão e a inserção do recibo usam a mesma transação. O arquivo é removido ao encerrar o ensaio. A deduplicação e a verificação de versão são responsabilidades do servidor. Cada aplicação precisa validar seu próprio armazenamento, autenticação, concorrência entre instâncias e comportamento após reinício.
 
-## Resultados locais em Chromium e Blazor Server
+## Primeira rodada em Chromium e Blazor Server (antes do SQLite)
 
 O modo HTTP registrou dois circuitos, quatro POSTs, uma atualização, uma consulta de recibo, dois conflitos e três validações, com um cancelamento. Para separar a validação de submissão daquela disparada pela edição, o formulário do ensaio usa ValidationDelay de 60 segundos. O envio explícito ignora esse atraso.
 
 Na investigação de uma falha intermitente, o campo já continha “AnaAna Maria” antes do corte da conexão. O ensaio agora aguarda o valor inicial, foca o campo e verifica o conteúdo antes do corte e depois da reconexão. Há uma verificação separada das contagens de circuitos e conexões. A observação não demonstra perda de rascunho durante a reconexão.
 
 Em duas execuções finais de recuperação, o mesmo circuito preservou “Ana Maria” nas duas configurações. Após a expiração, o novo circuito mostrou “Ana” com a recuperação desligada e “Ana Maria” com ela ligada. Passaram também os 109 testes direcionados de OmniDataGridForm, OmniDataForm e OmniExitPrompt.
+
+## Matriz com SQLite, navegação e validação remota
+
+```powershell
+$projeto = 'benchmarks/Omni.Blazor.Interactions'
+dotnet build $projeto -c Release
+foreach ($motor in 'chromium', 'firefox', 'webkit') {
+    foreach ($modo in '--http', '--navigation') {
+        dotnet "$projeto/bin/Release/net10.0/Omni.Blazor.Interactions.dll" $modo $motor
+        if ($LASTEXITCODE) { throw "Falha em $modo com $motor" }
+    }
+}
+```
+
+O ensaio de HTTP verifica cinco consultas de validação por motor. Um nome inválido e uma resposta 503 devem impedir o envio. A terceira requisição é cancelada ao desmontar o formulário. A quarta ignora o cancelamento por substituição e fica retida no servidor até a quinta produzir uma submissão válida. A resposta antiga retorna inválida e deve ser descartada sem repor a mensagem nem duplicar a submissão. O tratamento do 503 pertence ao validador de ensaio.
+
+No WebKit, uma rodada inicial expirou antes de o servidor observar o pedido pendente. O ensaio agora aguarda a confirmação da edição pelo circuito antes de enviar. A concorrência usa validação explícita seguida de submissão, porque um segundo clique no mesmo OmniButton em execução é bloqueado por projeto.
+
+O banco SQLite pertence apenas ao host de testes. Os pedidos das duas abas usam cópias da mesma versão e chegam em ordem controlada. A leitura do recibo ocorre em outra conexão. Não houve reinício de processo, corrida simultânea entre servidores nem integração com banco externo.
+
+Consulte também a [medição de sessões e descarte](sessoes-isoladas.md).
+
+## Acessibilidade dos fluxos críticos
+
+Na execução local, os modos HTTP e navegação passaram em Chromium, Firefox e WebKit com Blazor Server. No modo HTTP, cada motor confirmou dois circuitos, quatro POSTs, uma atualização, uma leitura do recibo, dois conflitos e cinco consultas de validação. Passaram 261 testes direcionados de grade, formulários e proteção de saída.
+
+O Playwright localiza o recibo em um alerta pelo identificador e o botão pelo nome acessível. O teste coloca o foco no botão e envia Enter. Verifica também o conflito como alerta, o resumo dos erros, a caixa de texto pelo nome acessível, o estado inválido e sua remoção após a resposta válida. O foco por código não testa toda a ordem de tabulação.
+
+### Verificação humana pendente
+
+Seguir o [roteiro assistivo](95-homologacao-assistiva.md) e registrar versão do leitor, sistema, navegador, dispositivo, texto anunciado e posição do foco. Nos fluxos abaixo, comparar NVDA no Windows e VoiceOver em dispositivo Apple. Fazer também a rodada por toque em dispositivo físico.
+
+| Fluxo | Ação | Sinal esperado |
+| --- | --- | --- |
+| `/showcase/data-form` | Enviar dados inválidos, localizar o campo com erro e corrigi-lo | O leitor identifica o campo e o erro. A mensagem antiga deixa de ser anunciada após a correção. |
+| `/showcase/data-grid-form` | Abrir a edição pelo teclado e cancelar | O leitor identifica o editor. A navegação fica no modal e o foco retorna à ação de origem ao fechar. |
+| Aplicação de teste com gravação inconclusiva | Interromper a resposta depois da gravação e consultar o recibo com Tab e Enter | A pendência é anunciada, o botão é alcançável e a confirmação ocorre uma vez. |
+| Aplicação de teste com duas abas | Salvar uma versão desatualizada e voltar ao editor | O conflito é anunciado e o texto digitado continua disponível. |
