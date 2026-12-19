@@ -47,6 +47,24 @@ public class OmniFormTests : TestContextBase
     }
 
     [Fact]
+    public void OnParametersSet_SameRule_PreservesErrorsWithoutNotifyingOnMount()
+    {
+        var context = new EditContext(new Person { Name = "valid" });
+        var notifications = 0;
+        context.OnValidationStateChanged += (_, _) => notifications++;
+        Action<EditContext, ValidationMessageStore> rule = (ctx, messages) =>
+            messages.Add(ctx.Field(nameof(Person.Name)), "rule");
+        var cut = Render<OmniForm<Person>>(p => p
+            .Add(c => c.EditContext, context)
+            .Add(c => c.Validation, rule)
+            .AddChildContent("body"));
+        Assert.Equal(0, notifications);
+        Assert.False(cut.Instance.Validate());
+        cut.Render(p => p.Add(c => c.Validation, rule));
+        Assert.Equal("rule", Assert.Single(context.GetValidationMessages()));
+    }
+
+    [Fact]
     public async Task ValidateAsync_RuleRemoved_ClearsOnlyOwnedMessages()
     {
         var context = new EditContext(new Person { Name = "valid" });

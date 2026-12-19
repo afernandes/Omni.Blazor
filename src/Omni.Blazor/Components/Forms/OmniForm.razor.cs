@@ -23,7 +23,10 @@ public partial class OmniForm<
         base.OnInitialized();
         _rules.RegisterParameter<(Delegate?, Delegate?)>("ValidationRules")
             .WithParameter(() => (Validation, (Delegate?)ValidationAsyncWithCancellation ?? ValidationAsync))
-            .WithChangeHandler(ResetValidation)
+            .WithChangeHandler(change =>
+            {
+                if (change.LastValue != change.Value) ResetValidation();
+            })
             .Attach();
     }
 
