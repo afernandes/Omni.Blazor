@@ -321,6 +321,40 @@ public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Popover_ShallowContainer_KeepsTriggerClickableAndRestoresPreferredSide()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(page.Locator(".omni-popover-wrap").First).ToHaveCSSAsync("position", "relative");
+        var results = await page.EvaluateAsync<bool[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const outer = document.createElement('div');
+                outer.style.cssText = 'position:fixed;z-index:99999;top:20px;left:20px;width:350px;height:76px;overflow:hidden;transition:none';
+                outer.innerHTML = '<div class="omni-popover-wrap" style="margin:20px">' +
+                    '<button style="width:70px;height:36px">Open</button>' +
+                    '<div class="omni-popover omni-popover-bottom" style="height:44px;animation:none">Menu</div></div>';
+                document.body.append(outer);
+                try {
+                    const panel = outer.querySelector('.omni-popover');
+                    const button = outer.querySelector('button');
+                    invoke('popoverAutoFlip', [panel.parentElement]);
+                    const menu = panel.getBoundingClientRect();
+                    const trigger = button.getBoundingClientRect();
+                    const clear = menu.left >= trigger.right && menu.right <= outer.getBoundingClientRect().right;
+                    const hit = document.elementFromPoint(trigger.left + 30, trigger.top + 18) === button;
+                    outer.style.height = '260px';
+                    invoke('popoverAutoFlip', [panel.parentElement]);
+                    return [clear, hit, panel.getBoundingClientRect().top >= trigger.bottom];
+                } finally { outer.remove(); }
+            }
+            """);
+        Assert.Equal(new[] { true, true, true }, results);
+    }
+
+    [Fact]
     public async Task Popover_NestedClippingContainers_StaysInsideIntersectionAndRecoversOnResize()
     {
         await using var context = await fixture.CreateContextAsync();

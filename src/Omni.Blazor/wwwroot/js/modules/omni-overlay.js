@@ -798,6 +798,26 @@ ns.viewportHeight = function () {
       pop.classList.add('omni-popover-right');
     }
 
+    // If both preferred sides overflow, clamping can cover the trigger.
+    // Try the other axis first, retaining the original intent for the next reflow.
+    const vertical = initialPos === 'bottom' || initialPos === 'top';
+    const fitsAxis = (r, y) => y
+      ? r.top >= bounds.top + PAD && r.bottom <= bounds.bottom - PAD
+      : r.left >= bounds.left + PAD && r.right <= bounds.right - PAD;
+    if (!fitsAxis(pop.getBoundingClientRect(), vertical)) {
+      const previous = pop.className;
+      const sides = vertical ? ['right', 'left'] : ['bottom', 'top'];
+      pop.classList.remove('omni-popover-bottom', 'omni-popover-top', 'omni-popover-left', 'omni-popover-right');
+      pop.classList.toggle('omni-popover-align-end', initialAlignEnd);
+      if (!sides.some(side => {
+        const name = 'omni-popover-' + side;
+        pop.classList.add(name);
+        if (fitsAxis(pop.getBoundingClientRect(), !vertical)) return true;
+        pop.classList.remove(name);
+        return false;
+      })) pop.className = previous;
+    }
+
     // ── Clamp final via translate (rede de segurança) ──────────────
     rect = pop.getBoundingClientRect();
     let tx = 0, ty = 0;
