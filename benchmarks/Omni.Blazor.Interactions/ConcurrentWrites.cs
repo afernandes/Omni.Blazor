@@ -33,7 +33,7 @@ internal static class ConcurrentWrites
         async Task<(bool Applied, RecoveryRow? Existing)> SubmitAsync(SqliteConnection connection, Mutation mutation)
         {
             await start.Task.ConfigureAwait(false);
-            return TrialDatabase.Save(connection, mutation);
+            return database.Save(connection, mutation);
         }
 
         var a = SubmitAsync(left, first);
