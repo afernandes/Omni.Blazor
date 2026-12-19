@@ -261,6 +261,49 @@ public class OmniDataFormTests : TestContextBase
         Assert.DoesNotContain("Erro obsoleto", cut.Instance.Errors);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ValidateFieldAsync_ExternalChangeDuringValidation_PreservesNewError(bool replace)
+    {
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var schema = DataFormSchema<AdvancedCadastro>.Create(form => form
+            .AutoGenerateFields(false)
+            .Field(model => model.Nome, field => field.ValidateAsync(async (_, _, token) =>
+            {
+                if (!started.TrySetResult(token)) return "Erro atual";
+                await finish.Task;
+                return "Erro anterior";
+            })));
+        var original = new AdvancedCadastro { Nome = "original" };
+        var context = new EditContext(original);
+        var cut = Render<OmniDataForm<AdvancedCadastro>>(p => p
+            .Add(c => c.EditContext, context)
+            .Add(c => c.Schema, schema)
+            .Add(c => c.ValidationDelay, 60_000));
+        var cancellation = Xunit.TestContext.Current.CancellationToken;
+        var previous = cut.Instance.ValidateFieldAsync(x => x.Nome, cancellation);
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
+        if (replace)
+        {
+            var next = new EditContext(new AdvancedCadastro { Nome = "novo" });
+            cut.Render(p => p.Add(c => c.EditContext, next));
+            Assert.Same(next, cut.Instance.CurrentEditContext);
+        }
+        else
+        {
+            original.Nome = "novo";
+            await cut.InvokeAsync(() => context.NotifyFieldChanged(context.Field(nameof(AdvancedCadastro.Nome))));
+        }
+        await cut.Instance.ValidateFieldAsync(x => x.Nome, cancellation);
+        finish.SetResult();
+        await previous;
+        Assert.True(token.IsCancellationRequested);
+        Assert.Equal("Erro atual", Assert.Single(cut.Instance.Errors));
+        if (replace) Assert.Empty(context.GetValidationMessages());
+    }
+
     [Fact]
     public void Infers_supported_editors_and_annotation_metadata()
     {
