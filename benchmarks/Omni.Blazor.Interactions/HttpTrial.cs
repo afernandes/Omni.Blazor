@@ -98,8 +98,12 @@ internal sealed class HttpTrial : IDisposable
         return Results.Ok(name != "bad");
     }
 
-    internal async Task RunAsync(IBrowser browser, string url, CircuitCounters counters)
+    // Single synthetic user in the expiration trial only.
+    internal DataGridFormRecovery<RecoveryRow, int>? Recovery { get; private set; }
+
+    internal async Task RunAsync(IBrowser browser, string url, CircuitCounters counters, bool expired)
     {
+        if (expired) Recovery = new(row => row.Copy(), TimeSpan.FromMinutes(2));
         Client.BaseAddress = new Uri($"{url}/{_prefix}/");
         await using var context = await browser.NewContextAsync(new() { Locale = "pt-BR" });
         var errors = new System.Collections.Concurrent.ConcurrentQueue<string>();
@@ -114,7 +118,8 @@ internal sealed class HttpTrial : IDisposable
             };
             """);
         var second = await context.NewPageAsync();
-        await Task.WhenAll(EditAsync(first, url, "Ana Maria"), EditAsync(second, url, "Ana B"));
+        if (expired) await EditAsync(first, url, "Ana Maria");
+        else await Task.WhenAll(EditAsync(first, url, "Ana Maria"), EditAsync(second, url, "Ana B"));
         await first.Locator(".omni-data-grid-form-editor .omni-btn-primary").ClickAsync();
         var pending = first.Locator(".omni-data-grid-form-pending code");
         await Expect(pending).ToBeVisibleAsync();
@@ -126,8 +131,22 @@ internal sealed class HttpTrial : IDisposable
             if (id != original.Id || _requests != 1)
                 throw new InvalidOperationException("Unexpected write or receipt ID.");
         }
-        await first.EvaluateAsync("() => window.circuitSocket.close(4001, 'Pending receipt')");
-        await first.WaitForFunctionAsync("() => window.circuitSocket.readyState === WebSocket.OPEN");
+        if (expired)
+        {
+            await context.SetOfflineAsync(true);
+            await first.EvaluateAsync("() => window.circuitSocket.close(4001, 'Expire')");
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            while (counters.Closed < 1 || Recovery!.PendingId != id)
+                await Task.Delay(100, timeout.Token);
+            await context.SetOfflineAsync(false);
+            await first.ReloadAsync();
+            await first.Locator("tbody button").Filter(new() { HasText = "Editar" }).ClickAsync();
+        }
+        else
+        {
+            await first.EvaluateAsync("() => window.circuitSocket.close(4001, 'Pending receipt')");
+            await first.WaitForFunctionAsync("() => window.circuitSocket.readyState === WebSocket.OPEN");
+        }
         await Expect(pending).ToHaveTextAsync(id.ToString());
         var alert = first.GetByRole(AriaRole.Alert).Filter(new() { HasText = id.ToString() });
         var reconcile = alert.GetByRole(AriaRole.Button, new() { Name = "Consultar recibo" });
@@ -140,6 +159,15 @@ internal sealed class HttpTrial : IDisposable
         {
             if (_receipts != 1 || _requests != 1)
                 throw new InvalidOperationException("Reconciliation must only read the receipt.");
+        }
+
+        if (expired)
+        {
+            if (counters.Opened != 2 || counters.Closed != 1 || !errors.IsEmpty ||
+                Recovery!.PendingId is not null || _database.Current().Version != 2)
+                throw new InvalidOperationException($"Unexpected recovery state: {string.Join(", ", errors)}");
+            Console.WriteLine("Expired: circuits=2 closed=1 posts=1 receipts=1 version=2");
+            return;
         }
 
         await second.Locator(".omni-data-grid-form-editor .omni-btn-primary").ClickAsync();

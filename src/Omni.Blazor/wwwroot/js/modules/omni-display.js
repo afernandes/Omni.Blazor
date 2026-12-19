@@ -105,10 +105,12 @@ const ns = {};
       if (io) return;
       io = new IntersectionObserver(function (entries) {
         for (var i = 0; i < entries.length; i++) {
+          // A queued intersection can arrive after unobserve().
+          if (!scenes.has(entries[i].target)) continue;
           if (entries[i].isIntersecting) visible.add(entries[i].target);
           else visible.delete(entries[i].target);
         }
-        requestTick();
+        if (visible.size) requestTick();
       }, { rootMargin: '0px' });
     }
 
@@ -190,11 +192,14 @@ const ns = {};
 
       return {
         dispose: function () {
-          if (needScroll) {
-            scenes.delete(scene);
+          if (needScroll && scenes.delete(scene)) {
             visible.delete(scene);
             if (io) io.unobserve(scene);
-            if (scenes.size === 0) detachShared();
+            if (scenes.size === 0) {
+              io.disconnect();
+              io = null;
+              detachShared();
+            }
           }
           if (onMove) scene.removeEventListener('pointermove', onMove, { passive: true });
           if (onLeave) scene.removeEventListener('pointerleave', onLeave, { passive: true });

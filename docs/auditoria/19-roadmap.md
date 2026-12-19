@@ -1,5 +1,7 @@
 # 19 · Roadmap incremental
 
+[Auditoria de circuitos, janelas remotas, memória e matriz de regressão](circuitos-e-janelas.md)
+
 **Retomada da biblioteca a partir do [lote 124](124-paleta.md)**
 
 1. Priorizar falhas que possam executar ações indevidas ou sobrescrever dados. A primeira correção cobre a paleta de comandos. O [lote 125](125-datagrid.md) cobre troca de fonte, filtros, paginação, recuperação de erro e descarte no DataGrid.

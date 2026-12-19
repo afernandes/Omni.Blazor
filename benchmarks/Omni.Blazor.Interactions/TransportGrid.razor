@@ -1,6 +1,6 @@
 @implements IDisposable
 
-<OmniDataGridForm TItem="RecoveryRow" TKey="int" @ref="_grid" Schema="Schema" Provider="Provider">
+<OmniDataGridForm TItem="RecoveryRow" TKey="int" @ref="_grid" Schema="Schema" Provider="Provider" Recovery="Trial.Recovery">
     <PendingMutationTemplate Context="pending">
         <OmniButton Text="Consultar recibo" OnClick="@(_ => ReconcileAsync(pending.Id))" />
     </PendingMutationTemplate>
