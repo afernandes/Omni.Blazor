@@ -174,23 +174,23 @@ const ns = {};
     const method = (opts && opts.method) || 'OnScroll';
     const callOnInit = !opts || opts.callOnInit !== false;
 
-    let scheduled = false;
-    let lastTop = -1;
+    let frame = null;
+    let disposed = false;
+    let last = null;
     const fire = () => {
+      frame = null;
+      if (disposed) return;
       const info = _computeScrollInfo(target);
-      // Skip se mudou nada (evita render desnecessário no C#).
-      if (info.scrollTop === lastTop) return;
-      lastTop = info.scrollTop;
-      try { dotnet.invokeMethodAsync(method, info); } catch { /* circuit gone */ }
+      if (last && info.scrollTop === last.scrollTop && info.scrollHeight === last.scrollHeight &&
+          info.clientHeight === last.clientHeight) return;
+      last = info;
+      try {
+        dotnet.invokeMethodAsync(method, info)?.catch(() => { /* circuit gone */ });
+      } catch { /* circuit gone */ }
     };
 
     const onScroll = () => {
-      if (scheduled) return;
-      scheduled = true;
-      requestAnimationFrame(() => {
-        scheduled = false;
-        fire();
-      });
+      if (!disposed && frame === null) frame = requestAnimationFrame(fire);
     };
 
     // Use addEventListener com passive:true — não bloqueia scroll nativo.
@@ -211,22 +211,18 @@ const ns = {};
     }
 
     const token = String(++_scrollTokenSeq);
-    scrollObservers.set(token, { target: eventTarget, onScroll, ro });
-
-    if (callOnInit) {
-      // Emite estado inicial pro componente saber se já está scrollado na 1ª render.
-      lastTop = -1; // força fire
-      requestAnimationFrame(fire);
-    }
+    scrollObservers.set(token, () => {
+      disposed = true;
+      eventTarget.removeEventListener('scroll', onScroll);
+      ro?.disconnect();
+      if (frame !== null) cancelAnimationFrame(frame);
+    });
+    if (callOnInit) onScroll();
     return token;
   };
 
   ns.unobserveScrollPosition = function (token) {
-    if (!token) return;
-    const data = scrollObservers.get(token);
-    if (!data) return;
-    data.target.removeEventListener('scroll', data.onScroll, { passive: true });
-    if (data.ro) data.ro.disconnect();
+    scrollObservers.get(token)?.();
     scrollObservers.delete(token);
   };
 
@@ -244,9 +240,11 @@ const ns = {};
     // Cleanup defensivo se já estava observando.
     ns.unobserveSparklineSize(element);
     const ro = new ResizeObserver(entries => {
-      const e = entries[0];
-      const cr = e.contentRect;
-      try { dotnet.invokeMethodAsync(method || 'OnSizeChanged', cr.width, cr.height); } catch { }
+      if (element.__tvsSparklineRO !== ro || !entries.length) return;
+      const cr = entries[0].contentRect;
+      try {
+        dotnet.invokeMethodAsync(method || 'OnSizeChanged', cr.width, cr.height)?.catch(() => { /* circuit gone */ });
+      } catch { /* circuit gone */ }
     });
     ro.observe(element);
     element.__tvsSparklineRO = ro;

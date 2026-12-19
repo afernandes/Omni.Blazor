@@ -422,6 +422,85 @@ public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task Dispose_PendingScrollAndResize_StopsCallbacksAndDetachesGlobalListeners()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var counts = await page.EvaluateAsync<int[]>("""
+            async () => {
+                const load = name => import(new URL('_content/Omni.Blazor/js/modules/omni-' + name + '.js', document.baseURI));
+                const scroll = await load('scroll');
+                const overlay = await load('overlay');
+                const el = document.body.appendChild(document.createElement('div'));
+                el.id = 'scroll-probe';
+                el.style.cssText = 'height:80px;overflow:auto';
+                el.innerHTML = '<div style="height:400px;transition:none"></div>';
+                const panel = document.body.appendChild(document.createElement('div'));
+                panel.setAttribute('popover', 'manual');
+                const listeners = new Map();
+                let registering = false;
+                const capture = options => options === true || !!options?.capture;
+                const add = window.addEventListener, remove = window.removeEventListener;
+                const Observer = window.ResizeObserver;
+                const active = new Set();
+                let late, calls = 0;
+                const receiver = { invokeMethodAsync: async () => { calls++; } };
+                window.ResizeObserver = class extends Observer {
+                    constructor(callback) { super(callback); this.callback = callback; }
+                    observe(target) {
+                        if (target === el || target === panel) active.add(this);
+                        if (target === el) late = this.callback;
+                        super.observe(target);
+                    }
+                    disconnect() { active.delete(this); super.disconnect(); }
+                };
+                window.addEventListener = function (type, fn, options) {
+                    if (registering && (type === 'scroll' || type === 'resize'))
+                        listeners.set(type, { fn, capture: capture(options) });
+                    add.call(this, type, fn, options);
+                };
+                window.removeEventListener = function (type, fn, options) {
+                    const registered = listeners.get(type);
+                    if (registered?.fn === fn && registered.capture === capture(options)) listeners.delete(type);
+                    remove.call(this, type, fn, options);
+                };
+                try {
+                    const first = scroll.invoke('observeScrollPosition', ['#scroll-probe', receiver]);
+                    el.dispatchEvent(new Event('scroll'));
+                    scroll.invoke('unobserveScrollPosition', [first]);
+                    scroll.invoke('observeSparklineSize', [el, receiver]);
+                    scroll.invoke('unobserveSparklineSize', [el]);
+                    late([{contentRect: {width: 50, height: 20}}]);
+                    registering = true;
+                    overlay.invoke('floatingPopoverOpen', [el, panel, 4]);
+                    registering = false;
+                    const registered = listeners.size;
+                    window.dispatchEvent(new Event('resize'));
+                    overlay.invoke('floatingPopoverClose', [panel]);
+                    await new Promise(requestAnimationFrame);
+                    const stale = calls;
+                    const live = scroll.invoke('observeScrollPosition', ['#scroll-probe', receiver]);
+                    await new Promise(requestAnimationFrame);
+                    el.firstChild.style.height = '800px';
+                    for (let frame = 0; calls - stale < 2 && frame < 60; frame++)
+                        await new Promise(requestAnimationFrame);
+                    scroll.invoke('unobserveScrollPosition', [live]);
+                    return [registered, listeners.size, active.size, stale, calls - stale];
+                } finally {
+                    window.addEventListener = add;
+                    window.removeEventListener = remove;
+                    window.ResizeObserver = Observer;
+                    panel.remove();
+                    el.remove();
+                }
+            }
+            """);
+        Assert.Equal(new[] { 2, 0, 0, 0, 2 }, counts);
+    }
+
+    [Fact]
     public async Task Popover_ShallowContainer_KeepsTriggerClickableAndRestoresPreferredSide()
     {
         await using var context = await fixture.CreateContextAsync();
