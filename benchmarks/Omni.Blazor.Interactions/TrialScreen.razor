@@ -1,0 +1,20 @@
+@page "/audit/{Screen}"
+
+<nav>
+    <a href="/audit/edit">Edit</a>
+    <a href="/audit/list">List</a>
+    <a href="/audit/end">Finish</a>
+</nav>
+@if (Screen == "edit")
+{
+    <RecoveryGrid @ref="_editor" />
+}
+else if (Screen == "list")
+{
+    <Workload @ref="_list" />
+}
+else
+{
+    <button id="collect" @onclick="Sample">Collect</button>
+    <output id="result">@_result</output>
+}
