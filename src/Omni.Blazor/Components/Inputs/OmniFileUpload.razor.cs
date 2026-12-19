@@ -129,6 +129,7 @@ public partial class OmniFileUpload
         base.OnParametersSet();
         ArgumentOutOfRangeException.ThrowIfNegative(MaxFileSize);
         ArgumentOutOfRangeException.ThrowIfNegative(MaxFileCount);
+        _hasFieldId = false;
         if (FilesExpression is not null)
         {
             _fieldId = FieldIdentifier.Create(FilesExpression);
@@ -150,6 +151,7 @@ public partial class OmniFileUpload
     {
         if (_disposed) return;
         _disposed = true;
+        _files.Clear();
         FormRegistry?.UnregisterComponent(this);
     }
 

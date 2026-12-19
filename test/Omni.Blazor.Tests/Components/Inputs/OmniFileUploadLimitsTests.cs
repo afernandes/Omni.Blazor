@@ -5,6 +5,22 @@ namespace Omni.Blazor.Tests.Components.Inputs;
 public sealed class OmniFileUploadLimitsTests : TestContextBase
 {
     [Fact]
+    public async Task Dispose_SelectedFile_ReleasesReferenceAndRejectsLateSelection()
+    {
+        var calls = 0;
+        var upload = Render<OmniFileUpload>(p => p.Add(c => c.OnFilesSelected, _ => calls++));
+        var field = (IOmniFormComponent)upload.Instance;
+        var file = new InputFileChangeEventArgs([new UploadBrowserFile("example.txt")]);
+        await upload.InvokeAsync(() => upload.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(file));
+        Assert.True(field.HasValue);
+        var current = upload.FindComponents<InputFile>()[^1].Instance;
+        await upload.InvokeAsync(upload.Instance.Dispose);
+        await upload.InvokeAsync(() => current.OnChange.InvokeAsync(file));
+        Assert.False(field.HasValue);
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
     public async Task OnChangeAsync_StaleOrEmptySelection_KeepsActiveInputAndPreviousFiles()
     {
         var calls = 0;
