@@ -34,6 +34,31 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
         Assert.InRange(await trigger.EvaluateAsync<double>("e => e.getBoundingClientRect().top"), top - 1, top + 1);
     }
 
+    [Fact]
+    public async Task ArrowDown_LastRemoteOption_RevealsNextPageWithoutLosingFocus()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.SetViewportSizeAsync(360, 540);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trigger = page.GetByRole(AriaRole.Combobox, new() { Name = "Categoria remota", Exact = true });
+        await trigger.PressAsync("ArrowDown");
+        var list = page.GetByRole(AriaRole.Listbox, new() { Name = "Categoria remota", Exact = true });
+        var options = list.GetByRole(AriaRole.Option);
+        await Expect(options).ToHaveCountAsync(4);
+        await trigger.PressAsync("End");
+        await Expect(trigger).ToHaveAttributeAsync("aria-activedescendant", (await options.Last.GetAttributeAsync("id"))!);
+        await trigger.PressAsync("ArrowDown");
+        var next = options.Nth(4);
+        await Expect(next).ToBeInViewportAsync();
+        await Expect(trigger).ToHaveAttributeAsync("aria-activedescendant", (await next.GetAttributeAsync("id"))!);
+        await Expect(trigger).ToBeFocusedAsync();
+        await trigger.PressAsync("Escape");
+        await Expect(list).ToHaveCountAsync(0);
+        await Expect(trigger).ToBeFocusedAsync();
+    }
+
     [Theory]
     [InlineData(".omni-select-trigger")]
     [InlineData(".omni-autocomplete-input")]

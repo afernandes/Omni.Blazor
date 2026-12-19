@@ -62,6 +62,30 @@ public sealed class ProviderAccessibilityTests : TestContextBase
         Assert.Null(element.Owner!.QuerySelector("[role=option]"));
     }
 
+    [Theory]
+    [InlineData("autocomplete")]
+    [InlineData("select")]
+    public async Task KeyDown_AppendFailed_EnterRetriesInsteadOfSelectingHiddenOption(string control)
+    {
+        var requests = new List<int>();
+        var (find, trigger, opening, _) = Open(control, (request, _) =>
+        {
+            requests.Add(request.Skip);
+            if (requests.Count == 2) throw new IOException("transport");
+            return ValueTask.FromResult(new OmniItemsPage<string>(["first"], 2));
+        });
+        await opening;
+        find(trigger).KeyDown("End");
+        find(trigger).KeyDown("ArrowDown");
+        Assert.Equal([0, 1], requests);
+        Assert.Null(find(trigger).GetAttribute("aria-activedescendant"));
+        Assert.NotNull(find("[role=alert]"));
+        find(trigger).KeyDown("Enter");
+        Assert.Equal([0, 1, 0], requests);
+        Assert.Equal("true", find(trigger).GetAttribute("aria-expanded"));
+        Assert.Equal("first", find("[role=option]").TextContent.Trim());
+    }
+
     private (Func<string, IElement> Find, string Trigger, Task Opening, Action Disable) Open(
         string control, OmniItemsProvider<string> provider)
     {
