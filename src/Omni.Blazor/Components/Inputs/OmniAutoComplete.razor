@@ -49,10 +49,33 @@
 
     @if (_open)
     {
-        <div @ref="_panel" id="@($"{_id}-listbox")"
+        <div @ref="_panel"
              class="omni-autocomplete-panel"
-             role="listbox"
              @onclick:stopPropagation>
+            <div id="@($"{_id}-listbox")" role="listbox" aria-label="@EffectivePlaceholder"
+                 aria-busy="@(_loading ? "true" : "false")">
+                @if (_providerError is null && _filtered.Count > 0)
+                {
+                    @for (var index = 0; index < _filtered.Count; index++)
+                    {
+                        var item = _filtered[index];
+                        var active = index == _highlightedIndex;
+                        var selected = EqualityComparer<TItem>.Default.Equals(Value, item);
+                        <button @key="item"
+                                type="button"
+                                id="@OptionId(index)"
+                                tabindex="-1"
+                                role="option"
+                                aria-selected="@(selected ? "true" : "false")"
+                                class="@AutoOptionCss(active, selected)"
+                                @onclick="@(_ => SelectAsync(item))">
+                            @if (ItemTemplate is not null) { @ItemTemplate(item) }
+                            else { @ResolveText(item) }
+                            @if (selected) { <OmniIcon Name="check" Size="ComponentSize.Sm" /> }
+                        </button>
+                    }
+                }
+            </div>
             @if (_providerError is not null)
             {
                 <div class="omni-autocomplete-status" role="alert">
@@ -69,29 +92,10 @@
             }
             else if (_filtered.Count == 0)
             {
-                <div class="omni-autocomplete-status">@EffectiveEmptyText</div>
+                <div class="omni-autocomplete-status" role="status">@EffectiveEmptyText</div>
             }
             else
             {
-                @for (var index = 0; index < _filtered.Count; index++)
-                {
-                    var item = _filtered[index];
-                    var active = index == _highlightedIndex;
-                    var selected = EqualityComparer<TItem>.Default.Equals(Value, item);
-                    <button @key="item"
-                            type="button"
-                            id="@OptionId(index)"
-                            tabindex="-1"
-                            role="option"
-                            aria-selected="@(selected ? "true" : "false")"
-                            class="@AutoOptionCss(active, selected)"
-                            @onclick="@(_ => SelectAsync(item))">
-                        @if (ItemTemplate is not null) { @ItemTemplate(item) }
-                        else { @ResolveText(item) }
-                        @if (selected) { <OmniIcon Name="check" Size="ComponentSize.Sm" /> }
-                    </button>
-                }
-
                 @if (_loading)
                 {
                     <div class="omni-autocomplete-status" role="status">

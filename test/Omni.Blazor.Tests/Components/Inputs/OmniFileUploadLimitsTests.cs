@@ -1,9 +1,60 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
 namespace Omni.Blazor.Tests.Components.Inputs;
 
 public sealed class OmniFileUploadLimitsTests : TestContextBase
 {
+    [Fact]
+    public void OnParametersSet_FilesExpressionRemoved_ReleasesFieldBinding()
+    {
+        IReadOnlyList<IBrowserFile>? files = null;
+        var upload = Render<OmniFileUpload>(p => p.Add(c => c.FilesExpression, () => files));
+        var field = (IOmniFormComponent)upload.Instance;
+        Assert.Equal(nameof(files), field.ResolvedName);
+        upload.Render(p => p.Add(c => c.FilesExpression, null));
+        Assert.Empty(field.ResolvedName);
+        Assert.Equal(default, field.FieldIdentifier);
+    }
+
+    [Fact]
+    public void OnParametersSet_NameOrRegistryChanged_MovesRegistrationAndUnregistersOnDispose()
+    {
+        IOmniFormRegistry first = new OmniForm<object>();
+        IOmniFormRegistry second = new OmniForm<object>();
+        var host = Render<CascadingValue<IOmniFormRegistry>>(p => p
+            .Add(c => c.Value, first)
+            .AddChildContent<OmniFileUpload>(child => child.Add(c => c.Name, "old")));
+        var upload = host.FindComponent<OmniFileUpload>();
+        Assert.Same(upload.Instance, first.FindComponent("old"));
+        host.Render(p => p.Add(c => c.Value, first)
+            .AddChildContent<OmniFileUpload>(child => child.Add(c => c.Name, "new")));
+        Assert.Null(first.FindComponent("old"));
+        Assert.Same(upload.Instance, first.FindComponent("new"));
+        host.Render(p => p.Add(c => c.Value, second)
+            .AddChildContent<OmniFileUpload>(child => child.Add(c => c.Name, "new")));
+        Assert.Null(first.FindComponent("new"));
+        Assert.Same(upload.Instance, second.FindComponent("new"));
+        upload.Instance.Dispose();
+        Assert.Null(second.FindComponent("new"));
+    }
+
+    [Fact]
+    public async Task Dispose_SelectedFile_ReleasesReferenceAndRejectsLateSelection()
+    {
+        var calls = 0;
+        var upload = Render<OmniFileUpload>(p => p.Add(c => c.OnFilesSelected, _ => calls++));
+        var field = (IOmniFormComponent)upload.Instance;
+        var file = new InputFileChangeEventArgs([new UploadBrowserFile("example.txt")]);
+        await upload.InvokeAsync(() => upload.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(file));
+        Assert.True(field.HasValue);
+        var current = upload.FindComponents<InputFile>()[^1].Instance;
+        await upload.InvokeAsync(upload.Instance.Dispose);
+        await upload.InvokeAsync(() => current.OnChange.InvokeAsync(file));
+        Assert.False(field.HasValue);
+        Assert.Equal(1, calls);
+    }
+
     [Fact]
     public async Task OnChangeAsync_StaleOrEmptySelection_KeepsActiveInputAndPreviousFiles()
     {

@@ -23,6 +23,9 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         ILocator option = page.Locator("button.omni-select-option").First;
         ILocator loadMore = page.Locator("button.omni-select-load-more");
         await loadMore.WaitForAsync();
+        ILocator list = page.GetByRole(AriaRole.Listbox, new() { Name = "Categoria remota", Exact = true });
+        await Assertions.Expect(list.GetByRole(AriaRole.Option).First).ToBeVisibleAsync();
+        await Assertions.Expect(list.Locator(".omni-select-load-more")).ToHaveCountAsync(0);
 
         Assert.Equal("none", await loadMore.EvaluateAsync<string>(
             "element => getComputedStyle(element).appearance"));

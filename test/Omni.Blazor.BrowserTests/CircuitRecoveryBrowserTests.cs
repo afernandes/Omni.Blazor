@@ -163,11 +163,33 @@ public sealed class CircuitRecoveryBrowserTests(BrowserFixture fixture)
         var form = page.Locator("form:has(#formvalidation-asyncmodel-username)");
         await form.Locator("#formvalidation-asyncmodel-username").FillAsync("teste_reconexao");
         var save = form.GetByRole(AriaRole.Button, new() { Name = "Salvar", Exact = true });
+        // Disconnect during the brief validation state, independent of Playwright polling latency.
+        // Record transient confirmations even when the reconnect UI outlives the toast.
+        await save.EvaluateAsync("""
+            button => {
+                window.confirmations = new Set();
+                window.watchToasts = new MutationObserver(() => {
+                    for (const title of document.querySelectorAll('.omni-toast-summary')) {
+                        if (title.textContent.trim() === 'Conta criada') confirmations.add(title);
+                    }
+                });
+                watchToasts.observe(document.body, { childList: true, subtree: true, characterData: true });
+                const busy = new MutationObserver(() => {
+                    if (!button.disabled || !button.textContent.includes('Verificando...')) return;
+                    busy.disconnect();
+                    window.firstSocket = window.circuitSocket;
+                    if (firstSocket.readyState !== WebSocket.OPEN) throw Error('Circuit is not open');
+                    firstSocket.close(4001, 'Interrupt pending validation');
+                });
+                busy.observe(button, { attributes: true, childList: true, subtree: true, characterData: true });
+            }
+            """);
         await save.ClickAsync();
-        await Expect(form.GetByRole(AriaRole.Button, new() { Name = "Verificando..." })).ToBeDisabledAsync();
-        await InterruptAsync(page);
+        await WaitForRecoveryAsync(page);
         await Expect(save).ToBeEnabledAsync();
-        await Expect(page.GetByText("Conta criada", new() { Exact = true })).ToHaveCountAsync(1);
+        await using var shown = await page.WaitForFunctionAsync("() => confirmations.size > 0", null, new() { Timeout = 5000 });
+        await Expect(page.GetByText("Conta criada", new() { Exact = true })).ToHaveCountAsync(0, new() { Timeout = 15000 });
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => { watchToasts.disconnect(); return confirmations.size; }"));
     }
 
     [Fact]

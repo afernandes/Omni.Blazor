@@ -42,7 +42,10 @@ public partial class OmniFileUpload
     private FieldIdentifier _fieldId;
     private bool _hasFieldId;
 
-    string IOmniFormComponent.ResolvedName => Name ?? (_hasFieldId ? _fieldId.FieldName : string.Empty);
+    private IOmniFormRegistry? _registeredForm;
+    private string _resolvedName = string.Empty;
+
+    string IOmniFormComponent.ResolvedName => _resolvedName;
     FieldIdentifier IOmniFormComponent.FieldIdentifier => _fieldId;
     /// <summary>Lista de IBrowserFile selecionados (para validators custom).</summary>
     object? IOmniFormComponent.GetValue() => _files.Select(f => f.File).ToList();
@@ -129,19 +132,29 @@ public partial class OmniFileUpload
         base.OnParametersSet();
         ArgumentOutOfRangeException.ThrowIfNegative(MaxFileSize);
         ArgumentOutOfRangeException.ThrowIfNegative(MaxFileCount);
-        if (FilesExpression is not null)
+        _fieldId = FilesExpression is null ? default : FieldIdentifier.Create(FilesExpression);
+        _hasFieldId = FilesExpression is not null;
+        var name = Name ?? (_hasFieldId ? _fieldId.FieldName : string.Empty);
+        if (!ReferenceEquals(_registeredForm, FormRegistry) || name != _resolvedName)
         {
-            _fieldId = FieldIdentifier.Create(FilesExpression);
-            _hasFieldId = true;
+            Unregister();
+            _resolvedName = name;
         }
     }
 
     protected override void OnAfterRender(bool firstRender)
     {
-        if (firstRender && !string.IsNullOrEmpty(((IOmniFormComponent)this).ResolvedName))
-        {
-            FormRegistry?.RegisterComponent(this);
-        }
+        if (_disposed || _registeredForm is not null || FormRegistry is null || _resolvedName.Length == 0)
+            return;
+
+        _registeredForm = FormRegistry;
+        _registeredForm.RegisterComponent(this);
+    }
+
+    private void Unregister()
+    {
+        _registeredForm?.UnregisterComponent(this);
+        _registeredForm = null;
     }
 
     private bool _disposed;
@@ -150,7 +163,8 @@ public partial class OmniFileUpload
     {
         if (_disposed) return;
         _disposed = true;
-        FormRegistry?.UnregisterComponent(this);
+        _files.Clear();
+        Unregister();
     }
 
     private void PruneInputs()

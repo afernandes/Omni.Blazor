@@ -5,6 +5,26 @@ namespace Omni.Blazor.Tests.Components.Data;
 public sealed class OmniHtmlEditorStateTests : TestContextBase
 {
     [Fact]
+    public async Task ExecuteCommandAsync_DisposedWhileExecuting_DoesNotPublishResult()
+    {
+        JSInterop.Setup<OmniHtmlEditorCommandState>("omniBlazor.htmlEditorExec", _ => true)
+            .SetResult(new OmniHtmlEditorCommandState { Html = "late" });
+        var changes = 0;
+        OmniHtmlEditor? editor = null;
+        var cut = Render<OmniHtmlEditor>(p => p
+            .Add(c => c.Execute, async _ => await editor!.DisposeAsync())
+            .Add(c => c.ValueChanged, _ => { changes++; }));
+        editor = cut.Instance;
+        await cut.InvokeAsync(() => editor.ExecuteCommandAsync("bold"));
+        int calls = JSInterop.Invocations.Count;
+        await editor.FocusAsync();
+        await editor.SaveSelectionAsync();
+        await editor.RestoreSelectionAsync();
+        Assert.Equal(calls, JSInterop.Invocations.Count);
+        Assert.Equal(0, changes);
+    }
+
+    [Fact]
     public void OnAfterRenderAsync_CargaInicialPendente_BloqueiaEdicaoAteHtmlEstarPronto()
     {
         var initialHtml = JSInterop.SetupVoid("omniBlazor.htmlEditorSetHtml", _ => true);

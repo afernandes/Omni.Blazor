@@ -22,8 +22,8 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         var css = studio.GetByLabel("CSS do tema");
         var initial = await json.InputValueAsync();
         await studio.GetByText("Visualizar", new() { Exact = true }).ClickAsync();
-        await studio.GetByLabel("Tamanho do botão").ChooseAsync("Lg");
-        await studio.GetByLabel("Estado do botão").ChooseAsync("Carregando");
+        await studio.GetByRole(AriaRole.Combobox, new() { Name = "Tamanho do botão", Exact = true }).ChooseAsync("Lg");
+        await studio.GetByRole(AriaRole.Combobox, new() { Name = "Estado do botão", Exact = true }).ChooseAsync("Carregando");
         await Assertions.Expect(studio.Locator("button[aria-busy=true]")).ToHaveCountAsync(2);
         var markup = await studio.GetByLabel("Exemplo Razor").InputValueAsync();
         Assert.Contains("ComponentSize.Lg", markup);
@@ -194,7 +194,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var studio = page.GetByTestId("theme-studio");
-        await studio.GetByLabel("Cenário").ChooseAsync("Aplicativo interativo");
+        await studio.GetByRole(AriaRole.Combobox, new() { Name = "Cenário", Exact = true }).ChooseAsync("Aplicativo interativo");
         var frame = studio.FrameLocator("iframe");
         var metrics = frame.Locator(".metrics");
         await Assertions.Expect(metrics).ToBeVisibleAsync(new() { Timeout = 20000 });
@@ -346,7 +346,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var studio = page.GetByTestId("theme-studio");
-        await studio.GetByLabel("Tema da aplicação").ChooseAsync("Metronic");
+        await studio.GetByRole(AriaRole.Combobox, new() { Name = "Tema da aplicação", Exact = true }).ChooseAsync("Metronic");
         await studio.GetByText("Editar paleta Metronic 9.6").ClickAsync();
         await Assertions.Expect(studio.GetByLabel("Valor exato · Accent")).ToHaveValueAsync("#2563eb");
         await page.WaitForFunctionAsync("() => localStorage.getItem('omni.theme')?.endsWith('|metronic')");
@@ -379,7 +379,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var studio = page.GetByTestId("theme-studio");
-        var mode = studio.GetByLabel("Paleta da proposta");
+        var mode = studio.GetByRole(AriaRole.Combobox, new() { Name = "Paleta da proposta", Exact = true });
         await mode.ChooseAsync("Automática · escura");
         var seed = studio.GetByLabel("Valor exato · Accent");
         await seed.FillAsync("#ffff00");
@@ -393,7 +393,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await seed.FillAsync("#00ffaa");
         await seed.PressAsync("Tab");
         await Assertions.Expect(surface).ToHaveValueAsync("#333333");
-        await studio.GetByLabel("Tema da aplicação").ChooseAsync("Jade");
+        await studio.GetByRole(AriaRole.Combobox, new() { Name = "Tema da aplicação", Exact = true }).ChooseAsync("Jade");
         await page.WaitForFunctionAsync("() => localStorage.getItem('omni.theme')?.endsWith('|jade')");
         await studio.GetByRole(AriaRole.Link, new() { Name = "Layout Builder" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Baixar layout Razor")).ToHaveCSSAsync("background-color", "rgb(0, 103, 72)");
@@ -525,7 +525,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var shell = page.GetByTestId("layout-builder");
         await Assertions.Expect(shell.GetByText("220 pedidos")).ToBeVisibleAsync();
-        await shell.GetByLabel("Período dos pedidos").ChooseAsync("Últimos 14 dias");
+        await shell.GetByRole(AriaRole.Combobox, new() { Name = "Período dos pedidos", Exact = true }).ChooseAsync("Últimos 14 dias");
         await Assertions.Expect(shell.GetByRole(AriaRole.Meter)).ToHaveCountAsync(14);
         await Assertions.Expect(shell.GetByText("430 pedidos")).ToBeVisibleAsync();
     }
@@ -546,7 +546,7 @@ public sealed class ThemeStudioBrowserTests(BrowserFixture fixture)
         await sell.ClickAsync();
         await Assertions.Expect(shell.GetByText("Disponível · 4 unidades")).ToBeVisibleAsync();
         await Assertions.Expect(shell.Locator("output")).ToContainTextAsync("76,50");
-        await shell.GetByLabel("Cliente da venda").ChooseAsync("Bruno");
+        await shell.GetByRole(AriaRole.Combobox, new() { Name = "Cliente da venda", Exact = true }).ChooseAsync("Bruno");
         await Assertions.Expect(shell.Locator("output")).ToContainTextAsync("0 vendas");
     }
     [Fact]

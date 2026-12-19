@@ -54,7 +54,8 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
         await trigger.ClickAsync();
         var panel = page.Locator(".omni-section-demo [role=listbox]:visible").First;
         await Expect(panel.Locator("[role=option]").First).ToBeVisibleAsync();
-        await Expect(panel).ToHaveAttributeAsync("popover", "manual");
+        await Expect(panel.Locator("xpath=..")).ToHaveAttributeAsync("popover", "manual");
+        await Expect(trigger).ToHaveAttributeAsync("aria-controls", (await panel.GetAttributeAsync("id"))!);
         await trigger.PressAsync("End");
         var last = panel.Locator("[role=option]").Last;
         await Expect(trigger).ToHaveAttributeAsync("aria-activedescendant", (await last.GetAttributeAsync("id"))!);

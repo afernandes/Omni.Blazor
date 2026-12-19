@@ -78,7 +78,7 @@ internal sealed class TrialDatabase : IDisposable
     }
 
     internal (bool Applied, RecoveryRow? Existing) Save(
-        SqliteConnection connection, DataGridFormMutation<RecoveryRow, int> mutation)
+        SqliteConnection connection, DataGridFormMutation<RecoveryRow, int> mutation, Action? beforeCommit = null)
     {
         using var transaction = connection.BeginTransaction(deferred: false);
         if (Receipt(connection, transaction, mutation.Id) is { } prior)
@@ -97,6 +97,7 @@ internal sealed class TrialDatabase : IDisposable
         command.Parameters.AddWithValue("$owner", _user.ToString("N"));
         command.Parameters.AddWithValue("$id", mutation.Id.ToString("N"));
         command.ExecuteNonQuery();
+        beforeCommit?.Invoke();
         transaction.Commit();
         return (true, null);
     }

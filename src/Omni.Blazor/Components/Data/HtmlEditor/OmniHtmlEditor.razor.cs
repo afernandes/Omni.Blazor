@@ -121,25 +121,29 @@ public partial class OmniHtmlEditor
     public async Task ExecuteCommandAsync(string name, string? value = null)
     {
         if (!CanEdit) return;
-        State = await JS.InvokeAsync<OmniHtmlEditorCommandState>("htmlEditorExec", _contentRef, name, value) ?? new();
-        if (_disposed) return;
+        var state = await JS.InvokeAsync<OmniHtmlEditorCommandState>("htmlEditorExec", _contentRef, name, value) ?? new();
+        if (!CanEdit) return;
+        State = state;
         if (Execute.HasDelegate) await Execute.InvokeAsync(name);
+        if (!CanEdit || !ReferenceEquals(State, state)) return;
         if (State.Html is not null && State.Html != _html)
         {
             _html = State.Html;
             _dirty = true;
             await CommitAsync();
         }
+        if (_disposed) return;
         StateChanged?.Invoke();
-        StateHasChanged();
+        if (!_disposed) StateHasChanged();
     }
 
-    public ValueTask SaveSelectionAsync() => JS.InvokeVoidAsync("htmlEditorSaveSelection", _contentRef);
-    public ValueTask RestoreSelectionAsync() => JS.InvokeVoidAsync("htmlEditorRestoreSelection", _contentRef);
-    public ValueTask FocusAsync() => JS.InvokeVoidAsync("htmlEditorFocus", _contentRef);
+    public ValueTask SaveSelectionAsync() => _disposed ? ValueTask.CompletedTask : JS.InvokeVoidAsync("htmlEditorSaveSelection", _contentRef);
+    public ValueTask RestoreSelectionAsync() => _disposed ? ValueTask.CompletedTask : JS.InvokeVoidAsync("htmlEditorRestoreSelection", _contentRef);
+    public ValueTask FocusAsync() => _disposed ? ValueTask.CompletedTask : JS.InvokeVoidAsync("htmlEditorFocus", _contentRef);
 
     public void RegisterShortcut(string key, Func<Task> handler)
     {
+        if (_disposed) return;
         _shortcuts[key] = handler;
         if (_created && !_disposed) StateHasChanged();
     }
@@ -179,7 +183,7 @@ public partial class OmniHtmlEditor
     // ─── Internals ────────────────────────────────────────────────────────
     private async Task OnBlurAsync()
     {
-        if (_dirty) await CommitAsync();
+        if (!_disposed && _dirty) await CommitAsync();
     }
 
     private async Task CommitAsync()
@@ -204,13 +208,16 @@ public partial class OmniHtmlEditor
         if (_disposed || Disabled) return;
         if (_mode == HtmlEditorMode.Design)
         {
-            _html = await JS.InvokeAsync<string>("htmlEditorGetHtml", _contentRef);
+            var html = await JS.InvokeAsync<string>("htmlEditorGetHtml", _contentRef);
+            if (_disposed) return;
+            _html = html;
             _mode = HtmlEditorMode.Source;
         }
         else
         {
             _mode = HtmlEditorMode.Design;
             await CommitAsync();
+            if (_disposed) return;
             StateHasChanged();
             await JS.InvokeVoidAsync("htmlEditorSetHtml", _contentRef, _html);
         }
@@ -232,6 +239,7 @@ public partial class OmniHtmlEditor
     private async Task OnLinkAsync()
     {
         await SaveSelectionAsync();
+        if (!CanEdit) return;
         var url = await JS.InvokeAsync<string?>("htmlEditorPrompt", Texts.LinkUrlPrompt, "https://");
         if (string.IsNullOrWhiteSpace(url)) return;
         url = UrlSafety.Sanitize(url);

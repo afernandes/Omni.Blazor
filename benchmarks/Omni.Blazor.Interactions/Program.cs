@@ -4,6 +4,12 @@ using Microsoft.Playwright;
 using Omni.Blazor;
 using Omni.Blazor.Interactions;
 
+if (args is ["--interrupt-write", var file, var request, "before" or "after"] &&
+    Guid.TryParseExact(file, "N", out var storeId) && Guid.TryParseExact(request, "N", out var operationId))
+{
+    InterruptedWrite.RunChild(storeId, operationId, args[3] == "before");
+    return;
+}
 if (args is ["--durability"])
 {
     await DurabilityTrial.RunAsync();
