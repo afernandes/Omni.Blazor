@@ -112,3 +112,89 @@ e a auditoria geral de rotas permanecem no fluxo visual do CI.
 | WebKit | 17 | 31 | 18 | 66 | 1 min 40 s |
 
 Total de 198 execuções no Windows com host Server, sem falhas ou testes ignorados.
+
+## Continuação em 19/12/2026 sobre `2d94bb4`
+
+### Popover
+
+A repetição do CI do PR #162 ficou verde, mas a falha de tamanho do alvo pôde
+ser reproduzida localmente com axe-core 4.10.3 em Chromium a 640 × 800.
+O botão Ações media 69,1 × 36 px e o axe encontrou só 7,3 px de altura livre
+na área clicável. Esperar a animação não resolveu o problema. O ajuste final
+de posição deslocava o painel sobre o botão quando nenhum dos lados verticais
+cabia na área disponível. O auto-flip agora testa o eixo perpendicular antes
+de limitar o deslocamento. O posicionamento solicitado volta a valer com espaço.
+
+Ocorrências em 12 aberturas consecutivas no host Server passaram de 12 para 0.
+O teste `Popover_ShallowContainer_KeepsTriggerClickableAndRestoresPreferredSide`
+verifica a geometria, o elemento atingido no centro do botão e o redimensionamento.
+Não foram alterados a regra de acessibilidade nem o Playground. Se nenhum dos
+quatro lados comportar o painel, permanece o limite do contêiner.
+
+### Crescimento residual por transição
+
+No Chromium, os últimos três ciclos de uma execução de 20 geraram nove snapshots.
+O número de objetos nativos MediaQuerySet seguiu o mesmo padrão nas três amostras.
+
+| Ciclo | Edição | Diálogo aberto | Lista |
+| ---: | ---: | ---: | ---: |
+| 18 | 74 | 74 | 76 |
+| 19 | 77 | 77 | 79 |
+| 20 | 80 | 80 | 82 |
+
+Abrir o diálogo não alterou a contagem. A passagem para a lista adicionou dois
+conjuntos e o retorno à edição adicionou um. As 100 referências .NET foram
+liberadas. O caminho pelo StyleEngine não identifica o componente causador.
+O perfil de 20 ciclos serve para diagnóstico por etapa, sem substituir o de 500.
+
+```powershell
+$folder = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+dotnet run --project benchmarks/Omni.Blazor.Interactions -c Release --no-launch-profile -- --heap-phases $folder
+python scripts/compare_navigation_heap.py $folder --phases
+```
+
+### DataGrid local
+
+Com 10 mil registros em um enumerável, 100 colunas e página de 10 itens,
+o teste `Register_LocalHundredColumns_ShapesOnceAndKeepsPage` contou 1.010.000
+visitas antes e 10.000 depois. O registro atualiza apenas o layout no caso local
+simples. Busca ativa, agrupamento e hierarquia conservam o processamento dos dados.
+`Register_ActiveSearch_ReappliesPredicateToNewColumn` verifica uma nova coluna
+que passa a satisfazer o termo digitado.
+
+### Reinício do processo
+
+`dotnet run --project benchmarks/Omni.Blazor.Interactions -c Release --no-launch-profile -- --durability`
+executa duas séries de três processos com SQLite local e resposta interrompida.
+Com recuperação explícita, o segundo servidor importa o identificador pendente,
+confere o recibo e remove o registro sem reenviar a escrita. A exclusão falha
+sem recibo ou com outro identificador. Sem recuperação, o cliente mantém o
+identificador original e testa o reenvio idempotente. Em ambas as séries, o
+terceiro servidor encontra a versão 2 e nenhuma pendência. O servidor é sintético
+e de usuário único. As provas independentes de isolamento, interrupção antes e
+depois do commit e 20 disputas concorrentes continuam no mesmo comando.
+O cenário não simula o reinício de uma aplicação de produção completa.
+
+### Descarte e matriz de regressão
+
+O teste `Dispose_RepeatedInputAndOptionMounts_ReleasesListenersAndObservers`
+monta e descarta máscara, atalhos de calendário e de seleção e painel de opções
+em 25 ciclos. Verifica dois MutationObservers ativos, remove os registros e
+dispara uma tecla no elemento após o descarte. A medição cobre os elementos
+instrumentados, sem extrapolar para todos os listeners do documento.
+
+O comando `pwsh -File scripts/test_critical_matrix.ps1` agora inclui os dois hosts
+e os três navegadores por padrão. Para uma execução isolada, passe `-Hosts server`
+ou `-Hosts wasm`. Cada relatório TRX inclui o host e o motor no nome.
+
+| Motor | Server | Duração Server | WebAssembly | Duração WebAssembly |
+| --- | ---: | ---: | ---: | ---: |
+| Chromium | 68/68 | 1 min 31 s | 68/68 | 3 min 01 s |
+| Firefox | 68/68 | 2 min 11 s | 68/68 | 3 min 50 s |
+| WebKit | 68/68 | 1 min 53 s | 68/68 | 2 min 46 s |
+
+Os seis relatórios TRX contêm os mesmos 68 nomes aprovados, sem falhas ou
+omissões. Foram 408 execuções, incluindo os testes isolados de módulos e temas
+que não dependem do host. As durações incluem navegação e inicialização, com
+os dois hosts sendo testados em paralelo no Windows. Não são um benchmark de
+latência. A suíte Omni.Blazor.Tests em Release aprovou 3.089 testes.
