@@ -6,21 +6,29 @@ namespace Omni.Blazor.Interactions;
 // A single synthetic record per trial. Each operation opens a fresh physical connection.
 internal sealed class TrialDatabase : IDisposable
 {
-    private readonly string _path = Path.GetTempFileName();
+    private readonly string _path;
+    private readonly bool _owned;
+    private readonly Guid _user;
 
-    internal TrialDatabase()
+    internal TrialDatabase(Guid? databaseId = null, Guid user = default)
     {
+        _user = user;
+        _owned = databaseId is null;
+        _path = databaseId is { } id ? Location(id) : Path.GetTempFileName();
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            CREATE TABLE entry (id INTEGER PRIMARY KEY, name TEXT NOT NULL, version INTEGER NOT NULL);
-            CREATE TABLE receipt (operation TEXT PRIMARY KEY, name TEXT NOT NULL, version INTEGER NOT NULL);
-            INSERT INTO entry VALUES (1, 'Ana', 1);
+            CREATE TABLE IF NOT EXISTS entry (id INTEGER PRIMARY KEY, name TEXT NOT NULL, version INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS receipt (
+                owner TEXT NOT NULL, operation TEXT NOT NULL, name TEXT NOT NULL, version INTEGER NOT NULL,
+                PRIMARY KEY (owner, operation));
+            CREATE TABLE IF NOT EXISTS draft (owner TEXT PRIMARY KEY, payload TEXT NOT NULL);
+            INSERT OR IGNORE INTO entry VALUES (1, 'Ana', 1);
             """;
         command.ExecuteNonQuery();
     }
 
-    private SqliteConnection Open()
+    internal SqliteConnection Open()
     {
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
@@ -45,11 +53,12 @@ internal sealed class TrialDatabase : IDisposable
         return Receipt(connection, null, id);
     }
 
-    private static RecoveryRow? Receipt(SqliteConnection connection, SqliteTransaction? transaction, Guid id)
+    private RecoveryRow? Receipt(SqliteConnection connection, SqliteTransaction? transaction, Guid id)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "SELECT name, version FROM receipt WHERE operation = $id";
+        command.CommandText = "SELECT name, version FROM receipt WHERE owner = $owner AND operation = $id";
+        command.Parameters.AddWithValue("$owner", _user.ToString("N"));
         command.Parameters.AddWithValue("$id", id.ToString("N"));
         return Read(command);
     }
@@ -65,6 +74,12 @@ internal sealed class TrialDatabase : IDisposable
     internal (bool Applied, RecoveryRow? Existing) Save(DataGridFormMutation<RecoveryRow, int> mutation)
     {
         using var connection = Open();
+        return Save(connection, mutation);
+    }
+
+    internal (bool Applied, RecoveryRow? Existing) Save(
+        SqliteConnection connection, DataGridFormMutation<RecoveryRow, int> mutation)
+    {
         using var transaction = connection.BeginTransaction(deferred: false);
         if (Receipt(connection, transaction, mutation.Id) is { } prior)
             return (false, prior);
@@ -77,13 +92,46 @@ internal sealed class TrialDatabase : IDisposable
         if (command.ExecuteNonQuery() != 1)
             return (false, null);
 
-        command.CommandText = "INSERT INTO receipt SELECT $id, name, version FROM entry WHERE id = 1";
+        command.CommandText = "INSERT INTO receipt SELECT $owner, $id, name, version FROM entry WHERE id = 1";
         command.Parameters.Clear();
+        command.Parameters.AddWithValue("$owner", _user.ToString("N"));
         command.Parameters.AddWithValue("$id", mutation.Id.ToString("N"));
         command.ExecuteNonQuery();
         transaction.Commit();
         return (true, null);
     }
 
-    public void Dispose() => File.Delete(_path);
+    // One view and one source per synthetic tenant file. The host supplies the user.
+    internal void Checkpoint(DataGridFormRecoveryEntry<RecoveryRow, int>? entry)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.Parameters.AddWithValue("$owner", _user.ToString("N"));
+        command.CommandText = "DELETE FROM draft WHERE owner = $owner";
+        if (entry is not null)
+        {
+            command.CommandText = "INSERT OR REPLACE INTO draft VALUES ($owner, $payload)";
+            command.Parameters.AddWithValue("$payload", System.Text.Json.JsonSerializer.Serialize(entry));
+        }
+        command.ExecuteNonQuery();
+    }
+
+    internal bool Restore(DataGridFormRecovery<RecoveryRow, int>? slot)
+    {
+        if (slot is null) return false;
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT payload FROM draft WHERE owner = $owner";
+        command.Parameters.AddWithValue("$owner", _user.ToString("N"));
+        return command.ExecuteScalar() is string payload &&
+            System.Text.Json.JsonSerializer.Deserialize<DataGridFormRecoveryEntry<RecoveryRow, int>>(payload)
+                is { Key: 1, Item.Id: 1 } entry && slot.TryImport(entry);
+    }
+
+    internal static string Location(Guid id) => Path.Combine(Path.GetTempPath(), $"omni-{id:N}.db");
+
+    public void Dispose()
+    {
+        if (_owned) File.Delete(_path);
+    }
 }

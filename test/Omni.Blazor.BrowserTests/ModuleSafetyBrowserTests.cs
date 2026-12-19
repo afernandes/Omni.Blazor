@@ -27,6 +27,32 @@ public sealed class ModuleSafetyBrowserTests
         await page.GotoAsync("http://omni-tests.local/");
         await page.EvaluateAsync("async () => { window.module = await import('/omni-data.js'); }");
         await page.EvaluateAsync("() => module.invoke('htmlEditorSetHtml', [document.querySelector('#editor'), '<a href=\"javascript&colon;window.executed=1\">open</a>'])");
+        var resize = await page.EvaluateAsync<int[]>(
+            """
+            async () => {
+              const pane = document.body.appendChild(document.createElement('div'));
+              pane.id = 'pane';
+              const cell = pane.appendChild(document.createElement('div'));
+              cell.id = 'cell';
+              let calls = 0;
+              const start = () => module.invoke('ganttStartColumnResize',
+                ['pane', 'cell', '--width', { invokeMethodAsync: async () => calls++ }, 0, 0, 60]);
+              start();
+              window.dispatchEvent(new Event('blur'));
+              const afterBlur = +document.body.classList.contains('omni-grid-resizing');
+              start();
+              pane.remove();
+              await Promise.resolve();
+              const afterRemoval = +document.body.classList.contains('omni-grid-resizing');
+              document.dispatchEvent(new MouseEvent('mouseup'));
+              const stale = calls;
+              document.body.appendChild(pane);
+              start();
+              document.dispatchEvent(new MouseEvent('mouseup'));
+              return [afterBlur, afterRemoval, stale, calls];
+            }
+            """);
+        Assert.Equal(new[] { 0, 0, 0, 1 }, resize);
         Assert.Equal("#", await page.Locator("#editor a").GetAttributeAsync("href"));
         await page.Locator("#editor").EvaluateAsync("element => element.contentEditable = 'false'");
         await page.Locator("#editor a").ClickAsync();

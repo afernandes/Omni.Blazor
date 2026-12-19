@@ -4,6 +4,17 @@ using Microsoft.Playwright;
 using Omni.Blazor;
 using Omni.Blazor.Interactions;
 
+if (args is ["--durability"])
+{
+    await DurabilityTrial.RunAsync();
+    return;
+}
+if (args is ["--storage-host", var key] && Guid.TryParseExact(key, "N", out var databaseId))
+{
+    await StorageHost.RunAsync(databaseId);
+    return;
+}
+
 bool recovery = args is ["--recovery"];
 bool navigation = args is ["--navigation"] or ["--navigation", _];
 bool transport = args is ["--http"] or ["--http", _];

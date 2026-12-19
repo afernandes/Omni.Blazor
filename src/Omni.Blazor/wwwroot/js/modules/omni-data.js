@@ -179,6 +179,7 @@ function notifyReceiver(receiver, method, ...args) {
   // resizes the whole column live. We also grow/shrink the pane's own width so
   // it keeps hugging its columns during the drag (no overflow into the
   // timeline). On mouseup the final width is reported to C#.
+  var cancelGanttResize = null;
   ns.ganttStartColumnResize = function (paneId, headCellId, varName, dotnetRef, index, startClientX, minWidth) {
     var pane = document.getElementById(paneId);
     var cell = document.getElementById(headCellId);
@@ -196,16 +197,34 @@ function notifyReceiver(receiver, method, ...args) {
       pane.style.width = newPane + 'px';
       pane.style.flexBasis = newPane + 'px';
     };
-    var up = function () {
+    var observer = new MutationObserver(function () {
+      if (!pane.isConnected || !cell.isConnected) cancel();
+    });
+    function cancel() {
+      observer.disconnect();
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mouseup', up);
-      document.body.style.cursor = '';
+      window.removeEventListener('blur', cancel);
+      document.body.style.cursor = previousCursor;
       document.body.classList.remove('omni-grid-resizing');
-      try { dotnetRef.invokeMethodAsync('OnGanttColumnResized', index, Math.round(lastColWidth)); } catch { }
-    };
+      cancelGanttResize = null;
+    }
+    function up() {
+      cancel();
+      if (!pane.isConnected || !cell.isConnected) return;
+      dotnetRef.invokeMethodAsync('OnGanttColumnResized', index, Math.round(lastColWidth))
+        .catch(function (error) {
+          if (pane.isConnected && cell.isConnected) console.error(error);
+        });
+    }
 
+    if (cancelGanttResize) cancelGanttResize();
+    cancelGanttResize = cancel;
+    var previousCursor = document.body.style.cursor;
     document.body.style.cursor = 'col-resize';
     document.body.classList.add('omni-grid-resizing');
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('blur', cancel);
     document.addEventListener('mousemove', move);
     document.addEventListener('mouseup', up);
   };
