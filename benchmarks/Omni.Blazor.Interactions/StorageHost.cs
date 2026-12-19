@@ -14,6 +14,27 @@ internal static class StorageHost
         await using var app = builder.Build();
         var prefix = Guid.NewGuid().ToString("N");
         var api = app.MapGroup("/" + prefix);
+        // Explicit opt-in for this single-user synthetic database only.
+        api.MapPost("/checkpoint", (Mutation pending) =>
+        {
+            database.Checkpoint(new(pending.Operation, pending.Key, pending.Item, pending.Id, DateTimeOffset.UtcNow));
+            return Results.NoContent();
+        });
+        api.MapGet("/pending", () =>
+        {
+            var slot = new DataGridFormRecovery<RecoveryRow, int>(row => row.Copy(), TimeSpan.FromMinutes(1));
+            return database.Restore(slot)
+                ? Results.Json(slot.PendingId)
+                : Results.Text("null", "application/json");
+        });
+        api.MapDelete("/pending/{id:guid}", (Guid id) =>
+        {
+            var slot = new DataGridFormRecovery<RecoveryRow, int>(row => row.Copy(), TimeSpan.FromMinutes(1));
+            if (!database.Restore(slot) || slot.PendingId != id || database.Receipt(id) is null)
+                return Results.Conflict();
+            database.Checkpoint(null);
+            return Results.NoContent();
+        });
         api.MapGet("/row", () => database.Current());
         api.MapGet("/receipt/{id:guid}", (Guid id) =>
             database.Receipt(id) is { } row ? Results.Ok(row) : Results.NotFound());
