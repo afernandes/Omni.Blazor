@@ -501,6 +501,53 @@ public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
     }
 
     [Fact]
+    public async Task FloatingPanel_TouchRotationAndZoom_StaysWithinVisualViewport()
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true, width: 390, height: 844);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.EvaluateAsync("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const trigger = document.body.appendChild(document.createElement('button'));
+                trigger.id = 'touch-trigger';
+                trigger.style.cssText = 'position:fixed;top:24px;left:20px;width:120px;height:36px;z-index:99999';
+                const panel = document.body.appendChild(document.createElement('div'));
+                panel.id = 'touch-panel';
+                panel.setAttribute('popover', 'manual');
+                panel.style.cssText = 'position:fixed;width:650px;height:460px;box-sizing:border-box;transition:none';
+                panel.innerHTML = '<div style="height:800px">Panel</div>';
+                trigger.onclick = () => invoke('floatingPopoverOpen', [trigger, panel, 4]);
+            }
+            """);
+        await page.Locator("#touch-trigger").TapAsync();
+        const string fits = """
+            () => {
+                const panel = document.querySelector('#touch-panel');
+                const r = panel.getBoundingClientRect(), v = visualViewport;
+                return r.height >= 80 && r.width > 100 && r.left >= v.offsetLeft && r.top >= v.offsetTop &&
+                    r.right <= v.offsetLeft + v.width + 1 && r.bottom <= v.offsetTop + v.height + 1 &&
+                    panel.scrollHeight > panel.clientHeight;
+            }
+            """;
+        await page.WaitForFunctionAsync(fits);
+        await page.SetViewportSizeAsync(844, 390);
+        await page.WaitForFunctionAsync(fits);
+        await page.SetViewportSizeAsync(844, 260);
+        await page.WaitForFunctionAsync(fits);
+        if (context.Browser?.BrowserType.Name == "chromium")
+        {
+            await page.SetViewportSizeAsync(844, 390);
+            var session = await context.NewCDPSessionAsync(page);
+            await session.SendAsync("Emulation.setPageScaleFactor", new Dictionary<string, object> { ["pageScaleFactor"] = 2 });
+            await page.WaitForFunctionAsync("visualViewport.scale > 1.9");
+            await page.WaitForFunctionAsync(fits, null, new() { Timeout = 3000 });
+            await session.DetachAsync();
+        }
+    }
+
+    [Fact]
     public async Task Popover_ShallowContainer_KeepsTriggerClickableAndRestoresPreferredSide()
     {
         await using var context = await fixture.CreateContextAsync();
