@@ -130,6 +130,34 @@ public class OmniDataGridTests : TestContextBase
         Assert.False(Assert.Single(cut.FindAll(actions)).HasAttribute("disabled"));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveAsync_CancelledCallback_RestoresOnlyCurrentEditor(bool replace)
+    {
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, Sample)
+            .Add(c => c.Columns, ColumnsFragment())
+            .Add(c => c.EditMode, DataGridEditMode.Row)
+            .Add(c => c.RowUpdated, _ => pending.Task));
+
+        const string actions = "tbody tr:first-child .omni-grid-edit-actions button";
+        cut.Find(actions).Click();
+        var saving = cut.Find(actions).ClickAsync(new MouseEventArgs());
+        cut.WaitForAssertion(() => Assert.True(cut.Find(actions).HasAttribute("disabled")));
+        if (replace)
+            cut.Render(p => p.Add(c => c.Data, Sample.Select(person => person with { }).ToArray()));
+        pending.SetCanceled(new CancellationToken(canceled: true));
+        await saving;
+        Assert.Equal(replace ? 1 : 2, cut.FindAll(actions).Count);
+        Assert.False(cut.Find(actions).HasAttribute("disabled"));
+        if (replace)
+            cut.Find(actions).Click();
+        cut.FindAll(actions)[1].Click();
+        Assert.Single(cut.FindAll(actions));
+    }
+
     [Fact]
     public async Task SaveAsync_PendingCallback_KeepsEditorAndBlocksConcurrentActions()
     {
