@@ -441,7 +441,7 @@ public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/tooltip");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var help = page.Locator(".omni-section-demo [aria-label=Ajuda]").First;
-        await help.EvaluateAsync("e => e.scrollIntoView({block:'center'})");
+        await BrowserFixture.PositionControlAsync(help);
         await help.HoverAsync();
         var tip = page.GetByRole(AriaRole.Tooltip);
         await Expect(tip).ToBeVisibleAsync();

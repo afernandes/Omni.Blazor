@@ -22,7 +22,8 @@ if (args is ["--storage-host", var key] && Guid.TryParseExact(key, "N", out var 
 }
 
 bool recovery = args is ["--recovery"];
-bool navigation = args is ["--navigation"] or ["--navigation", _];
+bool prolonged = args is ["--navigation-long"];
+bool navigation = prolonged || args is ["--navigation"] or ["--navigation", _];
 bool transport = args is ["--http"] or ["--http", _];
 string engine = (transport || navigation) && args.Length == 2 ? args[1] : "chromium";
 if (recovery || transport || navigation) args = [];
@@ -77,7 +78,7 @@ try
     await using var browser = await browserType.LaunchAsync();
     if (navigation)
     {
-        await NavigationProbe.RunAsync(browser, app.Urls.Single(), counters);
+        await NavigationProbe.RunAsync(browser, app.Urls.Single(), counters, prolonged);
         return;
     }
     if (transport)

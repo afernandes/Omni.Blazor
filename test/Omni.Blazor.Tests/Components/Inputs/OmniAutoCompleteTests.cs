@@ -175,8 +175,10 @@ public class OmniAutoCompleteTests : TestContextBase
         Assert.Equal("First", cut.Find(".omni-autocomplete-option.omni-active").TextContent);
     }
 
-    [Fact]
-    public async Task Enter_FailedNextPage_DoesNotSelectHiddenResult()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Retry_FailedNextPage_DoesNotSelectHiddenResult(bool keyboard)
     {
         string? selection = null;
         var cut = Render<OmniAutoComplete<string>>(p => p
@@ -191,9 +193,14 @@ public class OmniAutoCompleteTests : TestContextBase
         await cut.Find("input").FocusAsync(new());
         await cut.Find(".omni-autocomplete-load-more").ClickAsync(new());
         Assert.Empty(cut.FindAll("[role=option]"));
-        await cut.Find("input").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        var retry = cut.Find("[role=alert] button");
+        if (keyboard)
+            await cut.Find("input").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        else
+            await retry.ClickAsync(new());
         Assert.Null(selection);
-        await cut.Find("[role=alert] button").ClickAsync(new());
+        Assert.Empty(cut.FindAll("[role=alert]"));
+        Assert.Equal("Ana", cut.Find("[role=option]").TextContent.Trim());
         await cut.Find("input").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
         Assert.Equal("Ana", selection);
     }

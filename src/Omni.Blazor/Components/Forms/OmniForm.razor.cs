@@ -14,6 +14,22 @@ public partial class OmniForm<
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TModel>
     where TModel : class
 {
+    private readonly State.ParameterRegisterScope _rules = new();
+
+    protected override Task OnParametersSetAsync() => _rules.DetectAllAsync();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _rules.RegisterParameter<(Delegate?, Delegate?)>("ValidationRules")
+            .WithParameter(() => (Validation, (Delegate?)ValidationAsyncWithCancellation ?? ValidationAsync))
+            .WithChangeHandler(change =>
+            {
+                if (change.LastValue != change.Value) ResetValidation();
+            })
+            .Attach();
+    }
+
     private static readonly PropertyInfo[] SnapshotProperties = typeof(TModel)
         .GetProperties(BindingFlags.Instance | BindingFlags.Public)
         .Where(static property => property.GetMethod is not null

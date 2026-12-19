@@ -48,9 +48,14 @@ public partial class OmniDataGrid<TItem>
             _editingRow = default;
             _editingRowIndex = null;
         }
+        catch (OperationCanceledException)
+        {
+            // Finish the UI event normally so Blazor renders the restored actions.
+        }
         finally
         {
             _savingRow = false;
+            ReconcileRowEdit();
         }
     }
 

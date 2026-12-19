@@ -7,14 +7,14 @@ internal sealed class NavigationProbe
 {
     internal List<WeakReference> References { get; } = [];
 
-    internal static async Task RunAsync(IBrowser browser, string url, CircuitCounters counters)
+    internal static async Task RunAsync(IBrowser browser, string url, CircuitCounters counters, bool prolonged)
     {
         await using var context = await browser.NewContextAsync();
         var page = await context.NewPageAsync();
         await page.GotoAsync(url + "/audit/end");
         var cdp = browser.BrowserType.Name == "chromium" ? await context.NewCDPSessionAsync(page) : null;
         await using var tracked = await page.EvaluateHandleAsync("() => []");
-        int cycles = cdp is null ? 25 : 100;
+        int cycles = cdp is null ? 25 : prolonged ? 500 : 100;
         for (int i = 0; i < cycles; i++)
         {
             await page.Locator("a[href='/audit/edit']").ClickAsync();
@@ -34,6 +34,8 @@ internal sealed class NavigationProbe
                     await page.Locator("a[href='/audit/end']").ClickAsync();
                     await Expect(page.Locator("#collect")).ToBeVisibleAsync();
                     await SampleBrowserAsync(cdp, tracked, i + 1);
+                    // Only keep the current batch of probes. Accumulating WeakRefs inflates the measured heap.
+                    await tracked.EvaluateAsync("refs => { refs.length = 0; }");
                 }
             }
         }
@@ -60,6 +62,9 @@ internal sealed class NavigationProbe
             ["returnByValue"] = true,
             ["expression"] = "[window,document].map(el => Object.values(getEventListeners(el)).flat().length)"
         });
+        int watched = await references.EvaluateAsync<int>("refs => refs.length");
+        if (watched != 20)
+            throw new InvalidOperationException($"Expected 20 observed nodes, found {watched}.");
         int retained = await references.EvaluateAsync<int>("refs => refs.filter(ref => ref.deref()).length");
         Console.WriteLine($"cycles={cycles} heap={heap?.GetProperty("usedSize")} dom={dom} global={globals?.GetProperty("result").GetProperty("value")} retained={retained}");
         if (retained != 0)

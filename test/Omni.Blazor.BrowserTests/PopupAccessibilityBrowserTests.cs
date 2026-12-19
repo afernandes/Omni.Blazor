@@ -31,10 +31,29 @@ public sealed class PopupAccessibilityBrowserTests(BrowserFixture fixture)
 
         if (route == "data-grid-form")
             await page.WaitForFunctionAsync("() => document.activeElement?.getAttribute('role') === 'menuitem'");
+        else if (route == "fab")
+        {
+            var first = page.Locator($"[id='{id}'] button:enabled").First;
+            await Expect(first).ToBeFocusedAsync();
+            Assert.True(await first.EvaluateAsync<bool>("""
+                button => {
+                    for (const isComposing of [true, false]) {
+                        const key = new KeyboardEvent('keydown', {
+                            key: 'Escape', bubbles: true, cancelable: true, isComposing
+                        });
+                        if (!isComposing) key.preventDefault();
+                        button.dispatchEvent(key);
+                        if (document.activeElement !== button) return false;
+                    }
+                    return true;
+                }
+                """));
+        }
         else if (route == "datepicker")
             await trigger.FocusAsync();
         await page.Keyboard.PressAsync("Escape");
         await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
         await Expect(page.Locator($"[aria-controls='{id}']")).ToHaveCountAsync(0);
+        if (route == "fab") await Expect(trigger).ToBeFocusedAsync();
     }
 }
