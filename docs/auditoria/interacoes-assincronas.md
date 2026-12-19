@@ -39,13 +39,27 @@ A matriz inclui diálogos e popovers aninhados, Escape, retorno de foco, painéi
 
 OmniSelect e OmniAutoComplete aceitam seta para baixo no fim da página e Enter para repetir uma consulta com erro. A repetição por clique continua coberta. No OmniCalendar, o texto de Tooltip ou de title promovido fica disponível como descrição do botão do dia e do grupo com foco. A descrição acompanha as setas sem depender de hover. A homologação humana com NVDA e VoiceOver continua pendente.
 
+O menu flutuante leva o foco à primeira ação habilitada e o devolve ao acionador com Escape. A composição de texto e a tecla já tratada pelo controle interno não devem fechar o menu. O MultiSelect obtém aria-expanded e aria-controls do estado real do painel para que a remoção e a atualização do acionador ocorram juntas. Um observador de mutações no teste verifica esse instante.
+
+No calendário, com AutoFocus, o teste registrou três chamadas de foco para montagem, seta e Page Down. Com a remoção da chamada após cada navegação, registrou só a inicial. Isso evita que o calendário capture novamente o foco depois de Tab.
+
+### Estabilidade da medição no WebKit
+
+Em uma investigação local com doze aberturas da lista Mesa, três execuções tiveram deslocamento da página apesar do bloqueio da ação nativa de End e da rolagem interna correta de 152 pixels. A preparação agora cria o contexto no tamanho de tela alvo, aguarda seis quadros estáveis com o controle visível e evita repetir a rolagem a cada quadro. Nas doze repetições seguintes, a posição permaneceu estável. O teste não reposiciona o controle depois da tecla e conserva a tolerância de um pixel.
+
+## Resultado local
+
+Passaram 3.083 testes .NET em Release. No Showcase Server, a rodada final de Release passou em 60 de 60 cenários por motor, em Chromium, Firefox e WebKit. Houve também uma execução focada de Debug com 17 de 17 por motor. Na preparação do teste de borda, o WebKit reportou 510,1875 pixels para o fim de um controle em uma tela de 510 pixels. A preparação arredonda a coordenada para o pixel mais próximo antes de validar a posição inicial. As verificações após a tecla continuam exigindo a opção visível, o foco correto e o vínculo com a opção ativa.
+
+Passaram as verificações de segurança assíncrona, localização, tokens e sintaxe do módulo de navegação. A verificação de formatação C# terminou com sucesso e aviso de carregamento do workspace. A CI do PR 161 cobre a revisão anterior, separada deste lote.
+
 ## Reprodução
 
 ```powershell
 dotnet run --project benchmarks/Omni.Blazor.Interactions -c Release --no-launch-profile -- --navigation-long
 dotnet test test/Omni.Blazor.Tests -c Release
 dotnet build src/Forneria.Demo/Forneria.Demo -c Release
-$filter = 'FullyQualifiedName~OptionPanelBrowserTests|FullyQualifiedName~SelectBrowserTests|FullyQualifiedName~OverlayInteractionBrowserTests|FullyQualifiedName~OverlayAccessibilityBrowserTests|FullyQualifiedName~PopupAccessibilityBrowserTests|FullyQualifiedName~ChoiceKeyboardBrowserTests|FullyQualifiedName~CalendarInteractionBrowserTests|FullyQualifiedName~DemoUploadHostTests|FullyQualifiedName~CircuitRecoveryBrowserTests'
+$filter = 'FullyQualifiedName~OptionPanelBrowserTests|FullyQualifiedName~SelectBrowserTests|FullyQualifiedName~OverlayInteractionBrowserTests|FullyQualifiedName~OverlayAccessibilityBrowserTests|FullyQualifiedName~PopupAccessibilityBrowserTests|FullyQualifiedName~ChoiceKeyboardBrowserTests|FullyQualifiedName~CalendarInteractionBrowserTests|FullyQualifiedName~DemoUploadHostTests|FullyQualifiedName~CircuitRecoveryBrowserTests|FullyQualifiedName~FabMenuBrowserTests'
 foreach ($engine in 'chromium','firefox','webkit') {
     $env:OMNI_BROWSER_ENGINE = $engine
     dotnet test test/Omni.Blazor.BrowserTests -c Release --filter $filter

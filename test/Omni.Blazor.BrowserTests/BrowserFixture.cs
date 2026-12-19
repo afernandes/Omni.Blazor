@@ -342,13 +342,18 @@ public sealed class BrowserFixture : IAsyncLifetime
             async (element, block) => {
                 const deadline = performance.now() + 5000;
                 let previous;
-                while (performance.now() < deadline) {
+                let stable = 0;
+                for (let frame = 0; performance.now() < deadline; frame++) {
                     if (!element.isConnected) throw Error("Control detached during positioning");
-                    element.scrollIntoView({ block, behavior: "instant" });
+                    // Reissuing the request on every frame can race WebKit's pending scroll.
+                    if (frame % 12 === 0) element.scrollIntoView({ block, behavior: "instant" });
                     await new Promise(requestAnimationFrame);
                     const r = element.getBoundingClientRect();
                     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-                    if (element.contains(hit) && Math.abs(previous - r.top) < 1) return;
+                    // Scroll offsets are integral even when a control ends at a fractional CSS pixel.
+                    const visible = element.contains(hit) && Math.round(r.top) >= 0 && Math.round(r.bottom) <= innerHeight;
+                    stable = visible && Math.abs(previous - r.top) < 1 ? stable + 1 : 0;
+                    if (stable >= 6) return;
                     previous = r.top;
                 }
                 throw Error("Control did not settle in the viewport");
