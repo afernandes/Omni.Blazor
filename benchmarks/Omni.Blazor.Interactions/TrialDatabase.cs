@@ -23,7 +23,7 @@ internal sealed class TrialDatabase : IDisposable
         command.ExecuteNonQuery();
     }
 
-    private SqliteConnection Open()
+    internal SqliteConnection Open()
     {
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
@@ -68,6 +68,12 @@ internal sealed class TrialDatabase : IDisposable
     internal (bool Applied, RecoveryRow? Existing) Save(DataGridFormMutation<RecoveryRow, int> mutation)
     {
         using var connection = Open();
+        return Save(connection, mutation);
+    }
+
+    internal static (bool Applied, RecoveryRow? Existing) Save(
+        SqliteConnection connection, DataGridFormMutation<RecoveryRow, int> mutation)
+    {
         using var transaction = connection.BeginTransaction(deferred: false);
         if (Receipt(connection, transaction, mutation.Id) is { } prior)
             return (false, prior);

@@ -38,6 +38,7 @@ internal static class DurabilityTrial
                         throw new InvalidOperationException("Receipt or row changed across restart.");
                 }
             });
+            await ConcurrentWrites.RunAsync();
             Console.WriteLine("Restart: two server processes, one version increment, receipt recovered.");
         }
         finally
