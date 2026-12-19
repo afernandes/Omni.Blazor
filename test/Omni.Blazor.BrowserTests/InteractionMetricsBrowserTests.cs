@@ -20,12 +20,16 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
         var chromium = context.Browser?.BrowserType.Name == "chromium";
         var cdp = chromium ? await context.NewCDPSessionAsync(page) : null;
         var updates = new List<double>();
+        var ready = new List<double>();
         var frames = new List<double>();
         const int warmup = 5;
         const int samples = 30;
+        var settle = Environment.GetEnvironmentVariable("OMNI_METRIC_SETTLE") == "1";
         for (var i = 0; i < warmup + samples; i++)
         {
             if (i == warmup) await SampleAsync(cdp, "before");
+            if (settle)
+                await page.EvaluateAsync("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
             await trigger.EvaluateAsync("""
                 el => {
                     el.addEventListener('keydown', () => {
@@ -35,14 +39,26 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
                                 if (el.getAttribute('aria-expanded') !== 'true') return;
                                 observer.disconnect();
                                 const updated = performance.now() - start;
+                                const panel = document.getElementById(el.getAttribute('aria-controls'))?.closest('.omni-select-panel');
+                                if (!panel) return resolve([]);
+                                const positioned = () => !panel.showPopover ||
+                                    (panel.style.top && panel.style.visibility === 'visible' && panel.matches(':popover-open'));
+                                let mounted = positioned() ? updated : null;
+                                const layout = new MutationObserver(() => {
+                                    if (mounted === null && positioned()) mounted = performance.now() - start;
+                                });
+                                layout.observe(panel, { attributes: true, attributeFilter: ['style', 'popover'] });
                                 const check = () => {
-                                    const panel = document.getElementById(el.getAttribute('aria-controls'));
-                                    if (panel?.getBoundingClientRect().height > 0 &&
+                                    if (mounted !== null && panel.getBoundingClientRect().height > 0 &&
                                         getComputedStyle(panel).visibility === 'visible') {
-                                        resolve([updated, performance.now() - start]);
+                                        layout.disconnect();
+                                        resolve([updated, mounted, performance.now() - start]);
                                     } else if (performance.now() - start < 5000) {
                                         requestAnimationFrame(check);
-                                    } else resolve([]);
+                                    } else {
+                                        layout.disconnect();
+                                        resolve([]);
+                                    }
                                 };
                                 requestAnimationFrame(check);
                             });
@@ -54,12 +70,14 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
             await page.Keyboard.PressAsync("ArrowDown");
             await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
             var timings = await trigger.EvaluateAsync<double[]>("el => el.measureOpen");
-            Assert.Equal(2, timings.Length);
+            Assert.Equal(3, timings.Length);
+            Assert.True(timings[2] >= timings[1]);
             Assert.True(timings[1] >= timings[0]);
             if (i >= warmup)
             {
                 updates.Add(timings[0]);
-                frames.Add(timings[1]);
+                ready.Add(timings[1]);
+                frames.Add(timings[2]);
             }
             var id = await trigger.GetAttributeAsync("aria-controls");
             Assert.False(string.IsNullOrEmpty(id));
@@ -71,6 +89,7 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
         await SampleAsync(cdp, "after");
         if (cdp is not null) await cdp.DetachAsync();
         Report("dom", updates);
+        Report("position", ready);
         Report("frame", frames);
     }
 
