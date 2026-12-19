@@ -6,6 +6,33 @@ namespace Omni.Blazor.BrowserTests;
 [Collection(BrowserCollection.Name)]
 public sealed class CalendarInteractionBrowserTests(BrowserFixture fixture)
 {
+    [Fact]
+    public async Task ArrowRight_AnnotatedDay_DescribesFocusedDateWithoutHover()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datepicker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.Locator("#date-d6").FocusAsync();
+        var grid = page.Locator("[data-omni-dpid]:has(#date-d6) :popover-open .omni-calendar-grid");
+        await Expect(grid).ToBeVisibleAsync();
+        await grid.FocusAsync();
+        await Expect(grid).ToBeFocusedAsync();
+        for (var i = 0; i < 7; i++)
+        {
+            var previous = await grid.GetAttributeAsync("aria-label");
+            await grid.PressAsync("ArrowRight");
+            await Expect(grid).Not.ToHaveAttributeAsync("aria-label", previous!);
+            var day = grid.Locator(".omni-calendar-day-focused");
+            if (await day.GetAttributeAsync("aria-description") is not { Length: > 0 } text) continue;
+            await Expect(day).ToHaveAccessibleDescriptionAsync(text);
+            await Expect(grid).ToHaveAccessibleDescriptionAsync(text);
+            await Expect(grid).ToBeFocusedAsync();
+            return;
+        }
+        Assert.Fail("Expected a holiday or Sunday within a week.");
+    }
+
     [Theory]
     [InlineData("#date-d6")]
     [InlineData(".omni-daterange-input")]

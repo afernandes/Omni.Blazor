@@ -57,10 +57,12 @@
                 <span>@d</span>
             }
         </div>
+        string? focusedDescription = null;
         <div class="@GridCss"
              tabindex="0"
              role="group"
              aria-label="@_focusedDay?.ToString("D", FormattingCulture)"
+             aria-describedby="@_dayDescriptionId"
              @ref="_gridRef"
              @onkeydown="OnKeyDown"
              @onmouseleave="@(_ => OnGridLeave())">
@@ -81,10 +83,12 @@
                 var day = DateOnly.FromDayNumber(number);
                 var (css, disabled, attrs, tooltipText) = ResolveDayRender(day);
                 var isFocused = _focusedDay.HasValue && day == _focusedDay.Value;
+                if (isFocused) focusedDescription = tooltipText;
                 <button type="button"
                         class="@(isFocused ? css + " omni-calendar-day-focused" : css)"
                         tabindex="-1"
                         aria-label="@day.ToString("D", FormattingCulture)"
+                        aria-description="@tooltipText"
                         aria-current="@(day == DateOnly.FromDateTime(DateTime.Today) ? "date" : null)"
                         aria-pressed="@(IsChosen(day) ? "true" : "false")"
                         disabled="@disabled"
@@ -94,6 +98,7 @@
                         @onmouseleave="@(_ => OnDayLeave())">@day.Day</button>
             }
         </div>
+        <span hidden id="@_dayDescriptionId">@focusedDescription</span>
         @if (Footer is not null)
         {
             <div class="omni-calendar-footer">@Footer</div>
