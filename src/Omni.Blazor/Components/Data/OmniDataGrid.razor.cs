@@ -157,7 +157,8 @@ public partial class OmniDataGrid<TItem>
         // between renders or compute totals from the current page alone.
         if (aggregateRows is null)
         {
-            var rows = ApplyMultiSort(FilterLocalRows(Data ?? Enumerable.Empty<TItem>()));
+            // Footer aggregates depend on the filtered set, independent of display order.
+            var rows = FilterLocalRows(Data ?? Enumerable.Empty<TItem>());
             aggregateRows = rows is TItem[] or List<TItem> ? (IReadOnlyList<TItem>)rows : rows.ToList();
         }
         return ComputeAggregate(column, aggregateRows);
