@@ -7,6 +7,7 @@ namespace Omni.Blazor.Interactions;
 
 public partial class TransportGrid
 {
+    [Inject] private HttpTrial Trial { get; set; } = default!;
     [Inject] private TrialProvider Provider { get; set; } = default!;
     private static readonly DataFormSchema<RecoveryRow> Fields =
         DataFormSchema<RecoveryRow>.Create(form => form.AutoGenerateFields(false).Field(row => row.Name));

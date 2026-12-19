@@ -25,7 +25,8 @@ bool recovery = args is ["--recovery"];
 string? snapshots = args is ["--heap-snapshots", var folder] ? Path.GetFullPath(folder) : null;
 bool prolonged = snapshots is not null || args is ["--navigation-long"];
 bool navigation = prolonged || args is ["--navigation"] or ["--navigation", _];
-bool transport = args is ["--http"] or ["--http", _];
+bool expired = args is ["--http-expired"] or ["--http-expired", _];
+bool transport = expired || args is ["--http"] or ["--http", _];
 string engine = snapshots is null && (transport || navigation) && args.Length == 2 ? args[1] : "chromium";
 if (recovery || transport || navigation) args = [];
 int cycles = args.Length == 0 ? 100 : int.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture);
@@ -54,7 +55,7 @@ if (transport)
 }
 builder.Services.AddRazorComponents().AddInteractiveServerComponents(options =>
 {
-    if (recovery) options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromSeconds(8);
+    if (recovery || expired) options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromSeconds(8);
     if (reconnect) options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromSeconds(15);
 });
 builder.Services.AddOmniComponents();
@@ -84,7 +85,7 @@ try
     }
     if (transport)
     {
-        await app.Services.GetRequiredService<HttpTrial>().RunAsync(browser, app.Urls.Single(), counters);
+        await app.Services.GetRequiredService<HttpTrial>().RunAsync(browser, app.Urls.Single(), counters, expired);
         return;
     }
     if (recovery)
