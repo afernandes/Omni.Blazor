@@ -7,6 +7,45 @@ namespace Omni.Blazor.BrowserTests;
 [Collection(BrowserCollection.Name)]
 public sealed class DataFormBrowserTests(BrowserFixture fixture)
 {
+    [Theory]
+    [InlineData("light", "#1847b9", "#ffffff", "#f0fdfa", "#134e4a")]
+    [InlineData("dark", "#5eead4", "#042f2e", "#0f172a", "#f1f5f9")]
+    public async Task DataForm_ExportedThemeAndInvalidSubmission_KeepsContrastAndKeyboardFocus(
+        string mode, string accent, string foreground, string surface, string text)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/theme-picker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var studio = page.GetByTestId("theme-studio");
+        await studio.GetByText("Código e importação").ClickAsync();
+        var json = System.Text.Json.JsonSerializer.Serialize(new { accent, foreground, surface, text, radius = 12, gap = 16 });
+        await studio.GetByLabel("Importar JSON").FillAsync(json);
+        await studio.GetByText("Aplicar JSON").ClickAsync();
+        var export = studio.GetByLabel("CSS do tema");
+        await Assertions.Expect(export).ToHaveValueAsync(new System.Text.RegularExpressions.Regex(
+            surface, System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+        var css = await export.InputValueAsync();
+
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/data-form");
+        await page.GetByTestId("data-form-interactive").WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        await page.EvaluateAsync("mode => document.documentElement.dataset.theme = mode", mode);
+        await page.AddStyleTagAsync(new() { Content = css + "\n* { transition: none !important; }" });
+        var form = page.Locator(".omni-data-form").First;
+        var input = form.Locator("input[name=Nome]");
+        await form.EvaluateAsync("form => form.parentElement.classList.add('brand')");
+        var actual = await input.EvaluateAsync<string>("e => getComputedStyle(e).getPropertyValue('--omni-bg').trim()");
+        Assert.Equal(surface, actual, ignoreCase: true);
+        await form.GetByRole(AriaRole.Button, new() { Name = "Salvar cliente" }).PressAsync("Enter");
+        await Assertions.Expect(input).ToHaveAttributeAsync("aria-invalid", "true");
+        var link = form.Locator(".omni-data-form-validation-link").First;
+        await link.PressAsync("Enter");
+        await Assertions.Expect(input).ToBeFocusedAsync();
+        var result = await form.RunAxe();
+        Assert.True(!result.Violations.Any(), string.Join(Environment.NewLine, result.Violations.SelectMany(
+            violation => violation.Nodes.Select(node => $"{violation.Id} {node.Target.Selector} {string.Join(" ", node.Any.Select(check => check.Message))}"))));
+    }
+
     [Fact]
     public async Task Submit_RapidClicksAndNativeSubmit_ConfirmsOnlyOnce()
     {
