@@ -26,6 +26,45 @@ public class OmniCalendarTests : TestContextBase
         Assert.All(cut.FindAll(".omni-calendar-year"), year => Assert.InRange(int.Parse(year.TextContent), 1, 9999));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KeyDown_AnnotatedDay_UpdatesDescriptionWithoutOpeningPopup(bool useTitle)
+    {
+        var date = new DateOnly(2026, 12, 24);
+        var cut = Render<OmniCalendar>(p => p
+            .Add(c => c.Selected, date)
+            .Add(c => c.DateRender, args =>
+            {
+                if (args.Date != date.AddDays(1)) return;
+                if (useTitle) args.Attributes["title"] = "Holiday";
+                else args.Tooltip = "Holiday";
+            }));
+        var grid = cut.Find(".omni-calendar-grid");
+        grid.KeyDown("ArrowRight");
+        var day = cut.Find(".omni-calendar-day-focused");
+        Assert.Equal("Holiday", day.GetAttribute("aria-description"));
+        Assert.False(day.HasAttribute("title"));
+        var id = grid.GetAttribute("aria-describedby");
+        Assert.False(string.IsNullOrEmpty(id));
+        Assert.Equal("Holiday", cut.Find($"#{id}").TextContent);
+        grid.KeyDown("ArrowLeft");
+        Assert.Empty(cut.Find($"#{id}").TextContent);
+        Assert.Empty(cut.FindAll("[role=tooltip]"));
+    }
+
+    [Fact]
+    public void KeyDown_ArrowWithGridAlreadyFocused_DoesNotScheduleAnotherFocus()
+    {
+        var cut = Render<OmniCalendar>(p => p.Add(c => c.AutoFocus, true));
+        var focus = Assert.Single(JSInterop.Invocations,
+            call => call.Identifier.EndsWith(".focus", StringComparison.Ordinal));
+        var grid = cut.Find(".omni-calendar-grid");
+        grid.KeyDown("ArrowRight");
+        grid.KeyDown("PageDown");
+        Assert.Single(JSInterop.Invocations, call => call.Identifier == focus.Identifier);
+    }
+
     [Fact]
     public void Renders_calendar_with_base_class()
     {

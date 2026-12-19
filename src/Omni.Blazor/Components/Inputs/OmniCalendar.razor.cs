@@ -8,6 +8,7 @@ public partial class OmniCalendar : IAsyncDisposable
 {
     [Inject] private IOmniInputsJsModule Inputs { get; set; } = default!;
     private ElementRegistration? _keys;
+    private readonly string _dayDescriptionId = $"omni-calendar-description-{Guid.NewGuid():N}";
 
     private static bool IsValidDay(int number) => number >= 0 && number <= DateOnly.MaxValue.DayNumber;
 

@@ -216,7 +216,7 @@ public partial class OmniAutoComplete<TItem>
 
     private Task RetryProviderAsync() => LoadProviderPageAsync(append: false, applyDebounce: false);
 
-    private async Task LoadProviderPageAsync(bool append, bool applyDebounce)
+    private async Task LoadProviderPageAsync(bool append, bool applyDebounce, bool advance = false)
     {
         var provider = ItemsProvider;
         if (provider is null || IsDisposed) return;
@@ -248,6 +248,8 @@ public partial class OmniAutoComplete<TItem>
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
 
             _filtered.AddRange(page.Items);
+            if (advance && _highlightedIndex == skip - 1 && _filtered.Count > skip)
+                _highlightedIndex = skip;
             _providerTotalCount = Math.Min(maxItems, page.TotalCount);
             _highlightedIndex = Math.Clamp(_highlightedIndex, 0, Math.Max(0, _filtered.Count - 1));
         }
@@ -298,6 +300,11 @@ public partial class OmniAutoComplete<TItem>
         switch (args.Key)
         {
             case "ArrowDown":
+                if (!_loading && _providerError is null && CanLoadMore && _highlightedIndex == _filtered.Count - 1)
+                {
+                    await LoadProviderPageAsync(append: true, applyDebounce: false, advance: true);
+                    return;
+                }
                 _highlightedIndex = Math.Min(_filtered.Count - 1, _highlightedIndex + 1);
                 break;
             case "ArrowUp":
@@ -310,6 +317,11 @@ public partial class OmniAutoComplete<TItem>
                 _highlightedIndex = Math.Max(0, _filtered.Count - 1);
                 break;
             case "Enter":
+                if (_providerError is not null)
+                {
+                    await RetryProviderAsync();
+                    return;
+                }
                 if (ActiveOptionId is not null)
                     await SelectAsync(_filtered[_highlightedIndex]);
                 break;

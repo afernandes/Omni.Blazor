@@ -9,6 +9,7 @@ namespace Omni.Blazor.Components;
 
 public partial class OmniPopover
 {
+    internal bool IsPanelOpen => _open;
     internal string PanelId => $"{_id}-panel";
 
     private bool _closingFromKeyboard;

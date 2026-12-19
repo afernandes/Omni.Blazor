@@ -151,6 +151,71 @@ public class OmniFileManagerTests : TestContextBase
         });
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task UploadAsync_SourceChanged_CancelsAndSuppressesLateCompletion(bool changePath, bool fail)
+    {
+        var original = new FakeProvider();
+        var current = new FakeProvider();
+        var changes = 0;
+        var errors = 0;
+        var cut = Render<OmniFileManager>(p => p
+            .Add(c => c.Provider, original)
+            .Add(c => c.Capabilities, FileManagerCapabilities.Upload)
+            .Add(c => c.ItemsChanged, () => changes++)
+            .Add(c => c.OperationFailed, _ => errors++));
+        var args = new InputFileChangeEventArgs([new Inputs.UploadBrowserFile("old.txt")]);
+        var pending = cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(args));
+        var token = await original.Started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        if (changePath)
+            cut.Render(p => p.Add(c => c.Path, "/docs"));
+        else
+            cut.Render(p => p.Add(c => c.Provider, current));
+
+        var cancelled = token.IsCancellationRequested;
+        var busy = cut.Instance.IsBusy;
+        if (fail)
+            original.Finished.SetException(new IOException("late failure"));
+        else
+            original.Finished.SetResult();
+        await pending;
+        Assert.True(cancelled);
+        Assert.False(busy);
+        Assert.Equal(0, changes);
+        Assert.Equal(0, errors);
+    }
+
+    [Fact]
+    public async Task UploadAsync_TransportFailure_AllowsReplacementAndReportsOnlyCurrentError()
+    {
+        var provider = new FakeProvider();
+        var errors = new List<Exception>();
+        var changes = 0;
+        var cut = Render<OmniFileManager>(p => p
+            .Add(c => c.Provider, provider)
+            .Add(c => c.Capabilities, FileManagerCapabilities.Upload)
+            .Add(c => c.ItemsChanged, () => changes++)
+            .Add(c => c.OperationFailed, errors.Add));
+        Task Send(string name) => cut.InvokeAsync(() => cut.FindComponent<InputFile>().Instance.OnChange
+            .InvokeAsync(new InputFileChangeEventArgs([new Inputs.UploadBrowserFile(name)])));
+
+        var failure = new IOException("transport failed");
+        provider.Finished.SetException(failure);
+        await Send("first.txt");
+        Assert.Same(failure, Assert.Single(errors));
+        Assert.False(cut.Instance.IsBusy);
+        Assert.Equal(0, changes);
+        provider.Finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        provider.Finished.SetResult();
+        await Send("replacement.txt");
+        Assert.Single(errors);
+        Assert.Equal(1, changes);
+        Assert.Equal("replacement.txt", provider.LastFile);
+    }
+
     private sealed class FakeProvider : IOmniFileManagerProvider
     {
         private readonly List<FileManagerEntry> _root =
@@ -161,6 +226,17 @@ public class OmniFileManagerTests : TestContextBase
         ];
 
         public FileManagerRequest? LastRequest { get; private set; }
+        public TaskCompletionSource<CancellationToken> Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public string? LastFile { get; private set; }
+        public TaskCompletionSource Finished { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public ValueTask UploadAsync(string parentPath, IReadOnlyList<IBrowserFile> files, CancellationToken cancellationToken)
+        {
+            LastFile = files.Single().Name;
+            Started.TrySetResult(cancellationToken);
+            return new ValueTask(Finished.Task);
+        }
+
         public int CreateCount { get; private set; }
         public int DeleteCount { get; private set; }
 

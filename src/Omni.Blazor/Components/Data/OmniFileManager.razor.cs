@@ -25,10 +25,9 @@ public partial class OmniFileManager
     private string _editorValue = string.Empty;
     private long _loadVersion;
     private int _disposeState;
-    private int _mutationState;
+    private CancellationTokenSource? _mutation;
     private int _totalCount;
     private bool _loading;
-    private bool _mutating;
     private bool _confirmDelete;
     private bool _sourceInitialized;
     private EditorMode _editorMode;
@@ -181,7 +180,7 @@ public partial class OmniFileManager
     public IReadOnlyList<FileManagerEntry> Items => _items;
 
     /// <summary>Whether a load or mutation is active.</summary>
-    public bool IsBusy => _loading || _mutating;
+    public bool IsBusy => _loading || Volatile.Read(ref _mutation) is not null;
 
     private IReadOnlyList<BreadcrumbSegment> Breadcrumbs => BuildBreadcrumbs(Path);
 
@@ -233,6 +232,9 @@ public partial class OmniFileManager
         {
             return;
         }
+
+        if (!ReferenceEquals(Provider, _lastProvider) || normalizedPath != _lastPath)
+            CancelSafely(Interlocked.Exchange(ref _mutation, null));
 
         _sourceInitialized = true;
         ObserveLoad(LoadAsync(changedOnlySearch, CancellationToken.None));
@@ -448,33 +450,32 @@ public partial class OmniFileManager
 
     private async Task RunMutationAsync(Func<CancellationToken, ValueTask> mutation)
     {
-        if (Provider is null || Interlocked.CompareExchange(ref _mutationState, 1, 0) != 0) return;
-
-        _mutating = true;
+        if (Provider is null || IsDisposed) return;
+        using var operation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken);
+        if (Interlocked.CompareExchange(ref _mutation, operation, null) is not null) return;
+        var token = operation.Token;
         _error = null;
         try
         {
             await InvokeAsync(StateHasChanged);
-            await mutation(_lifetimeToken);
-            _lifetimeToken.ThrowIfCancellationRequested();
+            token.ThrowIfCancellationRequested();
+            await mutation(token);
+            token.ThrowIfCancellationRequested();
             _confirmDelete = false;
             CancelEditor();
             await SetSelectedAsync(null);
-            await LoadAsync(useSearchDebounce: false, CancellationToken.None);
+            token.ThrowIfCancellationRequested();
+            await LoadAsync(useSearchDebounce: false, token);
+            token.ThrowIfCancellationRequested();
             if (ItemsChanged.HasDelegate) await ItemsChanged.InvokeAsync();
-        }
-        catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
-        {
         }
         catch (Exception exception)
         {
-            await PublishErrorAsync(exception);
+            if (!token.IsCancellationRequested) await PublishErrorAsync(exception);
         }
         finally
         {
-            _mutating = false;
-            Volatile.Write(ref _mutationState, 0);
-            if (!IsDisposed)
+            if (ReferenceEquals(Interlocked.CompareExchange(ref _mutation, null, operation), operation) && !IsDisposed)
             {
                 try
                 {
