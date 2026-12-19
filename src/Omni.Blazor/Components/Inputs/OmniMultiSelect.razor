@@ -89,8 +89,14 @@
                 }
                 else
                 {
+                    var options = FilteredItems;
+                    var choices = options as IReadOnlyList<TValue> ?? options?.ToArray() ?? [];
+                    @if (choices.Count == 0)
+                    {
+                        <div class="omni-select-status" role="status">@Texts.NoOptions</div>
+                    }
                     <OmniMultiListBox TValue="TValue"
-                                 Items="@FilteredItems"
+                                 Items="@choices"
                                  AriaLabel="@ChoiceLabel"
                                  aria-labelledby="@(Attributes?.GetValueOrDefault("aria-labelledby"))"
                                  Value="@(Value ?? Array.Empty<TValue>())"

@@ -55,10 +55,33 @@
 
     @if (_open)
     {
-        <div @ref="_panel" id="@($"{_id}-listbox")"
+        <div @ref="_panel"
              class="omni-select-panel"
-             role="listbox"
              @onclick:stopPropagation>
+            <div id="@($"{_id}-listbox")" role="listbox" aria-label="@EffectiveAriaLabel(selectedText)"
+                 aria-busy="@(_loading ? "true" : "false")">
+                @if (_providerError is null && _items.Count > 0)
+                {
+                    @for (var index = 0; index < _items.Count; index++)
+                    {
+                        var item = _items[index];
+                        var value = ValueSelector is not null ? ValueSelector(item) : item;
+                        var selected = EqualityComparer<TValue>.Default.Equals(Value, value);
+                        var active = index == _highlightedIndex;
+                        <button @key="item"
+                                type="button"
+                                id="@OptionId(index)"
+                                tabindex="-1"
+                                role="option"
+                                aria-selected="@(selected ? "true" : "false")"
+                                class="@OptionCss(active, selected)"
+                                @onclick="@(_ => SelectAsync(value))">
+                            <span class="omni-select-option-text">@TextOf(item)</span>
+                            @if (selected) { <OmniIcon Name="check" Size="ComponentSize.Sm" /> }
+                        </button>
+                    }
+                }
+            </div>
             @if (_providerError is not null)
             {
                 @if (ErrorTemplate is not null)
@@ -95,30 +118,11 @@
                 }
                 else
                 {
-                    <div class="omni-select-status">@EffectiveEmptyText</div>
+                    <div class="omni-select-status" role="status">@EffectiveEmptyText</div>
                 }
             }
             else
             {
-                @for (var index = 0; index < _items.Count; index++)
-                {
-                    var item = _items[index];
-                    var value = ValueSelector is not null ? ValueSelector(item) : item;
-                    var selected = EqualityComparer<TValue>.Default.Equals(Value, value);
-                    var active = index == _highlightedIndex;
-                    <button @key="item"
-                            type="button"
-                            id="@OptionId(index)"
-                            tabindex="-1"
-                            role="option"
-                            aria-selected="@(selected ? "true" : "false")"
-                            class="@OptionCss(active, selected)"
-                            @onclick="@(_ => SelectAsync(value))">
-                        <span class="omni-select-option-text">@TextOf(item)</span>
-                        @if (selected) { <OmniIcon Name="check" Size="ComponentSize.Sm" /> }
-                    </button>
-                }
-
                 @if (_loading)
                 {
                     <div class="omni-select-status" role="status">
