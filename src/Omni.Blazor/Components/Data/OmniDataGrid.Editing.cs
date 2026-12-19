@@ -10,6 +10,7 @@ public partial class OmniDataGrid<TItem>
     private bool _savingRow;
 
     private int? _editingRowIndex;
+    private bool _editingGroupedRow;
 
     private bool IsEditingRow(TItem row, int index = -1) =>
         _editingRowIndex == index && (typeof(TItem).IsValueType
@@ -21,6 +22,7 @@ public partial class OmniDataGrid<TItem>
         if (_savingRow || _editingRowIndex.HasValue || _editor.HasValue || _pasting || IsDataLoading) return;
         _editingRow = row;
         _editingRowIndex = index;
+        _editingGroupedRow = IsGroupMode;
     }
 
     private void CancelEdit()
@@ -33,9 +35,21 @@ public partial class OmniDataGrid<TItem>
     private void ReconcileRowEdit()
     {
         if (_editingRowIndex is not { } index || _savingRow) return;
-        if (EditMode == DataGridEditMode.None ||
-            (index >= 0 && (index >= _view.Count || !IsEditingRow(_view[index], index))))
+        if (EditMode == DataGridEditMode.None || _editingGroupedRow != IsGroupMode)
+        {
             CancelEdit();
+            return;
+        }
+        if (IsGroupMode)
+        {
+            if ((uint)index >= _flatGroupRows.Count || _flatGroupRows[index].Kind != GroupRowKind.Data ||
+                !IsEditingRow(_flatGroupRows[index].Item!, index))
+                CancelEdit();
+        }
+        else if (index >= 0 && (index >= _view.Count || !IsEditingRow(_view[index], index)))
+        {
+            CancelEdit();
+        }
     }
 
     private async Task SaveAsync(TItem row, int index = -1)

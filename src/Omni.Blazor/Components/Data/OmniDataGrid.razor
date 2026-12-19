@@ -385,7 +385,7 @@
                     }
                     else
                     {
-                        @if (Virtualize && (RangeEnabled || IndexedRows))
+                        @if (Virtualize && (RangeEnabled || IndexedRows || EditMode != DataGridEditMode.None))
                         {
                             <OmniVirtualize TItem="int" Items="@RangeIndices" SpacerElement="tr"
                                             ItemSize="@RowHeight" OverscanCount="@OverscanCount">
@@ -814,7 +814,8 @@
         GroupRowKind Kind,
         GroupNode? Node,
         string Path,
-        TItem? Item);
+        TItem? Item,
+        int EditIndex = -1);
 
     /// <summary>True when at least one column is grouped (and not in tree mode).</summary>
     private bool IsGroupMode => _groupLevels.Count > 0 && !IsHierarchyMode;
@@ -1724,7 +1725,7 @@
         {
             foreach (var item in node.Items)
             {
-                _flatGroupRows.Add(new GroupRow(GroupRowKind.Data, null, path, item));
+                _flatGroupRows.Add(new GroupRow(GroupRowKind.Data, null, path, item, _flatGroupRows.Count));
             }
         }
 
@@ -2153,9 +2154,10 @@
         }
     };
 
-    private RenderFragment RenderFlatRowFragment(TItem row, int rowIndex = -1) => __builder =>
+    private RenderFragment RenderFlatRowFragment(TItem row, int rowIndex = -1, int? groupIndex = null) => __builder =>
     {
-        var isEditing = IsEditingRow(row, rowIndex);
+        var editIndex = groupIndex ?? rowIndex;
+        var isEditing = IsEditingRow(row, editIndex);
         var isSelected = (AllowMultiSelection && Selection.Contains(row)) || IsSingleRowSelected(row);
         var isExpanded = DetailTemplate is not null && _expanded.Contains(row);
         <tr class="@RowCss(row, isEditing, isSelected)"
@@ -2231,7 +2233,7 @@
                     {
                         <OmniButton Icon="check" IconOnly Variant="ButtonVariant.Primary" Size="ComponentSize.Sm"
                                      aria-label="@Texts.Save" Disabled="@_savingRow"
-                                     OnClick="@(_ => SaveAsync(row, rowIndex))" />
+                                     OnClick="@(_ => SaveAsync(row, editIndex))" />
                         <OmniButton Icon="x" IconOnly Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
                                      aria-label="@Texts.Cancel" Disabled="@_savingRow"
                                      OnClick="@(_ => CancelEdit())" />
@@ -2240,7 +2242,7 @@
                     {
                         <OmniButton Icon="edit" IconOnly Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
                                      aria-label="@Texts.Edit" Disabled="@(_savingRow || _editingRowIndex.HasValue || _editor.HasValue || _pasting)"
-                                     OnClick="@(_ => BeginEdit(row, rowIndex))" />
+                                     OnClick="@(_ => BeginEdit(row, editIndex))" />
                     }
                 </td>
             }
@@ -2263,7 +2265,7 @@
     {
         GroupRowKind.Header => RenderGroupHeaderFragment(row.Node!, row.Path),
         GroupRowKind.Footer => RenderGroupFooterFragment(row.Node!),
-        _ => RenderFlatRowFragment(row.Item!)
+        _ => RenderFlatRowFragment(row.Item!, groupIndex: row.EditIndex)
     };
 
     // Cabeçalho colapsável de um grupo.
