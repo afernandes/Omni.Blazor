@@ -16,16 +16,19 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
         await page.SetViewportSizeAsync(360, 800);
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.GetByTestId("select-interactive").WaitForAsync(new() { State = WaitForSelectorState.Attached });
         var trigger = page.GetByRole(AriaRole.Combobox, new() { Name = "Ano", Exact = true });
         await trigger.EvaluateAsync("""
             e => {
                 e.scrollIntoView({ block: 'center', behavior: 'instant' });
-                e.addEventListener('keydown', event => queueMicrotask(() => {
+                window.addEventListener('keydown', event => {
                     e.dataset.prevented = String(event.defaultPrevented);
-                }), { once: true });
+                }, { once: true });
             }
             """);
         await trigger.FocusAsync();
+        await trigger.ScrollIntoViewIfNeededAsync();
+        await Expect(trigger).ToBeInViewportAsync();
         var top = await trigger.EvaluateAsync<double>("e => e.getBoundingClientRect().top");
         await page.Keyboard.PressAsync(key);
         await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
@@ -42,6 +45,7 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
         await page.SetViewportSizeAsync(360, 540);
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.GetByTestId("select-interactive").WaitForAsync(new() { State = WaitForSelectorState.Attached });
         var trigger = page.GetByRole(AriaRole.Combobox, new() { Name = "Categoria remota", Exact = true });
         await trigger.PressAsync("ArrowDown");
         var list = page.GetByRole(AriaRole.Listbox, new() { Name = "Categoria remota", Exact = true });
@@ -69,6 +73,7 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
         await page.SetViewportSizeAsync(390, 510);
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.GetByTestId("select-interactive").WaitForAsync(new() { State = WaitForSelectorState.Attached });
         var trigger = page.Locator($".omni-section-demo {selector}").First;
         await trigger.EvaluateAsync("""
             e => {
@@ -81,7 +86,9 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
         await Expect(panel.Locator("[role=option]").First).ToBeVisibleAsync();
         await Expect(panel.Locator("xpath=..")).ToHaveAttributeAsync("popover", "manual");
         await Expect(trigger).ToHaveAttributeAsync("aria-controls", (await panel.GetAttributeAsync("id"))!);
-        await trigger.PressAsync("End");
+        await Expect(panel.Locator("xpath=..")).ToBeVisibleAsync();
+        await trigger.FocusAsync();
+        await page.Keyboard.PressAsync("End");
         var last = panel.Locator("[role=option]").Last;
         await Expect(trigger).ToHaveAttributeAsync("aria-activedescendant", (await last.GetAttributeAsync("id"))!);
         await Expect(last).ToBeInViewportAsync();

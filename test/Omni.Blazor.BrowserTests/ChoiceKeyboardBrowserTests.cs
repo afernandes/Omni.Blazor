@@ -16,6 +16,8 @@ public sealed class ChoiceKeyboardBrowserTests(BrowserFixture fixture)
         var list = page.GetByRole(AriaRole.Listbox, new() { Name = name, Exact = true });
         await list.EvaluateAsync("el => el.scrollIntoView({block: 'center', behavior: 'instant'})");
         await list.FocusAsync();
+        await list.ScrollIntoViewIfNeededAsync();
+        await Expect(list).ToBeInViewportAsync();
         var top = await list.EvaluateAsync<double>("el => el.getBoundingClientRect().top");
         foreach (var key in new[] { "End", "Home" })
         {

@@ -334,8 +334,9 @@ const ns = {};
 
     if (data.opts.closeOnEsc !== false) {
       data.keyHandler = function (e) {
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && !e.isComposing && !e.defaultPrevented) {
           e.stopPropagation();
+          element.querySelector('.omni-fab-trigger')?.focus({ preventScroll: true });
           try { dotnet.invokeMethodAsync('CloseAsync'); } catch { }
         }
       };
@@ -343,6 +344,7 @@ const ns = {};
     }
 
     element.__tvsFabMenu = data;
+    element.querySelector('.omni-fab-items button:enabled')?.focus({ preventScroll: true });
   };
 
   ns.fabMenuClose = function (element) {
