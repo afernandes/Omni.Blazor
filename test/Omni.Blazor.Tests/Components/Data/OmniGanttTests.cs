@@ -61,6 +61,16 @@ public class OmniGanttTests : TestContextBase
     // ─── Cross-cutting ────────────────────────────────────────────────────
 
     [Fact]
+    public async Task OnGanttColumnResized_AfterDisposal_IgnoresLateCallback()
+    {
+        var changes = 0;
+        var cut = RenderGanttWith(TwoColumns(), p => p.Add(g => g.ColumnResized, _ => { changes++; }));
+        await cut.InvokeAsync(cut.Instance.Dispose);
+        await cut.InvokeAsync(() => cut.Instance.OnGanttColumnResized(0, 260));
+        Assert.Equal(0, changes);
+    }
+
+    [Fact]
     public void Renders_root_nav_and_panes()
     {
         var cut = RenderGantt();

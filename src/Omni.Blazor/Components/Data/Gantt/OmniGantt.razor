@@ -427,9 +427,11 @@
         await base.SetParametersAsync(parameters);
     }
 
+    private bool _disposed;
+
     private async Task StartColumnResizeAsync(MouseEventArgs e, int index)
     {
-        if (index < 0 || index >= _columns.Count) return;
+        if (_disposed || index < 0 || index >= _columns.Count) return;
         _selfRef ??= DotNetObjectReference.Create(this);
         try
         {
@@ -444,7 +446,7 @@
     [JSInvokable]
     public Task OnGanttColumnResized(int index, double width)
     {
-        if (index < 0 || index >= _columns.Count) return Task.CompletedTask;
+        if (_disposed || index < 0 || index >= _columns.Count) return Task.CompletedTask;
         var col = _columns[index];
         col.SetWidth($"{Math.Round(width)}px");
         StateHasChanged();
@@ -455,6 +457,7 @@
 
     public void Dispose()
     {
+        _disposed = true;
         _selfRef?.Dispose();
         _selfRef = null;
     }
