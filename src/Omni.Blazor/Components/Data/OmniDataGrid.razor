@@ -882,6 +882,13 @@
         if (!_columns.Contains(col))
         {
             _columns.Add(col);
+            // Registration only changes the layout of a remote result.
+            if (DataProvider is not null)
+            {
+                _pendingFrozenLayout = true;
+                StateHasChanged();
+                return;
+            }
             ObserveTask(ApplyAndRenderAsync(), "OmniDataGrid.RegisterColumn");
         }
     }

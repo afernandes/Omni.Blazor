@@ -21,6 +21,49 @@ public sealed class GridRemoteWindowTests : TestContextBase
         }
     };
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RefreshAsync_VirtualMillionRows_OnlyLatestBoundedWindowSurvives(bool fail)
+    {
+        const int limit = 128;
+        var pending = new TaskCompletionSource<GridLoadResult<int>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var errors = new List<Exception>();
+        var cut = Render<OmniDataGrid<int>>(p => p
+            .Add(c => c.Columns, Columns(100))
+            .Add(c => c.Virtualize, true)
+            .Add(c => c.VirtualizeColumns, true)
+            .Add(c => c.MaxUnpagedItems, limit)
+            .Add(c => c.DataLoadFailed, errors.Add)
+            .Add(c => c.DataProvider, (state, token) =>
+            {
+                Assert.Equal(limit, state.Top);
+                if (++calls == 2)
+                {
+                    started.SetResult(token);
+                    return new ValueTask<GridLoadResult<int>>(pending.Task);
+                }
+                return ValueTask.FromResult(new GridLoadResult<int>(
+                    Enumerable.Range(calls * 1000, limit).ToArray(), 1_000_000));
+            }));
+        cut.WaitForAssertion(() => Assert.True(cut.Instance.DataLimitReached));
+        var slow = cut.InvokeAsync(cut.Instance.RefreshAsync);
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await cut.InvokeAsync(cut.Instance.RefreshAsync);
+        if (fail) pending.SetException(new IOException("stale"));
+        else pending.SetResult(new GridLoadResult<int>([7], 1));
+        await slow;
+        Assert.True(token.IsCancellationRequested);
+        Assert.Empty(errors);
+        Assert.True(cut.Instance.DataLimitReached);
+        Assert.Equal(3, calls);
+        var rows = cut.FindComponent<OmniVirtualize<int>>().Instance.Items;
+        Assert.Equal(Enumerable.Range(3000, limit), rows);
+        Assert.True(cut.FindAll("tbody tr").Count < limit);
+    }
+
     [Fact]
     public async Task RefreshAsync_RecoveryWindowDisconnects_RetryLoadsRemainingPage()
     {
@@ -356,6 +399,7 @@ public sealed class GridRemoteWindowTests : TestContextBase
             .Add(c => c.PageSize, 10));
         Assert.Equal(10, cut.FindAll("tbody tr").Count);
         await cut.FindAll(".omni-grid-pager button").Last().ClickAsync(new());
+        Assert.Equal(2, requests.Count);
         Assert.All(requests, request => Assert.Equal(10, request.Top));
         Assert.Equal(10, requests.Last().Skip);
         Assert.Equal(10, cut.FindAll("tbody tr").Count);

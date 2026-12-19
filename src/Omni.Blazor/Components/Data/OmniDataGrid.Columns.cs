@@ -98,8 +98,15 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
 
     private int? LogicalIndex(int index) => HasWindow || RangeEnabled ? PrefixCount + index + 1 : null;
 
+    private bool _pendingFrozenLayout;
+
     private void PrepareColumns()
     {
+        if (_pendingFrozenLayout)
+        {
+            _pendingFrozenLayout = false;
+            RecomputeFrozenStyles();
+        }
         var columns = VisibleColumns.ToArray();
         ReconcileRowEdit();
         SynchronizeRange(columns);
