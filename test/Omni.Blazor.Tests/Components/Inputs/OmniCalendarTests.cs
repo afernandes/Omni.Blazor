@@ -54,6 +54,18 @@ public class OmniCalendarTests : TestContextBase
     }
 
     [Fact]
+    public void KeyDown_ArrowWithGridAlreadyFocused_DoesNotScheduleAnotherFocus()
+    {
+        var cut = Render<OmniCalendar>(p => p.Add(c => c.AutoFocus, true));
+        var focus = Assert.Single(JSInterop.Invocations,
+            call => call.Identifier.EndsWith(".focus", StringComparison.Ordinal));
+        var grid = cut.Find(".omni-calendar-grid");
+        grid.KeyDown("ArrowRight");
+        grid.KeyDown("PageDown");
+        Assert.Single(JSInterop.Invocations, call => call.Identifier == focus.Identifier);
+    }
+
+    [Fact]
     public void Renders_calendar_with_base_class()
     {
         var cut = Render<OmniCalendar>();

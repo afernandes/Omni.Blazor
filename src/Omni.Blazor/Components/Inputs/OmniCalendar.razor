@@ -190,7 +190,6 @@
     private DateOnly _view;
     private DateOnly? _focusedDay;        // visually focused (keyboard nav), distinct from Selected
     private ElementReference _gridRef;
-    private bool _focusPending;           // request DOM focus on next render
     private bool _showYears;
     private bool _initialApplied;
     private int _firstDayNumber;
@@ -289,12 +288,6 @@
             try { await _gridRef.FocusAsync(); }
             catch { /* SSR or detached ref — ignore */ }
         }
-        if (_focusPending)
-        {
-            _focusPending = false;
-            try { await _gridRef.FocusAsync(); }
-            catch { }
-        }
     }
 
     private DayOfWeek FirstDow => FirstDayOfWeek ?? FormattingCulture.DateTimeFormat.FirstDayOfWeek;
@@ -385,7 +378,7 @@
             BuildDays();
             if (ViewMonthChanged.HasDelegate) await ViewMonthChanged.InvokeAsync(_view);
         }
-        _focusPending = true; // re-focus grid so keys keep working
+        // The same grid keeps focus. A delayed focus request would undo a subsequent Tab.
     }
 
     private async Task SelectDay(DateOnly day)
