@@ -6,16 +6,19 @@ namespace Omni.Blazor.Interactions;
 // A single synthetic record per trial. Each operation opens a fresh physical connection.
 internal sealed class TrialDatabase : IDisposable
 {
-    private readonly string _path = Path.GetTempFileName();
+    private readonly string _path;
+    private readonly bool _owned;
 
-    internal TrialDatabase()
+    internal TrialDatabase(Guid? databaseId = null)
     {
+        _owned = databaseId is null;
+        _path = databaseId is { } id ? Location(id) : Path.GetTempFileName();
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            CREATE TABLE entry (id INTEGER PRIMARY KEY, name TEXT NOT NULL, version INTEGER NOT NULL);
-            CREATE TABLE receipt (operation TEXT PRIMARY KEY, name TEXT NOT NULL, version INTEGER NOT NULL);
-            INSERT INTO entry VALUES (1, 'Ana', 1);
+            CREATE TABLE IF NOT EXISTS entry (id INTEGER PRIMARY KEY, name TEXT NOT NULL, version INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS receipt (operation TEXT PRIMARY KEY, name TEXT NOT NULL, version INTEGER NOT NULL);
+            INSERT OR IGNORE INTO entry VALUES (1, 'Ana', 1);
             """;
         command.ExecuteNonQuery();
     }
@@ -85,5 +88,10 @@ internal sealed class TrialDatabase : IDisposable
         return (true, null);
     }
 
-    public void Dispose() => File.Delete(_path);
+    internal static string Location(Guid id) => Path.Combine(Path.GetTempPath(), $"omni-{id:N}.db");
+
+    public void Dispose()
+    {
+        if (_owned) File.Delete(_path);
+    }
 }
