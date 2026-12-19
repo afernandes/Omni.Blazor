@@ -378,6 +378,49 @@ public sealed class OverlayInteractionBrowserTests(BrowserFixture fixture)
         Assert.Equal(new[] { 25, 0, 0 }, counts);
     }
 
+    [Theory]
+    [InlineData("listbox")]
+    [InlineData("dialog")]
+    [InlineData("menu")]
+    public async Task Open_LowViewport_KeepsAnchorVisibleAndContentScrollable(string role)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 400, height: 360);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var geometry = await page.EvaluateAsync<bool[]>("""
+            async role => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const anchor = document.body.appendChild(document.createElement('button'));
+                anchor.style.cssText = 'position:fixed;top:160px;left:20px;width:320px;height:40px;z-index:99998';
+                anchor.setAttribute('aria-controls', 'short-panel');
+                const panel = document.body.appendChild(document.createElement('div'));
+                panel.id = 'short-panel';
+                panel.role = role;
+                panel.style.cssText = 'position:fixed;width:320px;box-sizing:border-box;z-index:99999;transition:none';
+                panel.innerHTML = '<div style="height:500px">Content</div>';
+                try {
+                    if (role === 'menu') invoke('contextMenuOpen', [panel.id, panel, 0, 0, true, false, null]);
+                    else {
+                        panel.setAttribute('popover', 'manual');
+                        invoke('floatingPopoverOpen', [anchor, panel, 4]);
+                    }
+                    const rect = panel.getBoundingClientRect();
+                    panel.scrollTop = 50;
+                    return [document.elementFromPoint(100, 180) === anchor,
+                        rect.top >= 0 && rect.bottom <= innerHeight && (rect.bottom <= 160 || rect.top >= 200),
+                        rect.height > 80 && panel.scrollTop > 0];
+                } finally {
+                    if (role === 'menu') invoke('contextMenuClose', [panel.id, false]);
+                    else invoke('floatingPopoverClose', [panel]);
+                    panel.remove();
+                    anchor.remove();
+                }
+            }
+            """, role);
+        Assert.Equal(new[] { true, true, true }, geometry);
+    }
+
     [Fact]
     public async Task Popover_ShallowContainer_KeepsTriggerClickableAndRestoresPreferredSide()
     {
