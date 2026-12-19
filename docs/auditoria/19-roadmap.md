@@ -1,5 +1,7 @@
 # 19 · Roadmap incremental
 
+[Isolamento de memória, agregações e latência em Server e WebAssembly](desempenho-e-sobreposicoes.md)
+
 [Auditoria de circuitos, janelas remotas, memória e matriz de regressão](circuitos-e-janelas.md)
 
 **Retomada da biblioteca a partir do [lote 124](124-paleta.md)**
