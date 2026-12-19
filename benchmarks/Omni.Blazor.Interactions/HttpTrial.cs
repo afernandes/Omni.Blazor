@@ -105,6 +105,14 @@ internal sealed class HttpTrial : IDisposable
         var errors = new System.Collections.Concurrent.ConcurrentQueue<string>();
         context.Page += (_, page) => page.PageError += (_, error) => errors.Enqueue(error);
         var first = await context.NewPageAsync();
+        await first.AddInitScriptAsync("""
+            window.WebSocket = class extends WebSocket {
+                constructor(...args) {
+                    super(...args);
+                    if (new URL(this.url).pathname === '/_blazor') window.circuitSocket = this;
+                }
+            };
+            """);
         var second = await context.NewPageAsync();
         await Task.WhenAll(EditAsync(first, url, "Ana Maria"), EditAsync(second, url, "Ana B"));
         await first.Locator(".omni-data-grid-form-editor .omni-btn-primary").ClickAsync();
@@ -118,6 +126,9 @@ internal sealed class HttpTrial : IDisposable
             if (id != original.Id || _requests != 1)
                 throw new InvalidOperationException("Unexpected write or receipt ID.");
         }
+        await first.EvaluateAsync("() => window.circuitSocket.close(4001, 'Pending receipt')");
+        await first.WaitForFunctionAsync("() => window.circuitSocket.readyState === WebSocket.OPEN");
+        await Expect(pending).ToHaveTextAsync(id.ToString());
         var alert = first.GetByRole(AriaRole.Alert).Filter(new() { HasText = id.ToString() });
         var reconcile = alert.GetByRole(AriaRole.Button, new() { Name = "Consultar recibo" });
         await Expect(reconcile).ToBeVisibleAsync();
@@ -150,9 +161,9 @@ internal sealed class HttpTrial : IDisposable
         await CheckValidationAsync(first);
         if (!errors.IsEmpty)
             throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
-        if (counters.Opened != 2 || Volatile.Read(ref _validations) != 5)
-            throw new InvalidOperationException($"Expected 2 circuits and 5 validations, observed {counters.Opened} and {_validations}.");
-        Console.WriteLine("HTTP: 2 circuits, 4 POSTs, 1 commit, 1 receipt lookup, 2 conflicts, 5 validations (1 cancelled).");
+        if (counters.Opened != 2 || counters.Connected != 3 || Volatile.Read(ref _validations) != 5)
+            throw new InvalidOperationException($"Expected 2 circuits, 3 connections and 5 validations. Observed {counters.Opened}, {counters.Connected}, {_validations}.");
+        Console.WriteLine("HTTP: 2 circuits, 1 reconnect, 4 POSTs, 1 commit, 1 receipt lookup, 2 conflicts, 5 validations (1 cancelled).");
     }
 
     private static async Task EditAsync(IPage page, string url, string name)
