@@ -18,6 +18,8 @@ internal sealed class HttpTrial : IDisposable
     private int _receipts;
     private int _staleWrites;
     private int _validations;
+    private readonly TaskCompletionSource _slow = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal HttpClient Client { get; } = new() { Timeout = TimeSpan.FromSeconds(15) };
 
     internal void Map(WebApplication app)
@@ -69,9 +71,17 @@ internal sealed class HttpTrial : IDisposable
         return Results.Empty;
     }
 
-    private async Task<bool> ValidateAsync(string name, CancellationToken token)
+    private async Task<IResult> ValidateAsync(string name, CancellationToken token)
     {
         Interlocked.Increment(ref _validations);
+        if (name == "offline")
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        if (name == "slow")
+        {
+            _slow.TrySetResult();
+            await _release.Task.WaitAsync(TimeSpan.FromSeconds(12), token);
+            return Results.Ok(false);
+        }
         if (name == "pending")
         {
             _started.TrySetResult();
@@ -85,7 +95,7 @@ internal sealed class HttpTrial : IDisposable
                 throw;
             }
         }
-        return name != "bad";
+        return Results.Ok(name != "bad");
     }
 
     internal async Task RunAsync(IBrowser browser, string url, CircuitCounters counters)
@@ -136,9 +146,9 @@ internal sealed class HttpTrial : IDisposable
         await CheckValidationAsync(first);
         if (!errors.IsEmpty)
             throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
-        if (counters.Opened != 2 || Volatile.Read(ref _validations) != 3)
-            throw new InvalidOperationException($"Expected 2 circuits and 3 validations, observed {counters.Opened} and {_validations}.");
-        Console.WriteLine("HTTP: 2 circuits, 4 POSTs, 1 commit, 1 receipt lookup, 2 conflicts, 3 validations (1 cancelled).");
+        if (counters.Opened != 2 || Volatile.Read(ref _validations) != 5)
+            throw new InvalidOperationException($"Expected 2 circuits and 5 validations, observed {counters.Opened} and {_validations}.");
+        Console.WriteLine("HTTP: 2 circuits, 4 POSTs, 1 commit, 1 receipt lookup, 2 conflicts, 5 validations (1 cancelled).");
     }
 
     private static async Task EditAsync(IPage page, string url, string name)
@@ -171,6 +181,11 @@ internal sealed class HttpTrial : IDisposable
         await submit.ClickAsync();
         await Expect(section).ToContainTextAsync("Nome indisponível");
         await Expect(accepted).ToHaveTextAsync("0");
+        await FillAsync("offline");
+        await submit.ClickAsync();
+        await Expect(section).ToContainTextAsync("Serviço indisponível");
+        await Expect(accepted).ToHaveTextAsync("0");
+
         await FillAsync("pending");
         await submit.ClickAsync();
         await _started.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -179,8 +194,17 @@ internal sealed class HttpTrial : IDisposable
         await Expect(input).ToHaveCountAsync(0);
         await Expect(accepted).ToHaveTextAsync("0");
         await toggle.ClickAsync();
-        await FillAsync("ok");
+        var check = section.GetByText("Validar agora", new() { Exact = true });
+        await FillAsync("slow");
+        await check.ClickAsync();
+        await _slow.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await FillAsync("current");
         await submit.ClickAsync();
+        await Expect(accepted).ToHaveTextAsync("1");
+        _release.TrySetResult();
+        await Expect(section.Locator("#completed")).ToHaveTextAsync("slow=False");
+        await Expect(section).Not.ToContainTextAsync("Nome indisponível");
+        await Expect(section).Not.ToContainTextAsync("Serviço indisponível");
         await Expect(accepted).ToHaveTextAsync("1");
     }
 

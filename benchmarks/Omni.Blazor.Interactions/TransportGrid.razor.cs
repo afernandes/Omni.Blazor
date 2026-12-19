@@ -18,6 +18,8 @@ public partial class TransportGrid
     private readonly CancellationTokenSource _lifetime = new();
     private readonly RecoveryRow _model = new();
     private OmniDataGridForm<RecoveryRow, int>? _grid;
+    private OmniDataForm<RecoveryRow>? _form;
+    private string _completed = "";
     private string _edited = "";
     private int _accepted;
     private bool _visible = true;
@@ -29,10 +31,28 @@ public partial class TransportGrid
             await _grid.ResolveMutationAsync(id, true, row);
     }
 
+    private async Task CheckAsync()
+    {
+        if (!_visible || _form is null) return;
+        var name = _model.Name;
+        bool valid = await _form.ValidateAsync(_lifetime.Token);
+        _completed = $"{name}={valid}";
+    }
+
     private async Task ValidateAsync(EditContext context, ValidationMessageStore messages, CancellationToken token)
     {
-        if (!await Provider.ValidateAsync(_model.Name, token))
-            messages.Add(context.Field(nameof(RecoveryRow.Name)), "Nome indisponível");
+        var name = _model.Name;
+        var field = context.Field(nameof(RecoveryRow.Name));
+        try
+        {
+            // Simulate a provider that ignores supersession but still respects disposal.
+            if (!await Provider.ValidateAsync(name, name == "slow" ? _lifetime.Token : token))
+                messages.Add(field, "Nome indisponível");
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable)
+        {
+            messages.Add(field, "Serviço indisponível");
+        }
     }
 
     public void Dispose()

@@ -9,11 +9,13 @@
 <section id="validation">
     @if (_visible)
     {
-        <OmniDataForm TModel="RecoveryRow" Model="_model" Schema="Fields"
+        <OmniDataForm @ref="_form" TModel="RecoveryRow" Model="_model" Schema="Fields"
                       ValidationDelay="60000" ValidationAsyncWithCancellation="ValidateAsync" SubmitText="Verificar"
                       FieldChanged="@(_ => _edited = _model.Name)" OnValidSubmit="@(_ => _accepted++)" />
     }
     <OmniButton Text="Alternar formulário" OnClick="@(_ => _visible = !_visible)" />
+    <OmniButton Text="Validar agora" OnClick="@(_ => CheckAsync())" />
+    <output id="completed">@_completed</output>
     <output id="edited">@_edited</output>
     <output id="accepted">@_accepted</output>
 </section>
