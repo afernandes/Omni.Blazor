@@ -21,6 +21,41 @@ public sealed class GridRemoteWindowTests : TestContextBase
         }
     };
 
+    [Fact]
+    public void Register_LocalHundredColumns_ShapesOnceAndKeepsPage()
+    {
+        var visited = 0;
+        IEnumerable<int> Rows()
+        {
+            for (var i = 0; i < 10_000; i++)
+            {
+                visited++;
+                yield return i;
+            }
+        }
+
+        var cut = Render<OmniDataGrid<int>>(p => p
+            .Add(c => c.Data, Rows())
+            .Add(c => c.PageSize, 10)
+            .Add(c => c.Columns, Columns(100)));
+        Assert.Equal(10_000, visited);
+        Assert.Equal(1, cut.Instance.ShapeApplyCount);
+        Assert.Equal(100, cut.FindAll("thead th").Count);
+        Assert.Equal(10, cut.FindAll("tbody tr").Count);
+    }
+
+    [Fact]
+    public async Task Register_ActiveSearch_ReappliesPredicateToNewColumn()
+    {
+        var cut = Render<OmniDataGrid<int>>(p => p
+            .Add(c => c.Data, new[] { 42, 55 })
+            .Add(c => c.AllowSearch, true)
+            .Add(c => c.Columns, Columns(0)));
+        await cut.Find(".omni-grid-search input").InputAsync("42");
+        cut.Render(p => p.Add(c => c.Columns, Columns(1)));
+        Assert.Equal("42", Assert.Single(cut.FindAll("tbody td")).TextContent.Trim());
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
