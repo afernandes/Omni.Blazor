@@ -18,6 +18,7 @@ public partial class TransportGrid
     private readonly CancellationTokenSource _lifetime = new();
     private readonly RecoveryRow _model = new();
     private OmniDataGridForm<RecoveryRow, int>? _grid;
+    private string _edited = "";
     private int _accepted;
     private bool _visible = true;
 

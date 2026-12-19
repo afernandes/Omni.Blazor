@@ -11,8 +11,9 @@
     {
         <OmniDataForm TModel="RecoveryRow" Model="_model" Schema="Fields"
                       ValidationDelay="60000" ValidationAsyncWithCancellation="ValidateAsync" SubmitText="Verificar"
-                      OnValidSubmit="@(_ => _accepted++)" />
+                      FieldChanged="@(_ => _edited = _model.Name)" OnValidSubmit="@(_ => _accepted++)" />
     }
     <OmniButton Text="Alternar formulário" OnClick="@(_ => _visible = !_visible)" />
+    <output id="edited">@_edited</output>
     <output id="accepted">@_accepted</output>
 </section>

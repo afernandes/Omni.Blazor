@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Omni.Blazor/Omni.Blazor.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Microsoft.Playwright" />
     <None Update="measure.js" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

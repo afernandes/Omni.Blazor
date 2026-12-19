@@ -5,7 +5,8 @@ using Omni.Blazor;
 using Omni.Blazor.Interactions;
 
 bool recovery = args is ["--recovery"];
-bool transport = args is ["--http"];
+bool transport = args is ["--http"] or ["--http", _];
+string engine = transport && args.Length == 2 ? args[1] : "chromium";
 if (recovery || transport) args = [];
 int cycles = args.Length == 0 ? 100 : int.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture);
 int pause = args.Length < 2 ? 0 : int.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture);
@@ -47,7 +48,14 @@ await app.StartAsync();
 try
 {
     using var playwright = await Playwright.CreateAsync();
-    await using var browser = await playwright.Chromium.LaunchAsync();
+    var browserType = engine switch
+    {
+        "chromium" => playwright.Chromium,
+        "firefox" => playwright.Firefox,
+        "webkit" => playwright.Webkit,
+        _ => throw new ArgumentException($"Unknown browser {engine}.")
+    };
+    await using var browser = await browserType.LaunchAsync();
     if (transport)
     {
         await app.Services.GetRequiredService<HttpTrial>().RunAsync(browser, app.Urls.Single(), counters);
