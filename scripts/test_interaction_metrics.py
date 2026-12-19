@@ -1,0 +1,46 @@
+import unittest
+import xml.etree.ElementTree as ET
+
+from check_interaction_metrics import check, summarize
+
+
+class InteractionMetricsTests(unittest.TestCase):
+    def setUp(self):
+        self.root = ET.fromstring("""
+            <TestRun xmlns="urn:trx"><Results>
+              <UnitTestResult outcome="Passed"
+                  testName="Demo.InteractionMetricsBrowserTests.Open_KeyboardAfterWarmup_Example">
+                <Output><StdOut>
+                  metrics before heap={"usedSize":100} dom={"nodes":20,"jsEventListeners":3}
+                  metrics uplinkMs=0 settle=False
+                  metrics after heap={"usedSize":90} dom={"nodes":21,"jsEventListeners":3}
+                  metrics dom samples=30 p50=1,20 p95=5,30 ms
+                  metrics position samples=30 p50=2.00 p95=6.00 ms
+                  metrics frame samples=30 p50=9.00 p95=12.00 ms
+                </StdOut></Output>
+              </UnitTestResult>
+            </Results></TestRun>""")
+
+    def test_summarize_mixed_locales_preserves_percentiles_and_growth(self):
+        report = summarize(self.root)
+        check(report)
+        self.assertEqual(5.3, report["milliseconds"]["dom"]["p95"])
+        self.assertEqual({"nodes": 1, "jsEventListeners": 0, "heapBytes": -10}, report["growth"])
+
+    def test_summarize_incomplete_or_inconsistent_run_rejects_sample(self):
+        output = self.root.find(".//{*}StdOut")
+        original = output.text
+        for old, new in (("samples=30", "samples=29"), ("uplinkMs=0", "uplinkMs=20"),
+                         ("9.00", "1.00"), ("12.00", "8.00")):
+            with self.subTest(new=new), self.assertRaises(ValueError):
+                output.text = original.replace(old, new)
+                summarize(self.root)
+
+    def test_check_sustained_growth_rejects_at_threshold(self):
+        for key in ("nodes", "jsEventListeners"):
+            report = summarize(self.root)
+            report["growth"][key] = 29
+            check(report)
+            report["growth"][key] = 30
+            with self.assertRaisesRegex(ValueError, key):
+                check(report)

@@ -1,5 +1,7 @@
 # 19 · Roadmap incremental
 
+[Latência, edição virtualizada, zoom e ciclos de CRUD](latencia-e-ciclos.md)
+
 [Isolamento de memória, agregações e latência em Server e WebAssembly](desempenho-e-sobreposicoes.md)
 
 [Auditoria de circuitos, janelas remotas, memória e matriz de regressão](circuitos-e-janelas.md)
