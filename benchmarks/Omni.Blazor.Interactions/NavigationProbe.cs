@@ -66,6 +66,74 @@ internal sealed class NavigationProbe
         Console.WriteLine($"Navigation: {cycles} cycles, 1 circuit, {cycles * 5} references, 0 alive.");
     }
 
+    internal static async Task IsolateAsync(IBrowser browser, string url, string directory)
+    {
+        Directory.CreateDirectory(directory);
+        await using var context = await browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+        var session = await context.NewCDPSessionAsync(page);
+        await session.SendAsync("HeapProfiler.enable");
+        foreach (var scenario in new[] { "control", "hidden", "text", "icon", "plain", "grid", "search", "editor", "list" })
+        {
+            await page.GotoAsync($"{url}/isolate/{scenario}");
+            var section = page.Locator($"[data-case='{scenario}']");
+            var toggle = page.Locator("#toggle");
+            for (var i = 1; i <= 12; i++)
+            {
+                await toggle.ClickAsync();
+                await Expect(section).ToHaveAttributeAsync("data-visible", "True");
+                await toggle.ClickAsync();
+                await Expect(section).ToHaveAttributeAsync("data-visible", "False");
+                if (i is 2 or 12) await CaptureAsync(session, directory, $"{scenario}-{i}");
+            }
+            if (scenario == "grid")
+            {
+                await toggle.ClickAsync();
+                await Expect(section).ToHaveAttributeAsync("data-visible", "True");
+                await section.EvaluateAsync("el => { window.gridCopy = el.cloneNode(true); }");
+                await toggle.ClickAsync();
+                await Expect(section).ToHaveAttributeAsync("data-visible", "False");
+                foreach (var mode in new[] { "clone", "unstyled" })
+                {
+                    if (mode == "unstyled")
+                        await page.EvaluateAsync("() => { for (const sheet of document.styleSheets) sheet.disabled = true; }");
+                    for (var i = 1; i <= 12; i++)
+                    {
+                        await page.EvaluateAsync("""
+                            async () => {
+                                const el = document.body.appendChild(window.gridCopy.cloneNode(true));
+                                await new Promise(requestAnimationFrame);
+                                el.getBoundingClientRect();
+                                el.remove();
+                            }
+                            """);
+                        if (i is 2 or 12) await CaptureAsync(session, directory, $"{mode}-{i}");
+                    }
+                }
+            }
+            Console.WriteLine($"Captured {scenario}");
+        }
+        // No Blazor runtime, library styles or interop on this document.
+        await page.GotoAsync("about:blank");
+        await page.SetContentAsync("<!doctype html><body></body>");
+        foreach (var tag in new[] { "tbody", "thead", "tfoot" })
+        {
+            for (var i = 1; i <= 12; i++)
+            {
+                await page.EvaluateAsync("""
+                    tag => {
+                        const table = document.body.appendChild(document.createElement('table'));
+                        table.appendChild(document.createElement(tag));
+                        table.getBoundingClientRect();
+                        table.remove();
+                    }
+                    """, tag);
+                if (i is 2 or 12) await CaptureAsync(session, directory, $"{tag}-{i}");
+            }
+        }
+        await session.DetachAsync();
+    }
+
     private static async Task CaptureAsync(ICDPSession session, string directory, string cycle)
     {
         var path = Path.Combine(directory, $"navigation-{cycle}.heapsnapshot");

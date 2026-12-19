@@ -22,8 +22,9 @@ if (args is ["--storage-host", var key] && Guid.TryParseExact(key, "N", out var 
 }
 
 bool recovery = args is ["--recovery"];
+bool isolation = args is ["--heap-isolation", _];
 bool phases = args is ["--heap-phases", _];
-string? snapshots = args is ["--heap-snapshots" or "--heap-phases", var folder] ? Path.GetFullPath(folder) : null;
+string? snapshots = args is ["--heap-snapshots" or "--heap-phases" or "--heap-isolation", var folder] ? Path.GetFullPath(folder) : null;
 bool prolonged = snapshots is not null || args is ["--navigation-long"];
 bool navigation = prolonged || args is ["--navigation"] or ["--navigation", _];
 bool expired = args is ["--http-expired"] or ["--http-expired", _];
@@ -79,6 +80,11 @@ try
         _ => throw new ArgumentException($"Unknown browser {engine}.")
     };
     await using var browser = await browserType.LaunchAsync();
+    if (isolation)
+    {
+        await NavigationProbe.IsolateAsync(browser, app.Urls.Single(), snapshots!);
+        return;
+    }
     if (navigation)
     {
         await NavigationProbe.RunAsync(browser, app.Urls.Single(), counters, prolonged, snapshots, phases);

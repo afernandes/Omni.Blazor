@@ -1,0 +1,38 @@
+@page "/isolate/{Scenario}"
+
+<button id="toggle" @onclick="Toggle">Toggle</button>
+<section data-case="@Scenario" data-visible="@_visible.ToString()">
+    @if (_visible)
+    {
+        @switch (Scenario)
+        {
+            case "control":
+                <input />
+                break;
+            case "hidden":
+                <OmniHidden />
+                break;
+            case "text":
+                <OmniTextBox />
+                break;
+            case "icon":
+                <OmniIcon Name="chevron-left" />
+                break;
+            case "plain":
+            case "grid":
+            case "search":
+                <OmniDataGrid TItem="int" Data="Rows" AllowPaging="@(Scenario != "plain")" AllowSearch="@(Scenario == "search")" PageSize="20">
+                    <Columns>
+                        <OmniDataGridColumn TItem="int" Title="Value" Property="@(value => value)" />
+                    </Columns>
+                </OmniDataGrid>
+                break;
+            case "editor":
+                <RecoveryGrid />
+                break;
+            case "list":
+                <Workload />
+                break;
+        }
+    }
+</section>
