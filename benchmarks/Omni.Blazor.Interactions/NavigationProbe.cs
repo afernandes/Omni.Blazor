@@ -7,13 +7,18 @@ internal sealed class NavigationProbe
 {
     internal List<WeakReference> References { get; } = [];
 
-    internal static async Task RunAsync(IBrowser browser, string url, CircuitCounters counters, bool prolonged)
+    internal static async Task RunAsync(IBrowser browser, string url, CircuitCounters counters, bool prolonged, string? snapshots)
     {
         await using var context = await browser.NewContextAsync();
         var page = await context.NewPageAsync();
         await page.GotoAsync(url + "/audit/end");
         var cdp = browser.BrowserType.Name == "chromium" ? await context.NewCDPSessionAsync(page) : null;
         await using var tracked = await page.EvaluateHandleAsync("() => []");
+        if (snapshots is not null && cdp is not null)
+        {
+            Directory.CreateDirectory(snapshots);
+            await cdp.SendAsync("HeapProfiler.enable");
+        }
         int cycles = cdp is null ? 25 : prolonged ? 500 : 100;
         for (int i = 0; i < cycles; i++)
         {
@@ -36,6 +41,8 @@ internal sealed class NavigationProbe
                     await SampleBrowserAsync(cdp, tracked, i + 1);
                     // Only keep the current batch of probes. Accumulating WeakRefs inflates the measured heap.
                     await tracked.EvaluateAsync("refs => { refs.length = 0; }");
+                    if (snapshots is not null && (i + 1) is 100 or 300 or 500)
+                        await CaptureAsync(cdp, snapshots, i + 1);
                 }
             }
         }
@@ -49,6 +56,32 @@ internal sealed class NavigationProbe
         if (counters.Opened != 1)
             throw new InvalidOperationException($"Unexpected circuit count {counters.Opened}.");
         Console.WriteLine($"Navigation: {cycles} cycles, 1 circuit, {cycles * 5} references, 0 alive.");
+    }
+
+    private static async Task CaptureAsync(ICDPSession session, string directory, int cycle)
+    {
+        var path = Path.Combine(directory, $"navigation-{cycle}.heapsnapshot");
+        var chunks = new System.Text.StringBuilder();
+        void Collect(object? sender, CDPEvent message)
+        {
+            if (message.Method == "HeapProfiler.addHeapSnapshotChunk" && message.Params is { } data)
+                chunks.Append(data.GetProperty("chunk").GetString());
+        }
+
+        session.AnyEvent += Collect;
+        try
+        {
+            await session.SendAsync("HeapProfiler.takeHeapSnapshot");
+        }
+        finally
+        {
+            session.AnyEvent -= Collect;
+        }
+
+        if (chunks.Length == 0) throw new InvalidOperationException("Empty heap snapshot.");
+        await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        await using var writer = new StreamWriter(output);
+        await writer.WriteAsync(chunks);
     }
 
     private static async Task SampleBrowserAsync(ICDPSession session, IJSHandle references, int cycles)
