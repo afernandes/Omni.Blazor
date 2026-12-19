@@ -18,34 +18,63 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture, ITestOutput
         await page.GetByTestId("data-grid-form-interactive").WaitForAsync(
             new LocatorWaitForOptions { State = WaitForSelectorState.Attached });
 
-        ILocator standalone = page.GetByTestId("data-grid-form-standalone");
-        await standalone.GetByRole(AriaRole.Button, new() { Name = "Adicionar", Exact = true }).ClickAsync();
-        ILocator editor = standalone.GetByRole(AriaRole.Dialog, new() { Name = "Novo cliente" });
-        await editor.GetByRole(AriaRole.Textbox, new() { Name = "Nome" }).FillAsync("Cliente browser");
-        await editor.GetByRole(AriaRole.Textbox, new() { Name = "E-mail" }).FillAsync("browser@exemplo.com");
-        await editor.GetByRole(AriaRole.Button, new() { Name = "Salvar", Exact = true }).ClickAsync();
+        var cycles = int.Parse(Environment.GetEnvironmentVariable("OMNI_CRUD_CYCLES") ?? "1",
+            System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(cycles, 1, 1000);
+        var session = cycles > 1 ? await context.NewCDPSessionAsync(page) : null;
+        if (session is not null) await page.EvaluateAsync("() => { window.crudProbes = []; }");
 
-        ILocator createdRow = standalone.Locator("tbody tr").Filter(
-            new LocatorFilterOptions { HasTextString = "Cliente browser" });
-        await createdRow.WaitForAsync();
-        await createdRow.GetByRole(AriaRole.Button, new() { Name = "Editar", Exact = true }).ClickAsync();
-        editor = standalone.GetByRole(AriaRole.Dialog, new() { Name = "Editar — Cliente browser" });
-        await editor.GetByRole(AriaRole.Textbox, new() { Name = "Nome" }).FillAsync("Cliente browser editado");
-        await editor.GetByRole(AriaRole.Button, new() { Name = "Salvar", Exact = true }).ClickAsync();
+        async Task TrackAsync(ILocator dialog)
+        {
+            if (session is not null)
+                await dialog.EvaluateAsync("el => { window.crudProbes.push(new WeakRef(el)); }");
+        }
 
-        ILocator editedRow = standalone.Locator("tbody tr").Filter(
-            new LocatorFilterOptions { HasTextString = "Cliente browser editado" });
-        await editedRow.WaitForAsync();
-        await editedRow.GetByRole(AriaRole.Button, new() { Name = "Mais ações", Exact = true }).ClickAsync();
-        await page.GetByRole(AriaRole.Menuitem, new() { NameRegex = new(@"^Remover\b") }).ClickAsync();
-        ILocator confirmation = standalone.GetByRole(AriaRole.Alertdialog);
-        await confirmation.GetByText("Excluir o cliente Cliente browser editado?").WaitForAsync();
-        await confirmation.GetByRole(AriaRole.Button, new() { Name = "Confirmar", Exact = true }).ClickAsync();
-        await editedRow.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+        for (int cycle = 1; cycle <= cycles; cycle++)
+        {
+            ILocator standalone = page.GetByTestId("data-grid-form-standalone");
+            await standalone.GetByRole(AriaRole.Button, new() { Name = "Adicionar", Exact = true }).ClickAsync();
+            ILocator clientDialog = standalone.GetByRole(AriaRole.Dialog, new() { Name = "Novo cliente" });
+            await TrackAsync(clientDialog);
+            await clientDialog.GetByRole(AriaRole.Textbox, new() { Name = "Nome" }).FillAsync("Cliente browser");
+            await clientDialog.GetByRole(AriaRole.Textbox, new() { Name = "E-mail" }).FillAsync("browser@exemplo.com");
+            await clientDialog.GetByRole(AriaRole.Button, new() { Name = "Salvar", Exact = true }).ClickAsync();
+
+            ILocator createdRow = standalone.Locator("tbody tr").Filter(
+                new LocatorFilterOptions { HasTextString = "Cliente browser" });
+            await createdRow.WaitForAsync();
+            await createdRow.GetByRole(AriaRole.Button, new() { Name = "Editar", Exact = true }).ClickAsync();
+            clientDialog = standalone.GetByRole(AriaRole.Dialog, new() { Name = "Editar — Cliente browser" });
+            await TrackAsync(clientDialog);
+            await clientDialog.GetByRole(AriaRole.Textbox, new() { Name = "Nome" }).FillAsync("Cliente browser editado");
+            await clientDialog.GetByRole(AriaRole.Button, new() { Name = "Salvar", Exact = true }).ClickAsync();
+
+            ILocator editedRow = standalone.Locator("tbody tr").Filter(
+                new LocatorFilterOptions { HasTextString = "Cliente browser editado" });
+            await editedRow.WaitForAsync();
+            await editedRow.GetByRole(AriaRole.Button, new() { Name = "Mais ações", Exact = true }).ClickAsync();
+            await page.GetByRole(AriaRole.Menuitem, new() { NameRegex = new(@"^Remover\b") }).ClickAsync();
+            ILocator confirmation = standalone.GetByRole(AriaRole.Alertdialog);
+            await TrackAsync(confirmation);
+            await confirmation.GetByText("Excluir o cliente Cliente browser editado?").WaitForAsync();
+            await confirmation.GetByRole(AriaRole.Button, new() { Name = "Confirmar", Exact = true }).ClickAsync();
+            await editedRow.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+
+            if (session is null || (cycle % 10 != 0 && cycle != cycles)) continue;
+            await session.SendAsync("HeapProfiler.collectGarbage");
+            var heap = await session.SendAsync("Runtime.getHeapUsage");
+            var dom = await session.SendAsync("Memory.getDOMCounters");
+            var alive = await page.EvaluateAsync<int>("""
+                () => (window.crudProbes = window.crudProbes.filter(ref => ref.deref())).length
+                """);
+            output.WriteLine($"crud cycles={cycle} alive={alive} heap={heap} dom={dom}");
+            Assert.InRange(alive, 0, 3); // Allow the last cycle, never a growing backlog.
+        }
+        if (session is not null) await session.DetachAsync();
 
         ILocator collection = page.GetByTestId("data-grid-form-collection");
         await collection.GetByRole(AriaRole.Button, new() { Name = "Adicionar", Exact = true }).ClickAsync();
-        editor = collection.GetByRole(AriaRole.Dialog, new() { Name = "Novo contato" });
+        ILocator editor = collection.GetByRole(AriaRole.Dialog, new() { Name = "Novo contato" });
         await editor.GetByRole(AriaRole.Textbox, new() { Name = "Tipo" }).FillAsync("E-mail");
         await editor.GetByRole(AriaRole.Textbox, new() { Name = "Contato" }).FillAsync("contato@exemplo.com");
         await editor.GetByRole(AriaRole.Button, new() { Name = "Salvar", Exact = true }).ClickAsync();
