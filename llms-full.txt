@@ -511,6 +511,7 @@ Parameters:
 - `Schema`: DataGridFormSchema<TItem, TKey> *required* — Immutable form, grid and operation schema.
 - `SelectedItems`: HashSet<TItem> — Externally controlled selected-item set used by schema-defined bulk actions.
 - `ShowOperationErrors`: bool — Shows operation failures in the component. Default true.
+- `VersionSelector`: Func<TItem, string> — Optional stable, nonempty row version captured before editing or deleting. Providers must also enforce concurrency atomically.
 - `ViewState`: DataGridViewState — Controlled DataGrid layout, sort, filter, grouping and search preferences.
 Events:
 - `ItemsChanged`: EventCallback<IList<TItem>> — Raised after a local collection mutation.
@@ -1826,6 +1827,7 @@ Parameters:
 - `Disabled`: bool — Disables every generated editor and the default submit button.
 - `EditContext`: EditContext — Existing Blazor edit context. Supply either EditContext or Model, never both. Its model must be a TModel instance.
 - `FocusFirstInvalidOnSubmit`: bool — Scrolls to and focuses the first invalid generated field after submit. Default true.
+- `GuardNavigationWithUnsavedChanges`: bool — Opt in to confirmation on navigation and browser unload while the edit context is modified. Mark it unmodified after confirmed persistence.
 - `IsTouched`: bool — Whether any generated field has changed since the last touched reset.
 - `Model`: TModel — Model instance edited by the generated fields. Supply either Model or EditContext, never both.
 - `ReadOnly`: bool — Makes every generated editor read-only.

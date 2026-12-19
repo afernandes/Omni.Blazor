@@ -12,6 +12,28 @@ namespace Omni.Blazor.Tests.Components.Navigation;
 public class OmniExitPromptTests : TestContextBase
 {
     [Fact]
+    public async Task DisposeAsync_AtivacaoPendente_RemoveProtecaoAposRegistro()
+    {
+        var pending = JSInterop.SetupVoid("omniBlazor.enableExitPrompt", _ => true);
+        var cut = Render<OmniExitPrompt>(p => p.Add(c => c.When, () => true));
+        var closing = cut.Instance.DisposeAsync().AsTask();
+        pending.SetVoidResult();
+        await closing.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        JSInterop.VerifyInvoke("omniBlazor.disableExitPrompt", 1);
+    }
+
+    [Fact]
+    public void Navegar_FalhaDaConfirmacaoNativa_PreservaPagina()
+    {
+        JSInterop.Setup<bool>("omniBlazor.confirm", _ => true).SetException(new InvalidOperationException());
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var original = nav.Uri;
+        Render<OmniExitPrompt>(p => p.Add(c => c.UseNativePrompt, true));
+        nav.NavigateTo("/outra");
+        Assert.Equal(original, nav.Uri);
+    }
+
+    [Fact]
     public void Renders_no_dom()
     {
         var cut = Render<OmniExitPrompt>();

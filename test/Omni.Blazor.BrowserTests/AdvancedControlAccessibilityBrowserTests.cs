@@ -8,6 +8,28 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class AdvancedControlAccessibilityBrowserTests(BrowserFixture fixture)
 {
     [Fact]
+    public async Task SchedulerForm_WeekendHeader_MeetsContrastInBothThemes()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/scheduler-form");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.GetByTestId("scheduler-form-interactive").WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        await page.AddStyleTagAsync(new() { Content = "* { transition: none !important }" });
+        await page.Locator(".omni-scheduler-nav-views [role=tab]").Nth(1).ClickAsync();
+        await Expect(page.Locator(".omni-scheduler-tv-dayhead.omni-weekend .omni-scheduler-tv-dow")).ToHaveCountAsync(2);
+
+        foreach (var mode in new[] { "light", "dark" })
+        {
+            await page.EvaluateAsync("mode => document.documentElement.dataset.theme = mode", mode);
+            var report = await page.RunAxe();
+            Assert.True(!report.Violations.Any(),
+                $"scheduler-form/week/{mode} " + string.Join(", ", report.Violations.SelectMany(v =>
+                    v.Nodes.Select(node => $"{v.Id} {node.Target.Selector}"))));
+        }
+    }
+
+    [Fact]
     public async Task Tree_ArrowThenTab_LeavesTheTreeOnFirstTab()
     {
         await using var context = await fixture.CreateContextAsync();

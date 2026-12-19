@@ -4150,6 +4150,13 @@
           "summary": "Additional content rendered in the DataGrid toolbar."
         },
         {
+          "name": "VersionSelector",
+          "kind": "parameter",
+          "type": "Func<TItem, string>",
+          "required": false,
+          "summary": "Optional stable, nonempty row version captured before editing or deleting. Providers must also enforce concurrency atomically."
+        },
+        {
           "name": "ViewState",
           "kind": "parameter",
           "type": "DataGridViewState",
@@ -14099,6 +14106,13 @@
           "type": "bool",
           "required": false,
           "summary": "Scrolls to and focuses the first invalid generated field after submit. Default true."
+        },
+        {
+          "name": "GuardNavigationWithUnsavedChanges",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Opt in to confirmation on navigation and browser unload while the edit context is modified. Mark it unmodified after confirmed persistence."
         },
         {
           "name": "IsTouched",

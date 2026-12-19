@@ -4,5 +4,6 @@ public sealed class RecoveryRow
 {
     public int Id { get; init; }
     public string Name { get; set; } = "";
-    public RecoveryRow Copy() => new() { Id = Id, Name = Name };
+    public int Version { get; init; }
+    public RecoveryRow Copy() => new() { Id = Id, Name = Name, Version = Version };
 }

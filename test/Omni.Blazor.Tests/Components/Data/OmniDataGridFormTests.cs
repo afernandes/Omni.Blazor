@@ -28,6 +28,9 @@ public sealed class OmniDataGridFormTests : TestContextBase
         [ScaffoldColumn(false)]
         public string? Segredo { get; set; }
 
+        [ScaffoldColumn(false)]
+        public string Versao { get; set; } = "v1";
+
         public bool Ativo { get; set; }
     }
 
@@ -126,6 +129,136 @@ public sealed class OmniDataGridFormTests : TestContextBase
             Assert.False(cut.Instance.HasActiveOperation);
             if (!delete) Assert.Equal("Rascunho", cut.Find("input[name='Nome']").GetAttribute("value"));
         });
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Save_VersaoAlteradaNaMesmaInstancia_PreservaRegistroAtual(bool delete, bool restore)
+    {
+        var row = new Cliente { Id = 1, Nome = "Ana", Versao = "v1" };
+        var rows = new List<Cliente> { row };
+        var failures = new List<DataGridFormOperationFailedEventArgs<Cliente, int>>();
+        var slot = new DataGridFormRecovery<Cliente, int>(
+            c => new Cliente { Id = c.Id, Nome = c.Nome }, TimeSpan.FromMinutes(5));
+        var schema = CreateSchema();
+        IRenderedComponent<OmniDataGridForm<Cliente, int>> Open() =>
+            Render<OmniDataGridForm<Cliente, int>>(p => p
+                .Add(c => c.Items, rows).Add(c => c.Schema, schema)
+                .Add(c => c.Recovery, slot).Add(c => c.VersionSelector, c => c.Versao)
+                .Add(c => c.OperationFailed, failures.Add));
+        var cut = Open();
+        cut.FindAll("tbody button").Single(b => b.TextContent.Contains(delete ? "Remover" : "Editar")).Click();
+        if (!delete) cut.Find("input[name='Nome']").Input("Rascunho");
+        row.Nome = "Outra edição";
+        row.Versao = "v2";
+        if (restore)
+        {
+            await cut.InvokeAsync(cut.Instance.Dispose);
+            cut = Open();
+            Assert.True(await cut.Instance.RestoreDraftAsync(row));
+        }
+
+        cut.Find(delete ? ".omni-data-grid-form-confirm .omni-btn-danger"
+            : ".omni-data-grid-form-editor .omni-btn-primary").Click();
+        Assert.Equal(DataGridFormMutationStatus.Conflict, Assert.Single(failures).Status);
+        Assert.Same(row, Assert.Single(rows));
+        Assert.Equal("Outra edição", row.Nome);
+        if (!delete) Assert.Equal("Rascunho", cut.Find("input[name='Nome']").GetAttribute("value"));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task Save_RespostaIndefinida_PreservaReciboAntesDoEnvioESemRepeticao(int scenario)
+    {
+        var row = new Cliente { Id = 1, Nome = "Ana" };
+        DataGridFormRecoveryEntry<Cliente, int>? saved = null;
+        var slot = new DataGridFormRecovery<Cliente, int>(
+            c => new Cliente { Id = c.Id, Nome = c.Nome }, TimeSpan.FromMinutes(5))
+        { CheckpointChanged = entry => saved = entry };
+        Guid? observed = null;
+        int writes = 0;
+        var provider = new DelegateDataGridFormProvider<Cliente, int>(
+            (_, _) => ValueTask.FromResult(new GridLoadResult<Cliente>([row], 1)),
+            (_, _) => throw new InvalidOperationException(),
+            (_, _, _) =>
+            {
+                writes++;
+                observed = saved?.PendingId;
+                return scenario switch
+                {
+                    0 => throw new InvalidOperationException("wrapped", new TimeoutException()),
+                    1 => ValueTask.FromResult(DataGridFormMutationResult<Cliente>.Deleted()),
+                    3 => throw new System.Text.Json.JsonException("Resposta incompleta"),
+                    4 => throw new System.Net.Sockets.SocketException(),
+                    _ => ValueTask.FromResult(DataGridFormMutationResult<Cliente>.Success(new Cliente { Id = 2 }))
+                };
+            },
+            (_, _) => throw new InvalidOperationException());
+        var cut = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Schema, CreateSchema()).Add(c => c.Recovery, slot).Add(c => c.Provider, provider));
+        cut.FindAll("tbody button").Single(b => b.TextContent.Contains("Editar")).Click();
+        cut.Find("input[name='Nome']").Input("Rascunho");
+        cut.Find(".omni-data-grid-form-editor .omni-btn-primary").Click();
+        Assert.NotNull(observed);
+        Assert.Equal(observed, saved?.PendingId);
+        Assert.Equal(observed, cut.Instance.PendingMutation?.Id);
+        Assert.Single(cut.FindComponents<OmniExitPrompt>());
+        Assert.Empty(cut.FindAll(".omni-data-grid-form-editor"));
+        var json = System.Text.Json.JsonSerializer.Serialize(saved);
+        var snapshot = System.Text.Json.JsonSerializer.Deserialize<DataGridFormRecoveryEntry<Cliente, int>>(json);
+        Assert.NotNull(snapshot);
+        var next = new DataGridFormRecovery<Cliente, int>(
+            c => new Cliente { Id = c.Id, Nome = c.Nome }, TimeSpan.FromMinutes(5))
+        { CheckpointChanged = entry => saved = entry };
+        Assert.True(next.TryImport(snapshot));
+        var replacement = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Schema, CreateSchema()).Add(c => c.Recovery, next).Add(c => c.Provider, provider));
+        Assert.True(await replacement.Instance.RestoreDraftAsync(row));
+        Assert.Equal(observed, replacement.Instance.PendingMutation?.Id);
+        Assert.Empty(replacement.FindAll(".omni-data-grid-form-editor"));
+        await replacement.Instance.ResolveMutationAsync(observed.Value, false);
+        Assert.NotNull(saved);
+        Assert.Null(saved.PendingId);
+        Assert.Equal("Rascunho", saved.Item.Nome);
+        Assert.Equal(1, writes);
+    }
+
+    [Fact]
+    public async Task TryImport_EdicaoAntesDoDescarte_RecuperaCopiaSemCompartilharModelo()
+    {
+        static Cliente Copy(Cliente row) => new() { Id = row.Id, Nome = row.Nome };
+        var age = TimeSpan.FromMinutes(10);
+        DataGridFormRecoveryEntry<Cliente, int>? saved = null;
+        var slot = new DataGridFormRecovery<Cliente, int>(Copy, age) { CheckpointChanged = entry => saved = entry };
+        var rows = new List<Cliente> { new() { Id = 1, Nome = "Ana", Segredo = "privado" } };
+        var first = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Items, rows).Add(c => c.Schema, CreateSchema()).Add(c => c.Recovery, slot)
+            .Add(c => c.ConfirmDiscardChanges, false));
+        first.FindAll("tbody button").Single(b => b.TextContent.Contains("Editar")).Click();
+        first.Find("input[name='Nome']").Input("Nova");
+        Assert.NotNull(saved);
+        Assert.Equal("Nova", saved.Item.Nome);
+        Assert.Null(saved.Item.Segredo);
+        Assert.False(slot.TryImport(saved));
+        var next = new DataGridFormRecovery<Cliente, int>(Copy, age);
+        Assert.False(next.TryImport(saved with { CapturedAt = saved.CapturedAt - age }));
+        Assert.False(next.TryImport(saved with { PendingId = Guid.Empty }));
+        Assert.True(next.TryImport(saved));
+        Assert.False(next.TryImport(saved));
+        saved.Item.Nome = "Alteração posterior";
+        var second = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Items, rows).Add(c => c.Schema, CreateSchema()).Add(c => c.Recovery, next));
+        Assert.True(await second.Instance.RestoreDraftAsync(rows[0]));
+        Assert.Equal("Nova", second.Find("input[name='Nome']").GetAttribute("value"));
+        Assert.Equal("Ana", rows[0].Nome);
+        first.Find(".omni-data-grid-form-editor-header button").Click();
+        Assert.Null(saved);
     }
 
     [Fact]
@@ -801,8 +934,16 @@ public sealed class OmniDataGridFormTests : TestContextBase
             Assert.Same(expected, failure?.Exception);
             Assert.Equal(DataGridFormMutationStatus.RefreshFailed, failure?.Status);
             Assert.Empty(cut.FindAll(".omni-data-grid-form-editor"));
-            Assert.Contains("Falha ao recarregar.", cut.Find(".omni-data-grid-form-error").TextContent);
+            var alert = cut.Find(".omni-data-grid-form-error");
+            Assert.Contains("A alteração foi salva", alert.TextContent);
+            Assert.DoesNotContain(expected.Message, alert.TextContent);
         });
+
+        int loads = provider.LoadCalls;
+        cut.Find(".omni-data-grid-form-error button").Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".omni-data-grid-form-error")));
+        Assert.Equal(loads + 1, provider.LoadCalls);
+        Assert.Equal(1, provider.CreateCalls);
     }
 
     [Fact]

@@ -255,6 +255,14 @@ public partial class OmniDataForm<
     public Task<bool> ValidateAsync(CancellationToken cancellationToken = default)
         => _form?.ValidateAsync(cancellationToken) ?? Task.FromResult(true);
 
+    /// <summary>Opt in to confirmation on navigation and browser unload while the edit context is modified. Mark it unmodified after confirmed persistence.</summary>
+    [Parameter]
+    public bool GuardNavigationWithUnsavedChanges { get; set; }
+
+    private bool HasUnsavedChanges()
+        => CurrentEditContext is { } context && ReferenceEquals(context.Model, _currentModel)
+            && context.IsModified();
+
     /// <summary>Submits the form programmatically and awaits all validation.</summary>
     public Task SubmitAsync(CancellationToken cancellationToken = default)
         => SubmissionBlocked ? Task.CompletedTask : _form?.SubmitAsync(cancellationToken) ?? Task.CompletedTask;

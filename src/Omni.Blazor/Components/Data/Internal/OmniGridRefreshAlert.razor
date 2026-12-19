@@ -1,0 +1,15 @@
+@namespace Omni.Blazor.Components
+@inherits OmniComponent
+@attribute [OmniCatalogIgnore]
+@* Retry the read inside this alert without reapplying the parent grid parameters. *@
+
+@if (!_resolved)
+{
+    <div class="@RootCss" style="@Style" role="alert" @attributes="Attributes">
+        <div class="omni-alert-ico"><OmniIcon Name="alert-triangle" Size="ComponentSize.Sm" /></div>
+        <div class="omni-alert-body">
+            <div class="omni-alert-title">@Texts.DataGridFormRefreshFailed</div>
+            <OmniButton Text="@Texts.Refresh" Disabled="@Disabled" OnClick="@RetryAsync" />
+        </div>
+    </div>
+}

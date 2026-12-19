@@ -118,4 +118,8 @@
             </div>
         }
     </OmniForm>
+    @if (GuardNavigationWithUnsavedChanges)
+    {
+        <OmniExitPrompt When="@HasUnsavedChanges" />
+    }
 </div>

@@ -132,6 +132,8 @@
             <ShowcaseApiRow Name="Schema" Type="DataFormSchema&lt;TModel&gt;?" Default="null" Description="Definição imutável e reutilizável criada pelo fluent builder." />
             <ShowcaseApiRow Name="Columns" Type="int?" Default="null" Description="Override simples; quando ausente, usa o layout responsivo do schema." />
             <ShowcaseApiRow Name="Validation / ValidationAsyncWithCancellation" Type="delegates" Default="null" Description="Regras cross-field e remotas herdadas do OmniForm." />
+            <ShowcaseApiRow Name="GuardNavigationWithUnsavedChanges" Type="bool" Default="false" Description="Pede confirmação ao sair com alterações. Após salvar, chame MarkAsUnmodified no EditContext." />
+
             <ShowcaseApiRow Name="FieldChanged" Type="EventCallback" Default="—" Description="Notifica a escrita feita por um editor gerado." />
             <ShowcaseApiRow Name="FieldStateChanged / ValidationStateChanged" Type="EventCallback" Default="—" Description="Snapshots imutáveis para dirty, touched, pending, valid e erros." />
             <ShowcaseApiRow Name="ValidateFieldAsync" Type="Task&lt;DataFormValidationResult&gt;" Default="—" Description="Distingue Valid, Invalid, Canceled e Superseded." />

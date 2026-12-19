@@ -13020,7 +13020,7 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-scheduler-tv-dayhead.omni-weekend .omni-scheduler-tv-dow {
-  color: var(--omni-danger);
+  color: var(--omni-danger-text);
 }
 
 .omni-scheduler-tv-body {

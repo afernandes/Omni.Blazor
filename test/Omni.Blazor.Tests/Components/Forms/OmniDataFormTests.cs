@@ -145,6 +145,51 @@ public class OmniDataFormTests : TestContextBase
     }
 
     [Fact]
+    public void GuardNavigationWithUnsavedChanges_ContextoAlteradoAntesDeMontar_ProtegeDesdeAbertura()
+    {
+        var model = new Cadastro { Nome = "Ana" };
+        var context = new EditContext(model);
+        context.NotifyFieldChanged(context.Field(nameof(Cadastro.Nome)));
+        var cut = Render<OmniDataForm<Cadastro>>(p => p.Add(c => c.EditContext, context)
+            .Add(c => c.GuardNavigationWithUnsavedChanges, true));
+        JSInterop.VerifyInvoke("omniBlazor.enableExitPrompt", 1);
+        context.MarkAsUnmodified();
+        cut.Render(p => p.Add(c => c.EditContext, context).Add(c => c.GuardNavigationWithUnsavedChanges, true));
+        JSInterop.VerifyInvoke("omniBlazor.disableExitPrompt", 1);
+    }
+
+    [Fact]
+    public void GuardNavigationWithUnsavedChanges_EdicaoETrocaDeModelo_ProtegeApenasAlteracoes()
+    {
+        var cut = Render<OmniDataForm<Cadastro>>(p => p.Add(c => c.Model, new Cadastro())
+            .Add(c => c.GuardNavigationWithUnsavedChanges, true));
+        Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.enableExitPrompt");
+        cut.Find("input[name='Nome']").Input("Ana");
+        JSInterop.VerifyInvoke("omniBlazor.enableExitPrompt", 1);
+        cut.Render(p => p.Add(c => c.Model, new Cadastro()).Add(c => c.GuardNavigationWithUnsavedChanges, true));
+        JSInterop.VerifyInvoke("omniBlazor.disableExitPrompt", 1);
+    }
+
+    [Fact]
+    public void FieldChanged_RecriacaoComCamposPermitidos_RestauraSemSubmeter()
+    {
+        var model = new Cadastro { Observacoes = "Não persistir" };
+        Cadastro? saved = null;
+        var submissions = 0;
+        var first = Render<OmniDataForm<Cadastro>>(p => p.Add(c => c.Model, model)
+            .Add(c => c.FieldChanged, args => { saved = new Cadastro { Nome = args.Model.Nome }; })
+            .Add(c => c.OnValidSubmit, _ => submissions++));
+        first.Find("input[name='Nome']").Input("Ana Maria");
+        Assert.NotNull(saved);
+        model.Nome = "Outra edição";
+        var second = Render<OmniDataForm<Cadastro>>(p => p.Add(c => c.Model, saved)
+            .Add(c => c.OnValidSubmit, _ => submissions++));
+        Assert.Equal("Ana Maria", second.Find("input[name='Nome']").GetAttribute("value"));
+        Assert.Null(saved.Observacoes);
+        Assert.Equal(0, submissions);
+    }
+
+    [Fact]
     public async Task ValidateFieldAsync_ExplicitRequest_RunsSelectedValidatorOnceAndPreservesFieldEvent()
     {
         var calls = 0;

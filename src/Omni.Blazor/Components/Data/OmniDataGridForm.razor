@@ -28,6 +28,10 @@
             }
         </div>
     }
+    @if (GuardNavigationWithUnsavedChanges && (PendingMutation is not null || _attachedRecovery?.PendingId is not null))
+    {
+        <OmniExitPrompt Text="@Texts.DataGridFormOutcomeUnknown" />
+    }
     @if (PendingMutation is { } pending)
     {
         <div class="omni-alert omni-alert-warning omni-data-grid-form-pending" role="alert">
@@ -43,6 +47,11 @@
         @if (OperationErrorTemplate is not null)
         {
             @OperationErrorTemplate(_operationFailure)
+        }
+        else if (_operationFailure.Status == DataGridFormMutationStatus.RefreshFailed)
+        {
+            <OmniGridRefreshAlert @key="_operationFailure" Refresh="@RetryRefreshAsync"
+                                  Disabled="@(HasActiveOperation || WriteBlocked)" />
         }
         else
         {

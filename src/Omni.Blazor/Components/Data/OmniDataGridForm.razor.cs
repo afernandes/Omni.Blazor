@@ -335,7 +335,38 @@ public partial class OmniDataGridForm<
 
     /// <summary>Reloads the current provider window or reshapes the local grid.</summary>
     public Task RefreshAsync(CancellationToken cancellationToken = default)
-        => InvokeAsync(async () => await RefreshCoreAsync(cancellationToken));
+        => InvokeAsync(async () =>
+        {
+            var previous = _operationFailure;
+            await RefreshCoreAsync(cancellationToken);
+            if (previous?.Status == DataGridFormMutationStatus.RefreshFailed &&
+                ReferenceEquals(previous, _operationFailure) && Volatile.Read(ref _disposeState) == 0)
+            {
+                _operationFailure = null;
+                StateHasChanged();
+            }
+        });
+
+    private async Task<bool> RetryRefreshAsync()
+    {
+        if (_operationFailure is not { Status: DataGridFormMutationStatus.RefreshFailed } previous ||
+            HasActiveOperation || WriteBlocked || Volatile.Read(ref _disposeState) != 0) return false;
+        try
+        {
+            await RefreshCoreAsync(_lifetime.Token);
+            if (!ReferenceEquals(previous, _operationFailure) || Volatile.Read(ref _disposeState) != 0) return false;
+            _operationFailure = null;
+            return true;
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        catch (Exception error)
+        {
+            if (ReferenceEquals(previous, _operationFailure))
+                await ReportFailureAsync(previous.Operation, previous.Item, previous.Key,
+                    DataGridFormMutationResult<TItem>.RefreshFailure(error));
+        }
+        return false;
+    }
 
     /// <summary>Reevaluates every distinct schema authorization policy once, sequentially and latest-wins.</summary>
     public Task RefreshAuthorizationAsync(CancellationToken cancellationToken = default)
@@ -366,12 +397,21 @@ public partial class OmniDataGridForm<
             _operationFailure = null;
             if (!applied)
             {
-                if (_draft is not null) _restored = _editorDirty = true;
+                if (_draft is not null)
+                {
+                    _restored = _editorDirty = true;
+                    PublishDraft();
+                }
+                else _attachedRecovery?.CheckpointChanged?.Invoke(null);
                 StateHasChanged();
                 return;
             }
 
-            if (mutation.Operation == DataGridFormOperation.Delete) ClearConfirmation();
+            if (mutation.Operation == DataGridFormOperation.Delete)
+            {
+                ClearConfirmation();
+                _attachedRecovery?.CheckpointChanged?.Invoke(null);
+            }
             else CloseEditor();
             var row = mutation.Operation == DataGridFormOperation.Delete ? mutation.Item : persistedItem!;
             var key = ResolveKey(row);
@@ -485,6 +525,7 @@ public partial class OmniDataGridForm<
         TItem draft = options.Factory()
             ?? throw new InvalidOperationException("DataGridForm create factory returned null.");
         _operationFailure = null;
+        _originalVersion = null;
         _editingSource = null;
         _draft = draft;
         _editorOperation = DataGridFormOperation.Create;
@@ -508,6 +549,7 @@ public partial class OmniDataGridForm<
         if (!EqualityComparer<TKey>.Default.Equals(sourceKey, draftKey))
             throw new InvalidOperationException("DataGridForm edit Clone must preserve the stable row key.");
         _operationFailure = null;
+        _originalVersion = ReadVersion(item);
         _editingSource = item;
         _draft = draft;
         _editorOperation = DataGridFormOperation.Edit;
@@ -652,6 +694,12 @@ public partial class OmniDataGridForm<
                     "DataGridForm does not allow changing a stable row key during edit."));
             return;
         }
+        if (!string.Equals(_originalVersion, ReadVersion(source), StringComparison.Ordinal))
+        {
+            await ReportFailureAsync(DataGridFormOperation.Edit, draft, key,
+                DataGridFormMutationResult<TItem>.Conflict(source));
+            return;
+        }
         if (!TryBeginRowOperation(key, DataGridFormOperation.Edit, null, out CancellationTokenSource operation))
             return;
         TItem? completedItem = null;
@@ -712,6 +760,7 @@ public partial class OmniDataGridForm<
             return Task.CompletedTask;
         }
         _operationFailure = null;
+        _originalVersion = ReadVersion(item);
         _confirmationItem = item;
         _confirmationAction = null;
         return Task.CompletedTask;
@@ -721,6 +770,12 @@ public partial class OmniDataGridForm<
     {
         if (!CanDelete(item)) return;
         TKey key = ResolveKey(item);
+        if (!string.Equals(_originalVersion, ReadVersion(item), StringComparison.Ordinal))
+        {
+            await ReportFailureAsync(DataGridFormOperation.Delete, item, key,
+                DataGridFormMutationResult<TItem>.Conflict(item));
+            return;
+        }
         if (!TryBeginRowOperation(key, DataGridFormOperation.Delete, null, out CancellationTokenSource operation))
             return;
         bool completed = false;
@@ -745,6 +800,7 @@ public partial class OmniDataGridForm<
             notifyItemsChanged = result.LocalCollectionChanged;
             committed = true;
             ClearConfirmation();
+            _attachedRecovery?.CheckpointChanged?.Invoke(null);
             await RefreshCoreAsync(operation.Token);
             completed = true;
         }
@@ -1328,6 +1384,7 @@ public partial class OmniDataGridForm<
     private Task EditorDirtyChangedAsync(bool dirty)
     {
         _editorDirty = _restored || dirty;
+        PublishDraft();
         return Task.CompletedTask;
     }
 
@@ -1350,6 +1407,14 @@ public partial class OmniDataGridForm<
         return Task.CompletedTask;
     }
 
+    private void PublishDraft()
+    {
+        if (_attachedRecovery?.CheckpointChanged is null || WriteBlocked ||
+            _draft is null || _editorOperation is not { } operation) return;
+        _attachedRecovery.Publish(operation, _editingSource is null ? default : ResolveKey(_editingSource), _draft,
+            originalVersion: _originalVersion);
+    }
+
     private void CloseEditor()
     {
         _draft = null;
@@ -1358,6 +1423,7 @@ public partial class OmniDataGridForm<
         _editor = null;
         _restored = _editorDirty = false;
         _discardConfirmationOpen = false;
+        _attachedRecovery?.CheckpointChanged?.Invoke(null);
     }
 
     private void ClearConfirmation()
@@ -1710,8 +1776,13 @@ public partial class OmniDataGridForm<
 
             var mutation = new DataGridFormMutation<TItem, TKey>(Guid.NewGuid(), operation, key, item);
             owner._dispatching = mutation;
+            bool dispatched = false;
+            bool succeeded = false;
             try
             {
+                owner._attachedRecovery?.Publish(operation, key, item, mutation.Id, owner._originalVersion);
+                token.ThrowIfCancellationRequested();
+                dispatched = true;
                 var result = provider is IDataGridFormTrackedProvider<TItem, TKey> tracked
                     ? await tracked.PersistAsync(mutation, token)
                     : operation switch
@@ -1722,12 +1793,21 @@ public partial class OmniDataGridForm<
                         _ => throw new InvalidOperationException("Unexpected mutation.")
                     };
 
+                if (result is null || (result.Status == DataGridFormMutationStatus.Success &&
+                    operation != DataGridFormOperation.Delete &&
+                    (result.Item is null || (operation == DataGridFormOperation.Edit &&
+                        !EqualityComparer<TKey>.Default.Equals(owner.ResolveKey(result.Item), key!)))))
+                {
+                    owner.PendingMutation = mutation;
+                    return EntityMutationResult<TItem>.Failure(owner.Texts.DataGridFormOutcomeUnknown);
+                }
+                succeeded = result.Status == DataGridFormMutationStatus.Success;
                 if (result.Status == DataGridFormMutationStatus.OutcomeUnknown ||
                     (result.Status == DataGridFormMutationStatus.Failure && IsAmbiguous(result.Exception)))
                     owner.PendingMutation = mutation;
                 return Convert(result);
             }
-            catch (Exception exception) when (IsAmbiguous(exception))
+            catch (Exception exception) when (dispatched && IsAmbiguous(exception))
             {
                 owner.PendingMutation = mutation;
                 throw;
@@ -1735,12 +1815,20 @@ public partial class OmniDataGridForm<
             finally
             {
                 owner._dispatching = null;
+                if (dispatched && !succeeded && owner.PendingMutation is null && owner._attachedRecovery is not null)
+                {
+                    if (operation == DataGridFormOperation.Delete) owner._attachedRecovery.CheckpointChanged?.Invoke(null);
+                    else owner.PublishDraft();
+                }
             }
         }
 
         private static bool IsAmbiguous(Exception? error)
             => error is HttpRequestException or IOException or TimeoutException or OperationCanceledException
-                or Microsoft.JSInterop.JSDisconnectedException;
+                or System.Net.Sockets.SocketException or System.Text.Json.JsonException
+                or Microsoft.JSInterop.JSDisconnectedException
+                || (error is AggregateException group && group.InnerExceptions.Any(IsAmbiguous))
+                || (error is not AggregateException && error?.InnerException is { } inner && IsAmbiguous(inner));
 
         private IDataGridFormProvider<TItem, TKey> RequireProvider()
             => owner.Provider
