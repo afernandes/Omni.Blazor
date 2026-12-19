@@ -12,12 +12,14 @@ internal sealed class HttpTrial : IDisposable
     private readonly Lock _gate = new();
     private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _cancelled = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private RecoveryRow _row = new() { Id = 1, Name = "Ana", Version = 1 };
+    private readonly TrialDatabase _database = new();
     private Mutation? _first;
     private int _requests;
     private int _receipts;
     private int _staleWrites;
     private int _validations;
+    private readonly TaskCompletionSource _slow = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal HttpClient Client { get; } = new() { Timeout = TimeSpan.FromSeconds(15) };
 
     internal void Map(WebApplication app)
@@ -25,14 +27,14 @@ internal sealed class HttpTrial : IDisposable
         var api = app.MapGroup("/" + _prefix);
         api.MapGet("/row", () =>
         {
-            lock (_gate) return Results.Ok(_row);
+            lock (_gate) return Results.Ok(_database.Current());
         });
         api.MapGet("/receipts/{id:guid}", (Guid id) =>
         {
             lock (_gate)
             {
                 _receipts++;
-                return _first?.Id == id ? Results.Ok(_row) : Results.NotFound();
+                return _database.Receipt(id) is { } row ? Results.Ok(row) : Results.NotFound();
             }
         });
         api.MapPost("/row", Write);
@@ -45,14 +47,15 @@ internal sealed class HttpTrial : IDisposable
         {
             _requests++;
             if (mutation.Operation != DataGridFormOperation.Edit || mutation.Id == Guid.Empty ||
-                mutation.Key != _row.Id || mutation.Item.Id != _row.Id)
+                mutation.Key != 1 || mutation.Item.Id != 1)
                 return Results.BadRequest();
 
-            if (_first?.Id == mutation.Id)
-                return _first.Item.Name == mutation.Item.Name && _first.Item.Version == mutation.Item.Version
-                    ? Results.Ok(_row) : Results.Conflict();
+            var (applied, prior) = _database.Save(mutation);
+            if (prior is not null)
+                return prior.Name == mutation.Item.Name && prior.Version - 1 == mutation.Item.Version
+                    ? Results.Ok(prior) : Results.Conflict();
 
-            if (mutation.Item.Version != _row.Version)
+            if (!applied)
             {
                 _staleWrites++;
                 return Results.Conflict();
@@ -60,9 +63,7 @@ internal sealed class HttpTrial : IDisposable
 
             if (_first is not null)
                 throw new InvalidOperationException("Unexpected second commit.");
-
             _first = mutation;
-            _row = new() { Id = _row.Id, Name = mutation.Item.Name, Version = _row.Version + 1 };
         }
 
         // Drop the connection only after the version and receipt have been committed together.
@@ -70,9 +71,17 @@ internal sealed class HttpTrial : IDisposable
         return Results.Empty;
     }
 
-    private async Task<bool> ValidateAsync(string name, CancellationToken token)
+    private async Task<IResult> ValidateAsync(string name, CancellationToken token)
     {
         Interlocked.Increment(ref _validations);
+        if (name == "offline")
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        if (name == "slow")
+        {
+            _slow.TrySetResult();
+            await _release.Task.WaitAsync(TimeSpan.FromSeconds(12), token);
+            return Results.Ok(false);
+        }
         if (name == "pending")
         {
             _started.TrySetResult();
@@ -86,7 +95,7 @@ internal sealed class HttpTrial : IDisposable
                 throw;
             }
         }
-        return name != "bad";
+        return Results.Ok(name != "bad");
     }
 
     internal async Task RunAsync(IBrowser browser, string url, CircuitCounters counters)
@@ -109,7 +118,11 @@ internal sealed class HttpTrial : IDisposable
             if (id != original.Id || _requests != 1)
                 throw new InvalidOperationException("Unexpected write or receipt ID.");
         }
-        await first.GetByText("Consultar recibo", new() { Exact = true }).ClickAsync();
+        var alert = first.GetByRole(AriaRole.Alert).Filter(new() { HasText = id.ToString() });
+        var reconcile = alert.GetByRole(AriaRole.Button, new() { Name = "Consultar recibo" });
+        await Expect(reconcile).ToBeVisibleAsync();
+        await reconcile.FocusAsync();
+        await first.Keyboard.PressAsync("Enter");
         await Expect(pending).ToHaveCountAsync(0);
         await Expect(first.Locator("tbody")).ToContainTextAsync("Ana Maria");
         lock (_gate)
@@ -119,7 +132,7 @@ internal sealed class HttpTrial : IDisposable
         }
 
         await second.Locator(".omni-data-grid-form-editor .omni-btn-primary").ClickAsync();
-        await Expect(second.Locator(".omni-data-grid-form-error")).ToContainTextAsync("alterado");
+        await Expect(second.GetByRole(AriaRole.Alert).Filter(new() { HasText = "alterado" })).ToBeVisibleAsync();
         await Expect(second.Locator(".omni-data-grid-form-editor input[name=Name]")).ToHaveValueAsync("Ana B");
 
         using var replay = await Client.PostAsJsonAsync("row", original);
@@ -130,16 +143,16 @@ internal sealed class HttpTrial : IDisposable
         lock (_gate)
         {
             if (receipt is not { Version: 2, Name: "Ana Maria" } || mismatch.StatusCode != HttpStatusCode.Conflict ||
-                _staleWrites != 1 || _requests != 4 || _row.Version != 2 || _row.Name != receipt.Name)
+                _staleWrites != 1 || _requests != 4 || _database.Current() is not { Version: 2, Name: "Ana Maria" })
                 throw new InvalidOperationException("Unexpected replay result.");
         }
 
         await CheckValidationAsync(first);
         if (!errors.IsEmpty)
             throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
-        if (counters.Opened != 2 || Volatile.Read(ref _validations) != 3)
-            throw new InvalidOperationException($"Expected 2 circuits and 3 validations, observed {counters.Opened} and {_validations}.");
-        Console.WriteLine("HTTP: 2 circuits, 4 POSTs, 1 commit, 1 receipt lookup, 2 conflicts, 3 validations (1 cancelled).");
+        if (counters.Opened != 2 || Volatile.Read(ref _validations) != 5)
+            throw new InvalidOperationException($"Expected 2 circuits and 5 validations, observed {counters.Opened} and {_validations}.");
+        Console.WriteLine("HTTP: 2 circuits, 4 POSTs, 1 commit, 1 receipt lookup, 2 conflicts, 5 validations (1 cancelled).");
     }
 
     private static async Task EditAsync(IPage page, string url, string name)
@@ -160,11 +173,26 @@ internal sealed class HttpTrial : IDisposable
         var submit = section.Locator("button[type=submit]");
         var toggle = section.GetByText("Alternar formulário", new() { Exact = true });
         var accepted = section.Locator("#accepted");
-        await input.FillAsync("bad");
+        async Task FillAsync(string value)
+        {
+            await input.FocusAsync();
+            await input.FillAsync(value);
+            await input.BlurAsync();
+            await Expect(section.Locator("#edited")).ToHaveTextAsync(value);
+        }
+
+        await FillAsync("bad");
         await submit.ClickAsync();
-        await Expect(section).ToContainTextAsync("Nome indisponível");
+        var summary = section.GetByRole(AriaRole.Alert).Filter(new() { HasText = "Corrija" });
+        await Expect(summary).ToContainTextAsync("Nome indisponível");
+        await Expect(section.GetByRole(AriaRole.Textbox, new() { Name = "Name" })).ToHaveAttributeAsync("aria-invalid", "true");
         await Expect(accepted).ToHaveTextAsync("0");
-        await input.FillAsync("pending");
+        await FillAsync("offline");
+        await submit.ClickAsync();
+        await Expect(summary).ToContainTextAsync("Serviço indisponível");
+        await Expect(accepted).ToHaveTextAsync("0");
+
+        await FillAsync("pending");
         await submit.ClickAsync();
         await _started.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await toggle.ClickAsync();
@@ -172,10 +200,25 @@ internal sealed class HttpTrial : IDisposable
         await Expect(input).ToHaveCountAsync(0);
         await Expect(accepted).ToHaveTextAsync("0");
         await toggle.ClickAsync();
-        await input.FillAsync("ok");
+        var check = section.GetByText("Validar agora", new() { Exact = true });
+        await FillAsync("slow");
+        await check.ClickAsync();
+        await _slow.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await FillAsync("current");
         await submit.ClickAsync();
+        await Expect(accepted).ToHaveTextAsync("1");
+        _release.TrySetResult();
+        await Expect(section.Locator("#completed")).ToHaveTextAsync("slow=False");
+        await Expect(summary).ToHaveCountAsync(0);
+        await Expect(input).Not.ToHaveAttributeAsync("aria-invalid", "true");
+        await Expect(section).Not.ToContainTextAsync("Nome indisponível");
+        await Expect(section).Not.ToContainTextAsync("Serviço indisponível");
         await Expect(accepted).ToHaveTextAsync("1");
     }
 
-    public void Dispose() => Client.Dispose();
+    public void Dispose()
+    {
+        Client.Dispose();
+        _database.Dispose();
+    }
 }

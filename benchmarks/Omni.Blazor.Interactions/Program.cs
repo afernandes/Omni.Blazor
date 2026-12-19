@@ -5,8 +5,10 @@ using Omni.Blazor;
 using Omni.Blazor.Interactions;
 
 bool recovery = args is ["--recovery"];
-bool transport = args is ["--http"];
-if (recovery || transport) args = [];
+bool navigation = args is ["--navigation"] or ["--navigation", _];
+bool transport = args is ["--http"] or ["--http", _];
+string engine = (transport || navigation) && args.Length == 2 ? args[1] : "chromium";
+if (recovery || transport || navigation) args = [];
 int cycles = args.Length == 0 ? 100 : int.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture);
 int pause = args.Length < 2 ? 0 : int.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture);
 ArgumentOutOfRangeException.ThrowIfNegative(pause);
@@ -24,7 +26,8 @@ builder.WebHost.UseStaticWebAssets();
 builder.Services.AddSingleton(counters);
 builder.Services.AddSingleton<CircuitHandler>(counters);
 builder.Services.AddSingleton(validation);
-if (recovery) builder.Services.AddSingleton<RecoveryTrial>();
+if (recovery || navigation) builder.Services.AddSingleton<RecoveryTrial>();
+if (navigation) builder.Services.AddScoped<NavigationProbe>();
 if (transport)
 {
     builder.Services.AddSingleton<HttpTrial>();
@@ -47,7 +50,19 @@ await app.StartAsync();
 try
 {
     using var playwright = await Playwright.CreateAsync();
-    await using var browser = await playwright.Chromium.LaunchAsync();
+    var browserType = engine switch
+    {
+        "chromium" => playwright.Chromium,
+        "firefox" => playwright.Firefox,
+        "webkit" => playwright.Webkit,
+        _ => throw new ArgumentException($"Unknown browser {engine}.")
+    };
+    await using var browser = await browserType.LaunchAsync();
+    if (navigation)
+    {
+        await NavigationProbe.RunAsync(browser, app.Urls.Single(), counters);
+        return;
+    }
     if (transport)
     {
         await app.Services.GetRequiredService<HttpTrial>().RunAsync(browser, app.Urls.Single(), counters);

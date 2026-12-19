@@ -8,7 +8,11 @@
     <OmniTheme />
 </head>
 <body>
-    @if (Transport)
+    @if (Navigation)
+    {
+        <TrialRoutes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    }
+    else if (Transport)
     {
         <TransportGrid @rendermode="new InteractiveServerRenderMode(prerender: false)" />
     }
