@@ -28,12 +28,12 @@ public partial class OmniFileUpload
     /// <summary>Fires when a file is removed from the list, with the removed file.</summary>
     [Parameter] public EventCallback<IBrowserFile> OnFileRemoved { get; set; }
 
-    // â”€â”€ IntegraÃ§Ã£o com EditContext / validators irmÃ£os â”€â”€
-    /// <summary>Expression apontando pra coleÃ§Ã£o de files no model â€” habilita validators irmÃ£os.
+    // ── Integração com EditContext / validators irmãos ──
+    /// <summary>Expression apontando pra coleção de files no model — habilita validators irmãos.
     /// Ex: <c>FilesExpression="@(() => model.Anexos)"</c>.</summary>
     [Parameter] public Expression<Func<IReadOnlyList<IBrowserFile>?>>? FilesExpression { get; set; }
 
-    /// <summary>Nome lÃ³gico â€” registra com OmniForm para validators irmÃ£os.</summary>
+    /// <summary>Nome lógico — registra com OmniForm para validators irmãos.</summary>
     [Parameter] public string? Name { get; set; }
 
     [CascadingParameter] protected EditContext? FormEditContext { get; set; }
@@ -61,7 +61,7 @@ public partial class OmniFileUpload
         {
             if (MaxFileSize <= 0) return Accept ?? string.Empty;
             string size = string.Format(FormattingCulture, Texts.UpToSize, FormatSize(MaxFileSize));
-            return string.IsNullOrEmpty(Accept) ? size : string.Concat(Accept, " Â· ", size);
+            return string.IsNullOrEmpty(Accept) ? size : string.Concat(Accept, " · ", size);
         }
     }
 

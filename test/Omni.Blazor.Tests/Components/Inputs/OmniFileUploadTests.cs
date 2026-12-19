@@ -32,6 +32,13 @@ public class OmniFileUploadTests : TestContextBase
     }
 
     [Fact]
+    public void Render_AcceptAndSize_UsesSingleMiddleDotSeparator()
+    {
+        var cut = Render<OmniFileUpload>(p => p.Add(c => c.Accept, ".pdf"));
+        Assert.StartsWith(".pdf · ", cut.Find(".omni-upload-hint").TextContent);
+    }
+
+    [Fact]
     public void Honors_custom_HintText()
     {
         var cut = Render<OmniFileUpload>(p => p
