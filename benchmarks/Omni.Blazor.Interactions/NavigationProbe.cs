@@ -7,7 +7,7 @@ internal sealed class NavigationProbe
 {
     internal List<WeakReference> References { get; } = [];
 
-    internal static async Task RunAsync(IBrowser browser, string url, CircuitCounters counters, bool prolonged, string? snapshots)
+    internal static async Task RunAsync(IBrowser browser, string url, CircuitCounters counters, bool prolonged, string? snapshots, bool phases)
     {
         await using var context = await browser.NewContextAsync();
         var page = await context.NewPageAsync();
@@ -19,18 +19,26 @@ internal sealed class NavigationProbe
             Directory.CreateDirectory(snapshots);
             await cdp.SendAsync("HeapProfiler.enable");
         }
-        int cycles = cdp is null ? 25 : prolonged ? 500 : 100;
+        int cycles = phases ? 20 : cdp is null ? 25 : prolonged ? 500 : 100;
         for (int i = 0; i < cycles; i++)
         {
             await page.Locator("a[href='/audit/edit']").ClickAsync();
-            await page.Locator("tbody button").Filter(new() { HasText = "Editar" }).ClickAsync();
+            var editor = page.Locator("tbody button").Filter(new() { HasText = "Editar" });
+            if (phases && i >= 17)
+            {
+                await Expect(editor).ToBeVisibleAsync();
+                await CaptureAsync(cdp!, snapshots!, $"{i + 1}-edit");
+            }
+            await editor.ClickAsync();
             await Expect(page.Locator("input[name=Name]")).ToHaveValueAsync("Ana");
+            if (phases && i >= 17) await CaptureAsync(cdp!, snapshots!, $"{i + 1}-modal");
             if (cdp is not null)
                 await tracked.EvaluateAsync("refs => refs.push(new WeakRef(document.querySelector('input[name=Name]')))");
             // The modal blocks pointer interaction with the navigation bar.
             await page.EvaluateAsync("() => Blazor.navigateTo('/audit/list')");
             await Expect(page.Locator(".omni-overlay-backdrop")).ToHaveCountAsync(0);
             await Expect(page.Locator("#typing input")).ToBeVisibleAsync();
+            if (phases && i >= 17) await CaptureAsync(cdp!, snapshots!, $"{i + 1}-list");
             if (cdp is not null)
             {
                 await tracked.EvaluateAsync("refs => refs.push(new WeakRef(document.querySelector('#workload')))");
@@ -42,7 +50,7 @@ internal sealed class NavigationProbe
                     // Only keep the current batch of probes. Accumulating WeakRefs inflates the measured heap.
                     await tracked.EvaluateAsync("refs => { refs.length = 0; }");
                     if (snapshots is not null && (i + 1) is 100 or 300 or 500)
-                        await CaptureAsync(cdp, snapshots, i + 1);
+                        await CaptureAsync(cdp, snapshots, $"{i + 1}");
                 }
             }
         }
@@ -58,7 +66,7 @@ internal sealed class NavigationProbe
         Console.WriteLine($"Navigation: {cycles} cycles, 1 circuit, {cycles * 5} references, 0 alive.");
     }
 
-    private static async Task CaptureAsync(ICDPSession session, string directory, int cycle)
+    private static async Task CaptureAsync(ICDPSession session, string directory, string cycle)
     {
         var path = Path.Combine(directory, $"navigation-{cycle}.heapsnapshot");
         var chunks = new System.Text.StringBuilder();

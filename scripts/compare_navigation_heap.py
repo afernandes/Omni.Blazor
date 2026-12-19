@@ -71,7 +71,21 @@ def compare(folder):
         previous, known = sizes, set(ids)
 
 
+def compare_phases(folder):
+    for cycle in range(18, 21):
+        for stage in ("edit", "modal", "list"):
+            path = folder / f"navigation-{cycle}-{stage}.heapsnapshot"
+            sizes, _, labels, _ = read_snapshot(path)
+            group = "native/blink::MediaQuerySet"
+            print(f"{cycle} {stage}: {labels.count(group)} MediaQuerySet, {sizes[group]} shallow bytes")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    compare(parser.parse_args().folder)
+    parser.add_argument("--phases", action="store_true")
+    args = parser.parse_args()
+    if args.phases:
+        compare_phases(args.folder)
+    else:
+        compare(args.folder)
