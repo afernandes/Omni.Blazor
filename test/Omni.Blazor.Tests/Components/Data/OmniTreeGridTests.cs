@@ -294,6 +294,35 @@ public class OmniTreeGridTests : TestContextBase
     }
 
     [Fact]
+    public async Task ExpandAsync_ProviderIgnoresCancellation_DiscardsLateChildrenAfterDisposal()
+    {
+        var root = new Node("parent", "Parent");
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        HierarchyChildrenProvider<Node> provider = async (_, _) =>
+        {
+            calls++;
+            started.TrySetResult();
+            await release.Task;
+            return [new Node("late", "Late child")];
+        };
+        var cut = RenderGrid([root], p => p.Add(g => g.HasChildren, _ => true)
+            .Add(g => g.ChildrenProvider, provider));
+        Task load = Task.CompletedTask;
+        await cut.InvokeAsync(() => { load = cut.Instance.ExpandAsync(root); });
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await cut.InvokeAsync(cut.Instance.Dispose);
+        var renders = cut.RenderCount;
+        release.SetResult();
+        await load.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await cut.InvokeAsync(() => cut.Instance.ExpandAsync(root));
+        Assert.Equal(1, calls);
+        Assert.Equal(renders, cut.RenderCount);
+        Assert.DoesNotContain("Late child", cut.Markup);
+    }
+
+    [Fact]
     public async Task Failed_load_is_observed_and_retry_replaces_the_error_row()
     {
         var root = new Node("root", "Raiz");
