@@ -2,7 +2,7 @@
 
 ## Medição de referência
 
-Em Release, no commit bdc8a20, foram executados cinco processos sequenciais do host de ensaio em Chromium. Cada processo abriu três contextos com Blazor Server, interrompeu cada conexão uma vez, reconectou e alternou a montagem da grade de 100 mil registros com 64 campos. Cada amostra força coleta de lixo. A contagem solicitada exclui as duas montagens de preparação.
+Em Release, no commit bdc8a20, foram executados seis processos sequenciais do host de ensaio em Chromium. Cada processo abriu três contextos com Blazor Server, interrompeu cada conexão uma vez, reconectou e alternou a montagem da grade de 100 mil registros com 64 campos. Cada amostra força coleta de lixo. A contagem solicitada exclui as duas montagens de preparação.
 
 | Processo | Ciclos por circuito | Duração do laço em segundos | Heap inicial em MB | Heap final em MB |
 | --- | ---: | ---: | ---: | ---: |
@@ -11,17 +11,19 @@ Em Release, no commit bdc8a20, foram executados cinco processos sequenciais do h
 | 3 | 10.000 | 95,1 a 95,5 | 15,99 a 16,43 | 11,06 a 11,51 |
 | 4 | 10.000 | 93,1 a 93,4 | 15,76 a 19,43 | 10,37 a 11,00 |
 | 5 (pausa de 200 ms) | 1.500 | 335,3 a 335,4 | 14,74 a 15,00 | 7,50 a 7,91 |
+| 6 (pausa de 200 ms) | 3.000 | 650,8 a 651,1 | 13,15 a 16,08 | 9,63 a 10,00 |
 
-As faixas mostram amostras do heap gerenciado compartilhado do processo, em milhões de bytes, coletadas em instantes diferentes pelos três circuitos. Não se deve somá-las. Nos 73.500 ciclos, nenhuma referência rastreada sobreviveu de uma amostra para a próxima e as 15 amostras finais tinham zero referências vivas. Os 15 circuitos fecharam e registraram o descarte. Isso cobre volume de interações e retenção dos componentes observados. A duração máxima de 5 minutos e 35 segundos não substitui um ensaio de várias horas.
+As faixas mostram amostras do heap gerenciado compartilhado do processo, em milhões de bytes, coletadas em instantes diferentes pelos três circuitos. Não se deve somá-las. Nos 82.500 ciclos, nenhuma referência rastreada sobreviveu de uma amostra para a próxima e as 18 amostras finais tinham zero referências vivas. Os 18 circuitos fecharam e registraram o descarte. Isso cobre volume de interações e retenção dos componentes observados. A duração máxima de 10 minutos e 51 segundos não substitui um ensaio de várias horas.
 
 ## Reprodução em PowerShell
 
 ```powershell
 $projeto = 'benchmarks/Omni.Blazor.Interactions'
 dotnet build $projeto -c Release
-foreach ($ciclos in 1500, 1500, 10000, 10000, -1500) {
-    $pausa = if ($ciclos -lt 0) { 200 } else { 0 }
-    dotnet "$projeto/bin/Release/net10.0/Omni.Blazor.Interactions.dll" ([Math]::Abs($ciclos)) $pausa 3 true 0
+$rodadas = @((1500, 0), (1500, 0), (10000, 0), (10000, 0), (1500, 200), (3000, 200))
+foreach ($rodada in $rodadas) {
+    $ciclos, $pausa = $rodada
+    dotnet "$projeto/bin/Release/net10.0/Omni.Blazor.Interactions.dll" $ciclos $pausa 3 true 0
     if ($LASTEXITCODE) { throw 'Falha na rodada de memória' }
 }
 ```

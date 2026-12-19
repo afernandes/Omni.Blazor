@@ -50,7 +50,9 @@ Consulte também a [medição de sessões e descarte](sessoes-isoladas.md).
 
 ## Acessibilidade dos fluxos críticos
 
-Na execução local, os modos HTTP e navegação passaram em Chromium, Firefox e WebKit com Blazor Server. No modo HTTP, cada motor confirmou dois circuitos, quatro POSTs, uma atualização, uma leitura do recibo, dois conflitos e cinco consultas de validação. Passaram 261 testes direcionados de grade, formulários e proteção de saída.
+Na execução local, os modos HTTP e navegação passaram em Chromium, Firefox e WebKit com Blazor Server. No modo HTTP, cada motor confirmou dois circuitos, quatro POSTs, uma atualização, uma leitura do recibo, dois conflitos e cinco consultas de validação. Passaram os 261 testes direcionados de grade, formulários e proteção de saída. Após integrar a correção do Scheduler, passaram os 3.046 testes da biblioteca. Em Blazor Server, as classes DataFormBrowserTests, AdvancedControlAccessibilityBrowserTests e NavigationFocusBrowserTests passaram em 33 casos por motor, totalizando 99 execuções.
+
+O CI reproduziu contraste insuficiente no dia de fim de semana em tema escuro. A verificação local com axe mediu 3,74 para 1 no texto de 11 px (#d73337 sobre #1b1715). Usando o token `--omni-danger-text`, a cor #ff9a9a sobre o mesmo fundo tem contraste calculado de 8,76 para 1. O teste SchedulerForm_WeekendHeader_MeetsContrastInBothThemes abre a semana inteira para exercitar sábado e domingo inclusive em dias úteis. Antes da correção falhava nos dois cabeçalhos. Depois, passou nos três motores.
 
 O Playwright localiza o recibo em um alerta pelo identificador e o botão pelo nome acessível. O teste coloca o foco no botão e envia Enter. Verifica também o conflito como alerta, o resumo dos erros, a caixa de texto pelo nome acessível, o estado inválido e sua remoção após a resposta válida. O foco por código não testa toda a ordem de tabulação.
 
