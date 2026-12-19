@@ -53,6 +53,43 @@ public class OmniSchedulerTests : TestContextBase
     // ─── Cross-cutting (root + splat) ─────────────────────────────────────
 
     [Fact]
+    public async Task Reload_OverlappingLoadsAndDisposal_CancelsBothPendingCallbacks()
+    {
+        var tokens = new List<CancellationToken>();
+        var cut = RenderScheduler(p => p.Add(s => s.LoadData, async args =>
+        {
+            tokens.Add(args.CancellationToken);
+            if (tokens.Count > 1)
+                await Task.Delay(Timeout.InfiniteTimeSpan, args.CancellationToken);
+        }));
+        var scheduler = cut.Instance;
+        Task first = Task.CompletedTask;
+        Task second = Task.CompletedTask;
+        await cut.InvokeAsync(() => { first = scheduler.Reload(); });
+        await cut.InvokeAsync(() => { second = scheduler.Reload(); });
+        Assert.Equal(3, tokens.Count);
+        Assert.True(tokens[1].IsCancellationRequested);
+        Assert.False(tokens[2].IsCancellationRequested);
+        await DisposeComponentsAsync();
+        await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        Assert.True(tokens[2].IsCancellationRequested);
+    }
+
+    [Fact]
+    public async Task SelectViewAsync_AfterDisposal_DoesNotReloadDetachedView()
+    {
+        var loads = 0;
+        var cut = RenderScheduler(p => p.Add(s => s.LoadData, _ => { loads++; }));
+        var scheduler = cut.Instance;
+        var view = Assert.IsAssignableFrom<IOmniSchedulerView>(scheduler.SelectedView);
+        await DisposeComponentsAsync();
+        var before = loads;
+        await Renderer.Dispatcher.InvokeAsync(() => scheduler.SelectViewAsync(view));
+        Assert.Equal(before, loads);
+        Assert.Null(scheduler.SelectedView);
+    }
+
+    [Fact]
     public void Renders_root_and_navigation()
     {
         var cut = RenderScheduler();

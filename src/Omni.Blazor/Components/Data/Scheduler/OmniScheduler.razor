@@ -272,6 +272,8 @@
             await InvokeLoadDataAsync();
         }
 
+        if (_disposed) return;
+
         // The nav title reads the selected view's Title, which can depend on a
         // view-owned parameter (e.g. a year view's StartMonth) that is only
         // applied while rendering ChildContent — i.e. AFTER the nav bar in the
@@ -290,7 +292,7 @@
     /// <inheritdoc />
     public void AddView(IOmniSchedulerView view)
     {
-        if (_views.Contains(view)) return;
+        if (_disposed || _views.Contains(view)) return;
         _views.Add(view);
         var index = _views.Count - 1;
         // Select the configured index when it registers; otherwise keep the
@@ -306,9 +308,12 @@
     /// <inheritdoc />
     public void RemoveView(IOmniSchedulerView view)
     {
-        _views.Remove(view);
+        if (_disposed || !_views.Remove(view)) return;
         if (_selectedView == view)
+        {
             _selectedView = _views.Count > 0 ? _views[0] : null;
+            CancelLoad();
+        }
         StateHasChanged();
     }
 
@@ -318,10 +323,10 @@
     /// <summary>Switch to <paramref name="view"/> and reload data for its range.</summary>
     public async Task SelectViewAsync(IOmniSchedulerView view)
     {
-        if (_selectedView == view) return;
+        if (_disposed || !_views.Contains(view) || _selectedView == view) return;
         _selectedView = view;
         await InvokeLoadDataAsync();
-        StateHasChanged();
+        if (!_disposed) StateHasChanged();
     }
 
     /// <summary>Force a re-projection of <see cref="Data"/> and a data reload for the current view.</summary>
@@ -334,6 +339,7 @@
     /// <summary>Re-projects the current in-memory data without requesting another provider load.</summary>
     internal Task ReprojectAsync()
     {
+        if (_disposed) return Task.CompletedTask;
         RebuildAppointments();
         StateHasChanged();
         return Task.CompletedTask;
@@ -343,6 +349,7 @@
 
     private async Task OnTodayAsync()
     {
+        if (_disposed) return;
         var args = new SchedulerTodaySelectEventArgs { Today = DateTime.Today };
         if (TodaySelect.HasDelegate) await TodaySelect.InvokeAsync(args);
         await SetCurrentDateAsync(args.Today.Date);
@@ -362,21 +369,11 @@
 
     private async Task SetCurrentDateAsync(DateTime date)
     {
+        if (_disposed) return;
         CurrentDate = date;
         if (DateChanged.HasDelegate) await DateChanged.InvokeAsync(CurrentDate);
         await InvokeLoadDataAsync();
-        StateHasChanged();
-    }
-
-    private async Task InvokeLoadDataAsync()
-    {
-        if (!LoadData.HasDelegate || _selectedView is null) return;
-        await LoadData.InvokeAsync(new SchedulerLoadDataEventArgs
-        {
-            Start = _selectedView.StartDate,
-            End = _selectedView.EndDate,
-            View = _selectedView,
-        });
+        if (!_disposed) StateHasChanged();
     }
 
     // ─── Appointment projection ───────────────────────────────────────────
@@ -463,7 +460,7 @@
     /// <inheritdoc />
     public async Task SelectSlotAsync(DateTime start, DateTime end, IOmniSchedulerView view, IEnumerable<OmniAppointmentData> appointments)
     {
-        if (!SlotSelect.HasDelegate) return;
+        if (_disposed || !SlotSelect.HasDelegate) return;
         await SlotSelect.InvokeAsync(new SchedulerSlotSelectEventArgs
         {
             Start = start,
@@ -476,7 +473,7 @@
     /// <inheritdoc />
     public async Task SelectAppointmentAsync(OmniAppointmentData data)
     {
-        if (!AppointmentSelect.HasDelegate) return;
+        if (_disposed || !AppointmentSelect.HasDelegate) return;
         await AppointmentSelect.InvokeAsync(new SchedulerAppointmentSelectEventArgs<TItem>
         {
             Start = data.Start,
@@ -489,7 +486,7 @@
     /// <inheritdoc />
     public async Task SelectDayAsync(DateTime day, IEnumerable<OmniAppointmentData> appointments, IOmniSchedulerView view)
     {
-        if (!DaySelect.HasDelegate) return;
+        if (_disposed || !DaySelect.HasDelegate) return;
         await DaySelect.InvokeAsync(new SchedulerDaySelectEventArgs
         {
             Day = day,
@@ -501,7 +498,7 @@
     /// <inheritdoc />
     public async Task SelectMonthAsync(DateTime monthStart, IEnumerable<OmniAppointmentData> appointments, IOmniSchedulerView view)
     {
-        if (!MonthSelect.HasDelegate) return;
+        if (_disposed || !MonthSelect.HasDelegate) return;
         await MonthSelect.InvokeAsync(new SchedulerMonthSelectEventArgs
         {
             MonthStart = monthStart,
@@ -513,7 +510,7 @@
     /// <inheritdoc />
     public async Task<bool> SelectMoreAsync(DateTime start, DateTime end, IEnumerable<OmniAppointmentData> appointments, IOmniSchedulerView view)
     {
-        if (!MoreSelect.HasDelegate) return false;
+        if (_disposed || !MoreSelect.HasDelegate) return false;
         var args = new SchedulerMoreSelectEventArgs
         {
             Start = start,
@@ -528,7 +525,7 @@
     /// <inheritdoc />
     public async Task MoveAppointmentAsync(OmniAppointmentData appointment, DateTime slotDate)
     {
-        if (!AppointmentMove.HasDelegate || appointment is null) return;
+        if (_disposed || !AppointmentMove.HasDelegate || appointment is null) return;
         await AppointmentMove.InvokeAsync(new SchedulerAppointmentMoveEventArgs
         {
             Appointment = appointment,
@@ -539,13 +536,13 @@
 
     /// <inheritdoc />
     public Task MouseEnterAppointmentAsync(OmniAppointmentData appointment, double clientX, double clientY)
-        => AppointmentMouseEnter.HasDelegate
+        => !_disposed && AppointmentMouseEnter.HasDelegate
             ? AppointmentMouseEnter.InvokeAsync(MouseArgs(appointment, clientX, clientY))
             : Task.CompletedTask;
 
     /// <inheritdoc />
     public Task MouseLeaveAppointmentAsync(OmniAppointmentData appointment, double clientX, double clientY)
-        => AppointmentMouseLeave.HasDelegate
+        => !_disposed && AppointmentMouseLeave.HasDelegate
             ? AppointmentMouseLeave.InvokeAsync(MouseArgs(appointment, clientX, clientY))
             : Task.CompletedTask;
 

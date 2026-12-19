@@ -87,6 +87,9 @@ public class SchedulerSlotRenderEventArgs
 /// <summary>Args for <c>OmniScheduler.LoadData</c> — fired when the visible range changes (server-side loading).</summary>
 public class SchedulerLoadDataEventArgs
 {
+    /// <summary>Cancelled when the view is removed, another load starts or the scheduler is disposed.</summary>
+    public CancellationToken CancellationToken { get; init; }
+
     public DateTime Start { get; set; }
     public DateTime End { get; set; }
     public IOmniSchedulerView? View { get; set; }
