@@ -28,6 +28,7 @@
     <Project Path="tools/Omni.Blazor.Mcp/Omni.Blazor.Mcp.csproj" />
   </Folder>
   <Folder Name="/test/">
+    <Project Path="test/Omni.Blazor.PostgresTests/Omni.Blazor.PostgresTests.csproj" />
     <Project Path="test/Omni.Localization.AotSmoke/Omni.Localization.AotSmoke.csproj" />
     <Project Path="test/Omni.Localization.Tests/Omni.Localization.Tests.csproj" />
     <Project Path="test/Omni.Blazor.AotSmoke/Omni.Blazor.AotSmoke.csproj" />
