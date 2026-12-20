@@ -52,6 +52,7 @@ jobs:
             cycles=6
             if [[ "$mode" == server ]]; then cycles=100; fi
             python3 benchmarks/Omni.Blazor.ManagedLoad/extended.py "$origin" "$cycles" > "artifacts/managed/$mode-extended.jsonl"
+            python3 benchmarks/Omni.Blazor.ManagedLoad/windows_and_circuits.py "$origin" "$mode" > "artifacts/managed/$mode-windows.jsonl"
             kill "$host"
             wait "$host" || true
             trap - EXIT
