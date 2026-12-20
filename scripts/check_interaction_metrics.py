@@ -64,13 +64,17 @@ def check(report):
             raise ValueError(f"{key} grew by at least one per opening on average")
 
 
-def compare_latency(report, host):
-    # Max p95 from Chromium CI runs 50540225692, 50542177145 and 50559735038.
-    # The initial cohort is small, so flag outliers without failing the build.
-    baseline = {"server": 56.4, "wasm": 43.8}[host]
+def compare_latency(report, host, stage="frame"):
+    # Same input method and host only. A small cohort warrants warnings, not a hard gate.
+    history = json.loads(Path(__file__).with_name("interaction-history.json").read_text(encoding="utf-8"))
+    series = [run[host][stage] for run in history.values() if stage in run[host]]
+    if len(series) < 3:
+        raise ValueError(f"Insufficient history for {host}/{stage}")
+    baseline = max(series)
     threshold = round(baseline * 2, 2)
-    observed = report["milliseconds"]["frame"]["p95"]
-    return dict(host=host, referenceMs=baseline, warningMs=threshold, exceeded=observed > threshold)
+    metrics = report["milliseconds"] if stage == "frame" else report["pointerMilliseconds"]
+    return dict(host=host, referenceMs=baseline, warningMs=threshold,
+                runs=len(series), exceeded=metrics[stage]["p95"] > threshold)
 
 
 if __name__ == "__main__":
@@ -81,10 +85,16 @@ if __name__ == "__main__":
     if len(sys.argv) > 2:
         comparison = compare_latency(data, sys.argv[2])
         data["latency"] = comparison
+        data["pointerLatency"] = {}
+        for panel in data["pointerMilliseconds"]:
+            limit = compare_latency(data, sys.argv[2], panel)
+            data["pointerLatency"][panel] = limit
+            if limit["exceeded"]:
+                print(f"::warning::{limit['host']} {panel} p95 > {limit['warningMs']} ms")
         data["commit"] = os.environ.get("GITHUB_SHA")
         data["run"] = os.environ.get("GITHUB_RUN_ID")
         p95 = data["milliseconds"]["frame"]["p95"]
-        summary = (f"Chromium {comparison['host']} · p95 {p95} ms · "
+        summary = (f"Chromium {comparison['host']} Â· p95 {p95} ms Â· "
                    f"aviso acima de {comparison['warningMs']} ms")
         if comparison["exceeded"]:
             print("::warning::" + summary)
@@ -92,7 +102,7 @@ if __name__ == "__main__":
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
                 print(summary, file=output)
                 for panel, measurement in sorted(data["pointerMilliseconds"].items()):
-                    print(f"- {panel} · p95 {measurement['p95']} ms", file=output)
+                    print(f"- {panel} Â· p95 {measurement['p95']} ms", file=output)
     path.with_name("interaction.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(data))
     check(data)
