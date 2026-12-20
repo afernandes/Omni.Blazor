@@ -164,6 +164,7 @@ function notifyReceiver(receiver, method, ...args) {
     grid.addEventListener('keydown', grid.__omniGridKeyboard);
   };
 
+  const keyboardPositions = new WeakMap();
   ns.gridFocusRow = function (gridId, rowIndex) {
     const grid = document.getElementById(gridId);
     if (!grid) return;
@@ -171,6 +172,15 @@ function notifyReceiver(receiver, method, ...args) {
     if (!row) return;
     row.focus({ preventScroll: true });
     row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const host = row.closest('[data-remote-revision]');
+    if (host) {
+      const heading = host.querySelector(':scope > table > thead > tr:last-child > th');
+      const overlap = heading?.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
+      if (overlap > 0) host.scrollTop -= Math.ceil(overlap);
+      // Focus has already navigated to the exact logical record. Mapping the
+      // resulting scroll through compressed spacers could skip several rows.
+      keyboardPositions.set(host, { top: host.scrollTop, height: host.clientHeight });
+    }
   };
 
   // ─── Gantt left-pane column resize ────────────────────────────────────
@@ -448,11 +458,21 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
   // Keep vertical requests independent of slow horizontal updates. A later
   // scroll must reach the grid before the previous provider call completes.
   let rowFrame = 0, previousRows = '', revision = host.dataset.remoteRevision;
-  let pinnedEnd = false;
+  let pinnedEnd = false, requestedTop = -1;
   const measureRows = () => {
     rowFrame = 0;
     const total = Number(host.dataset.remoteTotal);
     if (lifetime.signal.aborted || !total || !host.clientHeight) return;
+    const focus = keyboardPositions.get(host);
+    if (focus) {
+      previousRows = '';
+      pinnedEnd = false;
+      if (focus.top === host.scrollTop && focus.height === host.clientHeight) return;
+      keyboardPositions.delete(host);
+    }
+    // Showing the retry action shrinks the viewport. A resize alone must
+    // never resubmit the failed request and remove the button under focus.
+    if (host.dataset.remoteError && requestedTop === host.scrollTop) return;
     // An active editor may be taller than a normal row. Measure a sibling instead.
     const rows = host.querySelectorAll(':scope > table > tbody > tr[data-remote-index]');
     const heights = Array.from(rows).slice(0, 5).map(row => row.getBoundingClientRect().height);
@@ -466,6 +486,7 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
     const first = pinnedEnd ? Math.max(0, total - visible) : Math.floor(fraction * Math.max(0, total - visible));
     const key = [revision, first, visible, height, total].join(':');
     if (key === previousRows) return;
+    requestedTop = host.scrollTop;
     previousRows = key;
     receiver.invokeMethodAsync('GridRowsChanged', generation, +revision, first, visible, height)
       .catch(error => { if (previousRows === key) previousRows = ''; report(error); });
@@ -476,6 +497,7 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
   };
   const rowObserver = new MutationObserver(() => {
     if (revision !== host.dataset.remoteRevision) {
+      keyboardPositions.delete(host);
       revision = host.dataset.remoteRevision;
       pinnedEnd = false;
       host.scrollTop = 0;
@@ -608,6 +630,7 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
     tableSize.disconnect();
     cancelAnimationFrame(rowFrame);
     cancelAnimationFrame(frame);
+    keyboardPositions.delete(host);
     viewportBindings.delete(host);
   });
   schedule();

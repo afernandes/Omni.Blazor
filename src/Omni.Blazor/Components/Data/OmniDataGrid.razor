@@ -156,6 +156,7 @@
              data-edit-cells="@(CanEditCells ? "yes" : null)"
              data-pinned-rows="@(FrozenRows > 0 && !Virtualize ? FrozenRows : null)"
              data-virtual-rows="@(Virtualize ? "yes" : null)"
+             data-remote-error="@(RemoteVirtualize && _loadError is not null ? "yes" : null)"
              data-remote-total="@(RemoteVirtualize ? _totalCount : null)"
              data-remote-revision="@(RemoteVirtualize ? _windowRevision : null)"
              style="@(RemoteVirtualize ? "overflow-anchor:none" : null)"
@@ -555,7 +556,8 @@
 
     /// <summary>
     /// Enables opt-in ArrowUp/ArrowDown/Home/End navigation on flat, non-grouped
-    /// and non-virtualized rows. Selection behavior is controlled by
+    /// rows, including RemoteVirtualize with stable keys. Local virtualization
+    /// does not support this mode. Selection behavior is controlled by
     /// <see cref="SelectionFollowsFocus"/>. Default false.
     /// </summary>
     [Parameter] public bool AllowKeyboardNavigation { get; set; }
@@ -883,7 +885,7 @@
     private bool EffectivePaging => AllowPaging && !Virtualize;
 
     private bool FlatKeyboardNavigationEnabled =>
-        AllowKeyboardNavigation && !IsHierarchyMode && !IsGroupMode && !Virtualize;
+        AllowKeyboardNavigation && !IsHierarchyMode && !IsGroupMode && (!Virtualize || RemoteVirtualize);
 
     private string RootCss => CssBuilder.Default("omni-grid")
         .AddClass("omni-grid-embed", Embed)
@@ -1448,7 +1450,7 @@
         SynchronizeKeyboardRowIndex();
         if (_keyboardRowIndex < 0) _keyboardRowIndex = FindSelectableRowIndex(0, 1);
         if (_keyboardRowIndex < 0) return Task.CompletedTask;
-        _pendingKeyboardFocusIndex = _keyboardRowIndex;
+        _pendingKeyboardFocusIndex = _windowOffset + _keyboardRowIndex;
         StateHasChanged();
         return Task.CompletedTask;
     }
@@ -1457,6 +1459,12 @@
     {
         if (!FlatKeyboardNavigationEnabled || rowIndex < 0 || args.AltKey || args.CtrlKey || args.MetaKey)
             return;
+
+        if (RemoteVirtualize && args.Key is "ArrowDown" or "ArrowUp" or "Home" or "End")
+        {
+            await MoveRemoteFocusAsync(rowIndex, args.Key);
+            return;
+        }
 
         switch (args.Key)
         {
@@ -1511,7 +1519,7 @@
     // SynchronizeKeyboardRowIndex already scanned the view. A negative index
     // also represents a completed search with no eligible rows.
     private int FlatRowTabIndex(int rowIndex) =>
-        rowIndex >= 0 && rowIndex == _keyboardRowIndex ? 0 : -1;
+        rowIndex >= 0 && rowIndex - _windowOffset == _keyboardRowIndex ? 0 : -1;
 
     private int FindSelectableRowIndex(int startIndex, int direction)
     {
@@ -1535,7 +1543,7 @@
 
         if (SelectedItem is not null)
         {
-            var selectedIndex = _view.FindIndex(item => EqualityComparer<TItem>.Default.Equals(item, SelectedItem));
+            var selectedIndex = _view.FindIndex(item => SameIdentity(item, SelectedItem));
             if (selectedIndex >= 0 && IsRowSelectable(_view[selectedIndex]))
             {
                 _keyboardRowIndex = selectedIndex;

@@ -2885,7 +2885,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
-          "summary": "Enables opt-in ArrowUp/ArrowDown/Home/End navigation on flat, non-grouped and non-virtualized rows. Selection behavior is controlled by SelectionFollowsFocus. Default false."
+          "summary": "Enables opt-in ArrowUp/ArrowDown/Home/End navigation on flat, non-grouped rows, including RemoteVirtualize with stable keys. Local virtualization does not support this mode. Selection behavior is controlled by SelectionFollowsFocus. Default false."
         },
         {
           "name": "AllowMultiSelection",
@@ -30835,7 +30835,7 @@
           "name": "AllowKeyboardNavigation",
           "kind": "property",
           "signature": "bool AllowKeyboardNavigation",
-          "summary": "Whether flat, non-virtualized rows support keyboard navigation and single selection."
+          "summary": "Whether flat rows support keyboard navigation and single selection, including RemoteVirtualize."
         },
         {
           "name": "AllowMultiSelection",

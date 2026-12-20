@@ -33,9 +33,12 @@ public partial class OmniDataGrid<TItem>
         {
             double h = RemoteRowHeight;
             if (_totalCount * h <= ScrollExtent) return _windowOffset * h;
-            double position = _firstVisible / (double)Math.Max(1, _totalCount - _visibleCount);
+            // Keep the previous window at its own position until the new rows arrive.
+            int anchor = Math.Clamp(_firstVisible, _windowOffset,
+                _windowOffset + Math.Max(0, _view.Count - _visibleCount));
+            double position = anchor / (double)Math.Max(1, _totalCount - _visibleCount);
             return Math.Clamp(position * (ScrollExtent - _visibleCount * h)
-                - (_firstVisible - _windowOffset) * h, 0, SpacerSpace);
+                - (anchor - _windowOffset) * h, 0, SpacerSpace);
         }
     }
 
@@ -112,7 +115,7 @@ public partial class OmniDataGrid<TItem>
             bool cached = start >= _windowOffset && end <= (long)_windowOffset + _view.Count;
             if (!cached && _pendingWindow is { } pending && start >= pending.Skip &&
                 end <= (long)pending.Skip + pending.Top) return;
-            if (cached && _pendingWindow is null)
+            if (cached && _pendingWindow is null && (!moved || _loadError is null))
             {
                 if (resized || (moved && _totalCount * height > ScrollExtent))
                     StateHasChanged();
@@ -160,10 +163,23 @@ public partial class OmniDataGrid<TItem>
                 }
                 if (editing.HasValue) _editingRowIndex = editing;
             }
+            int focused = _windowOffset + _keyboardRowIndex;
             _windowOffset = offset;
             _firstVisible = Math.Clamp(_firstVisible, 0, Math.Max(0, total - _visibleCount));
             _view = rows;
             _totalCount = total;
+            if (AllowKeyboardNavigation)
+            {
+                _keyboardRowIndex = focused - offset;
+                if (_keyboardRowIndex < 0 || _keyboardRowIndex >= rows.Count)
+                {
+                    // Fractional scroll positions can leave the first row partly
+                    // behind the sticky header. Tab into a fully visible row.
+                    int entry = _firstVisible > 0 && _visibleCount > 1 ? _firstVisible + 1 : _firstVisible;
+                    _keyboardRowIndex = FindSelectableRowIndex(Math.Max(0, entry - offset), 1);
+                }
+                SynchronizeKeyboardRowIndex();
+            }
             _serverAggregates = page.Aggregates;
             _allGroups = null;
             return null;
@@ -180,6 +196,54 @@ public partial class OmniDataGrid<TItem>
             if (IsCurrentLoad(sequence)) _pendingWindow = null;
             Interlocked.CompareExchange(ref _loadCts, null, source);
         }
+    }
+
+    private async Task MoveRemoteFocusAsync(int current, string key)
+    {
+        if (_windowQuery is null || _searchDebounceCts is not null || _disposeState != 0) return;
+        int direction = key is "ArrowUp" or "End" ? -1 : 1;
+        int target = key switch
+        {
+            "Home" => 0,
+            "End" => _totalCount - 1,
+            _ => current + direction
+        };
+        if ((uint)target >= (uint)_totalCount) return;
+
+        int local = FindSelectableRowIndex(target - _windowOffset, direction);
+        if (local < 0)
+        {
+            // Never walk an unbounded number of pages for a RowSelectable predicate.
+            if (target >= _windowOffset && target < _windowOffset + _view.Count)
+                target = direction > 0 ? _windowOffset + _view.Count : _windowOffset - 1;
+            if ((uint)target >= (uint)_totalCount) return;
+            int visible = Math.Max(1, _visibleCount);
+            int take = _visibleCount == 0 ? 32 : visible + 2 * OverscanCount;
+            int skip = Math.Clamp(direction > 0 ? target - OverscanCount : target - take + 1 + OverscanCount,
+                0, Math.Max(0, _totalCount - take));
+            int sequence = InvalidateRemoteLoad();
+            if (!IsCurrentLoad(sequence)) return;
+            _firstVisible = Math.Clamp(direction > 0 ? target : target - visible + 1, 0, Math.Max(0, _totalCount - visible));
+            var failure = await LoadRemoteRowsAsync(sequence, skip, take);
+            if (failure is not null || !IsCurrentLoad(sequence)) return;
+            local = FindSelectableRowIndex(target - _windowOffset, direction);
+            if (local < 0) return;
+        }
+        else if (_pendingWindow.HasValue || _loadError is not null)
+        {
+            // A cached Home/arrow is newer than a pending End or scroll.
+            int sequence = InvalidateRemoteLoad();
+            if (!IsCurrentLoad(sequence)) return;
+            _pendingWindow = null;
+        }
+
+        int absolute = _windowOffset + local;
+        int span = Math.Max(1, _visibleCount);
+        _firstVisible = Math.Clamp(_firstVisible, Math.Max(0, absolute - span + 1),
+            Math.Min(absolute, Math.Max(0, _totalCount - span)));
+        _keyboardRowIndex = local;
+        _pendingKeyboardFocusIndex = absolute;
+        if (SelectionFollowsFocus) await SelectSingleRowAsync(_view[local]);
     }
 
     private bool SameIdentity(TItem left, TItem right) => RemoteVirtualize && KeySelector is { } key

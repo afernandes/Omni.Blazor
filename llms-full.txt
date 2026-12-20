@@ -351,7 +351,7 @@ Parameters:
 - `AllowExport`: bool — Shows an export action that streams the filtered dataset as a bounded CSV.
 - `AllowFillHandle`: bool — Drag the selected corner to repeat the source area. Requires both paste callbacks.
 - `AllowGrouping`: bool — Enables row grouping. Shows a drop panel above the grid; drag a column's grip there (column must be Groupable) — or call GroupByAsync — to group rows by that column. Multiple columns nest.
-- `AllowKeyboardNavigation`: bool — Enables opt-in ArrowUp/ArrowDown/Home/End navigation on flat, non-grouped and non-virtualized rows. Selection behavior is controlled by SelectionFollowsFocus. Default false.
+- `AllowKeyboardNavigation`: bool — Enables opt-in ArrowUp/ArrowDown/Home/End navigation on flat, non-grouped rows, including RemoteVirtualize with stable keys. Local virtualization does not support this mode. Selection behavior is controlled by SelectionFollowsFocus. Default false.
 - `AllowMultiSelection`: bool — Habilita uma coluna de checkbox à esquerda para seleção múltipla.
 - `AllowMultipleRanges`: bool — Keep previous selections when Ctrl or Command is held. Copy and paste use the primary rectangle.
 - `AllowPaging`: bool — Liga a paginação no rodapé. Default true. Ignorado quando Virtualize está ativo.
@@ -3898,7 +3898,7 @@ _class · source: src/Omni.Blazor/Models/DataGridSchema.cs_
 - `bool AllowColumnVisibility` — Whether column visibility can be customized.
 - `bool AllowExport` — Whether bounded CSV export is enabled.
 - `bool AllowGrouping` — Whether grouping is enabled.
-- `bool AllowKeyboardNavigation` — Whether flat, non-virtualized rows support keyboard navigation and single selection.
+- `bool AllowKeyboardNavigation` — Whether flat rows support keyboard navigation and single selection, including RemoteVirtualize.
 - `bool AllowMultiSelection` — Whether multi-selection is enabled.
 - `bool AllowPaging` — Whether paging is enabled.
 - `bool AllowSearch` — Whether search is enabled.

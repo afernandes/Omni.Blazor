@@ -21,8 +21,9 @@ para recarregar a posição atual quando os dados do provedor mudarem.
 
 Colunas congeladas e virtualização horizontal podem ser usadas em conjunto.
 Agrupamento, hierarquia, detalhes expansíveis e seleção de intervalos são
-rejeitados antes da consulta. As limitações de navegação por teclado e linhas
-fixadas do modo virtualizado continuam valendo. O deslocamento comprime os
+rejeitados antes da consulta. A navegação com teclado é opcional e requer
+chave estável. Consulte o [ensaio de foco e HTTP](grade-http-acessibilidade.md).
+As limitações de linhas fixadas do modo virtualizado continuam valendo. O deslocamento comprime os
 espaçadores acima de 8 milhões de pixels CSS, preservando a altura das linhas.
 A barra de rolagem em conjuntos grandes representa uma posição aproximada.
 

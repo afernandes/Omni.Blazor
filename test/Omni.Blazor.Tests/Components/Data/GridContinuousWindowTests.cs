@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
 
@@ -41,6 +42,90 @@ public sealed class GridContinuousWindowTests : TestContextBase
         Assert.NotNull(cut.Find("tr[data-remote-index='129']"));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Keyboard_EndAndHome_FocusesAbsoluteRowsAndRespectsSelectionMode(bool followsFocus)
+    {
+        int selected = -1;
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Virtualize, true)
+            .Add(g => g.RemoteVirtualize, true).Add(g => g.AllowKeyboardNavigation, true)
+            .Add(g => g.KeySelector, n => n).Add(g => g.SelectionFollowsFocus, followsFocus)
+            .Add(g => g.SelectedItem, -1).Add(g => g.SelectedItemChanged, value => selected = value)
+            .Add(g => g.RowSelectable, n => n != 999_999).Add(g => g.DataProvider, LoadAsync));
+        await cut.Instance.GridRowsChanged(1, 1, 0, 10, 44);
+        await cut.Find("tr[data-remote-index='0']").TriggerEventAsync("onkeydown", new KeyboardEventArgs { Key = "End" });
+
+        var last = cut.Find("tr[data-remote-index='999998']");
+        Assert.Equal("0", last.GetAttribute("tabindex"));
+        Assert.Equal("true", cut.Find("tr[data-remote-index='999999']").GetAttribute("aria-disabled"));
+        Assert.Equal(followsFocus ? 999_998 : -1, selected);
+        await last.TriggerEventAsync("onkeydown", new KeyboardEventArgs { Key = "Enter" });
+        Assert.Equal(999_998, selected);
+        Assert.Equal("true", last.GetAttribute("aria-selected"));
+
+        await last.TriggerEventAsync("onkeydown", new KeyboardEventArgs { Key = "Home" });
+        Assert.Equal("0", cut.Find("tr[data-remote-index='0']").GetAttribute("tabindex"));
+        Assert.Equal(followsFocus ? 0 : 999_998, selected);
+        Assert.Equal(3, _requests.Count);
+    }
+
+    [Fact]
+    public async Task Keyboard_ArrowAcrossBoundary_LoadsOneWindowAndKeepsSingleTabStop()
+    {
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Virtualize, true)
+            .Add(g => g.RemoteVirtualize, true).Add(g => g.AllowKeyboardNavigation, true)
+            .Add(g => g.KeySelector, n => n).Add(g => g.DataProvider, LoadAsync));
+        await cut.Instance.GridRowsChanged(1, 1, 100, 10, 44);
+        await cut.Find("tr[data-remote-index='113']").TriggerEventAsync("onkeydown", new KeyboardEventArgs { Key = "ArrowDown" });
+        Assert.Equal("114", cut.Find("tr[tabindex='0']").GetAttribute("data-remote-index"));
+        Assert.Single(cut.FindAll("tr[tabindex='0']"));
+        Assert.Equal(3, _requests.Count);
+    }
+
+    [Fact]
+    public async Task Keyboard_NewViewport_UsesInteriorRowInsteadOfClippedLeadingRow()
+    {
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Virtualize, true)
+            .Add(g => g.RemoteVirtualize, true).Add(g => g.AllowKeyboardNavigation, true)
+            .Add(g => g.KeySelector, n => n).Add(g => g.DataProvider, LoadAsync));
+        await cut.Instance.GridRowsChanged(1, 1, 500_000, 6, 55);
+        Assert.Equal("500001", cut.Find("tr[tabindex='0']").GetAttribute("data-remote-index"));
+    }
+
+    [Fact]
+    public async Task Keyboard_HomeDuringPendingEnd_CancelsObsoleteNavigation()
+    {
+        var pending = new TaskCompletionSource<GridLoadResult<int>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken previous = default;
+        ValueTask<GridLoadResult<int>> Load(GridState<int> state, CancellationToken token)
+        {
+            if (state.Skip == 0) return LoadAsync(state, token);
+            previous = token;
+            return new(pending.Task);
+        }
+
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Virtualize, true)
+            .Add(g => g.RemoteVirtualize, true).Add(g => g.AllowKeyboardNavigation, true)
+            .Add(g => g.KeySelector, n => n).Add(g => g.DataProvider, Load));
+        var first = cut.Find("tr[data-remote-index='0']");
+        var end = first.TriggerEventAsync("onkeydown", new KeyboardEventArgs { Key = "End" });
+        cut.WaitForAssertion(() => Assert.True(previous.CanBeCanceled));
+        try
+        {
+            await first.TriggerEventAsync("onkeydown", new KeyboardEventArgs { Key = "Home" });
+            Assert.True(previous.IsCancellationRequested);
+        }
+        finally
+        {
+            pending.TrySetException(new HttpRequestException("Late response"));
+            await end;
+        }
+        Assert.Equal("0", first.GetAttribute("tabindex"));
+        Assert.Empty(cut.FindAll("[role=alert]"));
+        Assert.Equal("false", cut.Find(".omni-grid").GetAttribute("aria-busy"));
+    }
+
     [Fact]
     public async Task GridRowsChanged_PendingOverscan_ReusesRequest()
     {
@@ -59,6 +144,27 @@ public sealed class GridContinuousWindowTests : TestContextBase
         await Task.WhenAll(first, next);
         Assert.Equal(1, calls);
         Assert.NotNull(cut.Find("tr[data-remote-index='112']"));
+    }
+
+    [Fact]
+    public void Render_LazyHierarchy_RejectsRemoteModeBeforeRequest()
+    {
+        Assert.Throws<InvalidOperationException>(() => Render<OmniDataGrid<int>>(p => p
+            .Add(g => g.Virtualize, true).Add(g => g.RemoteVirtualize, true)
+            .Add(g => g.KeySelector, n => n)
+            .Add(g => g.ChildrenProvider, (_, _) => ValueTask.FromResult<IReadOnlyList<int>>([]))
+            .Add(g => g.DataProvider, LoadAsync)));
+        Assert.Empty(_requests);
+    }
+
+    [Fact]
+    public void Render_Details_RejectsRemoteModeBeforeRequest()
+    {
+        Assert.Throws<InvalidOperationException>(() => Render<OmniDataGrid<int>>(p => p
+            .Add(g => g.Virtualize, true).Add(g => g.RemoteVirtualize, true)
+            .Add(g => g.DetailTemplate, n => builder => builder.AddContent(0, n))
+            .Add(g => g.DataProvider, LoadAsync)));
+        Assert.Empty(_requests);
     }
 
     [Fact]
@@ -143,6 +249,23 @@ public sealed class GridContinuousWindowTests : TestContextBase
         Assert.Equal("46", cut.Find("table").GetAttribute("aria-rowcount"));
         Assert.Equal("46", cut.Find("tr[data-remote-index='44']").GetAttribute("aria-rowindex"));
         Assert.Empty(cut.FindAll("tr[data-remote-index='300']"));
+    }
+
+    [Fact]
+    public async Task GridRowsChanged_ReturnAfterFailure_ClearsObsoleteAlertWithoutReload()
+    {
+        var cut = Grid((state, token) => state.Skip == 0
+            ? LoadAsync(state, token)
+            : ValueTask.FromException<GridLoadResult<int>>(new HttpRequestException("Unavailable")));
+        await cut.Instance.GridRowsChanged(1, 1, 500_000, 10, 44);
+        Assert.Single(cut.FindAll("[role=alert]"));
+        Assert.StartsWith("height:0px", cut.Find("tbody tr[aria-hidden=true]").GetAttribute("style"));
+
+        await cut.Instance.GridRowsChanged(1, 1, 0, 10, 44);
+
+        Assert.Empty(cut.FindAll("[role=alert]"));
+        Assert.Single(_requests);
+        Assert.NotNull(cut.Find("tr[data-remote-index='0']"));
     }
 
     [Fact]
