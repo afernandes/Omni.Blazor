@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components.Forms;
 using Omni.Blazor.Components;
+using Omni.Blazor.Models;
 
 namespace Forneria.Demo.Pages.ManagedLoad;
 
@@ -11,7 +12,24 @@ public partial class ManagedLoadPage
     private OmniForm<LoadField[]>? _form;
     private int _round, _pass, _errors, _live;
     private long _bytes;
-    private bool _ready;
+    private bool _ready, _isolated;
+    private int _built, _delay;
+    private static readonly int[] Delays = [25, 125, 300];
+
+    private string FieldId(LoadField field)
+    {
+        _built++;
+        return $"field-{field.Number}";
+    }
+
+    private async ValueTask<GridLoadResult<LoadField>> LoadAsync(GridState<LoadField> state, CancellationToken token)
+    {
+        int delay = _delay;
+        await Task.Delay(delay, token);
+        var rows = Enumerable.Range(state.Skip + 1, state.Top)
+            .Select(i => new LoadField(i) { Value = $"remote-{delay}-{i}" }).ToArray();
+        return new GridLoadResult<LoadField>(rows, 100_000);
+    }
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -61,6 +79,7 @@ public partial class ManagedLoadPage
     private void Release()
     {
         Complete();
+        _delay = 0;
         if (_grid is not null) _released.Add(new WeakReference(_grid));
         _grid = null;
         _rows = [];
@@ -82,11 +101,12 @@ public partial class ManagedLoadPage
         }
     }
 
-    private async Task CheckAsync()
+    private async Task<int> CheckAsync()
     {
-        if (_form is null) return;
+        if (_form is null) throw new InvalidOperationException();
         await _form.ValidateAsync();
         _pass++;
+        return _errors;
     }
 
     private void Sample()

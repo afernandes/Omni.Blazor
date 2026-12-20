@@ -11,6 +11,20 @@
         {
             <button id="@($"size-{size}")" @onclick="() => Mount(size)">@size</button>
         }
+        <button id="isolate" @onclick="() => _isolated = true">Isolar validação</button>
+        @foreach (int delay in Delays)
+        {
+            <button id="@($"remote-{delay}")" @onclick="() => _delay = delay">Servidor @delay ms</button>
+        }
+        @if (_delay > 0)
+        {
+            <button id="disconnect" @onclick="Release">Desconectar</button>
+            <OmniDataGrid TItem="LoadField" DataProvider="LoadAsync" Virtualize="true" Height="360px" MaxUnpagedItems="1000">
+                <Columns>
+                    <OmniDataGridColumn TItem="LoadField" Title="Texto" Property="@(row => row.Value)" />
+                </Columns>
+            </OmniDataGrid>
+        }
         <button id="grid" @onclick="MountGrid">Grade</button>
         @if (_rows.Length > 0)
         {
@@ -37,11 +51,19 @@
             <OmniForm @key="_fields" @ref="_form" TModel="LoadField[]" Model="_fields" Validation="Validate">
                 @foreach (var field in _fields)
                 {
-                    <OmniTextBox @key="field" InputId="@($"field-{field.Number}")" @bind-Value="field.Value" />
+                    <OmniTextBox @key="field" InputId="@FieldId(field)" @bind-Value="field.Value" />
                 }
+                <span hidden id="built" data-count="@_built"></span>
             </OmniForm>
-            <button id="validate" @onclick="CheckAsync">Validar</button>
-            <output id="errors" data-pass="@_pass">@_errors</output>
+            @if (_isolated)
+            {
+                <ValidationProbe Check="CheckAsync" />
+            }
+            else
+            {
+                <button id="validate" @onclick="CheckAsync">Validar</button>
+                <output id="errors" data-pass="@_pass">@_errors</output>
+            }
         }
     </section>
 }
