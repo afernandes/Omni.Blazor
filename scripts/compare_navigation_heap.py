@@ -80,12 +80,25 @@ def compare_phases(folder):
             print(f"{cycle} {stage}: {labels.count(group)} MediaQuerySet, {sizes[group]} shallow bytes")
 
 
+def compare_isolation(folder):
+    for name in ("control", "hidden", "text", "icon", "plain", "grid", "clone", "unstyled", "search", "editor", "list", "tbody", "thead", "tfoot"):
+        counts = []
+        for cycle in (2, 12):
+            _, _, labels, _ = read_snapshot(folder / f"navigation-{name}-{cycle}.heapsnapshot")
+            counts.append(labels.count("native/blink::MediaQuerySet"))
+        print(f"{name}: {counts[0]} -> {counts[1]}, delta={counts[1] - counts[0]}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--phases", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--phases", action="store_true")
+    modes.add_argument("--isolation", action="store_true")
     args = parser.parse_args()
-    if args.phases:
+    if args.isolation:
+        compare_isolation(args.folder)
+    elif args.phases:
         compare_phases(args.folder)
     else:
         compare(args.folder)

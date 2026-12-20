@@ -868,7 +868,7 @@ public class OmniDataGridTests : TestContextBase
         new("South", "Web",    30m),
     };
 
-    private static RenderFragment SalesColumns() => b =>
+    private static RenderFragment SalesColumns(Action? onSort = null) => b =>
     {
         b.OpenComponent<OmniDataGridColumn<Sale>>(0);
         b.AddAttribute(1, nameof(OmniDataGridColumn<Sale>.Title), "Region");
@@ -887,8 +887,17 @@ public class OmniDataGridTests : TestContextBase
         b.OpenComponent<OmniDataGridColumn<Sale>>(20);
         b.AddAttribute(21, nameof(OmniDataGridColumn<Sale>.Title), "Amount");
         b.AddAttribute(22, nameof(OmniDataGridColumn<Sale>.PropertyName), "Amount");
-        b.AddAttribute(23, nameof(OmniDataGridColumn<Sale>.Property), (Func<Sale, object?>)(s => s.Amount));
+        b.AddAttribute(23, nameof(OmniDataGridColumn<Sale>.Property), (Func<Sale, object?>)(s =>
+        {
+            onSort?.Invoke();
+            return s.Amount;
+        }));
         b.AddAttribute(24, nameof(OmniDataGridColumn<Sale>.Aggregate), AggregateFunction.Sum);
+        if (onSort is not null)
+        {
+            b.AddAttribute(26, "TextSelector", (Func<Sale, string>)(s => s.Amount.ToString()));
+            b.AddAttribute(27, "AggregateProperty", (Func<Sale, decimal>)(s => s.Amount));
+        }
         b.CloseComponent();
     };
 
@@ -1027,6 +1036,29 @@ public class OmniDataGridTests : TestContextBase
         Assert.Equal(2, footers.Count); // one per region
         // North = 100 + 50 = 150.
         Assert.Contains("150", string.Concat(footers.Select(f => f.TextContent)));
+    }
+
+    [Fact]
+    public async Task Render_FilteredSortedGroups_ComputesFootersWithoutSortingAgain()
+    {
+        var keys = 0;
+        var cut = Render<OmniDataGrid<Sale>>(p => p
+            .Add(c => c.Data, Sales)
+            .Add(c => c.AllowGrouping, true)
+            .Add(c => c.AllowSearch, true)
+            .Add(c => c.AllowSorting, true)
+            .Add(c => c.ShowAggregateRow, true)
+            .Add(c => c.ShowGroupFooters, true)
+            .Add(c => c.Columns, SalesColumns(() => keys++)));
+        await cut.Find(".omni-grid-search input").InputAsync("Web");
+        await cut.InvokeAsync(() => cut.Instance.GroupByAsync("Region"));
+        await cut.FindAll("thead .omni-grid-sort-button").Last().ClickAsync(new());
+        Assert.True(keys > 0);
+        keys = 0;
+        cut.Render();
+        Assert.Contains("130", cut.Find("tfoot .omni-grid-aggregate-value").TextContent);
+        Assert.Equal(2, cut.FindAll(".omni-grid-group-footer").Count);
+        Assert.Equal(0, keys);
     }
 
     [Fact]

@@ -105,6 +105,22 @@ ns.viewportHeight = function () {
     catch { return false; }
   }
 
+  function anchoredTop(panel, anchor, height, viewport, gap, margin) {
+    const below = viewport - margin - anchor.bottom - gap;
+    const above = anchor.top - gap - margin;
+    if (height <= below) return anchor.bottom + gap;
+    if (height <= above) return anchor.top - gap - height;
+
+    // Keep at least one usable row, even if the keyboard leaves almost no space.
+    const room = Math.floor(Math.max(above, below));
+    if (room >= 48) {
+      panel.style.maxHeight = room + 'px';
+      panel.style.overflowY = 'auto';
+      return below >= above ? anchor.bottom + gap : anchor.top - gap - room;
+    }
+    return Math.max(margin, Math.min(anchor.bottom + gap, viewport - height - margin));
+  }
+
   function positionFloatingPopover(entry) {
     const anchor = entry.anchor;
     const floating = entry.floating;
@@ -136,19 +152,7 @@ ns.viewportHeight = function () {
       : anchorRect.left;
     left = Math.max(margin, Math.min(left, viewportWidth - floatingRect.width - margin));
 
-    const below = anchorRect.bottom + gap;
-    const above = anchorRect.top - gap - floatingRect.height;
-    let top;
-    if (below + floatingRect.height <= viewportHeight - margin) {
-      top = below;
-    } else if (above >= margin) {
-      top = above;
-    } else {
-      // Neither side fits completely. The max-height above guarantees the
-      // surface itself remains visible; clamp it to the viewport and let only
-      // the popover body scroll instead of clipping it at an ancestor.
-      top = Math.max(margin, Math.min(below, viewportHeight - floatingRect.height - margin));
-    }
+    const top = anchoredTop(floating, anchorRect, floatingRect.height, viewportHeight, gap, margin);
 
     floating.style.left = Math.round(left) + 'px';
     floating.style.top = Math.round(top) + 'px';
@@ -544,6 +548,8 @@ ns.viewportHeight = function () {
     entry.root.removeEventListener('keydown', entry.onKeyDown, true);
     if (entry.focusTimers) entry.focusTimers.forEach(clearTimeout);
     contextMenuRegistry.delete(key);
+    entry.root.style.maxHeight = entry.maxHeight;
+    entry.root.style.overflowY = entry.overflowY;
     const opener = contextMenuOpener(entry);
     if (opener) opener.setAttribute('aria-expanded', 'false');
     if (restoreFocus && opener && typeof opener.focus === 'function') {
@@ -565,6 +571,7 @@ ns.viewportHeight = function () {
     root.style.display = 'block';
     root.style.left = '0px';
     root.style.top = '0px';
+    const { maxHeight, overflowY } = root.style;
     const menuRect = root.getBoundingClientRect();
     const margin = 4;
     const gap = 4;
@@ -574,10 +581,7 @@ ns.viewportHeight = function () {
     if (opener) {
       const triggerRect = opener.getBoundingClientRect();
       left = alignEnd ? triggerRect.right - menuRect.width : triggerRect.left;
-      top = triggerRect.bottom + gap;
-      if (top + menuRect.height > window.innerHeight - margin && triggerRect.top - gap - menuRect.height >= margin) {
-        top = triggerRect.top - gap - menuRect.height;
-      }
+      top = anchoredTop(root, triggerRect, menuRect.height, window.innerHeight, gap, margin);
     } else if (top + menuRect.height > window.innerHeight - margin && y - menuRect.height >= margin) {
       top = y - menuRect.height;
     }
@@ -595,7 +599,7 @@ ns.viewportHeight = function () {
       const args = revision === undefined ? [method] : ['OnDismiss', Number(revision), method === 'OnEsc'];
       dotnet.invokeMethodAsync(...args).catch(() => {});
     };
-    const entry = { key, root, opener, onPointerDown: null, onKeyDown: null, focusTimers: [] };
+    const entry = { key, root, opener, maxHeight, overflowY, onPointerDown: null, onKeyDown: null, focusTimers: [] };
     const onPointerDown = function (event) {
       const currentOpener = contextMenuOpener(entry);
       if (!root.contains(event.target) && (!currentOpener || !currentOpener.contains(event.target))) invoke('OnClickOutside');

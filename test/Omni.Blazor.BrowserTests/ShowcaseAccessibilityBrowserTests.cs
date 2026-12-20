@@ -13,6 +13,16 @@ public sealed class ShowcaseAccessibilityBrowserTests(BrowserFixture fixture)
         var page = await OpenAsync(context, "tabs");
         var group = page.Locator(".omni-tabs").First;
         var tabs = group.GetByRole(AriaRole.Tab);
+        // Navigation focus can precede the lazy keyboard module. Home on the
+        // first tab leaves selection unchanged and is cancelled only once bound.
+        await using var ready = await page.WaitForFunctionAsync("""
+            () => {
+                const first = document.querySelector('.omni-tabs [role="tab"]');
+                if (!first) return false;
+                const home = new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true });
+                return !first.dispatchEvent(home);
+            }
+            """);
         await tabs.First.FocusAsync();
         await page.Keyboard.PressAsync("ArrowRight");
         await Assertions.Expect(tabs.Nth(1)).ToBeFocusedAsync();
