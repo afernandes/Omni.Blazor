@@ -1,7 +1,7 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from check_interaction_metrics import check, compare_latency, summarize
+from check_interaction_metrics import check, compare_latency, pointer_metrics, summarize
 
 
 class InteractionMetricsTests(unittest.TestCase):
@@ -43,6 +43,23 @@ class InteractionMetricsTests(unittest.TestCase):
             self.assertFalse(compare_latency(report, host)["exceeded"])
             report["milliseconds"]["frame"]["p95"] += 0.01
             self.assertTrue(compare_latency(report, host)["exceeded"])
+
+    def test_pointer_results_distinguish_panels_and_reject_missing_or_duplicate_cases(self):
+        panels = ("autocomplete-panel", "multiselect-popover", "entity-picker-panel")
+        for panel in panels:
+            result = ET.SubElement(self.root, "{urn:trx}UnitTestResult", outcome="Passed",
+                                   testName="Demo.InteractionMetricsBrowserTests.Open_PointerAfterWarmup_Example")
+            result.text = f"metrics .omni-{panel} samples=10 p50=7,20 p95=12.30 ms"
+        self.assertEqual(7.2, pointer_metrics(self.root)["entity-picker-panel"]["p50"])
+        original = result.text
+        for invalid in (original.replace("10", "9"), original.replace("12.30", "1.5"),
+                        original.replace("entity-picker-panel", "autocomplete-panel")):
+            result.text = invalid
+            with self.assertRaises(ValueError):
+                pointer_metrics(self.root)
+        self.root.remove(result)
+        with self.assertRaisesRegex(ValueError, "entity-picker-panel"):
+            pointer_metrics(self.root)
 
     def test_check_sustained_growth_rejects_at_threshold(self):
         for key in ("nodes", "jsEventListeners"):
