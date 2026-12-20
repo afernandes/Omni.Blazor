@@ -1,7 +1,7 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from check_interaction_metrics import check, summarize
+from check_interaction_metrics import check, compare_latency, summarize
 
 
 class InteractionMetricsTests(unittest.TestCase):
@@ -35,6 +35,14 @@ class InteractionMetricsTests(unittest.TestCase):
             with self.subTest(new=new), self.assertRaises(ValueError):
                 output.text = original.replace(old, new)
                 summarize(self.root)
+
+    def test_compare_latency_host_specific_threshold_warns_only_above_limit(self):
+        report = summarize(self.root)
+        for host, limit in (("server", 112.8), ("wasm", 87.6)):
+            report["milliseconds"]["frame"]["p95"] = limit
+            self.assertFalse(compare_latency(report, host)["exceeded"])
+            report["milliseconds"]["frame"]["p95"] += 0.01
+            self.assertTrue(compare_latency(report, host)["exceeded"])
 
     def test_check_sustained_growth_rejects_at_threshold(self):
         for key in ("nodes", "jsEventListeners"):

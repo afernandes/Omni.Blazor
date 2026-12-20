@@ -53,6 +53,8 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture, ITestOutput
                 new LocatorFilterOptions { HasTextString = "Cliente browser editado" });
             await editedRow.WaitForAsync();
             await editedRow.GetByRole(AriaRole.Button, new() { Name = "Mais ações", Exact = true }).ClickAsync();
+            var actions = page.Locator(".omni-context-menu").GetByRole(AriaRole.Menuitem);
+            await Assertions.Expect(actions.First).ToBeFocusedAsync();
             await page.GetByRole(AriaRole.Menuitem, new() { NameRegex = new(@"^Remover\b") }).ClickAsync();
             ILocator confirmation = standalone.GetByRole(AriaRole.Alertdialog);
             await TrackAsync(confirmation);
@@ -68,9 +70,27 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture, ITestOutput
                 () => (window.crudProbes = window.crudProbes.filter(ref => ref.deref())).length
                 """);
             output.WriteLine($"crud cycles={cycle} alive={alive} heap={heap} dom={dom}");
+            if (cycle == 10 && cycles > 10)
+                await session.SendAsync("HeapProfiler.startSampling", new Dictionary<string, object>
+                {
+                    ["samplingInterval"] = 4096,
+                    ["stackDepth"] = 12
+                });
             Assert.InRange(alive, 0, 3); // Allow the last cycle, never a growing backlog.
         }
-        if (session is not null) await session.DetachAsync();
+        if (session is not null)
+        {
+            if (cycles > 10)
+            {
+                var sample = await session.SendAsync("HeapProfiler.stopSampling");
+                var head = sample!.Value.GetProperty("profile").GetProperty("head");
+                var totals = new Dictionary<string, long>();
+                CollectSamples(head, "runtime", totals);
+                foreach (var (site, bytes) in totals.OrderByDescending(entry => entry.Value).Take(8))
+                    output.WriteLine($"retained site={site} bytes={bytes}");
+            }
+            await session.DetachAsync();
+        }
 
         ILocator collection = page.GetByTestId("data-grid-form-collection");
         await collection.GetByRole(AriaRole.Button, new() { Name = "Adicionar", Exact = true }).ClickAsync();
@@ -256,5 +276,17 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture, ITestOutput
                         $"{node.Html}{Environment.NewLine}" +
                         string.Join(Environment.NewLine, node.Any.Concat(node.All).Concat(node.None)
                             .Select(check => check.Message)))))));
+    }
+
+    private static void CollectSamples(System.Text.Json.JsonElement node, string site, Dictionary<string, long> totals)
+    {
+        var frame = node.GetProperty("callFrame");
+        var source = frame.GetProperty("url").GetString();
+        if (Uri.TryCreate(source, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+            site = Path.GetFileName(uri.AbsolutePath) + "/" + frame.GetProperty("functionName").GetString();
+        var bytes = node.GetProperty("selfSize").GetInt64();
+        if (bytes > 0) totals[site] = totals.GetValueOrDefault(site) + bytes;
+        foreach (var child in node.GetProperty("children").EnumerateArray())
+            CollectSamples(child, site, totals);
     }
 }

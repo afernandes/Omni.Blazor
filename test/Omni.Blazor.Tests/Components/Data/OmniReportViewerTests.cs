@@ -105,7 +105,7 @@ public sealed class OmniReportViewerTests : TestContextBase, IReportSource
         Assert.True(_cancelled.IsCancellationRequested);
         _pending.SetResult(["Stale"]);
         await first;
-        cut.Find("input").Input("Order");
-        Assert.Equal("Order 3", cut.Find("mark").TextContent);
+        await cut.Find("input").InputAsync("Order");
+        cut.WaitForAssertion(() => Assert.Equal("Order 3", cut.Find("mark").TextContent));
     }
 }

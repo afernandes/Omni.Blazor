@@ -22,8 +22,6 @@ public partial class OmniSelect<TValue>
     private readonly ElementRegistration _triggerKeys = new();
     private ElementReference _trigger;
     private int _highlightedIndex;
-    private ElementReference _panel;
-    private ElementRegistration? _panelRegistration;
 
     private string OptionId(int index) => $"{_id}-option-{index}";
 
@@ -36,13 +34,7 @@ public partial class OmniSelect<TValue>
         await base.OnAfterRenderAsync(firstRender);
         if (firstRender && !IsDisposed)
             await _triggerKeys.AttachAsync(Overlay, "mountSelectTrigger", _trigger);
-        if (!_open || IsDisposed || _panelRegistration is not null) return;
-        _panelRegistration = new ElementRegistration();
-        await _panelRegistration.AttachAsync(Overlay, "mountOptionPanel", _panel);
     }
-
-    private ValueTask ReleasePanelAsync() =>
-        Interlocked.Exchange(ref _panelRegistration, null)?.DisposeAsync() ?? ValueTask.CompletedTask;
 
     private int _providerTotalCount;
     private string _typeBuffer = string.Empty;
@@ -267,14 +259,9 @@ public partial class OmniSelect<TValue>
     {
         if (!_open && _clickOutsideHandle is null) return;
         _open = false;
-        var releasing = ReleasePanelAsync();
         CancelProviderRequest();
         var outside = Interlocked.Exchange(ref _clickOutsideHandle, null);
-        try { await releasing; }
-        finally
-        {
-            if (outside is not null) await outside.DisposeAsync();
-        }
+        if (outside is not null) await outside.DisposeAsync();
         if (!IsDisposed) StateHasChanged();
     }
 
@@ -465,11 +452,7 @@ public partial class OmniSelect<TValue>
     {
         try
         {
-            try { await ReleasePanelAsync(); }
-            finally
-            {
-                if (handle is not null) await handle.DisposeAsync();
-            }
+            if (handle is not null) await handle.DisposeAsync();
         }
         finally
         {

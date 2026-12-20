@@ -20,8 +20,8 @@ public partial class OmniAutoComplete<TItem>
     private string _searchText = string.Empty;
     private List<TItem> _filtered = [];
     private int _highlightedIndex;
-    private ElementReference _panel;
-    private ElementRegistration? _panelRegistration;
+    private ElementReference _trigger;
+    private readonly ElementRegistration _triggerKeys = new();
 
     private string OptionId(int index) => $"{_id}-option-{index}";
 
@@ -32,13 +32,9 @@ public partial class OmniAutoComplete<TItem>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
-        if (!_open || IsDisposed || _panelRegistration is not null) return;
-        _panelRegistration = new ElementRegistration();
-        await _panelRegistration.AttachAsync(Overlay, "mountOptionPanel", _panel);
+        if (firstRender && !IsDisposed)
+            await _triggerKeys.AttachAsync(Overlay, "mountAutoCompleteTrigger", _trigger);
     }
-
-    private ValueTask ReleasePanelAsync() =>
-        Interlocked.Exchange(ref _panelRegistration, null)?.DisposeAsync() ?? ValueTask.CompletedTask;
 
     private int _providerTotalCount;
     private long _providerVersion;
@@ -367,14 +363,9 @@ public partial class OmniAutoComplete<TItem>
     {
         if (!_open && _clickOutsideHandle is null) return;
         _open = false;
-        var releasing = ReleasePanelAsync();
         CancelProviderRequest();
         var outside = Interlocked.Exchange(ref _clickOutsideHandle, null);
-        try { await releasing; }
-        finally
-        {
-            if (outside is not null) await outside.DisposeAsync();
-        }
+        if (outside is not null) await outside.DisposeAsync();
         if (!IsDisposed) StateHasChanged();
     }
 
@@ -433,15 +424,12 @@ public partial class OmniAutoComplete<TItem>
     {
         try
         {
-            try { await ReleasePanelAsync(); }
-            finally
-            {
-                if (handle is not null) await handle.DisposeAsync();
-            }
+            if (handle is not null) await handle.DisposeAsync();
         }
         finally
         {
             reference?.Dispose();
+            await _triggerKeys.DisposeAsync();
         }
     }
 }

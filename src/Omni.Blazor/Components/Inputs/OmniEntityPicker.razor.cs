@@ -148,8 +148,22 @@ public partial class OmniEntityPicker<TItem, TKey>
     private Task OnTriggerKeyDownAsync(KeyboardEventArgs args) => args.Key switch
     {
         "ArrowDown" or "ArrowUp" => OpenAsync(),
+        "Escape" when _open && !args.IsComposing => CloseAsync(),
         _ => Task.CompletedTask
     };
+
+    // The search box may receive focus before the overlay capture listener is ready.
+    // Once installed, that listener consumes Escape before it reaches this fallback.
+    private EventCallback<KeyboardEventArgs> PanelKeyDown =>
+        new(NonRenderingEventReceiver.Instance, (Func<KeyboardEventArgs, Task>)OnPanelKeyDownAsync);
+
+    private async Task OnPanelKeyDownAsync(KeyboardEventArgs args)
+    {
+        // Rendering the picker on navigation keys would reload its remote grid.
+        if (!_open || args.Key != "Escape" || args.IsComposing) return;
+        await CloseAsync();
+        StateHasChanged();
+    }
 
     /// <summary>Closes the selection surface.</summary>
     public Task CloseAsync()
