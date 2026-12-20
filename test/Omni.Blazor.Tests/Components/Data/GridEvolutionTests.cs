@@ -18,6 +18,7 @@ public sealed class GridEvolutionTests : TestContextBase
         b.AddAttribute(6, "FilterType", type);
         b.AddAttribute(7, "FilterOperators", operators);
         b.AddAttribute(8, "FilterSelectOptions", new object[] { 1, 10 });
+        b.AddAttribute(9, "Aggregate", AggregateFunction.Sum);
         b.CloseComponent();
     };
 
@@ -76,5 +77,23 @@ public sealed class GridEvolutionTests : TestContextBase
         Assert.Equal(2, calls);
         await grid.InvokeAsync(grid.Instance.RefreshAsync);
         Assert.Equal(3, calls);
+    }
+
+    [Fact]
+    public async Task GroupByAsync_ServerPage_UsesProviderKeyCountAndAggregate()
+    {
+        GridState<int>? query = null;
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.DataProvider, (s, _) =>
+        {
+            query = s;
+            return ValueTask.FromResult(new GridLoadResult<int>([1, 2], 100,
+                [new GroupResult<int>("N", "SERVIDOR", [1, 2], Aggregates: new Dictionary<string, object?> { ["N"] = 505 }) { TotalCount = 100 }]));
+        }).Add(g => g.AllowGrouping, true).Add(g => g.ShowGroupFooters, true)
+            .Add(g => g.PageSize, 2).Add(g => g.Columns, Column(ColumnFilterType.Number)));
+        await grid.InvokeAsync(() => grid.Instance.GroupByAsync("N"));
+        Assert.Equal("N", Assert.Single(query!.GroupBy));
+        Assert.Equal("SERVIDOR", Assert.Single(grid.FindAll(".omni-grid-group-key")).TextContent.Trim());
+        Assert.Contains("100", grid.Find(".omni-grid-group-count").TextContent);
+        Assert.Contains("505", grid.Find(".omni-grid-group-footer .omni-grid-aggregate-value").TextContent);
     }
 }

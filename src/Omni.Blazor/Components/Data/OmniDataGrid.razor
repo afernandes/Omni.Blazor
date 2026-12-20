@@ -843,7 +843,9 @@
         IReadOnlyList<TItem> Items,
         IReadOnlyList<GroupNode>? Children,
         DateGroupInterval? Interval = null,
-        bool NestedInLarger = false);
+        bool NestedInLarger = false,
+        bool FromServer = false,
+        IReadOnlyDictionary<string, object?>? Aggregates = null);
 
     // Um nível de agrupamento. Normalmente é 1:1 com a coluna arrastada; uma coluna com
     // GroupHierarchy entra com um nível por intervalo declarado.
@@ -1695,7 +1697,11 @@
             return;
         }
 
-        if (_allGroups is { } todos)
+        if (DataProvider is not null && _serverGroups is { } page)
+        {
+            _groups = page;
+        }
+        else if (_allGroups is { } todos)
         {
             _groups = EffectivePaging
                 ? todos.Skip(_page * PageSize).Take(PageSize).ToList()
@@ -1867,7 +1873,7 @@
                 : "(vazio)";
         }
 
-        var txt = node.Items.Count > 0 ? node.Column.GetCellText(node.Items[0]) : node.Key?.ToString();
+        var txt = !node.FromServer && node.Items.Count > 0 ? node.Column.GetCellText(node.Items[0]) : node.Key?.ToString();
         return string.IsNullOrEmpty(txt) ? "(vazio)" : txt;
     }
 
@@ -2349,7 +2355,9 @@
                 <td @key="c" headers="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" class="@CellCss(c)" style="@CellStyle(c)">
                     @if (c.Aggregate.HasValue)
                     {
-                        var v = ComputeAggregate(c, node.Items);
+                        var v = node.FromServer
+                            ? node.Aggregates?.GetValueOrDefault(c.ResolvedPropertyName)
+                            : ComputeAggregate(c, node.Items);
                         <span class="omni-grid-aggregate-label">@AggregateLabel(c.Aggregate!.Value)</span>
                         <span class="omni-grid-aggregate-value">@FormatAggregate(c, v)</span>
                     }

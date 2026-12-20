@@ -289,7 +289,7 @@ public partial class OmniDataGrid<TItem>
             Search: string.IsNullOrWhiteSpace(_search) ? null : _search!.Trim(),
             Sort: sorts,
             Filters: _filters.Values.ToList(),
-            GroupBy: Array.Empty<string>());
+            GroupBy: GroupProperties()) { GroupLevels = QueryGroups() };
 
         if (RemoteVirtualize) return await ApplyRemoteQueryAsync(state, sequence);
 
@@ -304,6 +304,7 @@ public partial class OmniDataGrid<TItem>
             var window = await LoadWindowAsync(DataProvider!, state, EffectivePaging, token);
             if (token.IsCancellationRequested || !IsCurrentLoad(sequence)) return null;
             result = window.Page;
+            _serverGroups = IsGroupMode && result?.Groups is { } groups ? ReadServerGroups(groups, top) : null;
             if (EffectivePaging) _page = window.Offset / top;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { return null; }
@@ -311,6 +312,7 @@ public partial class OmniDataGrid<TItem>
         {
             if (token.IsCancellationRequested || !IsCurrentLoad(sequence)) return null;
             _loadError = Texts.SearchFailed;
+            _serverGroups = null;
             _serverAggregates = null;
             _allGroups = null;
             _view = new();
@@ -1058,7 +1060,7 @@ public partial class OmniDataGrid<TItem>
             string.IsNullOrWhiteSpace(_search) ? null : _search.Trim(),
             sorts,
             filters,
-            []);
+            GroupProperties()) { GroupLevels = QueryGroups() };
     }
 
     private IAsyncEnumerable<TItem> CreateExportRows(

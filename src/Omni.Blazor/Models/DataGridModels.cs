@@ -69,7 +69,11 @@ public sealed record GroupResult<TItem>(
     object? Key,
     IReadOnlyList<TItem> Items,
     IReadOnlyList<GroupResult<TItem>>? Children = null,
-    IReadOnlyDictionary<string, object?>? Aggregates = null);
+    IReadOnlyDictionary<string, object?>? Aggregates = null)
+{
+    /// <summary>Filtered count across pages. Items contains only the group's rows on this page.</summary>
+    public int? TotalCount { get; init; }
+}
 
 /// <summary>
 /// Snapshot do estado do DataGrid no momento de uma busca. Enviado ao
@@ -84,6 +88,9 @@ public sealed record GridState<TItem>(
     IReadOnlyList<FilterDescriptor> Filters,
     IReadOnlyList<string> GroupBy)
 {
+    /// <summary>Grouping levels with date intervals. Skip and Top refer to flat rows.</summary>
+    public IReadOnlyList<DataGridGroupViewState> GroupLevels { get; init; } = [];
+
     /// <summary>Estado inicial limitado a uma página, sem ordenação ou filtros.</summary>
     public static GridState<TItem> Empty { get; } =
         new(0, 50, null, Array.Empty<SortDescriptor>(),
