@@ -448,11 +448,14 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
   // Keep vertical requests independent of slow horizontal updates. A later
   // scroll must reach the grid before the previous provider call completes.
   let rowFrame = 0, previousRows = '', revision = host.dataset.remoteRevision;
-  let pinnedEnd = false;
+  let pinnedEnd = false, requestedTop = -1;
   const measureRows = () => {
     rowFrame = 0;
     const total = Number(host.dataset.remoteTotal);
     if (lifetime.signal.aborted || !total || !host.clientHeight) return;
+    // Showing the retry action shrinks the viewport. A resize alone must
+    // never resubmit the failed request and remove the button under focus.
+    if (host.dataset.remoteError && requestedTop === host.scrollTop) return;
     // An active editor may be taller than a normal row. Measure a sibling instead.
     const rows = host.querySelectorAll(':scope > table > tbody > tr[data-remote-index]');
     const heights = Array.from(rows).slice(0, 5).map(row => row.getBoundingClientRect().height);
@@ -466,6 +469,7 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
     const first = pinnedEnd ? Math.max(0, total - visible) : Math.floor(fraction * Math.max(0, total - visible));
     const key = [revision, first, visible, height, total].join(':');
     if (key === previousRows) return;
+    requestedTop = host.scrollTop;
     previousRows = key;
     receiver.invokeMethodAsync('GridRowsChanged', generation, +revision, first, visible, height)
       .catch(error => { if (previousRows === key) previousRows = ''; report(error); });

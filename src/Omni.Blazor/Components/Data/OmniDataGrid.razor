@@ -156,6 +156,7 @@
              data-edit-cells="@(CanEditCells ? "yes" : null)"
              data-pinned-rows="@(FrozenRows > 0 && !Virtualize ? FrozenRows : null)"
              data-virtual-rows="@(Virtualize ? "yes" : null)"
+             data-remote-error="@(RemoteVirtualize && _loadError is not null ? "yes" : null)"
              data-remote-total="@(RemoteVirtualize ? _totalCount : null)"
              data-remote-revision="@(RemoteVirtualize ? _windowRevision : null)"
              style="@(RemoteVirtualize ? "overflow-anchor:none" : null)"

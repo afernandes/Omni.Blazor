@@ -146,6 +146,23 @@ public sealed class GridContinuousWindowTests : TestContextBase
     }
 
     [Fact]
+    public async Task GridRowsChanged_ReturnAfterFailure_ClearsObsoleteAlertWithoutReload()
+    {
+        var cut = Grid((state, token) => state.Skip == 0
+            ? LoadAsync(state, token)
+            : ValueTask.FromException<GridLoadResult<int>>(new HttpRequestException("Unavailable")));
+        await cut.Instance.GridRowsChanged(1, 1, 500_000, 10, 44);
+        Assert.Single(cut.FindAll("[role=alert]"));
+        Assert.StartsWith("height:0px", cut.Find("tbody tr[aria-hidden=true]").GetAttribute("style"));
+
+        await cut.Instance.GridRowsChanged(1, 1, 0, 10, 44);
+
+        Assert.Empty(cut.FindAll("[role=alert]"));
+        Assert.Single(_requests);
+        Assert.NotNull(cut.Find("tr[data-remote-index='0']"));
+    }
+
+    [Fact]
     public async Task GridRowsChanged_IncompleteResponse_PreservesRowsAndRetries()
     {
         bool fail = true;

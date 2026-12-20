@@ -33,9 +33,12 @@ public partial class OmniDataGrid<TItem>
         {
             double h = RemoteRowHeight;
             if (_totalCount * h <= ScrollExtent) return _windowOffset * h;
-            double position = _firstVisible / (double)Math.Max(1, _totalCount - _visibleCount);
+            // Keep the previous window at its own position until the new rows arrive.
+            int anchor = Math.Clamp(_firstVisible, _windowOffset,
+                _windowOffset + Math.Max(0, _view.Count - _visibleCount));
+            double position = anchor / (double)Math.Max(1, _totalCount - _visibleCount);
             return Math.Clamp(position * (ScrollExtent - _visibleCount * h)
-                - (_firstVisible - _windowOffset) * h, 0, SpacerSpace);
+                - (anchor - _windowOffset) * h, 0, SpacerSpace);
         }
     }
 
@@ -112,7 +115,7 @@ public partial class OmniDataGrid<TItem>
             bool cached = start >= _windowOffset && end <= (long)_windowOffset + _view.Count;
             if (!cached && _pendingWindow is { } pending && start >= pending.Skip &&
                 end <= (long)pending.Skip + pending.Top) return;
-            if (cached && _pendingWindow is null)
+            if (cached && _pendingWindow is null && (!moved || _loadError is null))
             {
                 if (resized || (moved && _totalCount * height > ScrollExtent))
                     StateHasChanged();

@@ -1,3 +1,5 @@
+using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web.Virtualization;
 using Omni.Blazor.Components;
@@ -17,8 +19,30 @@ public partial class ManagedLoadPage
     private bool _ready, _isolated, _windows;
     private int _built, _delay, _total;
 
+    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private OmniDataGrid<LoadField>? _continuous;
+    private bool _http;
+
+    private void MountHttp()
+    {
+        Release();
+        _http = true;
+        _total = 1_000_000;
+    }
+
+    private static async ValueTask<GridLoadResult<LoadField>> HttpRowsAsync(GridState<LoadField> state, CancellationToken token)
+    {
+        var url = $"http://127.0.0.1:53979/rows?skip={state.Skip}&top={state.Top}";
+        var result = await Client.GetFromJsonAsync<JsonElement>(url, token);
+        var rows = result.GetProperty("rows").EnumerateArray()
+            .Select(row => new LoadField(row[0].GetInt32()) { Value = row[1].GetString()! })
+            .ToArray();
+        return new GridLoadResult<LoadField>(rows, result.GetProperty("total").GetInt32());
+    }
+
     private async ValueTask<GridLoadResult<LoadField>> ContinuousAsync(GridState<LoadField> state, CancellationToken token)
     {
+        if (_http) return await HttpRowsAsync(state, token);
         int total = _total;
         await Task.Delay(state.Skip == 0 ? 25 : state.Skip > total / 2 ? 120 : 300, token);
         int count = Math.Clamp(total - state.Skip, 0, state.Top);
@@ -104,6 +128,9 @@ public partial class ManagedLoadPage
         _delay = 0;
         _windows = false;
         _total = 0;
+        _http = false;
+        if (_continuous is not null) _released.Add(new WeakReference(_continuous));
+        _continuous = null;
         if (_grid is not null) _released.Add(new WeakReference(_grid));
         _grid = null;
         _rows = [];
