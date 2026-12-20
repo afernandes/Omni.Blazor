@@ -17,9 +17,9 @@ public partial class OmniDataGrid<TItem>
         var remaining = Math.Max(1, MaxGroups);
         var rows = top;
         _groupLimitReached = false;
-        return ReadLevel(page, 0);
+        return ReadLevel(page, 0, []);
 
-        List<GroupNode> ReadLevel(IReadOnlyList<GroupResult<TItem>> groups, int level)
+        List<GroupNode> ReadLevel(IReadOnlyList<GroupResult<TItem>> groups, int level, IReadOnlyList<object?> ancestors)
         {
             var spec = _groupLevels[level];
             var result = new List<GroupNode>();
@@ -34,16 +34,57 @@ public partial class OmniDataGrid<TItem>
                 remaining--;
                 if (group.Property != spec.Column.ResolvedPropertyName || !keys.Add(group.Key))
                     throw new InvalidOperationException("Expected distinct group keys at the requested level.");
+                IReadOnlyList<object?> path = Array.AsReadOnly<object?>([.. ancestors, group.Key]);
+                if (group.Deferred)
+                {
+                    if (group.Items.Count != 0 || group.Children is { Count: > 0 } || group.TotalCount is not > 0)
+                        throw new InvalidOperationException("Deferred groups require a count and no materialized contents.");
+                    result.Add(new GroupNode(spec.Column, group.Key, group.TotalCount.Value, level, [],
+                        null, spec.Interval, IsNestedLevel(level), true, group.Aggregates, path, true));
+                    continue;
+                }
                 bool leaf = level == _groupLevels.Count - 1;
                 if (leaf == (group.Children is { Count: > 0 }) || group.Items.Count > top || group.TotalCount < group.Items.Count)
                     throw new InvalidOperationException("Invalid group depth, count or page size.");
                 if (leaf && (rows -= group.Items.Count) < 0)
                     throw new InvalidOperationException("Group rows exceed the requested window.");
-                var children = leaf ? null : ReadLevel(group.Children!, level + 1);
+                var children = leaf ? null : ReadLevel(group.Children!, level + 1, path);
                 result.Add(new GroupNode(spec.Column, group.Key, group.TotalCount ?? group.Items.Count,
-                    level, group.Items, children, spec.Interval, IsNestedLevel(level), true, group.Aggregates));
+                    level, group.Items, children, spec.Interval, IsNestedLevel(level), true, group.Aggregates, path));
             }
             return result;
         }
+    }
+
+    private readonly List<IReadOnlyList<object?>> _expandedRemoteGroups = [];
+    private (long Shape, long Version, string? Search, int Skip, GridDataProvider<TItem>? Provider) _expansionScope;
+
+    private IReadOnlyList<IReadOnlyList<object?>> ExpansionRequest(int skip)
+    {
+        var scope = (_shapeMutation, QueryVersion, _search, skip, DataProvider);
+        if (_expansionScope != scope)
+        {
+            _expandedRemoteGroups.Clear();
+            _expansionScope = scope;
+        }
+        return _expandedRemoteGroups.ToArray();
+    }
+
+    private async Task ToggleGroupAsync(GroupNode node, string path)
+    {
+        if (node.KeyPath is { } keys && (node.Deferred ||
+            _expandedRemoteGroups.Any(current => current.SequenceEqual(keys))))
+        {
+            _expandedRemoteGroups.RemoveAll(current => current.Take(keys.Count).SequenceEqual(keys));
+            if (node.Deferred)
+            {
+                if (_expandedRemoteGroups.Count >= Math.Max(1, MaxGroups)) return;
+                _expandedRemoteGroups.Add(keys);
+            }
+            _collapsedGroups.Remove(path);
+            await ApplyAndRenderAsync();
+            return;
+        }
+        ToggleGroup(path);
     }
 }

@@ -2825,6 +2825,13 @@
           "summary": "Immutable query from OmniDataFilter. Combined with column filters using AND."
         },
         {
+          "name": "AdvancedFilterChanged",
+          "kind": "event",
+          "type": "EventCallback<DataFilterQuery<TItem>>",
+          "required": false,
+          "summary": "Receives the validated query after editing the visual filter."
+        },
+        {
           "name": "AllowBatchEditing",
           "kind": "parameter",
           "type": "bool",
@@ -2942,6 +2949,13 @@
           "type": "bool",
           "required": false,
           "summary": "Allow selecting all server results with exclusions. Requires multi-selection and a unique KeySelector."
+        },
+        {
+          "name": "AllowSettingsPanel",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Show the settings drawer for column visibility, grouping and active filters."
         },
         {
           "name": "AllowSorting",
@@ -3490,6 +3504,27 @@
           "summary": "Include paging in the view state. Off by default."
         },
         {
+          "name": "PersistPersonalViewsAsync",
+          "kind": "parameter",
+          "type": "Func<IReadOnlyList<GridPersonalView>, IReadOnlyList<GridPersonalView>, CancellationToken, ValueTask<bool>>",
+          "required": false,
+          "summary": "Optional remote atomic write. Compare the expected list with stored revisions before accepting the replacement."
+        },
+        {
+          "name": "PersonalViews",
+          "kind": "parameter",
+          "type": "IReadOnlyList<GridPersonalView>",
+          "required": false,
+          "summary": "Application-owned layouts. Bind an empty list to enable creating personal views."
+        },
+        {
+          "name": "PersonalViewsChanged",
+          "kind": "event",
+          "type": "EventCallback<IReadOnlyList<GridPersonalView>>",
+          "required": false,
+          "summary": "Updated collection after a successful change. Use with bind-PersonalViews."
+        },
+        {
           "name": "QueryVersion",
           "kind": "parameter",
           "type": "long",
@@ -3602,6 +3637,13 @@
           "summary": "Renderiza uma linha de agregação (<tfoot>) somando/contando/etc. colunas que definam Aggregate. Em modo server-side, valores vêm de Aggregates; client-side, calculados sobre o dataset filtrado completo (não só a página atual)."
         },
         {
+          "name": "ShowFilterBuilder",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Show the visual query editor when FilterSchema is provided."
+        },
+        {
           "name": "ShowGroupFooters",
           "kind": "parameter",
           "type": "bool",
@@ -3614,6 +3656,13 @@
           "type": "RenderFragment",
           "required": false,
           "summary": "Conteúdo extra na toolbar (entre a busca e os botões à direita)."
+        },
+        {
+          "name": "ValidateBatchAsync",
+          "kind": "parameter",
+          "type": "Func<IReadOnlyList<DataGridCellChange<TItem>>, CancellationToken, ValueTask<IReadOnlyDictionary<ValueTuple<int, int>, string>>>",
+          "required": false,
+          "summary": "Validate the complete draft before saving. Return errors by zero-based cell address. Cancelled when the draft expires."
         },
         {
           "name": "ValidateCell",
@@ -3960,6 +4009,13 @@
           "type": "int",
           "required": false,
           "summary": "Optional adaptive priority. Higher numbers hide first when space is insufficient. Null keeps this column. Frozen, required and filtered columns remain visible."
+        },
+        {
+          "name": "ShowFilterCounts",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "For local distinct filters, count matching rows under other filters and combine null and empty strings."
         },
         {
           "name": "SortSelector",
@@ -7040,6 +7096,13 @@
           "type": "string",
           "required": false,
           "summary": "Label of the grand-total footer cell."
+        },
+        {
+          "name": "LayoutKey",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Enable explicit browser save and restore. Use unique stable titles and scope the key per user."
         },
         {
           "name": "LimitText",

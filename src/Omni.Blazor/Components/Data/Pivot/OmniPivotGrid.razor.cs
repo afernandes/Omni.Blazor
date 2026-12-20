@@ -63,11 +63,11 @@ public partial class OmniPivotGrid<TItem>
 
     // ─── Registration ──────────────────────────────────────────────────────
     internal void AddRow(OmniPivotRow<TItem> f) { if (!_registeredRows.Contains(f)) { _registeredRows.Add(f); MarkDirty(); } }
-    internal void RemoveRow(OmniPivotRow<TItem> f) { if (_registeredRows.Remove(f)) { _hidden.Remove(f); _moved.Remove(f); MarkDirty(); } }
+    internal void RemoveRow(OmniPivotRow<TItem> f) { if (_registeredRows.Remove(f)) { Forget(f); MarkDirty(); } }
     internal void AddColumn(OmniPivotColumn<TItem> f) { if (!_registeredCols.Contains(f)) { _registeredCols.Add(f); MarkDirty(); } }
-    internal void RemoveColumn(OmniPivotColumn<TItem> f) { if (_registeredCols.Remove(f)) { _hidden.Remove(f); _moved.Remove(f); MarkDirty(); } }
+    internal void RemoveColumn(OmniPivotColumn<TItem> f) { if (_registeredCols.Remove(f)) { Forget(f); MarkDirty(); } }
     internal void AddValue(OmniPivotValue<TItem> f) { if (!_registeredValues.Contains(f)) { _registeredValues.Add(f); MarkDirty(); } }
-    internal void RemoveValue(OmniPivotValue<TItem> f) { if (_registeredValues.Remove(f)) { _hidden.Remove(f); _moved.Remove(f); MarkDirty(); } }
+    internal void RemoveValue(OmniPivotValue<TItem> f) { if (_registeredValues.Remove(f)) { Forget(f); MarkDirty(); } }
 
     private void MarkDirty() { _dirty = true; StateHasChanged(); }
 
@@ -201,7 +201,7 @@ public partial class OmniPivotGrid<TItem>
         PivotAccumulator[] Measures()
         {
             var result = new PivotAccumulator[V];
-            for (int vi = 0; vi < V; vi++) result[vi] = new PivotAccumulator(_values[vi].Aggregate);
+            for (int vi = 0; vi < V; vi++) result[vi] = new PivotAccumulator(Function(_values[vi]));
             return result;
         }
 
@@ -245,9 +245,9 @@ public partial class OmniPivotGrid<TItem>
             {
                 _colTotals[ci] = new object?[V];
                 for (int vi = 0; vi < V; vi++)
-                    _colTotals[ci][vi] = columnTotal[ci][vi].Finalize(_values[vi].Aggregate);
+                    _colTotals[ci][vi] = columnTotal[ci][vi].Finalize(Function(_values[vi]));
             }
-            for (int vi = 0; vi < V; vi++) _grand[vi] = grandTotal[vi].Finalize(_values[vi].Aggregate);
+            for (int vi = 0; vi < V; vi++) _grand[vi] = grandTotal[vi].Finalize(Function(_values[vi]));
         }
 
         // ── Body rows (row headers with rowspan merging) ──
@@ -282,10 +282,10 @@ public partial class OmniPivotGrid<TItem>
             var values = new object?[C * V];
             for (int ci = 0; ci < C; ci++)
                 for (int vi = 0; vi < V; vi++)
-                    values[ci * V + vi] = cell[ri][ci][vi].Finalize(_values[vi].Aggregate);
+                    values[ci * V + vi] = cell[ri][ci][vi].Finalize(Function(_values[vi]));
 
             var rowTotals = new object?[V];
-            for (int vi = 0; vi < V; vi++) rowTotals[vi] = rowTotal[ri][vi].Finalize(_values[vi].Aggregate);
+            for (int vi = 0; vi < V; vi++) rowTotals[vi] = rowTotal[ri][vi].Finalize(Function(_values[vi]));
 
             _bodyRows.Add(new PivotBodyRow { Headers = headers, Values = values, RowTotals = rowTotals });
         }
@@ -303,9 +303,9 @@ public partial class OmniPivotGrid<TItem>
         {
             object? Total(IEnumerable<int> group)
             {
-                var accumulator = new PivotAccumulator(measure.Aggregate);
+                var accumulator = new PivotAccumulator(Function(measure));
                 foreach (var index in group) accumulator.Add(measure.GetValue(data[index]));
-                return accumulator.Finalize(measure.Aggregate);
+                return accumulator.Finalize(Function(measure));
             }
             groups = _descending
                 ? groups.OrderByDescending(group => Total(group), PivotKeyComparer.Instance).ToList()

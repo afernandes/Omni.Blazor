@@ -341,4 +341,24 @@ public class OmniPivotGridTests : TestContextBase
         Assert.Empty(grid.FindAll("[data-axis=columns] span"));
         Assert.Contains("380", grid.Find("table").TextContent);
     }
+
+    [Fact]
+    public async Task ApplyLayoutAsync_ChangedOrderAndAggregation_RestoresOnlyValidLayouts()
+    {
+        var grid = RenderPivot(PivotRows(nameof(Sale.Category), nameof(Sale.Region)), PivotCols(nameof(Sale.Year)),
+            PivotVals((nameof(Sale.Amount), AggregateFunction.Sum)), p => p.Add(g => g.AllowConfiguration, true)
+                .Add(g => g.ShowColumnTotals, true).Add(g => g.ShowRowTotals, true));
+        var original = grid.Instance.CaptureLayout();
+        grid.Find(".omni-pivot-later").Click();
+        var select = grid.FindComponent<OmniSelect<AggregateFunction>>();
+        await grid.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(AggregateFunction.Count));
+        var changed = grid.Instance.CaptureLayout();
+        Assert.Equal(original.Rows.Reverse(), changed.Rows);
+        Assert.Equal(AggregateFunction.Count, Assert.Single(changed.Aggregates));
+        Assert.DoesNotContain("380", grid.Find("table").TextContent);
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(original with { Rows = ["unknown"] })));
+        Assert.Equal(changed.Rows, grid.Instance.CaptureLayout().Rows);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(original)));
+        Assert.Contains("380", grid.Find("table").TextContent);
+    }
 }

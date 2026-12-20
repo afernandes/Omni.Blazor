@@ -12,13 +12,36 @@ public partial class OmniDataGrid<TItem>
     /// <summary>Immutable query from OmniDataFilter. Combined with column filters using AND.</summary>
     [Parameter] public DataFilterQuery<TItem>? AdvancedFilter { get; set; }
 
+    /// <summary>Show the visual query editor when FilterSchema is provided.</summary>
+    [Parameter] public bool ShowFilterBuilder { get; set; }
+
+    /// <summary>Receives the validated query after editing the visual filter.</summary>
+    [Parameter] public EventCallback<DataFilterQuery<TItem>> AdvancedFilterChanged { get; set; }
+
+    private DataFilterQuery<TItem>? _externalFilter;
+
+    private async Task EditAdvancedAsync(DataFilterQuery<TItem> query)
+    {
+        if (query == _lastAdvanced || FilterSchema is null) return;
+        _advancedPredicate = query.Compile(FilterSchema);
+        _lastAdvanced = query;
+        _shapeMutation++;
+        _page = 0;
+        await CheckResultScopeAsync();
+        if (DataProvider is not null && DebounceMs > 0) ScheduleDebouncedApply();
+        else await ApplyAndRenderAsync();
+        if (_lastAdvanced == query) await AdvancedFilterChanged.InvokeAsync(query);
+    }
+
     private DataFilterSchema<TItem>? _lastSchema;
     private DataFilterQuery<TItem>? _lastAdvanced;
     private Func<TItem, bool>? _advancedPredicate;
 
     private void PrepareAdvancedFilter()
     {
-        if (AdvancedFilter == _lastAdvanced && FilterSchema == _lastSchema) return;
+        if (AdvancedFilter == _externalFilter && FilterSchema == _lastSchema) return;
+        _externalFilter = AdvancedFilter;
+        if (_lastAdvanced == AdvancedFilter && _lastSchema == FilterSchema) return;
         _advancedPredicate = AdvancedFilter?.Compile(FilterSchema ??
             throw new InvalidOperationException("AdvancedFilter requires FilterSchema."));
         _lastSchema = FilterSchema;
@@ -95,10 +118,32 @@ public partial class OmniDataGrid<TItem>
         column.FilterSelector is not null ? column.FilterSelector(item) :
         column.Property is not null ? column.Property(item) : column.GetCellText(item);
 
+    private Dictionary<object, int>? Facets(OmniDataGridColumn<TItem> column)
+    {
+        if (!column.ShowFilterCounts || DataProvider is not null || Data is null ||
+            column.FilterOptionsProvider is not null || column.FilterSelectOptions is not null) return null;
+        var counts = new Dictionary<object, int>();
+        foreach (var item in FilterLocalRows(Data, column))
+        {
+            var key = FilterKey(column, item) ?? string.Empty;
+            counts[key] = counts.GetValueOrDefault(key) + 1;
+        }
+        if (_filters.GetValueOrDefault(column)?.Values is { } selected)
+            foreach (var key in selected) counts.TryAdd(key, 0);
+        return counts;
+    }
+
+    private string FacetText(object? key, Dictionary<object, int>? counts)
+    {
+        if (key is null || counts is null) return FilterOptionText(key);
+        var text = key is "" ? Texts.FilterIsEmpty : FilterOptionText(key);
+        return $"{text} ({counts.GetValueOrDefault(key)})";
+    }
+
     private IEnumerable<object>? DistinctKeys(OmniDataGridColumn<TItem> column)
     {
         if (column.FilterOptionsProvider is not null) return null;
-        return (column.FilterSelectOptions ?? Data?.Select(item => FilterKey(column, item)).OfType<object>()
+        return (column.FilterSelectOptions ?? Data?.Select(item => FilterKey(column, item) ?? (column.ShowFilterCounts ? "" : null)).OfType<object>()
             ?? throw new InvalidOperationException("Remote distinct filters require an options source.")).Distinct().ToArray();
     }
 

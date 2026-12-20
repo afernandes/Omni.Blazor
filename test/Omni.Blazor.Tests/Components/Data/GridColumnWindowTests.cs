@@ -427,4 +427,51 @@ public sealed class GridColumnWindowTests : TestContextBase
         await grid.Instance.GridViewportChanged(1, 0, 1366);
         Assert.Equal(4, grid.FindAll("th[scope=col]").Count);
     }
+
+    [Fact]
+    public async Task CommitBatchAsync_ValidationThenConflict_RetainsValuesForRetry()
+    {
+        var calls = 0;
+        var errors = new Dictionary<(int, int), string> { [(0, 1)] = "invalid" };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.AllowCellRange, true).Add(g => g.AllowBatchEditing, true)
+            .Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.ValidateBatchAsync, (_, _) => new(errors))
+            .Add(g => g.CellsPasted, _ =>
+            {
+                if (++calls == 1) throw new GridBatchConflictException(0, 1, "conflict");
+            }));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42"));
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal("invalid", grid.Instance.GetCellError(0, 1));
+        Assert.Equal(0, calls);
+        errors.Clear();
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal("conflict", grid.Instance.GetCellError(0, 1));
+        Assert.Equal("42", Assert.Single(grid.Instance.PendingCells).Text);
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Empty(grid.Instance.PendingCells);
+    }
+
+    [Fact]
+    public async Task CommitBatchAsync_DisposedDuringValidation_CancelsAndSkipsSave()
+    {
+        var pending = new TaskCompletionSource<IReadOnlyDictionary<(int, int), string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken token = default;
+        var saved = false;
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.AllowCellRange, true).Add(g => g.AllowBatchEditing, true)
+            .Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.ValidateBatchAsync, (_, ct) => { token = ct; return new(pending.Task); })
+            .Add(g => g.CellsPasted, _ => { saved = true; }));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42"));
+        var save = grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        grid.Instance.Dispose();
+        pending.SetResult(new Dictionary<(int, int), string>());
+        await save;
+        Assert.True(token.IsCancellationRequested);
+        Assert.False(saved);
+    }
 }

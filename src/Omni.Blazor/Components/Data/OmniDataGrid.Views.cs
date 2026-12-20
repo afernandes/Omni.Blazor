@@ -78,4 +78,76 @@ public partial class OmniDataGrid<TItem>
         var ok = await task;
         if (request == _viewRequest) _viewStatus = ok ? success : Texts.GridViewUnavailable;
     }
+
+    /// <summary>Application-owned layouts. Bind an empty list to enable creating personal views.</summary>
+    [Parameter] public IReadOnlyList<GridPersonalView>? PersonalViews { get; set; }
+
+    /// <summary>Updated collection after a successful change. Use with bind-PersonalViews.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<GridPersonalView>> PersonalViewsChanged { get; set; }
+
+    /// <summary>Optional remote atomic write. Compare the expected list with stored revisions before accepting the replacement.</summary>
+    [Parameter] public Func<IReadOnlyList<GridPersonalView>, IReadOnlyList<GridPersonalView>, CancellationToken,
+        ValueTask<bool>>? PersistPersonalViewsAsync { get; set; }
+
+    private CancellationTokenSource? _viewWrite;
+    private string? _personalName;
+    private Guid? _personalId;
+    private string? _personalStatus;
+    private GridPersonalView? Personal => PersonalViews?.FirstOrDefault(v => v.Id == _personalId);
+
+    private void SelectPersonal(GridPersonalView? view)
+    {
+        _personalId = view?.Id;
+        _personalName = view?.Name;
+        _personalStatus = null;
+    }
+
+    /// <summary>Create a snapshot or update the metadata of an existing layout. Pass replaceLayout to save current settings.</summary>
+    public Task<bool> SavePersonalViewAsync(string name, bool favorite, Guid? id = null, bool replaceLayout = false)
+    {
+        var original = PersonalViews?.FirstOrDefault(v => v.Id == id);
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 80 || PersonalViews is null ||
+            (id.HasValue && original is null) || PersonalViews.Any(v => v.Id != id &&
+                string.Equals(v.Name, name.Trim(), StringComparison.OrdinalIgnoreCase)))
+            return RejectViewAsync();
+        var view = new GridPersonalView(id ?? Guid.NewGuid(), name.Trim(),
+            original is null || replaceLayout ? CaptureViewState() : original.Layout, favorite);
+        return ChangePersonalAsync(view.Id, view);
+    }
+
+    /// <summary>Delete a personal view, keeping the active layout intact.</summary>
+    public Task<bool> DeletePersonalViewAsync(Guid id) => PersonalViews?.Any(v => v.Id == id) == true
+        ? ChangePersonalAsync(id, null) : RejectViewAsync();
+
+    private Task<bool> RejectViewAsync()
+    {
+        _personalStatus = Texts.GridViewUnavailable;
+        return Task.FromResult(false);
+    }
+
+    private async Task<bool> ChangePersonalAsync(Guid id, GridPersonalView? view)
+    {
+        if (_disposeState != 0 || _viewWrite is not null || PersonalViews is not { } current ||
+            !PersonalViewsChanged.HasDelegate) return false;
+        using var source = new CancellationTokenSource();
+        _viewWrite = source;
+        var scope = PersistKey;
+        try
+        {
+            var before = Array.AsReadOnly(current.ToArray());
+            var next = before.Where(v => v.Id != id).ToList();
+            if (view is not null) next.Add(view);
+            var result = next.AsReadOnly();
+            if (PersistPersonalViewsAsync is { } persist && !await persist(before, result, source.Token))
+                return await RejectViewAsync();
+            if (source.IsCancellationRequested || _disposeState != 0 || scope != PersistKey ||
+                PersonalViews is null || !before.SequenceEqual(PersonalViews)) return false;
+            await PersonalViewsChanged.InvokeAsync(result);
+            SelectPersonal(view);
+            _personalStatus = view is null ? Texts.GridViewRemoved : Texts.GridViewSaved;
+            return true;
+        }
+        catch (OperationCanceledException) when (source.IsCancellationRequested) { return false; }
+        finally { _viewWrite = null; }
+    }
 }

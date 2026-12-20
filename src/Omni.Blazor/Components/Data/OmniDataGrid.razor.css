@@ -17,3 +17,33 @@
     gap: 0.5rem;
     max-inline-size: 100%;
 }
+
+.omni-grid-builder,
+.omni-grid-settings {
+    padding: 1rem;
+}
+
+.omni-grid-settings {
+    display: grid;
+    gap: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.omni-grid-setting {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-block: 0.625rem;
+    border-block-end: 1px solid var(--omni-line);
+}
+
+.omni-grid-builder summary,
+.omni-grid-views-personal summary {
+    cursor: pointer;
+    padding-block: 0.5rem;
+}
+
+.omni-grid-toolbar:has(.omni-grid-views-personal) {
+    flex-wrap: wrap;
+}

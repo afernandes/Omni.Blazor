@@ -334,6 +334,24 @@ public class OmniTexts
     public string PivotMeasures { get => Resolve(nameof(PivotMeasures), _valueForPivotMeasures); set => _valueForPivotMeasures = value; }
     private string _valueForPivotDrag = "Arraste dimensões entre linhas e colunas ou use os botões abaixo.";
     public string PivotDrag { get => Resolve(nameof(PivotDrag), _valueForPivotDrag); set => _valueForPivotDrag = value; }
+    private string _valueForGridAdvanced = "Filtros avançados";
+    public string GridAdvanced { get => Resolve(nameof(GridAdvanced), _valueForGridAdvanced); set => _valueForGridAdvanced = value; }
+    private string _valueForGridFavorite = "Favorita";
+    public string GridFavorite { get => Resolve(nameof(GridFavorite), _valueForGridFavorite); set => _valueForGridFavorite = value; }
+    private string _valueForGridPanel = "Configurar grade";
+    public string GridPanel { get => Resolve(nameof(GridPanel), _valueForGridPanel); set => _valueForGridPanel = value; }
+    private string _valueForGridPersonal = "Minhas visualizações";
+    public string GridPersonal { get => Resolve(nameof(GridPersonal), _valueForGridPersonal); set => _valueForGridPersonal = value; }
+    private string _valueForPivotSum = "Soma";
+    public string PivotSum { get => Resolve(nameof(PivotSum), _valueForPivotSum); set => _valueForPivotSum = value; }
+    private string _valueForPivotAverage = "Média";
+    public string PivotAverage { get => Resolve(nameof(PivotAverage), _valueForPivotAverage); set => _valueForPivotAverage = value; }
+    private string _valueForPivotCount = "Contagem";
+    public string PivotCount { get => Resolve(nameof(PivotCount), _valueForPivotCount); set => _valueForPivotCount = value; }
+    private string _valueForPivotMin = "Mínimo";
+    public string PivotMin { get => Resolve(nameof(PivotMin), _valueForPivotMin); set => _valueForPivotMin = value; }
+    private string _valueForPivotMax = "Máximo";
+    public string PivotMax { get => Resolve(nameof(PivotMax), _valueForPivotMax); set => _valueForPivotMax = value; }
     private string _valueForPivotRows = "Linhas";
     public string PivotRows { get => Resolve(nameof(PivotRows), _valueForPivotRows); set => _valueForPivotRows = value; }
     private string _valueForPivotOrder = "Ordenar linhas por";
@@ -1600,6 +1618,15 @@ public class OmniTexts
         GridExclusions = "Exclusions",
         PivotMeasures = "Measures",
         PivotDrag = "Drag dimensions between rows and columns or use the buttons below.",
+        GridAdvanced = "Advanced filters",
+        GridFavorite = "Favorite",
+        GridPanel = "Grid settings",
+        GridPersonal = "My views",
+        PivotSum = "Sum",
+        PivotAverage = "Average",
+        PivotCount = "Count",
+        PivotMin = "Minimum",
+        PivotMax = "Maximum",
         PivotRows = "Rows",
         PivotOrder = "Sort rows by",
         GridPageSize = "Rows per page",

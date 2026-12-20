@@ -273,6 +273,33 @@
   <data name="PivotDrag" xml:space="preserve">
     <value>Drag dimensions between rows and columns or use the buttons below.</value>
   </data>
+  <data name="GridAdvanced" xml:space="preserve">
+    <value>Advanced filters</value>
+  </data>
+  <data name="GridFavorite" xml:space="preserve">
+    <value>Favorite</value>
+  </data>
+  <data name="GridPanel" xml:space="preserve">
+    <value>Grid settings</value>
+  </data>
+  <data name="GridPersonal" xml:space="preserve">
+    <value>My views</value>
+  </data>
+  <data name="PivotSum" xml:space="preserve">
+    <value>Sum</value>
+  </data>
+  <data name="PivotAverage" xml:space="preserve">
+    <value>Average</value>
+  </data>
+  <data name="PivotCount" xml:space="preserve">
+    <value>Count</value>
+  </data>
+  <data name="PivotMin" xml:space="preserve">
+    <value>Minimum</value>
+  </data>
+  <data name="PivotMax" xml:space="preserve">
+    <value>Maximum</value>
+  </data>
   <data name="PivotRows" xml:space="preserve">
     <value>Rows</value>
   </data>

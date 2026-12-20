@@ -86,6 +86,9 @@ public sealed record GroupResult<TItem>(
 {
     /// <summary>Filtered count across pages. Items contains only the group's rows on this page.</summary>
     public int? TotalCount { get; init; }
+
+    /// <summary>Send a collapsed header with TotalCount and no items or children until its key path is requested.</summary>
+    public bool Deferred { get; init; }
 }
 
 /// <summary>
@@ -106,6 +109,9 @@ public sealed record GridState<TItem>(
 
     /// <summary>Grouping levels with date intervals. Skip and Top refer to flat rows.</summary>
     public IReadOnlyList<DataGridGroupViewState> GroupLevels { get; init; } = [];
+
+    /// <summary>Requested deferred groups, represented by ordered keys from root to node. Return the whole current page.</summary>
+    public IReadOnlyList<IReadOnlyList<object?>> ExpandedGroupPaths { get; init; } = [];
 
     /// <summary>Estado inicial limitado a uma página, sem ordenação ou filtros.</summary>
     public static GridState<TItem> Empty { get; } =

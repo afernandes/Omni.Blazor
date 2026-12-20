@@ -177,6 +177,24 @@ public static class OmniTranslationKeys
     public const string PivotMeasures = nameof(OmniTexts.PivotMeasures);
     /// <summary>Translation key for <see cref="OmniTexts.PivotDrag"/>.</summary>
     public const string PivotDrag = nameof(OmniTexts.PivotDrag);
+    /// <summary>Translation key for <see cref="OmniTexts.GridAdvanced"/>.</summary>
+    public const string GridAdvanced = nameof(OmniTexts.GridAdvanced);
+    /// <summary>Translation key for <see cref="OmniTexts.GridFavorite"/>.</summary>
+    public const string GridFavorite = nameof(OmniTexts.GridFavorite);
+    /// <summary>Translation key for <see cref="OmniTexts.GridPanel"/>.</summary>
+    public const string GridPanel = nameof(OmniTexts.GridPanel);
+    /// <summary>Translation key for <see cref="OmniTexts.GridPersonal"/>.</summary>
+    public const string GridPersonal = nameof(OmniTexts.GridPersonal);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotSum"/>.</summary>
+    public const string PivotSum = nameof(OmniTexts.PivotSum);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotAverage"/>.</summary>
+    public const string PivotAverage = nameof(OmniTexts.PivotAverage);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotCount"/>.</summary>
+    public const string PivotCount = nameof(OmniTexts.PivotCount);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotMin"/>.</summary>
+    public const string PivotMin = nameof(OmniTexts.PivotMin);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotMax"/>.</summary>
+    public const string PivotMax = nameof(OmniTexts.PivotMax);
     /// <summary>Translation key for <see cref="OmniTexts.PivotRows"/>.</summary>
     public const string PivotRows = nameof(OmniTexts.PivotRows);
     /// <summary>Translation key for <see cref="OmniTexts.PivotOrder"/>.</summary>
@@ -1092,6 +1110,15 @@ public static class OmniTranslationKeys
         GridExclusions,
         PivotMeasures,
         PivotDrag,
+        GridAdvanced,
+        GridFavorite,
+        GridPanel,
+        GridPersonal,
+        PivotSum,
+        PivotAverage,
+        PivotCount,
+        PivotMin,
+        PivotMax,
         PivotRows,
         PivotOrder,
         GridPageSize,
@@ -1596,6 +1623,15 @@ public static class OmniTranslationKeys
         "GridExclusions",
         "PivotMeasures",
         "PivotDrag",
+        "GridAdvanced",
+        "GridFavorite",
+        "GridPanel",
+        "GridPersonal",
+        "PivotSum",
+        "PivotAverage",
+        "PivotCount",
+        "PivotMin",
+        "PivotMax",
         "PivotRows",
         "PivotOrder",
         "GridPageSize",

@@ -6,6 +6,7 @@
 @using System.Globalization
 @using Omni.Blazor.Models
 @using Omni.Blazor.Utilities
+@inject Omni.Blazor.Services.DataGridStateStorageService LayoutStorage
 
 @*
     OmniPivotGrid — pivot table (RadzenPivotDataGrid port). Cross-tabulates a flat
@@ -60,9 +61,9 @@
                 }
                 <div class="omni-pivot-axis" role="group" aria-label="@Texts.PivotMeasures">
                     <strong>@Texts.PivotMeasures</strong>
-                    @foreach (var measure in _registeredValues.Where(x => !_hidden.Contains(x)))
+                    @foreach (var measure in Measures.Where(x => !_hidden.Contains(x)))
                     {
-                        <span @key="measure">@FieldName(measure)</span>
+                        <span @key="measure">@FieldName(measure) · @FunctionName(Function(measure))</span>
                     }
                 </div>
             </div>
@@ -73,6 +74,25 @@
                     <div @key="field" class="omni-pivot-field">
                         <OmniCheckBox Value="@(!_hidden.Contains(field))" AriaLabel="@label"
                                       Disabled="@IsLastRequired(field)" ValueChanged="@(enabled => ToggleFieldAsync(field, enabled))">@label</OmniCheckBox>
+                        @if (!_hidden.Contains(field))
+                        {
+                            var peers = Peers(field);
+                            @if (peers.Count > 1)
+                            {
+                                <OmniButton Class="omni-pivot-earlier" IconOnly Icon="chevron-up" Size="ComponentSize.Sm"
+                                            aria-label="@($"{Texts.MoveUp} {label}")" Disabled="@(peers[0] == field)"
+                                            OnClick="@(_ => ShiftAsync(field, -1))" />
+                                <OmniButton Class="omni-pivot-later" IconOnly Icon="chevron-down" Size="ComponentSize.Sm"
+                                            aria-label="@($"{Texts.MoveDown} {label}")" Disabled="@(peers[^1] == field)"
+                                            OnClick="@(_ => ShiftAsync(field, 1))" />
+                            }
+                            @if (field is OmniPivotValue<TItem> value)
+                            {
+                                <OmniSelect TValue="AggregateFunction" Items="@Functions" Value="@Function(value)" Clearable="false"
+                                            TextSelector="FunctionName" AriaLabel="@($"{Texts.PivotMeasures} {label}")"
+                                            ValueChanged="@(fn => ChangeFunctionAsync(value, fn))" />
+                            }
+                        }
                         @if (field is not OmniPivotValue<TItem>)
                         {
                             var target = IsRowAxis(field) ? Texts.PivotMoveToColumns : Texts.PivotMoveToRows;
@@ -81,6 +101,12 @@
                                         Disabled="@(_hidden.Contains(field) || IsLastRequired(field))" OnClick="@(_ => MoveAxisAsync(field))" />
                         }
                     </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(LayoutKey))
+                {
+                    <OmniButton Class="omni-pivot-save" Disabled="@_layoutBusy" Text="@Texts.Save" OnClick="@(_ => PersistLayoutAsync(true))" />
+                    <OmniButton Class="omni-pivot-load" Disabled="@_layoutBusy" Text="@Texts.Apply" OnClick="@(_ => PersistLayoutAsync(false))" />
+                    <span role="status">@_layoutStatus</span>
                 }
                 <OmniSelect TValue="int" Items="@SortChoices" TextSelector="SortTitle" Value="@SortIndex"
                             ValueChanged="SortAsync" AriaLabel="@Texts.PivotOrder" Clearable="false" />

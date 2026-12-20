@@ -360,6 +360,7 @@ Parameters:
 - `AllowPaging`: bool — Liga a paginação no rodapé. Default true. Ignorado quando Virtualize está ativo.
 - `AllowSearch`: bool — Mostra o campo de busca textual na toolbar. Default false.
 - `AllowSelectAllResults`: bool — Allow selecting all server results with exclusions. Requires multi-selection and a unique KeySelector.
+- `AllowSettingsPanel`: bool — Show the settings drawer for column visibility, grouping and active filters.
 - `AllowSorting`: bool — Permite ordenar clicando no header das colunas Sortable. Default true.
 - `AriaLabel`: string — Optional accessible label for the flat data grid.
 - `AutoCollapseGroupsThreshold`: int — Acima de quantos grupos de primeiro nível o agrupamento nasce COLAPSADO. Default 100. Sem isso, o primeiro render depois de arrastar uma coluna é sempre o conjunto inteiro aberto — agrupar 200 mil linhas por dia significa achatar as 200 mil de uma vez só para o usuário fechar tudo em seguida. Valores <= 0 desligam o auto-colapso.
@@ -416,6 +417,8 @@ Parameters:
 - `PageSizeOptions`: IReadOnlyList<int> — Positive page sizes available in the pager. Empty hides the selector.
 - `PersistKey`: string — Optional stable local-storage key for automatic view-state restore. Column PropertyName values must be unique and stable. Null disables browser persistence.
 - `PersistPaging`: bool — Include paging in the view state. Off by default.
+- `PersistPersonalViewsAsync`: Func<IReadOnlyList<GridPersonalView>, IReadOnlyList<GridPersonalView>, CancellationToken, ValueTask<bool>> — Optional remote atomic write. Compare the expected list with stored revisions before accepting the replacement.
+- `PersonalViews`: IReadOnlyList<GridPersonalView> — Application-owned layouts. Bind an empty list to enable creating personal views.
 - `QueryVersion`: long — Change this revision when external query criteria change without replacing DataProvider. RefreshAsync also forces a reload.
 - `RemoteVirtualize`: bool — With Virtualize and DataProvider, request a bounded window of flat, fixed-height rows as the user scrolls. Supply KeySelector for editing or selection. The provider must honor Skip and Top and return the full filtered TotalCount. RefreshAsync invalidates the current window. Grouping, hierarchy, detail rows and cell ranges are unsupported.
 - `RowClass`: Func<TItem, string> — Função opcional que retorna classes CSS extras por linha — útil para destacar linhas específicas (ex: "linha atual", "registro com pendência"). Aplicado em conjunto com as classes internas (selecionado, edição, etc.).
@@ -428,7 +431,9 @@ Parameters:
 - `SelectedItems`: HashSet<TItem> — Itens selecionados. Quando setado pelo consumidor (via @bind-SelectedItems), o DataGrid usa essa referência diretamente.
 - `SelectionFollowsFocus`: bool — When true, moving keyboard focus with ArrowUp/ArrowDown/Home/End also changes SelectedItem. When false, Enter or Space commits the focused row, matching the Radzen-style interaction. Default true.
 - `ShowAggregateRow`: bool — Renderiza uma linha de agregação (<tfoot>) somando/contando/etc. colunas que definam Aggregate. Em modo server-side, valores vêm de Aggregates; client-side, calculados sobre o dataset filtrado completo (não só a página atual).
+- `ShowFilterBuilder`: bool — Show the visual query editor when FilterSchema is provided.
 - `ShowGroupFooters`: bool — Renders a per-group aggregate footer row (reuses each column's Aggregate). Requires aggregated columns.
+- `ValidateBatchAsync`: Func<IReadOnlyList<DataGridCellChange<TItem>>, CancellationToken, ValueTask<IReadOnlyDictionary<ValueTuple<int, int>, string>>> — Validate the complete draft before saving. Return errors by zero-based cell address. Cancelled when the draft expires.
 - `ValidateCell`: Func<DataGridCellChange<TItem>, string> — Validate each staged cell. Return a message to block commit while retaining the editable draft.
 - `ValidatePaste`: Func<IReadOnlyList<DataGridCellChange<TItem>>, string> — Validate the complete proposed rectangle without mutating rows. Return null to accept or an explanation to reject. Required for paste.
 - `ViewNames`: IReadOnlyList<string> — Named layout slots in browser storage, scoped by PersistKey. Requires stable column names.
@@ -436,6 +441,7 @@ Parameters:
 - `Virtualize`: bool — Liga a virtualização do <tbody>: somente as linhas visíveis (e um overscan pequeno) são montadas no DOM. **Ignora AllowPaging** — paging e virtualize são mutuamente exclusivos. Requer Height definido (default 520px). Implementação via OmniVirtualize com SpacerElement="tr".
 - `VirtualizeColumns`: bool — Render only columns near the viewport plus frozen columns. Supports px, rem and percentages of the viewport. Stateful editor columns stay mounted by default.
 Events:
+- `AdvancedFilterChanged`: EventCallback<DataFilterQuery<TItem>> — Receives the validated query after editing the visual filter.
 - `CellRangeChanged`: EventCallback<DataGridCellRange> — Raised when a user chooses a rectangle or clears it with Escape. Coordinates are zero based.
 - `CellsPasted`: EventCallback<IReadOnlyList<DataGridCellChange<TItem>>> — Receives the entire validated batch once. The consumer applies it atomically. Paste is disabled without this callback and ValidatePaste.
 - `ColumnResized`: EventCallback<DataGridColumnResizedEventArgs> — Fired after a column is resized (drag of the header handle finished).
@@ -449,6 +455,7 @@ Events:
 - `OnRowCollapse`: EventCallback<TItem> — Emitido quando uma linha é colapsada.
 - `OnRowExpand`: EventCallback<TItem> — Emitido quando uma linha é expandida.
 - `PasteRejected`: EventCallback<string> — Receives validation feedback or a reason code (size, bounds, shape or busy).
+- `PersonalViewsChanged`: EventCallback<IReadOnlyList<GridPersonalView>> — Updated collection after a successful change. Use with bind-PersonalViews.
 - `ResultSelectionChanged`: EventCallback<GridResultSelection<TItem>> — Receives the complete query selection or null when cleared. SelectedItems represents explicit rows only.
 - `RowUpdated`: EventCallback<TItem> — Fired when the user confirms an inline edit (clicks check). Use to persist changes.
 - `SelectedItemChanged`: EventCallback<TItem> — Raised when the keyboard or a row click changes SelectedItem.
@@ -490,6 +497,7 @@ Parameters:
 - `PropertyName`: string — Nome canônico da propriedade (usado para serializar em SortDescriptor, FilterDescriptor e GroupBy). Quando ausente, cai no Title. Em modo server-side é altamente recomendado definir explicitamente.
 - `Resizable`: bool — Whether this column can be resized when the grid has AllowColumnResize. Default true.
 - `ResponsivePriority`: int — Optional adaptive priority. Higher numbers hide first when space is insufficient. Null keeps this column. Frozen, required and filtered columns remain visible.
+- `ShowFilterCounts`: bool — For local distinct filters, count matching rows under other filters and combine null and empty strings.
 - `SortSelector`: Func<TItem, object> — Optional local comparison value independent of display and grouping.
 - `Sortable`: bool — Whether clicking the header sorts by this column (requires the grid's AllowSorting). Default true.
 - `TextSelector`: Func<TItem, string> — Selector for the displayed cell text. Overrides Property's ToString() when set.
@@ -938,6 +946,7 @@ Parameters:
 - `Data`: IReadOnlyList<TItem> — Flat data source to pivot.
 - `EmptyText`: string — Text shown when there's nothing to pivot.
 - `GrandTotalText`: string — Label of the grand-total footer cell.
+- `LayoutKey`: string — Enable explicit browser save and restore. Use unique stable titles and scope the key per user.
 - `LimitText`: string — Message displayed when local aggregation exceeds a configured limit.
 - `MaxAggregateColumns`: int — Maximum remote aggregate columns. Default 256.
 - `MaxCells`: int — Maximum materialized cells including measures. Default 100,000.

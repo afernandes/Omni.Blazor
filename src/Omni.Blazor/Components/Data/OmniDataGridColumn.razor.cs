@@ -52,4 +52,7 @@ public partial class OmniDataGridColumn<TItem>
     /// <summary>Optional adaptive priority. Higher numbers hide first when space is insufficient.
     /// Null keeps this column. Frozen, required and filtered columns remain visible.</summary>
     [Parameter] public int? ResponsivePriority { get; set; }
+
+    /// <summary>For local distinct filters, count matching rows under other filters and combine null and empty strings.</summary>
+    [Parameter] public bool ShowFilterCounts { get; set; }
 }

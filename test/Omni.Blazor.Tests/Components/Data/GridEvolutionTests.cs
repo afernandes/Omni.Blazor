@@ -383,4 +383,146 @@ public sealed class GridEvolutionTests : TestContextBase
         grid.Find(".omni-grid-sort-button").Click();
         Assert.Null(grid.Instance.ResultSelection);
     }
+
+    [Fact]
+    public async Task FilterBuilder_OrQuery_UpdatesCountsAndPreservesBlankSelection()
+    {
+        var schema = DataFilterSchema<string>.Create(b => b.Field(x => x.Length));
+        RenderFragment columns = b =>
+        {
+            b.OpenComponent<OmniDataGridColumn<string>>(0);
+            b.AddAttribute(1, "PropertyName", "Kind");
+            b.AddAttribute(2, "Property", (Func<string, object?>)(x => x == "a" ? null : x));
+            b.AddAttribute(3, "Filterable", true);
+            b.AddAttribute(4, "DistinctFilter", true);
+            b.AddAttribute(5, "ShowFilterCounts", true);
+            b.CloseComponent();
+        };
+        var grid = Render<OmniDataGrid<string>>(p => p.Add(g => g.Data, new[] { "a", "", "bb", "ccc" })
+            .Add(g => g.AllowColumnFilter, true).Add(g => g.Columns, columns)
+            .Add(g => g.FilterSchema, schema).Add(g => g.ShowFilterBuilder, true));
+        var filter = grid.FindComponent<OmniMultiSelect<object>>();
+        Assert.EndsWith("(2)", filter.Instance.TextSelector!(""));
+        await grid.InvokeAsync(() => filter.Instance.ValueChanged.InvokeAsync(new object[] { "" }));
+        var state = grid.Instance.CaptureViewState();
+        Assert.Equal(2, grid.FindAll("tbody tr").Count);
+        var query = schema.Query(q => q.Group(FilterLogic.Or, group => group
+            .Condition(x => x.Length, FilterOperator.Equals, 1)
+            .Condition(x => x.Length, FilterOperator.Equals, 2)));
+        var editor = grid.FindComponent<OmniDataFilter<string>>();
+        await grid.InvokeAsync(() => editor.Instance.ApplyQueryAsync(query));
+        await grid.InvokeAsync(() => grid.Instance.ApplyViewStateAsync(state));
+        Assert.Single(grid.FindAll("tbody tr"));
+        Assert.EndsWith("(1)", filter.Instance.TextSelector!(""));
+        Assert.Contains("bb", filter.Instance.Items!);
+        Assert.DoesNotContain("ccc", filter.Instance.Items!);
+    }
+
+    [Fact]
+    public async Task SavePersonalViewAsync_RenameAndRemoteRejection_PreservesIdentityAndSnapshot()
+    {
+        IReadOnlyList<GridPersonalView> views = [];
+        var accepted = true;
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1 })
+            .Add(g => g.Columns, Column(ColumnFilterType.Number)).Add(g => g.PersonalViews, views)
+            .Add(g => g.PersonalViewsChanged, value => views = value)
+            .Add(g => g.PersistPersonalViewsAsync, (_, _, _) => new(accepted)));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SavePersonalViewAsync("Plan", false)));
+        var original = Assert.Single(views);
+        grid.Render(p => p.Add(g => g.PersonalViews, views));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.SavePersonalViewAsync(" plan ", false)));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SavePersonalViewAsync("Review", true, original.Id)));
+        Assert.Equal(original with { Name = "Review", Favorite = true }, Assert.Single(views));
+        grid.Render(p => p.Add(g => g.PersonalViews, views));
+        accepted = false;
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.DeletePersonalViewAsync(original.Id)));
+        Assert.Single(views);
+    }
+
+    [Fact]
+    public void SettingsPanel_GroupColumn_UpdatesVisibleGroupState()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.AllowGrouping, true).Add(g => g.AllowSettingsPanel, true)
+            .Add(g => g.Columns, Column(ColumnFilterType.Number)));
+        grid.Find(".omni-grid-settings-button").Click();
+        grid.Find(".omni-grid-setting button").Click();
+        Assert.Equal("N", Assert.Single(grid.Instance.CaptureViewState().Groups).Property);
+        grid.Find(".omni-grid-setting button").Click();
+        Assert.Empty(grid.Instance.CaptureViewState().Groups);
+    }
+
+    [Fact]
+    public async Task GroupByAsync_DeferredLevels_LoadsOnlyRequestedKeyPaths()
+    {
+        GridState<int>? last = null;
+        RenderFragment columns = b =>
+        {
+            foreach (var property in new[] { "A", "B" })
+            {
+                b.OpenComponent<OmniDataGridColumn<int>>(0);
+                b.SetKey(property);
+                b.AddAttribute(1, "PropertyName", property);
+                b.AddAttribute(2, "Groupable", true);
+                b.AddAttribute(3, "Property", (Func<int, object>)(x => x));
+                b.CloseComponent();
+            }
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.DataProvider, (state, _) =>
+        {
+            last = state;
+            var depth = state.ExpandedGroupPaths.Count;
+            GroupResult<int> child = new("B", 7, depth == 2 ? [42] : []) { Deferred = depth < 2, TotalCount = 1 };
+            GroupResult<int> parent = new("A", "X", [], depth == 0 ? null : [child]) { Deferred = depth == 0, TotalCount = 1 };
+            return ValueTask.FromResult(new GridLoadResult<int>(depth == 2 ? [42] : [], 1, [parent]));
+        }).Add(g => g.AllowGrouping, true).Add(g => g.Columns, columns));
+        await grid.InvokeAsync(() => grid.Instance.GroupByAsync("A"));
+        await grid.InvokeAsync(() => grid.Instance.GroupByAsync("B"));
+        Assert.Equal("false", grid.Find(".omni-grid-group-toggle").GetAttribute("aria-expanded"));
+        grid.Find(".omni-grid-group-toggle").Click();
+        Assert.Equal("X", Assert.Single(Assert.Single(last!.ExpandedGroupPaths)));
+        grid.FindAll(".omni-grid-group-toggle")[1].Click();
+        Assert.Equal(new object[] { "X", 7 }, last.ExpandedGroupPaths[1]);
+        Assert.Contains("42", grid.Find("tbody").TextContent);
+        grid.Find(".omni-grid-group-toggle").Click();
+        Assert.Empty(last.ExpandedGroupPaths);
+        Assert.Single(grid.FindAll(".omni-grid-group-toggle"));
+    }
+
+    [Fact]
+    public async Task ExportFormattedXlsxAsync_NestedGroups_WritesOutlineFormatsAndHeaderColors()
+    {
+        RenderFragment columns = b =>
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                int col = i;
+                b.OpenComponent<OmniDataGridColumn<int>>(0);
+                b.SetKey(i);
+                b.AddAttribute(1, "Title", $"C{i}");
+                b.AddAttribute(2, "Property", (Func<int, object>)(x => col == 0 ? 1 : x));
+                b.CloseComponent();
+            }
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 }).Add(g => g.Columns, columns));
+        var options = new GridXlsxOptions
+        {
+            GroupColumns = [0, 1], SumColumns = [2], HeaderBackground = "104070",
+            NumberFormats = new Dictionary<int, string> { [2] = "0.000" }
+        };
+        using var stream = new MemoryStream();
+        await grid.InvokeAsync(() => grid.Instance.ExportFormattedXlsxAsync(stream, options));
+        stream.Position = 0;
+        using var archive = new System.IO.Compression.ZipArchive(stream);
+        using var sheet = archive.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        var xml = System.Xml.Linq.XElement.Load(sheet);
+        var ns = xml.Name.Namespace;
+        Assert.Equal(new[] { 0, 2, 1, 2, 1, 0, 0 }, xml.Descendants(ns + "row").Select(r => (int?)r.Attribute("outlineLevel") ?? 0));
+        Assert.Equal(new[] { "1", "2", "3", "3" }, xml.Descendants(ns + "c").Where(cell =>
+            (string?)cell.Attribute("s") == "6").Select(cell => cell.Value));
+        using var styles = archive.GetEntry("xl/styles.xml")!.Open();
+        var styleXml = System.Xml.Linq.XElement.Load(styles);
+        Assert.Contains("FF104070", styleXml.ToString());
+        Assert.Contains("0.000", styleXml.ToString());
+    }
 }

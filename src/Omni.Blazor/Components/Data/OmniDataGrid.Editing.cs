@@ -111,6 +111,11 @@ public partial class OmniDataGrid<TItem>
     /// <summary>Validate each staged cell. Return a message to block commit while retaining the editable draft.</summary>
     [Parameter] public Func<DataGridCellChange<TItem>, string?>? ValidateCell { get; set; }
 
+    /// <summary>Validate the complete draft before saving. Return errors by zero-based cell address. Cancelled when the draft expires.</summary>
+    [Parameter] public Func<IReadOnlyList<DataGridCellChange<TItem>>, CancellationToken,
+        ValueTask<IReadOnlyDictionary<(int Row, int Column), string>>>? ValidateBatchAsync { get; set; }
+
+    private CancellationTokenSource? _batchValidation;
     private readonly Dictionary<(int Row, int Column), string> _cellErrors = new();
 
     /// <summary>Read-only snapshot of staged values with row, column and property identity.</summary>
@@ -144,6 +149,7 @@ public partial class OmniDataGrid<TItem>
 
     private void ClearDraft()
     {
+        CancelSafely(_batchValidation);
         _draft.Clear();
         _cellErrors.Clear();
         _invalidCell = _editor = null;
@@ -273,7 +279,41 @@ public partial class OmniDataGrid<TItem>
                 await PasteRejected.InvokeAsync(error);
                 return;
             }
-            await CellsPasted.InvokeAsync(batch);
+            if (ValidateBatchAsync is { } validate)
+            {
+                using var source = new CancellationTokenSource();
+                _batchValidation = source;
+                try
+                {
+                    var errors = await validate(batch, source.Token);
+                    if (source.IsCancellationRequested || version != _rangeVersion || _disposeState != 0) return;
+                    foreach (var (address, message) in errors)
+                    {
+                        if (_draft[address.Row, address.Column] is null || string.IsNullOrWhiteSpace(message))
+                            throw new InvalidOperationException("Expected an error for a pending cell.");
+                        _cellErrors[address] = message;
+                    }
+                    if (_cellErrors.Count != 0)
+                    {
+                        await PasteRejected.InvokeAsync(_cellErrors.Values.First());
+                        return;
+                    }
+                }
+                catch (OperationCanceledException) when (source.IsCancellationRequested) { return; }
+                finally { _batchValidation = null; }
+            }
+            try
+            {
+                await CellsPasted.InvokeAsync(batch);
+            }
+            catch (GridBatchConflictException conflict)
+            {
+                if (version != _rangeVersion || _disposeState != 0) return;
+                if (_draft[conflict.Row, conflict.Column] is null) throw;
+                _cellErrors[(conflict.Row, conflict.Column)] = conflict.Message;
+                await PasteRejected.InvokeAsync(conflict.Message);
+                return;
+            }
             if (version == _rangeVersion) ClearDraft();
         }
         finally

@@ -42,11 +42,13 @@ public partial class OmniPivotGrid<TItem>
             if (AllowConfiguration && _hidden.Contains(field)) continue;
             (IsRowAxis(field) ? _rows : _cols).Add(field);
         }
-        _values.AddRange(_registeredValues.Where(x => !AllowConfiguration || !_hidden.Contains(x)));
+        _values.AddRange(Measures.Where(x => !AllowConfiguration || !_hidden.Contains(x)));
     }
 
     private IEnumerable<OmniPivotFieldBase<TItem>> Dimensions =>
-        _registeredRows.Cast<OmniPivotFieldBase<TItem>>().Concat(_registeredCols);
+        _registeredRows.Cast<OmniPivotFieldBase<TItem>>().Concat(_registeredCols).OrderBy(Position);
+
+    private IEnumerable<OmniPivotValue<TItem>> Measures => _registeredValues.OrderBy(Position);
 
     private bool IsRowAxis(OmniPivotFieldBase<TItem> field) =>
         (field is OmniPivotRow<TItem>) != (AllowConfiguration && _moved.Contains(field));
@@ -99,6 +101,7 @@ public partial class OmniPivotGrid<TItem>
 
     private Task ConfigurationChangedAsync()
     {
+        _configurationVersion++;
         _collapsedRows.Clear();
         _collapsedCols.Clear();
         _aggregateParents.Clear();
@@ -111,8 +114,11 @@ public partial class OmniPivotGrid<TItem>
     private PivotConfiguration? CurrentConfiguration() => !AllowConfiguration ? null : new(
         Dimensions.Where(x => IsRowAxis(x) && !_hidden.Contains(x)).Select(FieldName).ToArray(),
         Dimensions.Where(x => !IsRowAxis(x) && !_hidden.Contains(x)).Select(FieldName).ToArray(),
-        _registeredValues.Where(x => !_hidden.Contains(x)).Select(FieldName).ToArray(),
-        _filter?.Trim(), SortIndex == 0 ? null : FieldName(_sortMeasure!), _descending);
+        Measures.Where(x => !_hidden.Contains(x)).Select(FieldName).ToArray(),
+        _filter?.Trim(), SortIndex == 0 ? null : FieldName(_sortMeasure!), _descending)
+    {
+        Aggregates = Measures.Where(x => !_hidden.Contains(x)).Select(Function).ToArray()
+    };
 
     private static readonly bool[] AxisTargets = [true, false];
     private OmniPivotFieldBase<TItem>? _dragged;

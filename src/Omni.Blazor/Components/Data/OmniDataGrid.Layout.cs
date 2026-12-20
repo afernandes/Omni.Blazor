@@ -79,4 +79,15 @@ public partial class OmniDataGrid<TItem>
         _menuColumn = null;
         return action();
     }
+
+    /// <summary>Show the settings drawer for column visibility, grouping and active filters.</summary>
+    [Parameter] public bool AllowSettingsPanel { get; set; }
+
+    private bool _panelOpen;
+    private string? _panelSearch;
+
+    private IEnumerable<OmniDataGridColumn<TItem>> PanelColumns => _columns.Where(column =>
+        (AllowColumnVisibility && column.CanHide || AllowGrouping && column.Groupable || _filters.ContainsKey(column)) &&
+        (string.IsNullOrWhiteSpace(_panelSearch) || (column.Title ?? column.ResolvedPropertyName)
+            .Contains(_panelSearch.Trim(), StringComparison.CurrentCultureIgnoreCase)));
 }

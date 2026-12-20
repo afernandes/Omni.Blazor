@@ -33,7 +33,14 @@
         {
             <div class="omni-grid-feedback" role="status">@string.Format(FormattingCulture, Texts.HierarchyLimitReached, MaxUnpagedItems)</div>
         }
-        @if (!Embed && (CanSelectResults || HasViews || ToolbarContent is not null || AllowSearch || AllowExport || AllowColumnVisibility || AllowColumnReorder))
+        @if (ShowFilterBuilder && FilterSchema is not null)
+        {
+            <details class="omni-grid-builder">
+                <summary>@Texts.GridAdvanced</summary>
+                <OmniDataFilter TItem="TItem" Schema="@FilterSchema" Query="@_lastAdvanced" QueryChanged="EditAdvancedAsync" />
+            </details>
+        }
+        @if (!Embed && (AllowSettingsPanel || PersonalViews is not null || CanSelectResults || HasViews || ToolbarContent is not null || AllowSearch || AllowExport || AllowColumnVisibility || AllowColumnReorder))
         {
             <div class="omni-grid-toolbar">
                 @if (AllowSearch)
@@ -49,6 +56,49 @@
                                   OnKeyDown="@OnSearchKeyDownAsync" />
                 }
                 @ToolbarContent
+                @if (AllowSettingsPanel)
+                {
+                    <OmniButton Class="omni-grid-settings-button" Icon="settings" Text="@Texts.GridPanel"
+                                aria-haspopup="dialog" OnClick="@(_ => _panelOpen = true)" />
+                    <OmniDrawer Variant="DrawerVariant.Temporary" Anchor="DrawerAnchor.Right" Width="min(26rem, 100vw)"
+                                @bind-Open="_panelOpen" aria-label="@Texts.GridPanel">
+                        <ChildContent>
+                            @if (_panelOpen)
+                            {
+                                <div class="omni-grid-settings">
+                                    <strong>@Texts.GridPanel</strong>
+                                    <OmniButton Text="@Texts.Close" OnClick="@(_ => _panelOpen = false)" />
+                                    <OmniTextBox @bind-Value="_panelSearch" Placeholder="@Texts.SearchPlaceholder"
+                                                 aria-label="@Texts.SearchPlaceholder" Clearable />
+                                    @foreach (var col in PanelColumns)
+                                    {
+                                        var title = col.Title ?? col.ResolvedPropertyName;
+                                        <div @key="col" class="omni-grid-setting">
+                                            @if (AllowColumnVisibility && col.CanHide)
+                                            {
+                                                <OmniCheckBox AriaLabel="@title" Value="@col.VisibleInternal"
+                                                              Disabled="@(col.VisibleInternal && _columns.Count(IsConfiguredColumn) <= 1)"
+                                                              ValueChanged="@(visible => ToggleColumn(col, visible))">@title</OmniCheckBox>
+                                            }
+                                            else { <strong>@title</strong> }
+                                            @if (AllowGrouping && col.Groupable)
+                                            {
+                                                var grouped = _groupLevels.Any(level => level.Column == col);
+                                                <OmniButton Text="@(grouped ? Texts.RemoveGrouping : Texts.GridGroup)" Size="ComponentSize.Sm"
+                                                            OnClick="@(_ => grouped ? UngroupAsync(col) : AddGroupColumnAsync(col))" />
+                                            }
+                                            @if (_filters.ContainsKey(col))
+                                            {
+                                                <OmniButton Text="@Texts.GridClearFilter" Size="ComponentSize.Sm"
+                                                            OnClick="@(_ => SetFilterAsync(col, null, null, null))" />
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </ChildContent>
+                    </OmniDrawer>
+                }
                 @if (CanSelectResults)
                 {
                     <OmniButton Text="@(SelectingResults ? Texts.GridClearResults : Texts.GridAllResults)"
@@ -57,6 +107,30 @@
                     {
                         <span role="status">@Texts.GridExclusions (@_exclusions.Count)</span>
                     }
+                }
+                @if (PersonalViews is not null)
+                {
+                    <details class="omni-grid-views-personal">
+                        <summary>@Texts.GridPersonal</summary>
+                        <div class="omni-grid-views">
+                            <OmniSelect TValue="GridPersonalView" Items="@PersonalViews.OrderByDescending(v => v.Favorite).ThenBy(v => v.Name)"
+                                        Value="@Personal" ValueChanged="SelectPersonal" aria-label="@Texts.GridPersonal"
+                                        TextSelector="@(v => v is null ? "" : v.Favorite ? $"★ {v.Name}" : v.Name)" />
+                            <OmniTextBox @bind-Value="_personalName" aria-label="@Texts.NewName" Placeholder="@Texts.NewName" />
+                            <OmniButton Text="@Texts.Add" Disabled="@(_viewWrite is not null)"
+                                        OnClick="@(_ => SavePersonalViewAsync(_personalName ?? "", false))" />
+                            @if (Personal is { } selected)
+                            {
+                                <OmniButton Text="@Texts.Apply" OnClick="@(_ => ApplyViewStateAsync(selected.Layout))" />
+                                <OmniButton Text="@Texts.Rename" OnClick="@(_ => SavePersonalViewAsync(_personalName ?? "", selected.Favorite, selected.Id))" />
+                                <OmniButton Text="@Texts.Save" OnClick="@(_ => SavePersonalViewAsync(selected.Name, selected.Favorite, selected.Id, true))" />
+                                <OmniButton Text="@Texts.GridFavorite" aria-pressed="@(selected.Favorite ? "true" : "false")"
+                                            OnClick="@(_ => SavePersonalViewAsync(selected.Name, !selected.Favorite, selected.Id))" />
+                                <OmniButton Text="@Texts.Delete" OnClick="@(_ => DeletePersonalViewAsync(selected.Id))" />
+                            }
+                            <span role="status">@_personalStatus</span>
+                        </div>
+                    </details>
                 }
                 @if (HasViews)
                 {
@@ -401,8 +475,9 @@
                                     @if (c.Filterable && c.DistinctFilter && FilterOptions(c).Contains(FilterOperator.Equals))
                                     {
                                         @c.FilterTemplate
-                                        <OmniMultiSelect TValue="object" Items="@DistinctKeys(c)" ItemsProvider="@c.FilterOptionsProvider"
-                                                         Searchable TextSelector="@FilterOptionText" Placeholder="@Texts.FilterPlaceholder"
+                                        var counts = Facets(c);
+                                        <OmniMultiSelect TValue="object" Items="@(counts?.Keys ?? DistinctKeys(c))" ItemsProvider="@c.FilterOptionsProvider"
+                                                         Searchable TextSelector="@(key => FacetText(key, counts))" Placeholder="@Texts.FilterPlaceholder"
                                                          aria-label="@($"{Texts.FilterPlaceholder} {c.Title ?? c.ResolvedPropertyName}")"
                                                          Value="@(_filters.GetValueOrDefault(c)?.Values)"
                                                          ValueChanged="@(keys => SelectKeysAsync(c, keys))" />
@@ -471,7 +546,7 @@
                     {
                         @RenderLoadingSkeleton
                     }
-                    else if (totalRows == 0 && !IsDataLoading)
+                    else if (totalRows == 0 && !IsDataLoading && !(IsGroupMode && _serverGroups is { Count: > 0 }))
                     {
                         <tr><td colspan="@FullColSpan" class="omni-grid-empty">
                             @if (EmptyTemplate is not null) { @EmptyTemplate }
@@ -952,7 +1027,9 @@
         DateGroupInterval? Interval = null,
         bool NestedInLarger = false,
         bool FromServer = false,
-        IReadOnlyDictionary<string, object?>? Aggregates = null);
+        IReadOnlyDictionary<string, object?>? Aggregates = null,
+        IReadOnlyList<object?>? KeyPath = null,
+        bool Deferred = false);
 
     // Um nível de agrupamento. Normalmente é 1:1 com a coluna arrastada; uma coluna com
     // GroupHierarchy entra com um nível por intervalo declarado.
@@ -1082,6 +1159,8 @@
         if (!string.Equals(_lastPersistKeyParameter, PersistKey, StringComparison.Ordinal))
         {
             Interlocked.Increment(ref _viewStatePersistSequence);
+            CancelSafely(_viewWrite);
+            SelectPersonal(null);
             ChooseView(null);
             _lastPersistKeyParameter = PersistKey;
             _viewStateInitialized = false;
@@ -1751,12 +1830,13 @@
     }
 
     // ——— Column filters ————————————————————————————————————————————————
-    private IEnumerable<TItem> ApplyColumnFilters(IEnumerable<TItem> src)
+    private IEnumerable<TItem> ApplyColumnFilters(IEnumerable<TItem> src, OmniDataGridColumn<TItem>? except = null)
     {
         if (_advancedPredicate is not null) src = src.Where(_advancedPredicate);
         if (_filters.Count == 0) return src;
         foreach (var (col, filter) in _filters)
         {
+            if (col == except) continue;
             src = src.Where(it => MatchesFilter(it, col, filter));
         }
         return src;
@@ -1765,7 +1845,7 @@
     private static bool MatchesFilter(TItem item, OmniDataGridColumn<TItem> col, FilterDescriptor f)
     {
         object? raw = FilterKey(col, item);
-        if (f.Values is { } keys) return raw is not null && keys.Contains(raw);
+        if (f.Values is { } keys) return keys.Contains(raw ?? (col.ShowFilterCounts ? string.Empty : null!));
         if (col.FilterType == ColumnFilterType.Date)
             raw = raw switch
             {
@@ -1904,7 +1984,7 @@
     {
         var path = GroupPath(parentPath, node);
         _flatGroupRows.Add(new GroupRow(GroupRowKind.Header, node, path, default));
-        if (_collapsedGroups.Contains(path)) return;
+        if (node.Deferred || _collapsedGroups.Contains(path)) return;
 
         if (node.Children is not null)
         {
@@ -2472,14 +2552,15 @@
     // Cabeçalho colapsável de um grupo.
     private RenderFragment RenderGroupHeaderFragment(GroupNode node, string path) => __builder =>
     {
-        var collapsed = _collapsedGroups.Contains(path);
+        var collapsed = node.Deferred || _collapsedGroups.Contains(path);
         var indent = node.Level * 18;
         <tr class="omni-grid-group-row" @key="path">
             <td colspan="@FullColSpan" class="omni-grid-group-cell">
                 <div class="omni-grid-group-head" style="@($"padding-left:{indent + 8}px;")">
                     <button type="button" class="omni-grid-group-toggle"
                             aria-expanded="@((!collapsed).ToString().ToLowerInvariant())"
-                            @onclick="@(() => ToggleGroup(path))">
+                            aria-label="@($"{GroupTitleText(node)} {GroupKeyText(node)}")"
+                            @onclick="@(() => ToggleGroupAsync(node, path))">
                         <OmniIcon Name="@(collapsed ? "chevron-right" : "chevron-down")" Size="ComponentSize.Sm" />
                     </button>
                     <span class="omni-grid-group-title">@GroupTitleText(node)</span>
@@ -2615,6 +2696,8 @@
         var load = Interlocked.Exchange(ref _loadCts, null);
         CancelSafely(load);
         CancelExport();
+        CancelSafely(_viewWrite);
+        CancelSafely(_batchValidation);
         _hierarchy.Dispose();
         // Module import can still be pending when a transient grid leaves the render tree.
         var lifetime = Interlocked.Exchange(ref _viewportLifetime, null);

@@ -85,14 +85,14 @@ public partial class OmniDataGrid<TItem>
         }
     }
 
-    private IEnumerable<TItem> FilterLocalRows(IEnumerable<TItem> rows)
+    private IEnumerable<TItem> FilterLocalRows(IEnumerable<TItem> rows, OmniDataGridColumn<TItem>? except = null)
     {
         if (!string.IsNullOrWhiteSpace(_search))
         {
             var query = _search.Trim();
             rows = rows.Where(row => MatchesSearch(row, query));
         }
-        return ApplyColumnFilters(rows);
+        return ApplyColumnFilters(rows, except);
     }
 
     private bool MatchesSearch(TItem row, string query)
@@ -291,7 +291,7 @@ public partial class OmniDataGrid<TItem>
             Sort: sorts,
             Filters: _filters.Values.ToList(),
             GroupBy: GroupProperties())
-        { GroupLevels = QueryGroups(), AdvancedFilter = AdvancedFilter };
+        { GroupLevels = QueryGroups(), AdvancedFilter = _lastAdvanced, ExpandedGroupPaths = ExpansionRequest(skip) };
 
         if (RemoteVirtualize) return await ApplyRemoteQueryAsync(state, sequence);
 
@@ -1082,7 +1082,7 @@ public partial class OmniDataGrid<TItem>
             sorts,
             filters,
             GroupProperties())
-        { GroupLevels = QueryGroups(), AdvancedFilter = AdvancedFilter };
+        { GroupLevels = QueryGroups(), AdvancedFilter = _lastAdvanced };
     }
 
     private IAsyncEnumerable<TItem> CreateExportRows(

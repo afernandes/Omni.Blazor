@@ -1,0 +1,17 @@
+<ShowcaseSection Title="Catálogo por categoria e fornecedor"
+                 Description="Combine filtros avançados e expanda os grupos. O provedor simulado retorna somente os detalhes solicitados.">
+    <section data-testid="grid-catalog">
+        <OmniDataGrid TItem="CatalogEntry" DataProvider="LoadAsync" ShowFilterBuilder FilterSchema="@Schema"
+                      AllowGrouping AllowColumnVisibility AllowSettingsPanel AllowSorting="false" ViewState="@Initial"
+                      AriaLabel="Catálogo">
+            <Columns>
+                <OmniDataGridColumn TItem="CatalogEntry" Title="Categoria" PropertyName="Categoria"
+                                    Groupable Property="@(item => item.Categoria)" />
+                <OmniDataGridColumn TItem="CatalogEntry" Title="Fornecedor" PropertyName="Fornecedor"
+                                    Groupable Property="@(item => item.Fornecedor)" />
+                <OmniDataGridColumn TItem="CatalogEntry" Title="Produto" PropertyName="Produto"
+                                    CanHide="false" Property="@(item => item.Produto)" />
+            </Columns>
+        </OmniDataGrid>
+    </section>
+</ShowcaseSection>
