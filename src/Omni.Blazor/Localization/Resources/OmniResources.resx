@@ -210,6 +210,12 @@
   <data name="Actions" xml:space="preserve">
     <value>Ações</value>
   </data>
+  <data name="PivotRows" xml:space="preserve">
+    <value>Linhas</value>
+  </data>
+  <data name="PivotOrder" xml:space="preserve">
+    <value>Ordenar linhas por</value>
+  </data>
   <data name="GridPageSize" xml:space="preserve">
     <value>Linhas por página</value>
   </data>

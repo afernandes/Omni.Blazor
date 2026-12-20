@@ -36,6 +36,23 @@
 @{ if (AggregateProvider is null) EnsureModel(); }
 
 <div class="@RootCss" style="@Style" @attributes="Attributes">
+    @if (AllowConfiguration)
+    {
+        <details class="omni-pivot-config">
+            <summary>@Texts.ChartData</summary>
+            <div class="omni-pivot-fields">
+                @foreach (var field in AvailableFields)
+                {
+                    var label = FieldName(field);
+                    <OmniCheckBox @key="field" Value="@(!_hidden.Contains(field))" AriaLabel="@label"
+                                  Disabled="@IsLastRequired(field)" ValueChanged="@(enabled => ToggleFieldAsync(field, enabled))">@label</OmniCheckBox>
+                }
+                <OmniSelect TValue="int" Items="@SortChoices" TextSelector="SortTitle" Value="@SortIndex"
+                            ValueChanged="SortAsync" AriaLabel="@Texts.PivotOrder" Clearable="false" />
+                <OmniTextBox Value="@_filter" ValueChanged="FilterAsync" Placeholder="@Texts.SearchPlaceholder" Clearable="true" />
+            </div>
+        </details>
+    }
     @if (AggregateProvider is not null)
     {
         @if (_aggregateParents.Count > 0) { <OmniButton OnClick="@(_ => BackAggregateAsync())" Disabled="@_aggregateLoading">@Texts.Previous</OmniButton> }

@@ -292,6 +292,10 @@ public class OmniTexts
     private string _valueForActions = "Ações";
     public string Actions { get => Resolve(nameof(Actions), _valueForActions); set => _valueForActions = value; }
     /// <summary>Select all visible rows.</summary>
+    private string _valueForPivotRows = "Linhas";
+    public string PivotRows { get => Resolve(nameof(PivotRows), _valueForPivotRows); set => _valueForPivotRows = value; }
+    private string _valueForPivotOrder = "Ordenar linhas por";
+    public string PivotOrder { get => Resolve(nameof(PivotOrder), _valueForPivotOrder); set => _valueForPivotOrder = value; }
     private string _valueForGridPageSize = "Linhas por página";
     public string GridPageSize { get => Resolve(nameof(GridPageSize), _valueForGridPageSize); set => _valueForGridPageSize = value; }
     private string _valueForGridSelectWindow = "Selecionar linhas da janela carregada";
@@ -1533,6 +1537,8 @@ public class OmniTexts
         Send = "Send",
         Copy = "Copy",
         Actions = "Actions",
+        PivotRows = "Rows",
+        PivotOrder = "Sort rows by",
         GridPageSize = "Rows per page",
         GridSelectWindow = "Select rows in the loaded window",
         GridSelectPage = "Select rows on this page",

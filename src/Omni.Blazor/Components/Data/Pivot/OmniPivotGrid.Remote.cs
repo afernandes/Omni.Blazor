@@ -48,7 +48,10 @@ public partial class OmniPivotGrid<TItem>
         if (provider is null) { _aggregateLoading = false; StateHasChanged(); return; }
         if (AggregatePageSize is < 1 or > 1000 || MaxAggregateColumns is < 1 or > 10000 || MaxCells < 1 || MaxDimensions < 1)
             throw new InvalidOperationException("Invalid remote pivot limits.");
-        var request = new PivotAggregateRequest(_aggregateParent, checked(_aggregatePageIndex * AggregatePageSize), AggregatePageSize, MaxAggregateColumns, MaxCells);
+        var request = new PivotAggregateRequest(_aggregateParent, checked(_aggregatePageIndex * AggregatePageSize), AggregatePageSize, MaxAggregateColumns, MaxCells)
+        {
+            Configuration = CurrentConfiguration()
+        };
         _aggregateLoading = true;
         StateHasChanged();
         try

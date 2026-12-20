@@ -1,0 +1,12 @@
+
+.omni-pivot-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.75rem;
+}
+
+.omni-pivot-config summary {
+    cursor: pointer;
+}

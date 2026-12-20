@@ -82,6 +82,24 @@ public class OmniPivotGridTests : TestContextBase
         });
 
     [Fact]
+    public async Task ConfigureFields_FilterSortAndMeasureToggle_RebuildsLocalMatrix()
+    {
+        var grid = Render<OmniPivotGrid<Sale>>(p => p.Add(g => g.Data, Sales)
+            .Add(g => g.AllowConfiguration, true)
+            .Add(g => g.Rows, PivotRows(nameof(Sale.Category)))
+            .Add(g => g.Values, PivotVals((nameof(Sale.Amount), AggregateFunction.Sum), (nameof(Sale.Qty), AggregateFunction.Sum))));
+        Assert.Contains("Drink", grid.Find(".omni-pivot-row-head").TextContent);
+        await grid.InvokeAsync(() => grid.FindComponent<OmniSelect<int>>().Instance.ValueChanged.InvokeAsync(-1));
+        Assert.Contains("Food", grid.Find(".omni-pivot-row-head").TextContent);
+        await grid.InvokeAsync(() => grid.FindComponents<OmniCheckBox>()[2].Instance.ValueChanged.InvokeAsync(false));
+        await grid.InvokeAsync(() => grid.FindComponent<OmniTextBox>().Instance.ValueChanged.InvokeAsync("Drink"));
+        var row = Assert.Single(grid.FindAll(".omni-pivot-row"));
+        Assert.Contains("Drink", row.TextContent);
+        Assert.Contains("30", row.TextContent);
+        Assert.True(grid.FindComponents<OmniCheckBox>()[1].Instance.Disabled);
+    }
+
+    [Fact]
     public void Aggregate_EqualDecimalsGroupedByScale_PreservesEachOccurrence()
     {
         RenderFragment rows = builder =>

@@ -62,12 +62,12 @@ public partial class OmniPivotGrid<TItem>
     private string RootCss => CssBuilder.Default("omni-pivot").AddClass(Class).Build();
 
     // ─── Registration ──────────────────────────────────────────────────────
-    internal void AddRow(OmniPivotRow<TItem> f) { if (!_rows.Contains(f)) { _rows.Add(f); MarkDirty(); } }
-    internal void RemoveRow(OmniPivotRow<TItem> f) { if (_rows.Remove(f)) MarkDirty(); }
-    internal void AddColumn(OmniPivotColumn<TItem> f) { if (!_cols.Contains(f)) { _cols.Add(f); MarkDirty(); } }
-    internal void RemoveColumn(OmniPivotColumn<TItem> f) { if (_cols.Remove(f)) MarkDirty(); }
-    internal void AddValue(OmniPivotValue<TItem> f) { if (!_values.Contains(f)) { _values.Add(f); MarkDirty(); } }
-    internal void RemoveValue(OmniPivotValue<TItem> f) { if (_values.Remove(f)) MarkDirty(); }
+    internal void AddRow(OmniPivotRow<TItem> f) { if (!_registeredRows.Contains(f)) { _registeredRows.Add(f); MarkDirty(); } }
+    internal void RemoveRow(OmniPivotRow<TItem> f) { if (_registeredRows.Remove(f)) { _hidden.Remove(f); MarkDirty(); } }
+    internal void AddColumn(OmniPivotColumn<TItem> f) { if (!_registeredCols.Contains(f)) { _registeredCols.Add(f); MarkDirty(); } }
+    internal void RemoveColumn(OmniPivotColumn<TItem> f) { if (_registeredCols.Remove(f)) { _hidden.Remove(f); MarkDirty(); } }
+    internal void AddValue(OmniPivotValue<TItem> f) { if (!_registeredValues.Contains(f)) { _registeredValues.Add(f); MarkDirty(); } }
+    internal void RemoveValue(OmniPivotValue<TItem> f) { if (_registeredValues.Remove(f)) { _hidden.Remove(f); MarkDirty(); } }
 
     private void MarkDirty() { _dirty = true; StateHasChanged(); }
 
@@ -124,6 +124,7 @@ public partial class OmniPivotGrid<TItem>
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDimensions);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxCells);
         LimitExceeded = false;
+        ConfigureFields();
         var data = Data ?? System.Array.Empty<TItem>();
         _rowLevels = _rows.Count;
         _colLevels = _cols.Count;
@@ -135,6 +136,20 @@ public partial class OmniPivotGrid<TItem>
         {
             RejectModel();
             return;
+        }
+
+        if (AllowConfiguration && !string.IsNullOrWhiteSpace(_filter))
+        {
+            string term = _filter.Trim();
+            var dimensions = _rows.Cast<OmniPivotFieldBase<TItem>>().Concat(_cols).ToArray();
+            data = data.Where(item => dimensions.Any(field =>
+                field.GetValue(item)?.ToString()?.Contains(term, StringComparison.CurrentCultureIgnoreCase) == true)).ToArray();
+            if (data.Count == 0)
+            {
+                _empty = true;
+                ClearModel();
+                return;
+            }
         }
 
         // Build trees.
@@ -284,6 +299,18 @@ public partial class OmniPivotGrid<TItem>
         if (level >= fields.Count) return nodes;
         var field = fields[level];
         var groups = indices.GroupBy(index => field.GetValue(data[index])).OrderBy(g => g.Key, PivotKeyComparer.Instance).ToList();
+        if (AllowConfiguration && _sortMeasure is { } measure && _values.Contains(measure) && field is OmniPivotRow<TItem>)
+        {
+            object? Total(IEnumerable<int> group)
+            {
+                var accumulator = new PivotAccumulator(measure.Aggregate);
+                foreach (var index in group) accumulator.Add(measure.GetValue(data[index]));
+                return accumulator.Finalize(measure.Aggregate);
+            }
+            groups = _descending
+                ? groups.OrderByDescending(group => Total(group), PivotKeyComparer.Instance).ToList()
+                : groups.OrderBy(group => Total(group), PivotKeyComparer.Instance).ToList();
+        }
         foreach (var g in groups)
         {
             var groupIndices = g.ToList();
