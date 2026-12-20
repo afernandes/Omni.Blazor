@@ -2818,6 +2818,13 @@
       "source": "src/Omni.Blazor/Components/Data/OmniDataGrid.razor",
       "parameters": [
         {
+          "name": "AdvancedFilter",
+          "kind": "parameter",
+          "type": "DataFilterQuery<TItem>",
+          "required": false,
+          "summary": "Immutable query from OmniDataFilter. Combined with column filters using AND."
+        },
+        {
           "name": "AllowBatchEditing",
           "kind": "parameter",
           "type": "bool",
@@ -2844,6 +2851,13 @@
           "type": "bool",
           "required": false,
           "summary": "Habilita uma linha de filtros por coluna abaixo do header. Só colunas com Filterable exibem o input."
+        },
+        {
+          "name": "AllowColumnReorder",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Allow moving columns with the settings buttons or by dragging a header."
         },
         {
           "name": "AllowColumnResize",
@@ -3203,6 +3217,13 @@
           "summary": "Raised when an export reaches MaxExportRows."
         },
         {
+          "name": "FilterSchema",
+          "kind": "parameter",
+          "type": "DataFilterSchema<TItem>",
+          "required": false,
+          "summary": "Schema used to validate and evaluate AdvancedFilter."
+        },
+        {
           "name": "FrozenRows",
           "kind": "parameter",
           "type": "int",
@@ -3427,6 +3448,13 @@
           "summary": "Quantidade de linhas por página. Default 10."
         },
         {
+          "name": "PageSizeOptions",
+          "kind": "parameter",
+          "type": "IReadOnlyList<int>",
+          "required": false,
+          "summary": "Positive page sizes available in the pager. Empty hides the selector."
+        },
+        {
           "name": "PasteRejected",
           "kind": "event",
           "type": "EventCallback<string>",
@@ -3439,6 +3467,20 @@
           "type": "string",
           "required": false,
           "summary": "Optional stable local-storage key for automatic view-state restore. Column PropertyName values must be unique and stable. Null disables browser persistence."
+        },
+        {
+          "name": "PersistPaging",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Include paging in the view state. Off by default."
+        },
+        {
+          "name": "QueryVersion",
+          "kind": "parameter",
+          "type": "long",
+          "required": false,
+          "summary": "Change this revision when external query criteria change without replacing DataProvider. RefreshAsync also forces a reload."
         },
         {
           "name": "RemoteVirtualize",
@@ -3585,7 +3627,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
-          "summary": "Render only columns near the viewport plus frozen columns. Requires positive integer pixel widths. Other units and active row editors use the full layout."
+          "summary": "Render only columns near the viewport plus frozen columns. Supports pixel widths and percentages of the viewport. Active editor columns stay mounted."
         },
         {
           "name": "Attributes",
@@ -3690,11 +3732,32 @@
           "summary": "Override dos operadores oferecidos (default depende de FilterType)."
         },
         {
+          "name": "FilterOptionsProvider",
+          "kind": "parameter",
+          "type": "OmniItemsProvider<object>",
+          "required": false,
+          "summary": "Cancellable paged distinct values for a Select filter. Mutually exclusive with FilterSelectOptions."
+        },
+        {
           "name": "FilterSelectOptions",
           "kind": "parameter",
           "type": "IEnumerable<object>",
           "required": false,
           "summary": "Opções para FilterType=Select."
+        },
+        {
+          "name": "FilterSelector",
+          "kind": "parameter",
+          "type": "Func<TItem, object>",
+          "required": false,
+          "summary": "Optional local filter value independent of display and sorting."
+        },
+        {
+          "name": "FilterTemplate",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Additional content before the built-in typed editor."
         },
         {
           "name": "FilterType",
@@ -3733,6 +3796,14 @@
           "summary": "Liga o filtro por coluna nesta coluna. Requer AllowColumnFilter no DataGrid."
         },
         {
+          "name": "FooterTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<object>",
+          "contextType": "object",
+          "required": false,
+          "summary": "Custom aggregate value in the table footer."
+        },
+        {
           "name": "Frozen",
           "kind": "parameter",
           "type": "FrozenPosition",
@@ -3750,6 +3821,14 @@
           "summary": "Congela esta coluna no scroll horizontal. null = não congelada."
         },
         {
+          "name": "GroupFooterTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<object>",
+          "contextType": "object",
+          "required": false,
+          "summary": "Custom aggregate value in each group footer."
+        },
+        {
           "name": "GroupHierarchy",
           "kind": "parameter",
           "type": "IReadOnlyList<DateGroupInterval>",
@@ -3764,11 +3843,32 @@
           "summary": "Permite arrastar esta coluna para a group zone do DataGrid."
         },
         {
+          "name": "HeaderTemplate",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Header content inside the native sort control."
+        },
+        {
           "name": "IsHierarchyAnchor",
           "kind": "parameter",
           "type": "bool",
           "required": false,
           "summary": "Marca esta coluna como o \"âncora\" da hierarquia — receberá o chevron de expand/collapse + indentação por nível. Quando nenhuma coluna marca, o grid usa a primeira coluna visível."
+        },
+        {
+          "name": "MaxResizeWidth",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Maximum user-resized width in pixels."
+        },
+        {
+          "name": "MinResizeWidth",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Minimum user-resized width in pixels. Defaults to 48."
         },
         {
           "name": "Monospace",
@@ -3783,6 +3883,13 @@
           "type": "bool",
           "required": false,
           "summary": "Marks this as a numeric column. Numeric columns use the monospace family, tabular numerals, and end alignment in both left-to-right and right-to-left layouts."
+        },
+        {
+          "name": "ParseFilterKey",
+          "kind": "parameter",
+          "type": "Func<string, object>",
+          "required": false,
+          "summary": "Parse a persisted remote option key. Defaults to a string key."
         },
         {
           "name": "Property",
@@ -3804,6 +3911,13 @@
           "type": "bool",
           "required": false,
           "summary": "Whether this column can be resized when the grid has AllowColumnResize. Default true."
+        },
+        {
+          "name": "SortSelector",
+          "kind": "parameter",
+          "type": "Func<TItem, object>",
+          "required": false,
+          "summary": "Optional local comparison value independent of display and grouping."
         },
         {
           "name": "Sortable",
@@ -6828,6 +6942,13 @@
           "type": "EventCallback<Exception>",
           "required": false,
           "summary": "Diagnostic callback for failed remote aggregation or local numeric overflow. UI messages remain localized."
+        },
+        {
+          "name": "AllowConfiguration",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Offer a field chooser, dimension search and row ordering by measure. Remote providers receive the requested configuration."
         },
         {
           "name": "AllowDrillDown",
@@ -16862,6 +16983,13 @@
           "summary": "Custom DataGrid loading content."
         },
         {
+          "name": "Multiple",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Bind SelectedKeys instead of Value. Each selection takes effect immediately and keeps the panel open."
+        },
+        {
           "name": "PageSize",
           "kind": "parameter",
           "type": "int",
@@ -16907,6 +17035,13 @@
           "summary": "Resolves an externally supplied key not present in local Items."
         },
         {
+          "name": "ResolveItems",
+          "kind": "parameter",
+          "type": "Func<IReadOnlyList<TKey>, CancellationToken, ValueTask<IReadOnlyList<TItem>>>",
+          "required": false,
+          "summary": "Resolve a remote selection in a single cancellable operation. Unresolved keys retain their labels as keys."
+        },
+        {
           "name": "SearchPlaceholder",
           "kind": "parameter",
           "type": "string",
@@ -16926,6 +17061,27 @@
           "type": "EventCallback<TItem>",
           "required": false,
           "summary": "Raised after a user selects or clears an entity."
+        },
+        {
+          "name": "SelectedKeys",
+          "kind": "parameter",
+          "type": "IReadOnlyList<TKey>",
+          "required": false,
+          "summary": "Ordered stable keys selected across pages in multiple mode."
+        },
+        {
+          "name": "SelectedKeysChanged",
+          "kind": "event",
+          "type": "EventCallback<IReadOnlyList<TKey>>",
+          "required": false,
+          "summary": "Raised with an independent snapshot when the selection changes."
+        },
+        {
+          "name": "SelectedKeysExpression",
+          "kind": "parameter",
+          "type": "Expression<Func<IReadOnlyList<TKey>>>",
+          "required": false,
+          "summary": "Collection property to notify in an EditContext when using multiple selection."
         },
         {
           "name": "TextSelector",

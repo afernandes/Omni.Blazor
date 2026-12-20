@@ -1,9 +1,25 @@
 using Microsoft.AspNetCore.Components;
+using Omni.Blazor.Models;
 
 namespace Omni.Blazor.Components;
 
 public partial class OmniDataGridColumn<TItem>
 {
+    /// <summary>Cancellable paged distinct values for a Select filter. Mutually exclusive with FilterSelectOptions.</summary>
+    [Parameter] public OmniItemsProvider<object>? FilterOptionsProvider { get; set; }
+
+    /// <summary>Parse a persisted remote option key. Defaults to a string key.</summary>
+    [Parameter] public Func<string, object?>? ParseFilterKey { get; set; }
+
+    /// <summary>Minimum user-resized width in pixels. Defaults to 48.</summary>
+    [Parameter] public int MinResizeWidth { get; set; } = 48;
+
+    /// <summary>Maximum user-resized width in pixels.</summary>
+    [Parameter] public int MaxResizeWidth { get; set; } = int.MaxValue;
+
+    internal int ResizeWidth(double width) =>
+        (int)Math.Clamp(Math.Round(width), Math.Max(1, MinResizeWidth), Math.Max(Math.Max(1, MinResizeWidth), MaxResizeWidth));
+
     /// <summary>Header content inside the native sort control.</summary>
     [Parameter] public RenderFragment? HeaderTemplate { get; set; }
 

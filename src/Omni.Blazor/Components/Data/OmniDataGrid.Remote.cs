@@ -271,7 +271,7 @@ public partial class OmniDataGrid<TItem>
     }
 
     private bool IsSelectedRow(TItem item) => RemoteVirtualize
-        ? _selectedKeys!.Contains(KeySelector!(item))
+        ? _selectedKeys is { Count: > 0 } && _selectedKeys.Contains(KeySelector!(item))
         : Selection.Contains(item);
 
     private void SetRowSelected(TItem item, bool selected)

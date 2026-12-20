@@ -698,7 +698,9 @@ public partial class OmniDataGrid<TItem>
             if (!seen.Add(columnState.Property))
                 throw new InvalidOperationException($"DataGrid view state contains duplicate column '{columnState.Property}'.");
             if (!columns.TryGetValue(columnState.Property, out OmniDataGridColumn<TItem>? column)) continue;
-            column.SetWidth(columnState.Width);
+            column.SetWidth(ParsePxWidth(columnState.Width) is int pixels &&
+                (column.MinResizeWidth != 48 || column.MaxResizeWidth != int.MaxValue)
+                ? $"{column.ResizeWidth(pixels)}px" : columnState.Width);
             column.SetFrozen(columnState.Frozen);
             column.VisibleInternal = !column.CanHide || columnState.Visible;
             requestedOrder[column] = columnState.Order;

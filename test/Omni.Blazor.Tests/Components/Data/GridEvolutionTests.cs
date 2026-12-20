@@ -174,4 +174,54 @@ public sealed class GridEvolutionTests : TestContextBase
         Assert.DoesNotContain("<f>", xml);
         Assert.DoesNotContain(">x<", xml);
     }
+
+    [Fact]
+    public async Task FilterOptionsProvider_DistinctKeys_RestoresNumericIdentityAndLimitsResize()
+    {
+        var calls = 0;
+        OmniItemsProvider<object> provider = (request, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            calls++;
+            return ValueTask.FromResult(new OmniItemsPage<object>([1, 10], 2));
+        };
+        RenderFragment columns = b =>
+        {
+            b.OpenComponent<OmniDataGridColumn<int>>(0);
+            b.AddAttribute(1, "Title", "N");
+            b.AddAttribute(2, "Property", (Func<int, object>)(x => x));
+            b.AddAttribute(3, "Filterable", true);
+            b.AddAttribute(4, "FilterType", ColumnFilterType.Select);
+            b.AddAttribute(5, "FilterOptionsProvider", provider);
+            b.AddAttribute(6, "ParseFilterKey", (Func<string, object>)(key => int.Parse(key)));
+            b.AddAttribute(7, "MaxResizeWidth", 140);
+            b.CloseComponent();
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 10 })
+            .Add(g => g.AllowColumnFilter, true).Add(g => g.Columns, columns));
+        await grid.Find(".omni-select-trigger").ClickAsync(new());
+        grid.WaitForAssertion(() => Assert.Equal(1, calls));
+        var state = grid.Instance.CaptureViewState();
+        await grid.InvokeAsync(() => grid.Instance.ApplyViewStateAsync(state with
+        {
+            Filters = [new("N", FilterOperator.Equals, "10")]
+        }));
+        Assert.Equal(10, grid.FindComponent<OmniSelect<object>>().Instance.Value);
+        await grid.InvokeAsync(() => grid.Instance.OnColumnResized(0, 500));
+        Assert.Equal("140px", Assert.Single(grid.Instance.CaptureViewState().Columns).Width);
+    }
+
+    [Fact]
+    public async Task Filter_BetweenIncompleteBounds_AppliesOnlyCompleteRangeAndClears()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 10, 21, 2 })
+            .Add(g => g.AllowColumnFilter, true).Add(g => g.Columns, Column(ColumnFilterType.Number, FilterOperator.Between)));
+        var editors = grid.FindComponents<OmniNumeric<decimal?>>();
+        await grid.InvokeAsync(() => editors[0].Instance.ValueChanged.InvokeAsync(2m));
+        Assert.Empty(grid.Instance.CaptureViewState().Filters);
+        await grid.InvokeAsync(() => editors[1].Instance.ValueChanged.InvokeAsync(10m));
+        Assert.Equal(2, grid.FindAll("tbody tr").Count);
+        await grid.InvokeAsync(() => editors[0].Instance.ValueChanged.InvokeAsync(null));
+        Assert.Empty(grid.Instance.CaptureViewState().Filters);
+    }
 }

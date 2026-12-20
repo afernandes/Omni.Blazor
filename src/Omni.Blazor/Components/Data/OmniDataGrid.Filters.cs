@@ -111,6 +111,8 @@ public partial class OmniDataGrid<TItem>
             ColumnFilterType.Number => decimal.TryParse(text, NumberStyles.Float, culture, out var number) ? number : null,
             ColumnFilterType.Date => DateTime.TryParse(text, culture, DateTimeStyles.None, out var date) ? date.Date : null,
             ColumnFilterType.Boolean => bool.TryParse(text, out var flag) ? flag : null,
+            ColumnFilterType.Select when column.FilterOptionsProvider is not null =>
+                column.ParseFilterKey is null ? text : column.ParseFilterKey(text),
             ColumnFilterType.Select => column.FilterSelectOptions?.FirstOrDefault(option => Convert.ToString(option, culture) == text),
             _ => text
         };

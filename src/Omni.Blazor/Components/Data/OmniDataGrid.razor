@@ -351,6 +351,8 @@
                                                     case ColumnFilterType.Boolean:
                                                     case ColumnFilterType.Select:
                                                         <OmniSelect TValue="object" Items="@(c.FilterType == ColumnFilterType.Boolean ? TruthValues : c.FilterSelectOptions)"
+                                                                    ItemsProvider="@(c.FilterType == ColumnFilterType.Select ? c.FilterOptionsProvider : null)"
+                                                                    ProviderVersion="@QueryVersion"
                                                                     Value="@value" TextSelector="FilterOptionText" Clearable="true" AriaLabel="@name"
                                                                     ValueChanged="@(v => UpdateFilterAsync(c, op, v, upper))" />
                                                         break;
@@ -966,7 +968,12 @@
             ObserveTask(ApplyAndRenderAsync(), "OmniDataGrid.RegisterColumn");
         }
     }
-    internal void Unregister(OmniDataGridColumn<TItem> col) => _columns.Remove(col);
+    internal void Unregister(OmniDataGridColumn<TItem> col)
+    {
+        _columns.Remove(col);
+        _draftFilters.Remove(col);
+        _filters.Remove(col);
+    }
 
     /// <summary>
     /// Chamado por uma coluna cujo <c>Visible</c> mudou depois da montagem. O cabeçalho
@@ -2467,7 +2474,7 @@
         try
         {
             await GridInterop.StartColumnResizeAsync(
-                ColUid(visibleIndex), _selfRef, visibleIndex, e.ClientX, 48);
+                ColUid(visibleIndex), _selfRef, visibleIndex, e.ClientX, Math.Max(1, VisibleColumns.ElementAt(visibleIndex).MinResizeWidth));
         }
         catch { /* SSR / JS not ready */ }
     }
@@ -2480,7 +2487,9 @@
         var cols = VisibleColumns.ToList();
         if (visibleIndex < 0 || visibleIndex >= cols.Count) return;
         var col = cols[visibleIndex];
-        col.SetWidth($"{Math.Round(width)}px");
+        if (!double.IsFinite(width)) return;
+        width = col.ResizeWidth(width);
+        col.SetWidth($"{width}px");
         RecomputeFrozenStyles();
         StateHasChanged();
         if (ColumnResized.HasDelegate)
