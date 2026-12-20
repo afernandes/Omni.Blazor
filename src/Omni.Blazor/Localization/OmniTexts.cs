@@ -316,6 +316,14 @@ public class OmniTexts
     public string GridClearFilter { get => Resolve(nameof(GridClearFilter), _valueForGridClearFilter); set => _valueForGridClearFilter = value; }
     private string _valueForGridColumnMenu = "Menu da coluna";
     public string GridColumnMenu { get => Resolve(nameof(GridColumnMenu), _valueForGridColumnMenu); set => _valueForGridColumnMenu = value; }
+    private string _valueForGridViewUnavailable = "Visualização indisponível";
+    public string GridViewUnavailable { get => Resolve(nameof(GridViewUnavailable), _valueForGridViewUnavailable); set => _valueForGridViewUnavailable = value; }
+    private string _valueForGridViewSaved = "Visualização salva";
+    public string GridViewSaved { get => Resolve(nameof(GridViewSaved), _valueForGridViewSaved); set => _valueForGridViewSaved = value; }
+    private string _valueForGridViewRemoved = "Visualização removida";
+    public string GridViewRemoved { get => Resolve(nameof(GridViewRemoved), _valueForGridViewRemoved); set => _valueForGridViewRemoved = value; }
+    private string _valueForGridViewApplied = "Visualização aplicada";
+    public string GridViewApplied { get => Resolve(nameof(GridViewApplied), _valueForGridViewApplied); set => _valueForGridViewApplied = value; }
     private string _valueForPivotRows = "Linhas";
     public string PivotRows { get => Resolve(nameof(PivotRows), _valueForPivotRows); set => _valueForPivotRows = value; }
     private string _valueForPivotOrder = "Ordenar linhas por";
@@ -1573,6 +1581,10 @@ public class OmniTexts
         GridGroup = "Group by column",
         GridClearFilter = "Clear filter",
         GridColumnMenu = "Column menu",
+        GridViewUnavailable = "View unavailable",
+        GridViewSaved = "View saved",
+        GridViewRemoved = "View deleted",
+        GridViewApplied = "View applied",
         PivotRows = "Rows",
         PivotOrder = "Sort rows by",
         GridPageSize = "Rows per page",

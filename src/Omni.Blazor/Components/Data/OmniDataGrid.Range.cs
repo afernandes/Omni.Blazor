@@ -188,6 +188,7 @@ public partial class OmniDataGrid<TItem>
                     await PasteRejected.InvokeAsync("size");
                     return false;
                 }
+                ValidateDraft();
             }
             else await CellsPasted.InvokeAsync(changes);
             if (_disposeState == 0) await InvokeAsync(StateHasChanged);

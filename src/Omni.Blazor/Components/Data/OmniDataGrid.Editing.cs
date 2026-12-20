@@ -108,6 +108,28 @@ public partial class OmniDataGrid<TItem>
     private string _inputText = "";
     private (int Row, int Column)? _invalidCell;
     private bool CanEditCells => AllowCellEditing && CanPaste;
+    /// <summary>Validate each staged cell. Return a message to block commit while retaining the editable draft.</summary>
+    [Parameter] public Func<DataGridCellChange<TItem>, string?>? ValidateCell { get; set; }
+
+    private readonly Dictionary<(int Row, int Column), string> _cellErrors = new();
+
+    /// <summary>Read-only snapshot of staged values with row, column and property identity.</summary>
+    public IReadOnlyList<DataGridCellChange<TItem>> PendingCells => _draft.Addresses.Select(p =>
+        new DataGridCellChange<TItem>(_view[p.Row], p.Row, p.Column,
+            _logicalColumns[p.Column].ResolvedPropertyName, _draft[p.Row, p.Column]!)).ToList().AsReadOnly();
+
+    /// <summary>Current validation message at a zero-based draft coordinate.</summary>
+    public string? GetCellError(int row, int column) => _cellErrors.GetValueOrDefault((row, column));
+
+    private void ValidateDraft(IReadOnlyList<DataGridCellChange<TItem>>? cells = null)
+    {
+        _cellErrors.Clear();
+        if (ValidateCell is null) return;
+        foreach (var cell in cells ?? PendingCells)
+            if (ValidateCell(cell) is { Length: > 0 } message)
+                _cellErrors[(cell.Row, cell.Column)] = message;
+    }
+
     public int PendingChanges => _draft.Count;
     public bool CanUndoBatch => _draft.CanUndo;
     public bool CanRedoBatch => _draft.CanRedo;
@@ -123,6 +145,7 @@ public partial class OmniDataGrid<TItem>
     private void ClearDraft()
     {
         _draft.Clear();
+        _cellErrors.Clear();
         _invalidCell = _editor = null;
     }
 
@@ -226,6 +249,7 @@ public partial class OmniDataGrid<TItem>
     {
         if (_pasting || _disposeState != 0) return;
         update();
+        ValidateDraft();
         _invalidCell = null;
         StateHasChanged();
     }
@@ -237,8 +261,13 @@ public partial class OmniDataGrid<TItem>
         var version = _rangeVersion;
         try
         {
-            var batch = _draft.Addresses.Select(p => new DataGridCellChange<TItem>(_view[p.Row],
-                p.Row, p.Column, _logicalColumns[p.Column].ResolvedPropertyName, _draft[p.Row, p.Column]!)).ToList().AsReadOnly();
+            var batch = PendingCells;
+            ValidateDraft(batch);
+            if (_cellErrors.Count > 0)
+            {
+                await PasteRejected.InvokeAsync(_cellErrors.Values.First());
+                return;
+            }
             if (ValidatePaste!(batch) is { } error)
             {
                 await PasteRejected.InvokeAsync(error);

@@ -3,7 +3,7 @@
     <section data-testid="grid-forecast">
         <OmniCheckBox @bind-Value="_extended" Label="Exibir 500 colunas" />
         <OmniDataGrid @key="_extended" TItem="int" Data="@_codes" AllowColumnFilter AllowColumnMenu AllowColumnReorder
-                      AllowPaging PageSize="2" PageSizeOptions="@Sizes" PersistPaging VirtualizeColumns
+                      PersistKey="@($"forecast-{_extended}")" ViewNames="@Views" AllowPaging PageSize="2" PageSizeOptions="@Sizes" PersistPaging VirtualizeColumns
                       EditMode="DataGridEditMode.Row" RowUpdated="Save">
             <Columns>
                 <OmniDataGridColumn TItem="int" Title="Código" PropertyName="Code" Width="180px" Property="@(id => id)"
@@ -16,7 +16,7 @@
                 @for (int i = 1; i <= (_extended ? 498 : 98); i++)
                 {
                     var period = i;
-                    <OmniDataGridColumn @key="period" TItem="int" Title="@($"P{period}")" Width="6.25rem"
+                    <OmniDataGridColumn @key="period" TItem="int" Title="@($"P{period}")" PropertyName="@($"P{period}")" Width="6.25rem"
                                         Property="@(id => id * period)" />
                 }
             </Columns>

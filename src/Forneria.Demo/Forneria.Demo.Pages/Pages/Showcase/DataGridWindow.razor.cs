@@ -87,13 +87,17 @@ public partial class DataGridWindow
             : "Seleção removida.";
     }
 
-    private static string? Validate(IReadOnlyList<DataGridCellChange<StockPlanRow>> cells)
+    private static string? ValidateQuantity(DataGridCellChange<StockPlanRow> cell) =>
+        int.TryParse(cell.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var quantity) && quantity <= 999999
+            ? null : "Use inteiros de 0 a 999999.";
+
+    private string? Validate(IReadOnlyList<DataGridCellChange<StockPlanRow>> cells)
     {
         foreach (var cell in cells)
         {
             if (cell.PropertyName is null || !cell.PropertyName.StartsWith("Loja ", StringComparison.Ordinal))
                 return "Produto e Total são somente leitura.";
-            if (!int.TryParse(cell.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var quantity) || quantity > 999999)
+            if (!_batch && ValidateQuantity(cell) is not null)
                 return $"Quantidade inválida na linha {cell.Row + 1}, coluna {cell.Column + 1}. Use inteiros de 0 a 999999.";
         }
         return null;

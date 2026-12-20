@@ -1,0 +1,7 @@
+
+.omni-grid-cell-error {
+    display: block;
+    color: var(--omni-danger);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

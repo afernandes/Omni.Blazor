@@ -33,7 +33,7 @@
         {
             <div class="omni-grid-feedback" role="status">@string.Format(FormattingCulture, Texts.HierarchyLimitReached, MaxUnpagedItems)</div>
         }
-        @if (!Embed && (ToolbarContent is not null || AllowSearch || AllowExport || AllowColumnVisibility || AllowColumnReorder))
+        @if (!Embed && (HasViews || ToolbarContent is not null || AllowSearch || AllowExport || AllowColumnVisibility || AllowColumnReorder))
         {
             <div class="omni-grid-toolbar">
                 @if (AllowSearch)
@@ -49,6 +49,15 @@
                                   OnKeyDown="@OnSearchKeyDownAsync" />
                 }
                 @ToolbarContent
+                @if (HasViews)
+                {
+                    <OmniSelect TValue="string" Items="@ViewNames" Value="@CurrentView" ValueChanged="ChooseView"
+                                Placeholder="@Texts.GridView" aria-label="@Texts.GridView" />
+                    <OmniButton Text="@Texts.Save" Disabled="@(CurrentView is null)" OnClick="@(_ => UseViewAsync(SaveViewAsync, Texts.GridViewSaved))" />
+                    <OmniButton Text="@Texts.Apply" Disabled="@(CurrentView is null)" OnClick="@(_ => UseViewAsync(LoadViewAsync, Texts.GridViewApplied))" />
+                    <OmniButton Text="@Texts.Delete" Disabled="@(CurrentView is null)" OnClick="@(_ => UseViewAsync(DeleteViewAsync, Texts.GridViewRemoved))" />
+                    <span role="status">@_viewStatus</span>
+                }
                 <div style="flex:1"></div>
                 @if (AllowColumnVisibility || AllowColumnReorder)
                 {
@@ -1059,6 +1068,7 @@
         if (!string.Equals(_lastPersistKeyParameter, PersistKey, StringComparison.Ordinal))
         {
             Interlocked.Increment(ref _viewStatePersistSequence);
+            ChooseView(null);
             _lastPersistKeyParameter = PersistKey;
             _viewStateInitialized = false;
         }
@@ -2358,6 +2368,8 @@
                 }
                 var span = HasWindow || CellSpan is null ? 1 : CellSpan(row, slot.Index);
                 if (span <= 0) continue;
+                var error = GetCellError(rowIndex, slot.Index);
+                var errorId = error is null ? null : $"{Id}-error-{rowIndex}-{slot.Index}";
                 <td @key="c" colspan="@(span > 1 ? span : null)" role="@(FlatKeyboardNavigationEnabled || HasWindow || RangeEnabled ? "gridcell" : null)"
                     headers="@CellHeaders(slot.Index, span)" aria-colindex="@LogicalIndex(slot.Index)"
                     data-range-row="@(RangeEnabled ? rowIndex : null)" data-range-column="@(RangeEnabled ? slot.Index : null)"
@@ -2365,12 +2377,12 @@
                     @onkeydown:stopPropagation="@(c.Template is not null || (isEditing && c.EditTemplate is not null))"
                     @onfocusin="@EditorFocus(c, isEditing)"
                     data-draft="@(_draft[rowIndex, slot.Index] is null ? null : "true")"
-                    aria-invalid="@(_invalidCell == (rowIndex, slot.Index) ? "true" : null)"
+                    aria-describedby="@errorId" aria-invalid="@(error is not null || _invalidCell == (rowIndex, slot.Index) ? "true" : null)"
                     class="@(CellClass is null ? CellCss(c) : CssBuilder.Default(CellCss(c)).AddClass(CellClass(row, slot.Index)).Build())" style="@CellStyle(c)">
                     @if (CanEditCells && _editor == (rowIndex, slot.Index))
                     {
                         <input class="omni-grid-cell-editor" aria-label="@(c.Title ?? Texts.Edit)" @bind="_inputText" @bind:event="oninput"
-                               readonly="@_pasting" aria-invalid="@(_invalidCell == _editor ? "true" : null)"
+                               readonly="@_pasting" aria-describedby="@errorId" aria-invalid="@(error is not null || _invalidCell == _editor ? "true" : null)"
                                @onkeydown="EditKeyAsync" @onkeydown:stopPropagation @onblur="FinishEditAsync" @onclick:stopPropagation />
                     }
                     else if (_draft[rowIndex, slot.Index] is { } pending) { @pending }
@@ -2380,6 +2392,10 @@
                     @if (CanPaste && AllowFillHandle && _range is { } rect && rect.Bottom == rowIndex && rect.Right == slot.Index)
                     {
                         <span class="omni-grid-fill" aria-hidden="true"></span>
+                    }
+                    @if (error is not null)
+                    {
+                        <span id="@errorId" role="alert" class="omni-grid-cell-error">@error</span>
                     }
                 </td>
             }

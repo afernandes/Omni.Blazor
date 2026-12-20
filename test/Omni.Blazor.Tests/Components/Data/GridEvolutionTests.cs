@@ -279,4 +279,31 @@ public sealed class GridEvolutionTests : TestContextBase
         Assert.Throws<InvalidOperationException>(() => source.ApplyGridFilters(
             state with { Filters = [filter with { Values = [] }] }, schema));
     }
+
+    [Fact]
+    public async Task LoadViewAsync_SwitchDuringRead_OnlyAppliesLatestNamedView()
+    {
+        JSInterop.Setup<bool>("omniBlazor.storageSet", _ => true).SetResult(true);
+        JSInterop.Setup<bool>("omniBlazor.storageRemove", "omni.grid.views/grid/b").SetResult(true);
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.PersistKey, "grid").Add(g => g.ViewNames, new[] { "a", "b" })
+            .Add(g => g.AllowSearch, true).Add(g => g.Columns, Column(ColumnFilterType.Number)));
+        var initial = grid.Instance.CaptureViewState();
+        await grid.InvokeAsync(() => grid.Instance.ApplyViewStateAsync(initial with { Search = "1" }));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SaveViewAsync("a")));
+        await grid.InvokeAsync(() => grid.Instance.ApplyViewStateAsync(initial with { Search = "2" }));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SaveViewAsync("b")));
+        string Json(string name) => (string)JSInterop.Invocations.Single(i => i.Identifier == "omniBlazor.storageSet"
+            && Equals(i.Arguments[0], $"omni.grid.views/grid/{name}")).Arguments[1]!;
+        var first = JSInterop.Setup<string?>("omniBlazor.storageGet", "omni.grid.views/grid/a");
+        JSInterop.Setup<string?>("omniBlazor.storageGet", "omni.grid.views/grid/b").SetResult(Json("b"));
+        var old = grid.InvokeAsync(() => grid.Instance.LoadViewAsync("a"));
+        var current = grid.InvokeAsync(() => grid.Instance.LoadViewAsync("b"));
+        first.SetResult(Json("a"));
+        Assert.False(await old);
+        Assert.True(await current);
+        Assert.Equal("2", grid.Instance.CaptureViewState().Search);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.DeleteViewAsync("b")));
+        await Assert.ThrowsAsync<ArgumentException>(() => grid.Instance.DeleteViewAsync("other"));
+    }
 }

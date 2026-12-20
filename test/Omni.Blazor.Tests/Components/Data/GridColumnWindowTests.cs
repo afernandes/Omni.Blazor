@@ -370,4 +370,30 @@ public sealed class GridColumnWindowTests : TestContextBase
         Assert.Equal("C99", batch[3].PropertyName);
         Assert.Equal(2, batch[3].Item);
     }
+
+    [Fact]
+    public async Task CommitBatchAsync_InvalidCells_RetainsDraftAndRevalidatesHistory()
+    {
+        var batches = new List<IReadOnlyList<DataGridCellChange<int>>>();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 1, 2 }).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.ValidateCell, cell => cell.Text == "!" ? "Invalid" : null)
+            .Add(g => g.CellsPasted, batches.Add));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("!\t!"));
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Empty(batches);
+        Assert.Equal(2, grid.Instance.PendingCells.Count);
+        Assert.Equal(2, grid.FindAll("td[aria-invalid=true] [role=alert]").Count);
+        await grid.InvokeAsync(grid.Instance.UndoBatch);
+        Assert.Null(grid.Instance.GetCellError(0, 1));
+        await grid.InvokeAsync(grid.Instance.RedoBatch);
+        Assert.Equal("Invalid", grid.Instance.GetCellError(0, 2));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("4\t5"));
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal(2, Assert.Single(batches).Count);
+        Assert.Empty(grid.Instance.PendingCells);
+        Assert.Empty(grid.FindAll("td[aria-invalid=true]"));
+    }
 }
