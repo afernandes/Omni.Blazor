@@ -7,6 +7,55 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class GridWindowBrowserTests(BrowserFixture fixture)
 {
     [Theory]
+    [InlineData(100, 1366, false)]
+    [InlineData(500, 768, true)]
+    [InlineData(500, 320, false)]
+    public async Task Scroll_MixedWidths_PreservesDraftUntilCancelOrSave(int columns, int width, bool rtl)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.SetViewportSizeAsync(width, 850);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var sample = page.Locator("[data-testid=grid-forecast]");
+        var host = sample.Locator(".omni-grid-scroller");
+        if (columns == 500)
+            await sample.Locator("input[type=checkbox]").First.EvaluateAsync("e => e.click()");
+        await page.WaitForFunctionAsync("""
+            n => {
+                const host = document.querySelector('[data-testid=grid-forecast] .omni-grid-scroller');
+                return host?.style.getPropertyValue('--omni-grid-head-size') && host.scrollWidth > n * 80;
+            }
+            """, columns);
+        if (rtl) await host.EvaluateAsync("e => { e.dir = 'rtl'; e.style.zoom = 1.25; }");
+        var row = host.Locator("tbody tr").First;
+        var actions = row.Locator(".omni-grid-edit-actions button");
+        var editor = row.Locator("input").First;
+        await actions.First.EvaluateAsync("e => e.click()");
+        await editor.FillAsync("Alterado");
+        await editor.BlurAsync();
+        await host.EvaluateAsync("e => e.scrollLeft = (e.dir === 'rtl' ? -1 : 1) * e.scrollWidth");
+        await Expect(host.Locator($"th[aria-colindex='{columns}']")).ToBeAttachedAsync();
+        Assert.InRange(await row.Locator("td[aria-colindex]").CountAsync(), 2, 34);
+        await Expect(editor).ToHaveValueAsync("Alterado");
+        await host.EvaluateAsync("e => e.scrollLeft = 0");
+        await Expect(host.Locator("th[aria-colindex='1']")).ToBeAttachedAsync();
+        await Expect(editor).ToHaveValueAsync("Alterado");
+        await actions.Nth(1).EvaluateAsync("e => e.click()");
+        await Expect(row).ToContainTextAsync("Café");
+        await actions.First.EvaluateAsync("e => e.click()");
+        await editor.FillAsync("Salvo");
+        await editor.BlurAsync();
+        await actions.First.EvaluateAsync("e => e.click()");
+        await Expect(row).ToContainTextAsync("Salvo");
+        var number = host.Locator(".omni-grid-filter-row input").First;
+        await number.FillAsync("1");
+        await number.BlurAsync();
+        await Expect(host.Locator("tbody tr")).ToHaveCountAsync(1);
+        await Expect(row).ToContainTextAsync("Salvo");
+    }
+
+    [Theory]
     [InlineData("datagrid", "[data-testid=stock-plan]")]
     [InlineData("spreadsheet", ".omni-spreadsheet")]
     public async Task Scroll_BothAxes_PreservesHeaderReferencesAndRowPositions(string route, string selector)
