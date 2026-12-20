@@ -20,13 +20,20 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
         if (route == "datagrid")
         {
             var grid = page.GetByTestId("grid-forecast");
-            await AuditAsync(grid);
+            // Server markup can appear before the viewport observer has measured the grid.
+            await grid.Locator(".omni-grid-scroller").ScrollIntoViewIfNeededAsync();
+            await page.WaitForFunctionAsync("""
+                () => document.querySelector('[data-testid=grid-forecast] .omni-grid-scroller')
+                    ?.style.getPropertyValue('--omni-grid-head-size')
+                """);
             await page.EvaluateAsync("document.documentElement.style.fontSize = '20px'");
+            await Expect(grid.Locator("[data-grid-rem]")).ToHaveCSSAsync("width", "20px");
             await Expect(grid.Locator("col[id]").Nth(2)).ToHaveAttributeAsync("style",
                 new System.Text.RegularExpressions.Regex(@"width:\s*125px"));
             await page.EvaluateAsync("document.documentElement.style.fontSize = '16px'");
             await Expect(grid.Locator("col[id]").Nth(2)).ToHaveAttributeAsync("style",
                 new System.Text.RegularExpressions.Regex(@"width:\s*100px"));
+            await AuditAsync(grid);
             var settings = grid.Locator(".omni-grid-colmenu-wrap button").First;
             await settings.PressAsync("Enter");
             await Expect(settings).ToHaveAttributeAsync("aria-expanded", "true");

@@ -2,6 +2,8 @@
 
 Comparação local de 20/12/2026 com a [auditoria de referência](comparativo-grids-radzen.md). Os oito lotes preservam o modo de seleção simples, a recuperação opcional de rascunhos e a pausa do Playground.
 
+A [segunda rodada de validação](grades-provedor-e-interacoes.md) amplia esta entrega com PostgreSQL, exportação, medidas em rem e movimentação de dimensões. Os resultados abaixo descrevem a primeira rodada.
+
 ## O que muda para a aplicação
 
 1. **Filtros de coluna.** O editor respeita `FilterType` e `FilterOperators`. A igualdade numérica de 1 sobre 1, 10, 21 e 2 retorna só 1. Números usam decimal, datas usam o dia de calendário e booleanos preservam falso. Um intervalo só entra na consulta com ambos os limites. Para listas, use `FilterSelectOptions` ou `FilterOptionsProvider`. Na segunda opção, informe `ParseFilterKey` para restaurar chaves externas de tipo diferente de string.
