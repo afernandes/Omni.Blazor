@@ -30,4 +30,8 @@
     <None Update="sasscompiler.json" Pack="false" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(OmniManagedLoad)' == 'true'">
+    <Content Include="../../../benchmarks/Omni.Blazor.ManagedLoad/*.razor" Link="ManagedLoad/%(Filename)%(Extension)" />
+    <Compile Include="../../../benchmarks/Omni.Blazor.ManagedLoad/*.cs" Link="ManagedLoad/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

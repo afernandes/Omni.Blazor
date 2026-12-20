@@ -135,6 +135,8 @@ internal sealed class OverlayLifecycle : IAsyncDisposable
         {
             await _js.InvokeAsync<bool>("teardownOverlay", _id);
         }
+        // Expiring a server circuit can cancel JS before it reports disconnection.
+        catch (OperationCanceledException) when (_disposed) { }
         catch (JSDisconnectedException) { }
         catch (InvalidOperationException) { }
         finally

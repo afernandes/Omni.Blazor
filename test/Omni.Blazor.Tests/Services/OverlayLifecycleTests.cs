@@ -31,6 +31,27 @@ public sealed class OverlayLifecycleTests : TestContextBase
         JSInterop.VerifyInvoke("omniBlazor.unlockScroll", 1);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DeactivateAsync_InteropCancelado_SomenteDescarteToleraCancelamento(bool disposing)
+    {
+        JSInterop.Setup<bool>("omniBlazor.teardownOverlay", _ => true).SetException(new TaskCanceledException());
+        var overlay = new OverlayLifecycle(Services.GetRequiredService<IOmniOverlayJsModule>(),
+            Services.GetRequiredService<ScrollManager>(), "dialog");
+        using var receiver = DotNetObjectReference.Create(this);
+        await overlay.ActivateAsync(receiver);
+
+        if (!disposing)
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(overlay.DeactivateAsync);
+        await overlay.DisposeAsync();
+        await overlay.DisposeAsync();
+
+        Assert.False(overlay.IsActive);
+        JSInterop.VerifyInvoke("omniBlazor.teardownOverlay", 1);
+        JSInterop.VerifyInvoke("omniBlazor.unlockScroll", 1);
+    }
+
     [Fact]
     public async Task DisposeAsync_SemBloqueioDeRolagem_PreservaBloqueioExterno()
     {

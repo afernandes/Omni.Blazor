@@ -5,6 +5,8 @@ namespace Omni.Blazor.Interactions;
 
 internal sealed class NavigationProbe
 {
+    internal int Cancelled { get; set; }
+    internal int Accepted { get; set; }
     internal List<WeakReference> References { get; } = [];
 
     internal static async Task RunAsync(IBrowser browser, string url, CircuitCounters counters, bool prolonged, string? snapshots, bool phases)
@@ -61,9 +63,30 @@ internal sealed class NavigationProbe
             await cdp.DetachAsync();
         await page.Locator("#collect").ClickAsync();
         await Expect(page.Locator("#result")).ToHaveTextAsync($"{cycles * 5}/0");
+        if (!prolonged)
+            await CheckPendingAsync(page, cycles * 5);
         if (counters.Opened != 1)
             throw new InvalidOperationException($"Unexpected circuit count {counters.Opened}.");
         Console.WriteLine($"Navigation: {cycles} cycles, 1 circuit, {cycles * 5} references, 0 alive.");
+    }
+
+    private static async Task CheckPendingAsync(IPage page, int previous)
+    {
+        const int rounds = 10;
+        for (var i = 0; i < rounds; i++)
+        {
+            await page.EvaluateAsync("() => Blazor.navigateTo('/audit/pending')");
+            await page.Locator("#start-validation").ClickAsync();
+            await page.Locator("#pending").WaitForAsync();
+            await page.EvaluateAsync("() => Blazor.navigateTo('/audit/end')");
+            await page.Locator("#collect").WaitForAsync();
+        }
+
+        await page.Locator("#collect").ClickAsync();
+        await Expect(page.Locator("#cancelled")).ToHaveTextAsync(rounds.ToString());
+        await Expect(page.Locator("#accepted")).ToHaveTextAsync("0");
+        await Expect(page.Locator("#result")).ToHaveTextAsync($"{previous + rounds}/0");
+        Console.WriteLine($"Navigation: {rounds} pending validations cancelled, 0 accepted, 0 screens retained.");
     }
 
     internal static async Task IsolateAsync(IBrowser browser, string url, string directory)

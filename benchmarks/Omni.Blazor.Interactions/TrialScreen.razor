@@ -13,8 +13,21 @@ else if (Screen == "list")
 {
     <Workload @ref="_list" />
 }
+else if (Screen == "pending")
+{
+    <OmniForm TModel="RecoveryRow" Model="_model" ValidationAsyncWithCancellation="ValidateAsync"
+              OnValidSubmit="@(_ => Tracker.Accepted++)">
+        <button id="start-validation" type="submit">Validate</button>
+    </OmniForm>
+    @if (_validating)
+    {
+        <output id="pending">Pending</output>
+    }
+}
 else
 {
+    <output id="cancelled">@Tracker.Cancelled</output>
+    <output id="accepted">@Tracker.Accepted</output>
     <button id="collect" @onclick="Sample">Collect</button>
     <output id="result">@_result</output>
 }
