@@ -40,6 +40,7 @@ public partial class OmniDataGrid<TItem>
             CancelEdit();
             return;
         }
+        if (RemoteVirtualize) return;
         if (IsGroupMode)
         {
             if ((uint)index >= _flatGroupRows.Count || _flatGroupRows[index].Kind != GroupRowKind.Data ||

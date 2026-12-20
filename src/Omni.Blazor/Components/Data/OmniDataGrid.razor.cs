@@ -192,6 +192,7 @@ public partial class OmniDataGrid<TItem>
     private async Task ApplyAndRenderAsync(bool propagateLoadFailure = false)
     {
         if (Volatile.Read(ref _disposeState) != 0) return;
+        CheckRemoteMode();
         CancelSafely(Interlocked.Exchange(ref _searchDebounceCts, null));
         var sequence = InvalidateRemoteLoad();
         if (!IsCurrentLoad(sequence)) return;
@@ -264,6 +265,8 @@ public partial class OmniDataGrid<TItem>
             Sort: sorts,
             Filters: _filters.Values.ToList(),
             GroupBy: Array.Empty<string>());
+
+        if (RemoteVirtualize) return await ApplyRemoteQueryAsync(state, sequence);
 
         var currentCts = new CancellationTokenSource();
         _loadCts = currentCts;
@@ -399,7 +402,7 @@ public partial class OmniDataGrid<TItem>
     /// <summary>SpreadsheetSafe neutralizes formula-like text in CSV. PreserveText exports exact text for trusted machine consumers.</summary>
     [Parameter] public CsvTextPolicy ExportTextPolicy { get; set; } = CsvTextPolicy.SpreadsheetSafe;
 
-    /// <summary>Maximum remote rows requested and rendered when paging is disabled. Default 10,000.</summary>
+    /// <summary>Maximum remote rows when paging is disabled and RemoteVirtualize is false. Default 10,000.</summary>
     [Parameter] public int MaxUnpagedItems { get; set; } = 10_000;
 
     /// <summary>Diagnostic callback when a remote load fails. The grid displays a localized retry action.</summary>

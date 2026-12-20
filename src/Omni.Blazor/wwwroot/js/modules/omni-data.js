@@ -445,7 +445,55 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
       if (changed && !frame && !lifetime.signal.aborted) void measure();
     }
   };
+  // Keep vertical requests independent of slow horizontal updates. A later
+  // scroll must reach the grid before the previous provider call completes.
+  let rowFrame = 0, previousRows = '', revision = host.dataset.remoteRevision;
+  let pinnedEnd = false;
+  const measureRows = () => {
+    rowFrame = 0;
+    const total = Number(host.dataset.remoteTotal);
+    if (lifetime.signal.aborted || !total || !host.clientHeight) return;
+    // An active editor may be taller than a normal row. Measure a sibling instead.
+    const rows = host.querySelectorAll(':scope > table > tbody > tr[data-remote-index]');
+    const heights = Array.from(rows).slice(0, 5).map(row => row.getBoundingClientRect().height);
+    const height = heights.sort((a, b) => a - b)[Math.floor(heights.length / 2)];
+    if (!height) return;
+    const viewport = Math.max(1, host.clientHeight - (heading?.offsetHeight || 0));
+    const visible = Math.max(1, Math.ceil(viewport / height));
+    const extent = Math.max(1, host.scrollHeight - host.clientHeight);
+    const fraction = Math.max(0, Math.min(1, host.scrollTop / extent));
+    pinnedEnd = host.scrollTop >= extent - 1;
+    const first = pinnedEnd ? Math.max(0, total - visible) : Math.floor(fraction * Math.max(0, total - visible));
+    const key = [revision, first, visible, height, total].join(':');
+    if (key === previousRows) return;
+    previousRows = key;
+    receiver.invokeMethodAsync('GridRowsChanged', generation, +revision, first, visible, height)
+      .catch(error => { if (previousRows === key) previousRows = ''; report(error); });
+  };
+  const scheduleRows = () => {
+    if (host.dataset.remoteRevision == null || rowFrame || lifetime.signal.aborted) return;
+    rowFrame = requestAnimationFrame(measureRows);
+  };
+  const rowObserver = new MutationObserver(() => {
+    if (revision !== host.dataset.remoteRevision) {
+      revision = host.dataset.remoteRevision;
+      pinnedEnd = false;
+      host.scrollTop = 0;
+      previousRows = '';
+    }
+    scheduleRows();
+  });
+  if (revision != null) rowObserver.observe(host, {
+    attributes: true, attributeFilter: ['data-remote-total', 'data-remote-revision']
+  });
+  // Editing and frozen columns can change measured row or header height.
+  const tableSize = new ResizeObserver(() => {
+    if (pinnedEnd) host.scrollTop = host.scrollHeight;
+    scheduleRows();
+  });
+  if (revision != null && heading?.parentElement) tableSize.observe(heading.parentElement);
   const schedule = () => {
+    scheduleRows();
     if (!host.dataset.windowColumns || frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
@@ -556,6 +604,9 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
     selectionObserver.disconnect();
     editors.disconnect();
     headingSize.disconnect();
+    rowObserver.disconnect();
+    tableSize.disconnect();
+    cancelAnimationFrame(rowFrame);
     cancelAnimationFrame(frame);
     viewportBindings.delete(host);
   });

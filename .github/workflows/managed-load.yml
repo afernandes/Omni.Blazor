@@ -23,7 +23,7 @@ jobs:
         run: |
           mkdir -p artifacts/managed
           python3 -m pip install playwright==1.66.0
-          python3 -m playwright install --with-deps chromium
+          python3 -m playwright install --with-deps chromium firefox webkit
           dotnet build benchmarks/Omni.Blazor.Interactions -c Release
       - name: Exercise recovery and navigation
         shell: bash
@@ -53,6 +53,7 @@ jobs:
             if [[ "$mode" == server ]]; then cycles=100; fi
             python3 benchmarks/Omni.Blazor.ManagedLoad/extended.py "$origin" "$cycles" > "artifacts/managed/$mode-extended.jsonl"
             python3 benchmarks/Omni.Blazor.ManagedLoad/windows_and_circuits.py "$origin" "$mode" > "artifacts/managed/$mode-windows.jsonl"
+            python3 benchmarks/Omni.Blazor.ManagedLoad/continuous.py "$origin" chromium firefox webkit > "artifacts/managed/$mode-continuous.jsonl"
             kill "$host"
             wait "$host" || true
             trap - EXIT

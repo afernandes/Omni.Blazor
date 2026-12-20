@@ -35,6 +35,31 @@
                 </ItemContent>
             </OmniVirtualize>
         }
+        @foreach (int count in new[] { 100_000, 1_000_000 })
+        {
+            <button id="@($"continuous-{count}")" @onclick="() => _total = count">@count</button>
+        }
+        @if (_total > 0)
+        {
+            <OmniDataGrid @key="_total" TItem="LoadField" Virtualize="true" RemoteVirtualize="true"
+                          AllowMultiSelection="true" Height="360px" KeySelector="@(item => item.Number)"
+                          DataProvider="ContinuousAsync" EditMode="DataGridEditMode.Row" VirtualizeColumns="true">
+                <Columns>
+                    <OmniDataGridColumn TItem="LoadField" Title="Id" Width="110px" Frozen="FrozenPosition.Left"
+                                        Property="@(row => row.Number)" />
+                    <OmniDataGridColumn TItem="LoadField" Title="Valor" Width="180px" Property="@(row => row.Value)">
+                        <EditTemplate Context="row">
+                            <OmniTextBox InputId="remote-draft" @bind-Value="row.Value" />
+                        </EditTemplate>
+                    </OmniDataGridColumn>
+                    @for (int i = 0; i < 24; i++)
+                    {
+                        <OmniDataGridColumn TItem="LoadField" Title="@($"Col {i}")" Width="150px"
+                                            Property="@(row => row.Value)" />
+                    }
+                </Columns>
+            </OmniDataGrid>
+        }
         <button id="grid" @onclick="MountGrid">Grade</button>
         @if (_rows.Length > 0)
         {

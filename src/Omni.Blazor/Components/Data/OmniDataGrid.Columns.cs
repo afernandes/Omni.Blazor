@@ -19,6 +19,7 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
     private int _viewportWidth = 1024;
     private CancellationTokenSource? _viewportLifetime;
     private int _viewportGeneration;
+    private bool _observingRows;
     private bool _observingGrid;
     private bool _observingColumns;
     private long _minLeft, _maxLeft, _minRight, _maxRight;
@@ -36,9 +37,9 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
     {
         get
         {
-            if (IsDataLoading || !(IndexedRows || IsHierarchyMode || FlatKeyboardNavigationEnabled)) return null;
+            if (IsDataLoading || !(RemoteVirtualize || IndexedRows || IsHierarchyMode || FlatKeyboardNavigationEnabled)) return null;
 
-            var count = IsHierarchyMode ? HierarchyRows.Count : _view.Count;
+            var count = RemoteVirtualize ? _totalCount : IsHierarchyMode ? HierarchyRows.Count : _view.Count;
             if (DetailTemplate is not null && _expanded.Count > 0)
             {
                 count += IsHierarchyMode
@@ -164,8 +165,9 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
     private async ValueTask ConfigureViewportAsync()
     {
         if (Volatile.Read(ref _disposeState) != 0) return;
-        var enabled = VirtualizeColumns || RangeEnabled || FrozenRows > 0;
-        if (_observingGrid == enabled && _observingColumns == VirtualizeColumns) return;
+        var enabled = RemoteVirtualize || VirtualizeColumns || RangeEnabled || FrozenRows > 0;
+        if (_observingGrid == enabled && _observingColumns == VirtualizeColumns && _observingRows == RemoteVirtualize) return;
+        _observingRows = RemoteVirtualize;
         _observingColumns = VirtualizeColumns;
         _observingGrid = enabled;
         _selfRef ??= DotNetObjectReference.Create(this);

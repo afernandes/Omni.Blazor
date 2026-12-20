@@ -20,7 +20,7 @@
          id="@Id"
          class="@RootCss"
          style="@RootInlineStyle"
-         aria-busy="@((IsDataLoading || (IsHierarchyMode && IsHierarchyLoading)) ? "true" : "false")"
+         aria-busy="@((IsDataLoading || _pendingWindow.HasValue || (IsHierarchyMode && IsHierarchyLoading)) ? "true" : "false")"
          @attributes="Attributes">
         @if (_loadError is not null)
         {
@@ -156,6 +156,9 @@
              data-edit-cells="@(CanEditCells ? "yes" : null)"
              data-pinned-rows="@(FrozenRows > 0 && !Virtualize ? FrozenRows : null)"
              data-virtual-rows="@(Virtualize ? "yes" : null)"
+             data-remote-total="@(RemoteVirtualize ? _totalCount : null)"
+             data-remote-revision="@(RemoteVirtualize ? _windowRevision : null)"
+             style="@(RemoteVirtualize ? "overflow-anchor:none" : null)"
              data-window-columns="@(VirtualizeColumns ? "yes" : null)"
              data-range-anchor-row="@_range?.AnchorRow" data-range-anchor-column="@_range?.AnchorColumn"
              data-range-end-row="@_range?.Row" data-range-end-column="@_range?.Column"
@@ -339,6 +342,15 @@
                             @if (EmptyTemplate is not null) { @EmptyTemplate }
                             else { @EffEmptyText }
                         </td></tr>
+                    }
+                    else if (RemoteVirtualize)
+                    {
+                        <tr aria-hidden="true" style="@SpacerStyle(BeforeWindow)"></tr>
+                        @for (int i = 0; i < _view.Count; i++)
+                        {
+                            @RenderFlatRowFragment(_view[i], _windowOffset + i)
+                        }
+                        <tr aria-hidden="true" style="@SpacerStyle(SpacerSpace - BeforeWindow)"></tr>
                     }
                     else if (IsHierarchyMode)
                     {
@@ -863,7 +875,7 @@
     /// <summary>Colspan that spans every column including the resize filler.</summary>
     private int FullColSpan => _slots.Count + PrefixCount + (EditMode != DataGridEditMode.None ? 1 : 0) + (HasFillerColumn ? 1 : 0);
 
-    private bool AllSelectedOnPage => _view.Count > 0 && _view.All(it => Selection.Contains(it));
+    private bool AllSelectedOnPage => _view.Count > 0 && _view.All(IsSelectedRow);
 
     private int TotalPages => Math.Max(1, (int)Math.Ceiling(_totalCount / (double)PageSize));
 
@@ -1185,22 +1197,13 @@
     // ——— Selection ————————————————————————————————————————————————————
     private async Task OnHeaderSelectChangedAsync(bool value)
     {
-        var sel = Selection;
-        if (value)
-        {
-            foreach (var it in _view) sel.Add(it);
-        }
-        else
-        {
-            foreach (var it in _view) sel.Remove(it);
-        }
+        foreach (var it in _view) SetRowSelected(it, value);
         await NotifySelectionChangedAsync();
     }
 
     private async Task OnRowSelectChangedAsync(TItem row, bool value)
     {
-        var sel = Selection;
-        if (value) sel.Add(row); else sel.Remove(row);
+        SetRowSelected(row, value);
         await NotifySelectionChangedAsync();
     }
 
@@ -1490,7 +1493,7 @@
 
     private async Task SelectSingleRowAsync(TItem row)
     {
-        var changed = !EqualityComparer<TItem?>.Default.Equals(SelectedItem, row);
+        var changed = SelectedItem is null || !SameIdentity(SelectedItem, row);
         SelectedItem = row;
         var rowIndex = _view.FindIndex(item => EqualityComparer<TItem>.Default.Equals(item, row));
         if (rowIndex >= 0) _keyboardRowIndex = rowIndex;
@@ -1501,7 +1504,7 @@
     private bool IsSingleRowSelected(TItem row) =>
         AllowKeyboardNavigation
         && SelectedItem is not null
-        && EqualityComparer<TItem>.Default.Equals(SelectedItem, row);
+        && SameIdentity(SelectedItem, row);
 
     private bool IsRowSelectable(TItem row) => RowSelectable?.Invoke(row) ?? true;
 
@@ -2028,7 +2031,7 @@
         var level = tr.Level;
         var hasChildren = tr.HasChildren;
         var isEditing = IsEditingRow(row);
-        var isSelected = AllowMultiSelection && Selection.Contains(row);
+        var isSelected = AllowMultiSelection && IsSelectedRow(row);
         var isDetailExpanded = DetailTemplate is not null && _expanded.Contains(row);
         var anchorCol = HierarchyAnchorColumn;
         <tr @key="tr.Key"
@@ -2158,16 +2161,18 @@
     {
         var editIndex = groupIndex ?? rowIndex;
         var isEditing = IsEditingRow(row, editIndex);
-        var isSelected = (AllowMultiSelection && Selection.Contains(row)) || IsSingleRowSelected(row);
+        var isSelected = (AllowMultiSelection && IsSelectedRow(row)) || IsSingleRowSelected(row);
         var isExpanded = DetailTemplate is not null && _expanded.Contains(row);
-        <tr class="@RowCss(row, isEditing, isSelected)"
+        <tr @key="@(RemoteVirtualize ? KeySelector?.Invoke(row) ?? rowIndex : null)"
+            data-remote-index="@(RemoteVirtualize ? rowIndex : null)"
+            class="@RowCss(row, isEditing, isSelected)"
             data-skeleton-sizing="@ReserveSkeletonHeight"
             style="@(!Virtualize && rowIndex >= 0 && rowIndex < FrozenRows ? FormattableString.Invariant($"position:sticky;top:calc(var(--omni-grid-head-size, 44px) + {rowIndex * RowHeight}px);z-index:2;background:var(--omni-bg-elev)") : null)"
             role="@(FlatKeyboardNavigationEnabled ? "row" : null)"
             aria-selected="@(FlatKeyboardNavigationEnabled ? isSelected ? "true" : "false" : null)"
             aria-disabled="@(FlatKeyboardNavigationEnabled && !IsRowSelectable(row) ? "true" : null)"
             tabindex="@(FlatKeyboardNavigationEnabled ? FlatRowTabIndex(rowIndex) : null)"
-            aria-rowindex="@(IndexedRows && rowIndex >= 0 ? HeaderRows + rowIndex + 1 : null)"
+            aria-rowindex="@((RemoteVirtualize || IndexedRows) && rowIndex >= 0 ? HeaderRows + rowIndex + 1 : null)"
             data-omni-grid-row-index="@(FlatKeyboardNavigationEnabled ? rowIndex : null)"
             id="@(SearchCursorNavigationEnabled ? RowUid(rowIndex) : null)"
             data-omni-grid-cursor="@(SearchCursorNavigationEnabled && rowIndex == CursorInRange ? "true" : null)"
