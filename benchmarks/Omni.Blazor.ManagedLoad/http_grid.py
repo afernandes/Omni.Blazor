@@ -91,6 +91,54 @@ def verify(grid, index):
     expect(target).to_contain_text(f"SQLite {index + 1}")
 
 
+def wait_for_measurement(page):
+    # Wait for the first measured row height to replace the 44px estimate.
+    # A percentage jump against the provisional extent targets a different record.
+    page.wait_for_function("""() => {
+        const body = document.querySelector('#managed-load .omni-grid-scroller tbody');
+        const rows = body?.querySelectorAll('tr[data-remote-index]');
+        if (!rows?.length) return false;
+        const height = rows[0].getBoundingClientRect().height;
+        return Math.abs(parseFloat(body.firstElementChild.style.height) + parseFloat(body.lastElementChild.style.height) +
+            rows.length * height - 8000000) < 20;
+    }""", timeout=10000)
+
+
+def keyboard(grid):
+    tabstop = grid.locator("tr[tabindex='0']")
+    expect(tabstop).to_have_count(1)
+    expect(tabstop).to_be_in_viewport()
+    if not tabstop.evaluate("""el => {
+        const rect = el.getBoundingClientRect();
+        return rect.top >= el.closest('table').querySelector('thead th').getBoundingClientRect().bottom - 1
+            && rect.bottom <= el.closest('.omni-grid-scroller').getBoundingClientRect().bottom + 1;
+    }"""):
+        raise AssertionError("Tab stop clipped by header or viewport")
+    tabstop.focus()
+    for key, index in [("End", 999_999), ("ArrowUp", 999_998), ("Home", 0)] + [
+            ("ArrowDown", i) for i in range(1, 40)]:
+        tabstop.press(key)
+        target = row(grid, index)
+        try:
+            expect(target).to_be_focused()
+        except AssertionError:
+            print(grid.evaluate("""el => [el.scrollTop, el.clientHeight,
+                document.activeElement?.dataset.remoteIndex,
+                [...el.querySelectorAll('tr[data-remote-index]')].map(r => r.dataset.remoteIndex)]"""),
+                  file=sys.stderr)
+            raise
+        expect(target).to_have_attribute("aria-selected", "true")
+        expect(target).to_have_attribute("aria-rowindex", str(index + 2))
+        expect(tabstop).to_have_count(1)
+        expect(target).to_be_in_viewport()
+        if not target.evaluate("""el => {
+            const head = el.closest('table').querySelector('thead th');
+            return el.getBoundingClientRect().top >= head.getBoundingClientRect().bottom - 1;
+        }"""):
+            raise AssertionError(("Focused row hidden behind header", index))
+    print(json.dumps(dict(keyboard=True, last=index)), flush=True)
+
+
 def retention(page, grid, cycles):
     sample = page.locator("#sample-data")
     release = page.locator("#release")
@@ -100,6 +148,7 @@ def retention(page, grid, cycles):
             mount.evaluate("button => button.click()")
             grid.scroll_into_view_if_needed()
             verify(grid, 0)
+            wait_for_measurement(page)
         scroll(grid, 0.5)
         verify(grid, 500_000)
         scroll(grid, 1)
@@ -117,11 +166,11 @@ def retention(page, grid, cycles):
                 raise AssertionError("Multiple grids still reachable after collection")
 
 
-def run(url, cycles):
+def run(url, cycles, engine):
     if urlparse(url).hostname != "127.0.0.1":
         raise ValueError("Use local host only")
     with database(url) as (server, api), sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
+        browser = getattr(playwright, engine).launch()
         page = browser.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -130,6 +179,7 @@ def run(url, cycles):
         grid = page.locator("#managed-load .omni-grid-scroller")
         grid.scroll_into_view_if_needed()
         verify(grid, 0)
+        wait_for_measurement(page)
         scroll(grid, 0.5)
         verify(grid, 500_000)
         scroll(grid, 1)
@@ -168,6 +218,7 @@ def run(url, cycles):
         verify(grid, 500_000)
         expect(alert).to_have_count(0)
         print(json.dumps(dict(recovered=True, calls=len(api.calls))), flush=True)
+        keyboard(grid)
         retention(page, grid, cycles)
         if errors:
             raise AssertionError(errors)
@@ -175,4 +226,4 @@ def run(url, cycles):
 
 
 if __name__ == "__main__":
-    run(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 0)
+    run(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 0, sys.argv[3] if len(sys.argv) > 3 else 'chromium')

@@ -95,7 +95,7 @@ public sealed class DataGridSchema<TItem>
     /// <summary>Whether multi-selection is enabled.</summary>
     public bool AllowMultiSelection { get; }
 
-    /// <summary>Whether flat, non-virtualized rows support keyboard navigation and single selection.</summary>
+    /// <summary>Whether flat rows support keyboard navigation and single selection, including RemoteVirtualize.</summary>
     public bool AllowKeyboardNavigation { get; }
 
     /// <summary>Whether moving keyboard focus also changes the single selected item.</summary>

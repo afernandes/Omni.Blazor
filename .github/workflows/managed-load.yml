@@ -55,6 +55,9 @@ jobs:
             python3 benchmarks/Omni.Blazor.ManagedLoad/windows_and_circuits.py "$origin" "$mode" > "artifacts/managed/$mode-windows.jsonl"
             python3 benchmarks/Omni.Blazor.ManagedLoad/continuous.py "$origin" chromium firefox webkit > "artifacts/managed/$mode-continuous.jsonl"
             python3 benchmarks/Omni.Blazor.ManagedLoad/http_grid.py "$origin" 100 > "artifacts/managed/$mode-http-grid.jsonl"
+            for engine in firefox webkit; do
+              python3 benchmarks/Omni.Blazor.ManagedLoad/http_grid.py "$origin" 0 "$engine" > "artifacts/managed/$mode-http-grid-$engine.jsonl"
+            done
             kill "$host"
             wait "$host" || true
             trap - EXIT
