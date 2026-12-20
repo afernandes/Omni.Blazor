@@ -33,7 +33,8 @@ public partial class GridCatalogExample
                 var entries = expanded && leaf ? group.ToArray() : [];
                 loaded.AddRange(entries);
                 return new GroupResult<CatalogEntry>(property, group.Key, entries,
-                    expanded && !leaf ? Level(group, path) : null) { Deferred = !expanded, TotalCount = group.Count() };
+                    expanded && !leaf ? Level(group, path) : null)
+                { Deferred = !expanded, TotalCount = group.Count() };
             }).ToArray();
         }
         var groups = state.GroupBy.Count == 0 ? null : Level(rows, []);

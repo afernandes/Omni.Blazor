@@ -86,8 +86,10 @@ public partial class OmniDataGrid<TItem>
     [Parameter] public EventCallback<IReadOnlyList<GridPersonalView>> PersonalViewsChanged { get; set; }
 
     /// <summary>Optional remote atomic write. Compare the expected list with stored revisions before accepting the replacement.</summary>
-    [Parameter] public Func<IReadOnlyList<GridPersonalView>, IReadOnlyList<GridPersonalView>, CancellationToken,
-        ValueTask<bool>>? PersistPersonalViewsAsync { get; set; }
+    [Parameter]
+    public Func<IReadOnlyList<GridPersonalView>, IReadOnlyList<GridPersonalView>, CancellationToken,
+        ValueTask<bool>>? PersistPersonalViewsAsync
+    { get; set; }
 
     private CancellationTokenSource? _viewWrite;
     private string? _personalName;

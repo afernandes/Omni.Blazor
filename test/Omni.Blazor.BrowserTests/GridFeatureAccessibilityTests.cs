@@ -72,6 +72,8 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
             await Expect(config.Locator(".omni-pivot-fields")).ToBeVisibleAsync();
             var pivot = config.Locator("..");
             await AuditAsync(pivot);
+            await config.Locator(".omni-pivot-save").ClickAsync();
+            await Expect(config.Locator("[role=status]").Last).ToHaveTextAsync("Visualização salva");
             var axes = config.Locator(".omni-pivot-move");
             await Expect(axes.First).ToBeDisabledAsync();
             await axes.Nth(1).PressAsync("Enter");
@@ -81,6 +83,11 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
             await Expect(pivot.Locator(".omni-pivot-corner").First).ToHaveTextAsync("Ano");
             await config.Locator("[data-axis=columns] span").DragToAsync(config.Locator("[data-axis=rows]"));
             await Expect(config.Locator("[data-axis=rows] span")).ToHaveCountAsync(2);
+            await config.Locator(".omni-pivot-load").ClickAsync();
+            await Expect(config.Locator("[role=status]").Last).ToHaveTextAsync("Visualização aplicada");
+            await Expect(config.Locator("[data-axis=rows] span")).ToHaveCountAsync(1);
+            await Expect(config.Locator("[data-axis=rows] span")).ToHaveTextAsync("Categoria");
+            await Expect(config.Locator("[data-axis=columns] span")).ToHaveTextAsync("Ano");
             await AuditAsync(pivot);
         }
     }
@@ -91,5 +98,32 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
         Assert.True(report.Violations is null || !report.Violations.Any(),
             string.Join(Environment.NewLine, report.Violations?.SelectMany(v =>
                 v.Nodes.Take(2).Select(n => $"{v.Id} {n.Html}")) ?? []));
+    }
+
+    [Fact]
+    public async Task GridCatalog_NarrowViewport_ExpandsGroupsAndClosesDrawer()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.SetViewportSizeAsync(360, 800);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var catalog = page.GetByTestId("grid-catalog");
+        var groups = catalog.Locator(".omni-grid-group-toggle");
+        await Expect(groups).ToHaveCountAsync(2);
+        await groups.First.ClickAsync();
+        await Expect(groups).ToHaveCountAsync(4);
+        await groups.Nth(1).ClickAsync();
+        await Expect(catalog.Locator("tbody")).ToContainTextAsync("Café");
+        await catalog.Locator(".omni-grid-settings-button").ClickAsync();
+        var panel = catalog.Locator(".omni-grid-settings");
+        await Expect(panel).ToBeVisibleAsync();
+        await AuditAsync(panel);
+        await Expect(panel).ToBeInViewportAsync();
+        Assert.True(await panel.EvaluateAsync<bool>("element => element.scrollWidth <= element.clientWidth + 1"));
+        await panel.Locator("button").First.ClickAsync();
+        await Expect(panel).ToHaveCountAsync(0);
+        await catalog.Locator(".omni-grid-builder summary").ClickAsync();
+        await AuditAsync(catalog.Locator(".omni-grid-builder"));
     }
 }

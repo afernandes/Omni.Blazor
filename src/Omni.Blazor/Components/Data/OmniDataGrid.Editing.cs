@@ -112,8 +112,10 @@ public partial class OmniDataGrid<TItem>
     [Parameter] public Func<DataGridCellChange<TItem>, string?>? ValidateCell { get; set; }
 
     /// <summary>Validate the complete draft before saving. Return errors by zero-based cell address. Cancelled when the draft expires.</summary>
-    [Parameter] public Func<IReadOnlyList<DataGridCellChange<TItem>>, CancellationToken,
-        ValueTask<IReadOnlyDictionary<(int Row, int Column), string>>>? ValidateBatchAsync { get; set; }
+    [Parameter]
+    public Func<IReadOnlyList<DataGridCellChange<TItem>>, CancellationToken,
+        ValueTask<IReadOnlyDictionary<(int Row, int Column), string>>>? ValidateBatchAsync
+    { get; set; }
 
     private CancellationTokenSource? _batchValidation;
     private readonly Dictionary<(int Row, int Column), string> _cellErrors = new();

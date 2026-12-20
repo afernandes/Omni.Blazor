@@ -507,7 +507,9 @@ public sealed class GridEvolutionTests : TestContextBase
         var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 }).Add(g => g.Columns, columns));
         var options = new GridXlsxOptions
         {
-            GroupColumns = [0, 1], SumColumns = [2], HeaderBackground = "104070",
+            GroupColumns = [0, 1],
+            SumColumns = [2],
+            HeaderBackground = "104070",
             NumberFormats = new Dictionary<int, string> { [2] = "0.000" }
         };
         using var stream = new MemoryStream();
