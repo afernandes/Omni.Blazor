@@ -1022,7 +1022,7 @@
         AllowColumnVisibility = schema.AllowColumnVisibility;
         AllowGrouping = schema.AllowGrouping;
         AllowExport = schema.AllowExport;
-        AllowMultiSelection = schema.AllowMultiSelection;
+        AllowMultiSelection = schema.AllowMultiSelection || (SelectedItems is not null && SelectedItemsChanged.HasDelegate);
         AllowKeyboardNavigation = schema.AllowKeyboardNavigation;
         SelectionFollowsFocus = schema.SelectionFollowsFocus;
         Virtualize = schema.Virtualize;

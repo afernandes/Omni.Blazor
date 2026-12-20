@@ -205,7 +205,18 @@ public partial class OmniEntityPicker<TItem, TKey>
         if ((Items is null) == (DataProvider is null))
             throw new InvalidOperationException("OmniEntityPicker requires exactly one source: Items or DataProvider.");
         if (PageSize < 1) throw new ArgumentOutOfRangeException(nameof(PageSize));
-        SynchronizeSelectedItem();
+        if (Multiple) SynchronizeKeys();
+        else
+        {
+            if (_multipleActive)
+            {
+                _multipleActive = false;
+                _hasSynchronizedValue = false;
+                _picked.Clear();
+                _keys = [];
+            }
+            SynchronizeSelectedItem();
+        }
     }
 
     private void SynchronizeSelectedItem()
@@ -265,7 +276,9 @@ public partial class OmniEntityPicker<TItem, TKey>
         return false;
     }
 
-    private void StartResolve(TKey key)
+    private void StartResolve(TKey key) => StartOperation((op, version) => ResolveSelectedItemAsync(key, op, version));
+
+    private void StartOperation(Func<CancellationTokenSource, long, Task> resolve)
     {
         CancellationTokenSource operation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         CancellationTokenSource? previous;
@@ -278,7 +291,7 @@ public partial class OmniEntityPicker<TItem, TKey>
             _resolving = true;
         }
         CancelAndDispose(previous);
-        ObserveTask(ResolveSelectedItemAsync(key, operation, version), "OmniEntityPicker.ResolveItem");
+        ObserveTask(resolve(operation, version), "OmniEntityPicker.ResolveItem");
     }
 
     private async Task ResolveSelectedItemAsync(
@@ -332,6 +345,12 @@ public partial class OmniEntityPicker<TItem, TKey>
     private async Task SelectAsync(TItem item)
     {
         if (Disabled || ReadOnly) return;
+        if (Multiple)
+        {
+            if (!_picked.Remove(item)) _picked.Add(item);
+            await OnPickedAsync(_picked);
+            return;
+        }
         TKey key = KeySelector(item);
         _selectedItem = item;
         _lastValue = key;
@@ -347,6 +366,13 @@ public partial class OmniEntityPicker<TItem, TKey>
     private async Task ClearAsync()
     {
         if (Disabled || ReadOnly || !AllowClear) return;
+        if (Multiple)
+        {
+            _picked.Clear();
+            _keys = [];
+            await OnPickedAsync(_picked);
+            return;
+        }
         _selectedItem = null;
         _lastValue = default;
         _lastSelectedItemParameter = null;
@@ -363,8 +389,8 @@ public partial class OmniEntityPicker<TItem, TKey>
     private static bool KeysEqual(TKey left, TKey right)
         => EqualityComparer<TKey>.Default.Equals(left, right);
 
-    private bool HasSelection => _selectedItem is not null;
-    private string DisplayText => _selectedItem is null
+    private bool HasSelection => Multiple ? _keys.Length != 0 : _selectedItem is not null;
+    private string DisplayText => Multiple && HasSelection ? MultipleText() : _selectedItem is null
         ? Placeholder ?? Texts.EntityPickerPlaceholder
         : TextSelector(_selectedItem) ?? string.Empty;
     // The trigger wears .omni-input so it inherits the text field's box, focus ring,
@@ -382,7 +408,7 @@ public partial class OmniEntityPicker<TItem, TKey>
     private string ErrorId => $"{TriggerId}-error";
 
     private string DisplayCss => CssBuilder.Default("omni-entity-picker-text")
-        .AddClass("omni-entity-picker-placeholder", _selectedItem is null)
+        .AddClass("omni-entity-picker-placeholder", !HasSelection)
         .Build();
     private string RootCss => CssBuilder.Default("omni-entity-picker")
         .AddClass("omni-invalid", IsInvalid)
