@@ -165,6 +165,7 @@ public partial class OmniDialogHost
         _observingActivation = false;
         try { await JS.InvokeAsync<bool>("unobserveDialogActivation"); }
         catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) when (_disposed) { }
     }
 
     private async Task ForgetPendingFocusAsync(string id)
@@ -172,6 +173,7 @@ public partial class OmniDialogHost
         _pendingFocus.Remove(id);
         try { await JS.InvokeAsync<bool>("forgetOverlayFocus", id); }
         catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) when (_disposed) { }
         catch (InvalidOperationException) { }
     }
 

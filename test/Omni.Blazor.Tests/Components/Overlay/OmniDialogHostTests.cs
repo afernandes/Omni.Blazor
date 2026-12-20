@@ -9,6 +9,47 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 /// </summary>
 public class OmniDialogHostTests : TestContextBase
 {
+    [Fact]
+    public async Task DisposeAsync_CancelamentoAoEsquecerFoco_LiberaCapturaPendente()
+    {
+        var pending = JSInterop.Setup<bool>("omniBlazor.captureOverlayFocus", _ => true);
+        JSInterop.Setup<bool>("omniBlazor.forgetOverlayFocus", _ => true).SetException(new TaskCanceledException());
+        var service = Services.GetRequiredService<DialogService>();
+        var cut = Render<OmniDialogHost>();
+        var dialog = service.OpenAsync<OmniMenuSeparator>("Teste");
+        try
+        {
+            cut.WaitForAssertion(() => Assert.Single(pending.Invocations));
+            await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+            JSInterop.VerifyInvoke("omniBlazor.forgetOverlayFocus", 1);
+        }
+        finally
+        {
+            pending.SetResult(true);
+            service.Close();
+            await dialog;
+        }
+    }
+
+    [Fact]
+    public async Task DisposeAsync_CancelamentoDuranteLimpeza_LiberaRecursosUmaVez()
+    {
+        JSInterop.Setup<bool>("omniBlazor.observeDialogActivation", _ => true).SetResult(true);
+        JSInterop.Setup<bool>("omniBlazor.unobserveDialogActivation", _ => true).SetException(new TaskCanceledException());
+        var service = Services.GetRequiredService<DialogService>();
+        var dialog = service.OpenAsync<OmniMenuSeparator>("Teste");
+        var cut = Render<OmniDialogHost>();
+
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+
+        JSInterop.VerifyInvoke("omniBlazor.teardownOverlay", 1);
+        JSInterop.VerifyInvoke("omniBlazor.unlockScroll", 1);
+        JSInterop.VerifyInvoke("omniBlazor.unobserveDialogActivation", 1);
+        service.Close();
+        await dialog;
+    }
+
     [Theory]
     [InlineData(true, "[data-omni-default]")]
     [InlineData(true, "[data-omni-cancel]")]

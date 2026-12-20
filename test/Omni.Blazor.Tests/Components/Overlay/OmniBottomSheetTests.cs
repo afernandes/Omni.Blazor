@@ -10,6 +10,21 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 public class OmniBottomSheetTests : TestContextBase
 {
     [Fact]
+    public async Task DisposeAsync_CancelamentoDuranteLimpeza_LiberaRecursosUmaVez()
+    {
+        JSInterop.SetupVoid("omniBlazor.bottomSheetDetachDrag", _ => true).SetException(new TaskCanceledException());
+        var cut = Render<OmniBottomSheet>(p => p.Add(c => c.Open, true)
+            .Add(c => c.ShowDragHandle, true).Add(c => c.Variant, BottomSheetVariant.Modal));
+
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+
+        JSInterop.VerifyInvoke("omniBlazor.teardownOverlay", 1);
+        JSInterop.VerifyInvoke("omniBlazor.unlockScroll", 1);
+        JSInterop.VerifyInvoke("omniBlazor.bottomSheetDetachDrag", 1);
+    }
+
+    [Fact]
     public void Render_CustomId_PreservesIdentityAndUniqueOverlayTargets()
     {
         var first = Render<OmniBottomSheet>(p => p.Add(c => c.Open, true).AddUnmatched("id", "details"));
