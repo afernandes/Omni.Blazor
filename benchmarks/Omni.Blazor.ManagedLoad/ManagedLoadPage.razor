@@ -1,0 +1,29 @@
+@page "/__bench/managed"
+@namespace Forneria.Demo.Pages.ManagedLoad
+@using Microsoft.AspNetCore.Components.Forms
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+
+@if (_ready)
+{
+    <section id="managed-load">
+        @foreach (int size in Sizes)
+        {
+            <button id="@($"size-{size}")" @onclick="() => Mount(size)">@size</button>
+        }
+        <button id="release" @onclick="Release">Liberar</button>
+        <button id="sample" @onclick="Sample">Medir</button>
+        <output id="sample-data" data-round="@_round" data-live="@_live">@_bytes</output>
+        @if (_fields.Length > 0)
+        {
+            <OmniForm @key="_fields" @ref="_form" TModel="LoadField[]" Model="_fields" Validation="Validate">
+                @foreach (var field in _fields)
+                {
+                    <OmniTextBox @key="field" InputId="@($"field-{field.Number}")" @bind-Value="field.Value" />
+                }
+            </OmniForm>
+            <button id="validate" @onclick="CheckAsync">Validar</button>
+            <output id="errors" data-pass="@_pass">@_errors</output>
+        }
+    </section>
+}
