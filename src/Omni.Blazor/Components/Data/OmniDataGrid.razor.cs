@@ -696,19 +696,18 @@ public partial class OmniDataGrid<TItem>
             _sorts.Add((column, sort.Direction));
         }
 
+        _draftFilters.Clear();
         _filters.Clear();
         foreach (DataGridFilterViewState filter in state.Filters)
         {
             if (!columns.TryGetValue(filter.Property, out OmniDataGridColumn<TItem>? column)
-                || !column.Filterable
-                || (filter.Operator is not (FilterOperator.IsEmpty or FilterOperator.IsNotEmpty)
-                    && string.IsNullOrWhiteSpace(filter.Value)))
+                || !column.Filterable || !FilterOptions(column).Contains(filter.Operator))
                 continue;
-            _filters[column] = new FilterDescriptor(
-                filter.Property,
-                filter.Operator,
-                filter.Value,
-                filter.SecondValue);
+            var first = Unary(filter.Operator) ? null : ParseBound(column, filter.Value);
+            var second = RangeOperator(filter.Operator) ? ParseBound(column, filter.SecondValue) : null;
+            if ((!Unary(filter.Operator) && Missing(first)) || (RangeOperator(filter.Operator) && Missing(second)))
+                continue;
+            _filters[column] = new FilterDescriptor(filter.Property, filter.Operator, first, second);
         }
 
         _groupLevels.Clear();

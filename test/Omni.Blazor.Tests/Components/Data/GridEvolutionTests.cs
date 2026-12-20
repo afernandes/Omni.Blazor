@@ -1,0 +1,66 @@
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Omni.Blazor.Components;
+using Omni.Blazor.Models;
+
+namespace Omni.Blazor.Tests.Components.Data;
+
+public sealed class GridEvolutionTests : TestContextBase
+{
+    private static RenderFragment Column(ColumnFilterType type, params FilterOperator[] operators) => b =>
+    {
+        b.OpenComponent<OmniDataGridColumn<int>>(0);
+        b.AddAttribute(1, "Title", "N");
+        b.AddAttribute(2, "PropertyName", "N");
+        b.AddAttribute(3, "Property", (Func<int, object>)(x => x));
+        b.AddAttribute(4, "Filterable", true);
+        b.AddAttribute(5, "Groupable", true);
+        b.AddAttribute(6, "FilterType", type);
+        b.AddAttribute(7, "FilterOperators", operators);
+        b.AddAttribute(8, "FilterSelectOptions", new object[] { 1, 10 });
+        b.CloseComponent();
+    };
+
+    [Fact]
+    public async Task Filter_NumberEquals_MatchesOnlyExactValue()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 10, 21, 2 })
+            .Add(g => g.AllowColumnFilter, true).Add(g => g.Columns, Column(ColumnFilterType.Number, FilterOperator.Equals)));
+        var editor = grid.FindComponent<OmniNumeric<decimal?>>();
+        await grid.InvokeAsync(() => editor.Instance.ValueChanged.InvokeAsync(1m));
+        Assert.Equal("1", Assert.Single(grid.FindAll("tbody tr")).TextContent.Trim());
+        var state = grid.Instance.CaptureViewState();
+        Assert.Equal(FilterOperator.Equals, Assert.Single(state.Filters).Operator);
+        await grid.InvokeAsync(() => editor.Instance.ValueChanged.InvokeAsync(null));
+        Assert.Equal(4, grid.FindAll("tbody tr").Count);
+        await grid.InvokeAsync(() => grid.Instance.ApplyViewStateAsync(state));
+        Assert.Equal(1m, editor.Instance.Value);
+    }
+
+    [Theory]
+    [InlineData(ColumnFilterType.Number, "1.5", typeof(decimal))]
+    [InlineData(ColumnFilterType.Date, "2026-12-20", typeof(DateTime))]
+    [InlineData(ColumnFilterType.Boolean, "False", typeof(bool))]
+    [InlineData(ColumnFilterType.Select, "10", typeof(int))]
+    [InlineData(ColumnFilterType.Text, "foo", typeof(string))]
+    public async Task ApplyViewStateAsync_TypedFilter_RestoresProviderValue(ColumnFilterType type, string input, Type expected)
+    {
+        GridState<int>? query = null;
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.DataProvider, (s, _) =>
+        {
+            query = s;
+            return ValueTask.FromResult(new GridLoadResult<int>([], 0));
+        }).Add(g => g.AllowColumnFilter, true).Add(g => g.Columns, Column(type, FilterOperator.Equals)));
+        var state = grid.Instance.CaptureViewState();
+        await grid.InvokeAsync(() => grid.Instance.ApplyViewStateAsync(state with
+        {
+            Filters = [new("N", FilterOperator.Equals, input)]
+        }));
+        Assert.IsType(expected, Assert.Single(query!.Filters).Value);
+        await grid.InvokeAsync(() => grid.Instance.ApplyViewStateAsync(state with
+        {
+            Filters = [new("N", FilterOperator.Contains, input)]
+        }));
+        Assert.Empty(query.Filters);
+    }
+}

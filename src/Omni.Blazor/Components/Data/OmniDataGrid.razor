@@ -311,12 +311,45 @@
                                 <td @key="c" headers="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" class="@($"omni-grid-filter-cell {CellCss(c)}")" style="@CellStyle(c)">
                                     @if (c.Filterable)
                                     {
-                                        var filter = _filters.TryGetValue(c, out var f) ? f : null;
-                                        <OmniTextBox Value="@(filter?.Value as string)"
-                                                      ValueChanged="@(v => OnFilterTextChangedAsync(c, v))"
-                                                      Placeholder="@Texts.FilterPlaceholder"
-                                                      Clearable="true"
-                                                      Class="omni-grid-filter-input" />
+                                        var ops = FilterOptions(c);
+                                        var filter = _draftFilters.GetValueOrDefault(c) ?? _filters.GetValueOrDefault(c);
+                                        var op = filter?.Operator ?? ops[0];
+                                        var label = $"{Texts.FilterPlaceholder} {c.Title ?? c.ResolvedPropertyName}";
+                                        @if (!Unary(op))
+                                        {
+                                            @foreach (var upper in RangeOperator(op) ? BothBounds : FirstBound)
+                                            {
+                                                var value = upper ? filter?.SecondValue : filter?.Value;
+                                                var name = RangeOperator(op) ? $"{label} {(upper ? Texts.DataFilterMaximum : Texts.DataFilterMinimum)}" : label;
+                                                @switch (c.FilterType)
+                                                {
+                                                    case ColumnFilterType.Number:
+                                                        <OmniNumeric TValue="decimal?" Value="@(value as decimal?)" Format="G29" ShowSpinButtons="false"
+                                                                     Placeholder="@name" ValueChanged="@(v => UpdateFilterAsync(c, op, v, upper))" />
+                                                        break;
+                                                    case ColumnFilterType.Date:
+                                                        <OmniDatePicker TValue="DateTime?" Value="@(value as DateTime?)" Placeholder="@name"
+                                                                        ValueChanged="@(v => UpdateFilterAsync(c, op, v?.Date, upper))" />
+                                                        break;
+                                                    case ColumnFilterType.Boolean:
+                                                    case ColumnFilterType.Select:
+                                                        <OmniSelect TValue="object" Items="@(c.FilterType == ColumnFilterType.Boolean ? TruthValues : c.FilterSelectOptions)"
+                                                                    Value="@value" TextSelector="FilterOptionText" Clearable="true" AriaLabel="@name"
+                                                                    ValueChanged="@(v => UpdateFilterAsync(c, op, v, upper))" />
+                                                        break;
+                                                    default:
+                                                        <OmniTextBox Value="@(value as string)" ValueChanged="@(v => UpdateFilterAsync(c, op, v, upper))"
+                                                                     Placeholder="@name" Clearable="true" Class="omni-grid-filter-input" />
+                                                        break;
+                                                }
+                                            }
+                                        }
+                                        @if (ops.Count > 1 || Unary(op))
+                                        {
+                                            <OmniSelect TValue="FilterOperator?" Items="@(ops.Cast<FilterOperator?>())" AriaLabel="@label"
+                                                        Value="@(Unary(op) && filter is null ? null : op)" TextSelector="OperatorLabel"
+                                                        Clearable="@Unary(op)" ValueChanged="@(v => ChangeOperatorAsync(c, v))" />
+                                        }
                                     }
                                 </td>
                             }
@@ -1568,23 +1601,6 @@
     }
 
     // ——— Column filters ————————————————————————————————————————————————
-    private async Task OnFilterTextChangedAsync(OmniDataGridColumn<TItem> col, string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            _filters.Remove(col);
-        }
-        else
-        {
-            _filters[col] = new FilterDescriptor(col.ResolvedPropertyName, FilterOperator.Contains, value);
-        }
-        _page = 0;
-        _shapeMutation++;
-        if (DataProvider is not null && DebounceMs > 0) ScheduleDebouncedApply();
-        else await ApplyAndRenderAsync();
-        await NotifyViewStateChangedAsync();
-    }
-
     private IEnumerable<TItem> ApplyColumnFilters(IEnumerable<TItem> src)
     {
         if (_filters.Count == 0) return src;
@@ -1598,6 +1614,15 @@
     private static bool MatchesFilter(TItem item, OmniDataGridColumn<TItem> col, FilterDescriptor f)
     {
         object? raw = col.Property is not null ? col.Property(item) : col.GetCellText(item);
+        if (col.FilterType == ColumnFilterType.Date)
+            raw = raw switch
+            {
+                DateOnly day => day.ToDateTime(TimeOnly.MinValue),
+                DateTimeOffset stamp => stamp.Date,
+                DateTime stamp => stamp.Date,
+                _ => raw
+            };
+        if (raw is null && !Unary(f.Operator)) return false;
         return f.Operator switch
         {
             FilterOperator.Contains       => ToText(raw).Contains(ToText(f.Value), StringComparison.OrdinalIgnoreCase),
