@@ -69,3 +69,44 @@ dotnet run --file docs/auditoria/evidencias/grid-xlsx-report.cs -c Release -p:Ru
 ```
 
 Para os testes de navegador, selecione o host com `OMNI_BROWSER_HOST` (server ou wasm) e o motor com `OMNI_BROWSER_ENGINE` (chromium, firefox ou webkit). Compile os hosts e o projeto Spreadsheet em Release antes dos ensaios. O [validador do relatório](evidencias/grid-xlsx-report.cs) usa Open XML SDK 3.5.1 para Office 2019. O resultado foi zero erros de estrutura e soma final de 499.940.001. As 100.000 células de entrada incluem os cabeçalhos. Três subtotais e um total geral acrescentam oito células. O ensaio não mede a apresentação visual no Excel.
+
+## Lotes 17 a 26 — filtros, operações remotas e configurações
+
+### Consulta e edição
+
+- **17.** Em colunas locais com `DistinctFilter`, ative `ShowFilterCounts` para reunir nulos e textos vazios e recalcular contagens considerando a busca, o filtro composto e as demais colunas. A lista preserva opções selecionadas com contagem zero para permitir desmarcá-las. A contagem percorre o conjunto local por coluna. Para dados remotos ou listas de opções explícitas, o aplicativo continua responsável pelos valores disponíveis.
+- **18.** `ShowFilterBuilder` e `FilterSchema` exibem o OmniDataFilter. `@bind-AdvancedFilter` publica consultas tipadas, inclusive grupos AND e OR. O provedor deve validar os campos e operadores permitidos no servidor. A consulta avançada permanece sob controle da aplicação, separada do layout.
+- **19.** `ValidateBatchAsync` recebe o lote e um token e retorna erros por célula. Em `CellsPasted`, faça a gravação atômica com validação da versão original no banco. Se a transação for recusada por concorrência, lance `GridBatchConflictException` com a linha, coluna e mensagem para manter a edição. A validação prévia sozinha não garante exclusão mútua.
+- **20.** Vincule `@bind-PersonalViews` a uma lista inicializada para criar, renomear, favoritar, substituir e apagar layouts. Carregue os dados do usuário na aplicação. `PersistPersonalViewsAsync` recebe a lista esperada, a proposta e um token. Recuse uma escrita desatualizada retornando falso. A aplicação deve validar o usuário, o escopo e a revisão no servidor. O exemplo de projeção usa memória da página.
+- **21.** `AllowSettingsPanel` abre o OmniDrawer com pesquisa, visibilidade, agrupamento e limpeza dos filtros ativos. As ações disponíveis respeitam as permissões de cada coluna.
+- **22.** Para expandir grupos sob demanda, devolva `GroupResult.Deferred = true` com contagem positiva, sem filhos ou itens. Quando o usuário expande, `GridState.ExpandedGroupPaths` contém as chaves tipadas de cada caminho solicitado. Devolva a página completa, incluindo os cabeçalhos ainda fechados. Recolher o pai descarta os descendentes. O [catálogo simulado](../../src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/GridCatalogExample.razor.cs) demonstra dois níveis.
+
+### Relatórios e tabela dinâmica
+
+- **23.** No XLSX formatado, escolha `GroupColumn` ou `GroupColumns` na ordem externa para interna. São permitidos sete níveis, sem repetir colunas ou somar uma chave de agrupamento. `NumberFormats` associa índices a códigos numéricos do Excel. A cor do cabeçalho aceita seis dígitos RGB em `HeaderBackground` e `HeaderForeground`. `BoldTotals` controla o destaque. Com `-- --nested` no ensaio de XLSX acima, o SDK validou 100.020 células e soma de 499.940.001. Com um nível, validou 100.008 células e a mesma soma.
+- **24.** O painel do PivotGrid permite reordenar campos e mudar a agregação de cada medida. `LayoutKey` habilita salvar e aplicar explicitamente no navegador. Use títulos únicos e estáveis. `CaptureLayout` e `ApplyLayoutAsync` permitem armazenar o layout externamente. O provedor remoto recebe as funções solicitadas em `PivotConfiguration.Aggregates`, na ordem das medidas.
+
+### Lote 25 — validação integrada
+
+O fluxo de 360 × 800 pixels expande categoria e fornecedor, confere a linha carregada, verifica a largura do painel, fecha-o e abre o editor avançado. O cenário de tabela dinâmica salva a configuração, alterna os eixos pelo teclado, arrasta uma dimensão e restaura os eixos. A confirmação da restauração precisa chegar antes de consultar uma única dimensão no DOM. O teste anterior consultava o seletor quando ainda havia duas dimensões.
+
+A suíte principal passou com 3.180 testes e a integração com PostgreSQL passou em três casos. A matriz dirigida cobre nove cenários por combinação de Server e WebAssembly com Chromium, Firefox e WebKit. Todos tiveram execução aprovada. Após sincronizar a restauração do PivotGrid, os quatro testes da classe GridFeatureAccessibilityTests foram repetidos nos seis ambientes.
+
+Em uma execução concorrente no Firefox Server, a espera pela coluna 500 em RTL a 768 px excedeu cinco segundos. A captura de acessibilidade ao falhar já incluía P498 (a última coluna depois de Código e Referência) e a edição preservada. Duas execuções isoladas do trio de larguras e uma nova execução dos nove testes passaram sem mudar o limite. A causa da intermitência permanece indeterminada. A validação móvel usa viewport simulado, sem teste manual em dispositivo físico ou leitor de tela.
+
+### Lote 26 — montagem inicial com bUnit
+
+[Programa](evidencias/grid-compare.cs) e [medições](evidencias/grid-compare.csv). Após compilar a biblioteca em Release, execute na raiz do repositório
+
+```powershell
+dotnet run --file docs/auditoria/evidencias/grid-compare.cs -c Release -p:RunAnalyzers=false -p:BuildProjectReferences=false
+```
+
+| Linhas × colunas | Virtualização horizontal | Células da primeira linha Omni / Radzen | Mediana em ms Omni / Radzen | Bytes alocados Omni / Radzen |
+|---|---|---|---|---|
+| 100 × 10 | Não | 10 / 10 | 6,13 / 22,35 | 1.238.368 / 4.451.192 |
+| 20 × 100 | Não | 100 / 100 | 12,01 / 42,05 | 2.897.464 / 9.169.288 |
+| 20 × 100 | Sim | 13 / 23 | 4,25 / 16,90 | 1.079.560 / 3.227.512 |
+| 4 × 500 | Sim | 13 / 23 | 4,34 / 27,14 | 1.350.064 / 2.550.616 |
+
+O ensaio usa Radzen.Blazor 13.8.1 e o projeto Omni local, com duas montagens de aquecimento e mediana de sete amostras por cenário. Cada montagem usa um contexto novo, a mesma lista em memória, um inteiro repetido em colunas de 100 px, sem paginação. A medição inclui bUnit e as alocações do processo via `GC.GetTotalAllocatedBytes(true)`. O resultado descreve a montagem inicial com interop simulado. A virtualização monta janelas de tamanhos diferentes. Não é uma medição de memória retida, fluidez durante rolagem ou pintura no navegador.
