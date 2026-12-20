@@ -49,6 +49,9 @@ jobs:
             trap 'kill "$host" 2>/dev/null || true' EXIT
             curl -fsS --retry 20 --retry-delay 1 --retry-connrefused "$origin" -o /dev/null
             python3 benchmarks/Omni.Blazor.ManagedLoad/measure.py "$origin" > "artifacts/managed/$mode.jsonl"
+            cycles=6
+            if [[ "$mode" == server ]]; then cycles=100; fi
+            python3 benchmarks/Omni.Blazor.ManagedLoad/extended.py "$origin" "$cycles" > "artifacts/managed/$mode-extended.jsonl"
             kill "$host"
             wait "$host" || true
             trap - EXIT
