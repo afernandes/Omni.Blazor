@@ -11,6 +11,24 @@
         {
             <button id="@($"size-{size}")" @onclick="() => Mount(size)">@size</button>
         }
+        <button id="grid" @onclick="MountGrid">Grade</button>
+        @if (_rows.Length > 0)
+        {
+            <button id="refresh" @onclick="ReplaceRows">Atualizar</button>
+            <button id="complete" @onclick="Complete">Concluir</button>
+            <output id="revision" data-saves="@_saves" data-version="@_version">@_rows[0].Value</output>
+            <OmniDataGrid TItem="LoadField" @ref="_grid" Data="_rows" Virtualize="true" Height="360px"
+                          EditMode="DataGridEditMode.Row" RowUpdated="SaveAsync">
+                <Columns>
+                    <OmniDataGridColumn TItem="LoadField" Title="Número" Property="@(row => row.Number)" />
+                    <OmniDataGridColumn TItem="LoadField" Title="Texto" Property="@(row => row.Value)">
+                        <EditTemplate Context="row">
+                            <OmniTextBox InputId="grid-value" @bind-Value="row.Value" />
+                        </EditTemplate>
+                    </OmniDataGridColumn>
+                </Columns>
+            </OmniDataGrid>
+        }
         <button id="release" @onclick="Release">Liberar</button>
         <button id="sample" @onclick="Sample">Medir</button>
         <output id="sample-data" data-round="@_round" data-live="@_live">@_bytes</output>

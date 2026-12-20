@@ -26,8 +26,45 @@ public partial class ManagedLoadPage
         _fields = Enumerable.Range(1, size).Select(n => new LoadField(n)).ToArray();
     }
 
+    private LoadField[] _rows = [];
+    private OmniDataGrid<LoadField>? _grid;
+    private TaskCompletionSource? _pending;
+    private int _saves, _version;
+
+    private void MountGrid()
+    {
+        Release();
+        _rows = Enumerable.Range(1, 100_000).Select(n => new LoadField(n)).ToArray();
+    }
+
+    private void ReplaceRows()
+    {
+        _rows = (LoadField[])_rows.Clone();
+        _rows[0] = new LoadField(1) { Value = $"V{++_version}" };
+    }
+
+    private Task SaveAsync(LoadField row)
+    {
+        if (row.Value != "Update" || _pending is not null)
+            throw new InvalidOperationException("Unexpected save.");
+        _saves++;
+        _pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        return _pending.Task.WaitAsync(TimeSpan.FromSeconds(15));
+    }
+
+    private void Complete()
+    {
+        _pending?.TrySetResult();
+        _pending = null;
+    }
+
     private void Release()
     {
+        Complete();
+        if (_grid is not null) _released.Add(new WeakReference(_grid));
+        _grid = null;
+        _rows = [];
+        _version = _saves = 0;
         if (_form is not null) _released.Add(new WeakReference(_form));
         _form = null;
         _fields = [];
