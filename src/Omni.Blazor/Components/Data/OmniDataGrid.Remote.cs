@@ -252,8 +252,26 @@ public partial class OmniDataGrid<TItem>
         ? Equals(key(left), key(right))
         : EqualityComparer<TItem>.Default.Equals(left, right);
 
+    private HashSet<object>? _selectedKeys;
+
+    private string SelectionScope => RemoteVirtualize ? Texts.GridSelectWindow
+        : EffectivePaging ? Texts.GridSelectPage : Texts.SelectAllRows;
+
+    private void IndexSelection()
+    {
+        // SelectedItems can be mutated in place, even with unchanged Count.
+        if (!RemoteVirtualize || !AllowMultiSelection)
+        {
+            _selectedKeys = null;
+            return;
+        }
+        _selectedKeys ??= [];
+        _selectedKeys.Clear();
+        foreach (var item in Selection) _selectedKeys.Add(KeySelector!(item));
+    }
+
     private bool IsSelectedRow(TItem item) => RemoteVirtualize
-        ? Selection.Any(selected => SameIdentity(selected, item))
+        ? _selectedKeys!.Contains(KeySelector!(item))
         : Selection.Contains(item);
 
     private void SetRowSelected(TItem item, bool selected)

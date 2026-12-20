@@ -96,4 +96,24 @@ public sealed class GridEvolutionTests : TestContextBase
         Assert.Contains("100", grid.Find(".omni-grid-group-count").TextContent);
         Assert.Contains("505", grid.Find(".omni-grid-group-footer .omni-grid-aggregate-value").TextContent);
     }
+
+    [Fact]
+    public async Task GridRowsChanged_LargeSelection_IndexesOncePerRender()
+    {
+        int calls = 0;
+        var selected = Enumerable.Range(20000, 10000).ToHashSet();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.DataProvider, (q, _) =>
+            ValueTask.FromResult(new GridLoadResult<int>(Enumerable.Range(q.Skip, q.Top).ToArray(), 1000000)))
+            .Add(g => g.Virtualize, true).Add(g => g.RemoteVirtualize, true)
+            .Add(g => g.KeySelector, i => { calls++; return i; }).Add(g => g.AllowMultiSelection, true)
+            .Add(g => g.SelectedItems, selected).Add(g => g.Columns, Column(ColumnFilterType.Number)));
+        calls = 0;
+        await grid.Instance.GridRowsChanged(1, 1, 1000, 10, 44);
+        Assert.InRange(calls, 10000, 10200);
+        var first = int.Parse(grid.Find("tr[data-remote-index]").GetAttribute("data-remote-index")!);
+        selected.Remove(20000);
+        selected.Add(first);
+        grid.Render();
+        Assert.True(grid.FindComponents<OmniCheckBox>()[1].Instance.Value);
+    }
 }

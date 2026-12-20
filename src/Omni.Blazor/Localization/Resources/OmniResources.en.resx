@@ -210,6 +210,12 @@
   <data name="Actions" xml:space="preserve">
     <value>Actions</value>
   </data>
+  <data name="GridSelectWindow" xml:space="preserve">
+    <value>Select rows in the loaded window</value>
+  </data>
+  <data name="GridSelectPage" xml:space="preserve">
+    <value>Select rows on this page</value>
+  </data>
   <data name="SelectAllRows" xml:space="preserve">
     <value>Select all visible rows</value>
   </data>

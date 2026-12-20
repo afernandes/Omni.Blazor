@@ -292,6 +292,10 @@ public class OmniTexts
     private string _valueForActions = "Ações";
     public string Actions { get => Resolve(nameof(Actions), _valueForActions); set => _valueForActions = value; }
     /// <summary>Select all visible rows.</summary>
+    private string _valueForGridSelectWindow = "Selecionar linhas da janela carregada";
+    public string GridSelectWindow { get => Resolve(nameof(GridSelectWindow), _valueForGridSelectWindow); set => _valueForGridSelectWindow = value; }
+    private string _valueForGridSelectPage = "Selecionar linhas desta página";
+    public string GridSelectPage { get => Resolve(nameof(GridSelectPage), _valueForGridSelectPage); set => _valueForGridSelectPage = value; }
     private string _valueForSelectAllRows = "Selecionar todas as linhas visíveis";
     public string SelectAllRows { get => Resolve(nameof(SelectAllRows), _valueForSelectAllRows); set => _valueForSelectAllRows = value; }
     /// <summary>Select one grid row.</summary>
@@ -1527,6 +1531,8 @@ public class OmniTexts
         Send = "Send",
         Copy = "Copy",
         Actions = "Actions",
+        GridSelectWindow = "Select rows in the loaded window",
+        GridSelectPage = "Select rows on this page",
         SelectAllRows = "Select all visible rows",
         SelectRow = "Select row",
         SelectOption = "Select an option",

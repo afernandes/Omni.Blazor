@@ -151,7 +151,7 @@
             </div>
         }
 
-        @{ PrepareColumns(); }
+        @{ PrepareColumns(); IndexSelection(); }
         <div @ref="_scroller" tabindex="0" class="omni-grid-scroller"
              data-edit-cells="@(CanEditCells ? "yes" : null)"
              data-pinned-rows="@(FrozenRows > 0 && !Virtualize ? FrozenRows : null)"
@@ -220,10 +220,10 @@
                             <th scope="col"
                                 class="omni-grid-th-select"
                                 style="width: 36px;"
-                                aria-label="@Texts.SelectAllRows"
+                                aria-label="@SelectionScope" title="@SelectionScope"
                                 @onclick:stopPropagation>
                                 <OmniCheckBox Value="@AllSelectedOnPage"
-                                              AriaLabel="@Texts.SelectAllRows"
+                                              AriaLabel="@SelectionScope"
                                               ValueChanged="OnHeaderSelectChangedAsync" />
                             </th>
                         }
@@ -1241,7 +1241,14 @@
     // ——— Selection ————————————————————————————————————————————————————
     private async Task OnHeaderSelectChangedAsync(bool value)
     {
-        foreach (var it in _view) SetRowSelected(it, value);
+        if (RemoteVirtualize)
+        {
+            var keys = _view.Select(KeySelector!).ToHashSet();
+            Selection.RemoveWhere(row => keys.Contains(KeySelector!(row)));
+            if (value) Selection.UnionWith(_view);
+        }
+        else if (value) Selection.UnionWith(_view);
+        else Selection.ExceptWith(_view);
         await NotifySelectionChangedAsync();
     }
 

@@ -135,6 +135,10 @@ public static class OmniTranslationKeys
     public const string Copy = nameof(OmniTexts.Copy);
     /// <summary>Translation key for <see cref="OmniTexts.Actions"/>.</summary>
     public const string Actions = nameof(OmniTexts.Actions);
+    /// <summary>Translation key for <see cref="OmniTexts.GridSelectWindow"/>.</summary>
+    public const string GridSelectWindow = nameof(OmniTexts.GridSelectWindow);
+    /// <summary>Translation key for <see cref="OmniTexts.GridSelectPage"/>.</summary>
+    public const string GridSelectPage = nameof(OmniTexts.GridSelectPage);
     /// <summary>Translation key for <see cref="OmniTexts.SelectAllRows"/>.</summary>
     public const string SelectAllRows = nameof(OmniTexts.SelectAllRows);
     /// <summary>Translation key for <see cref="OmniTexts.SelectRow"/>.</summary>
@@ -1019,6 +1023,8 @@ public static class OmniTranslationKeys
         Send,
         Copy,
         Actions,
+        GridSelectWindow,
+        GridSelectPage,
         SelectAllRows,
         SelectRow,
         SelectOption,
@@ -1497,6 +1503,8 @@ public static class OmniTranslationKeys
         "Send",
         "Copy",
         "Actions",
+        "GridSelectWindow",
+        "GridSelectPage",
         "SelectAllRows",
         "SelectRow",
         "SelectOption",
