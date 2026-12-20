@@ -1,5 +1,7 @@
 # 19 · Roadmap incremental
 
+[DataGrid remoto com HTTP, teclado e linhas estruturais](grade-http-acessibilidade.md)
+
 [Rolagem remota contínua do OmniDataGrid](grade-janelas-remotas.md)
 
 [Validação dos editores, janelas remotas e circuitos simultâneos](validacao-janelas-circuitos.md)
