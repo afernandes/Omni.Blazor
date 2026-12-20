@@ -974,6 +974,13 @@
             await ApplyViewStateCoreAsync(controlled);
             return;
         }
+        CheckRemoteMode();
+        if (!RequiresProviderLoad())
+        {
+            SynchronizeKeyboardRowIndex();
+            RecomputeFrozenStyles();
+            return;
+        }
         await ApplyAndRenderAsync();
     }
 

@@ -63,4 +63,18 @@ public sealed class GridEvolutionTests : TestContextBase
         }));
         Assert.Empty(query.Filters);
     }
+
+    [Fact]
+    public async Task Render_PresentationOnly_PreservesQueryUntilInvalidated()
+    {
+        var calls = 0;
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.DataProvider, (_, _) =>
+            ValueTask.FromResult(new GridLoadResult<int>([++calls], 1))).Add(g => g.Columns, Column(ColumnFilterType.Text)));
+        for (var i = 0; i < 5; i++) grid.Render(p => p.Add(g => g.Style, $"width:{100 + i}px"));
+        Assert.Equal(1, calls);
+        grid.Render(p => p.Add(g => g.QueryVersion, 1L));
+        Assert.Equal(2, calls);
+        await grid.InvokeAsync(grid.Instance.RefreshAsync);
+        Assert.Equal(3, calls);
+    }
 }

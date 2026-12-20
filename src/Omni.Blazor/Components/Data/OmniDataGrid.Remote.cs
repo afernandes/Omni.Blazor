@@ -21,6 +21,7 @@ public partial class OmniDataGrid<TItem>
     private double _measuredHeight;
     private GridDataProvider<TItem>? _windowSource;
     private Func<TItem, object>? _windowKey;
+    private long _windowVersion;
     private GridState<TItem>? _windowQuery;
     private (int Skip, int Top)? _pendingWindow;
 
@@ -80,12 +81,13 @@ public partial class OmniDataGrid<TItem>
 
     private async Task<Exception?> ApplyRemoteQueryAsync(GridState<TItem> query, int sequence)
     {
-        if (_windowQuery is not { } old || !Equals(_windowSource, DataProvider) || !Equals(_windowKey, KeySelector)
+        if (_windowVersion != QueryVersion || _windowQuery is not { } old || !Equals(_windowSource, DataProvider) || !Equals(_windowKey, KeySelector)
             || old.Search != query.Search || !old.Sort.SequenceEqual(query.Sort) || !old.Filters.SequenceEqual(query.Filters))
         {
             ResetRemoteWindow();
         }
 
+        _windowVersion = QueryVersion;
         _windowQuery = query;
         _windowSource = DataProvider;
         _windowKey = KeySelector;

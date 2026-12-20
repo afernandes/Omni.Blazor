@@ -189,6 +189,31 @@ public partial class OmniDataGrid<TItem>
         return function == AggregateFunction.Average ? result / count : result;
     }
 
+    /// <summary>Change this revision when external query criteria change without replacing DataProvider. RefreshAsync also forces a reload.</summary>
+    [Parameter] public long QueryVersion { get; set; }
+
+    private readonly record struct ProviderInputs(GridDataProvider<TItem> Provider, long Version, int? Count,
+        bool Paging, int PageSize, int MaxRows, bool Remote, int Overscan, double Height, Func<TItem, object>? Key);
+
+    private ProviderInputs? _providerInputs;
+
+    private bool RequiresProviderLoad()
+    {
+        if (DataProvider is null || IsHierarchyMode)
+        {
+            _providerInputs = null;
+            return true;
+        }
+
+        // Internal query changes (search, sort, filter, page, groups) already call
+        // ApplyAndRenderAsync directly. Parent renders must not cancel those requests.
+        var inputs = new ProviderInputs(DataProvider, QueryVersion, Count, EffectivePaging, PageSize,
+            MaxUnpagedItems, RemoteVirtualize, OverscanCount, RowHeight, KeySelector);
+        if (_providerInputs == inputs) return false;
+        _providerInputs = inputs;
+        return true;
+    }
+
     private async Task ApplyAndRenderAsync(bool propagateLoadFailure = false)
     {
         if (Volatile.Read(ref _disposeState) != 0) return;
