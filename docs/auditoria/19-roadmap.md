@@ -1,5 +1,7 @@
 # 19 · Roadmap incremental
 
+[Carga gerenciada, concorrência e recuperação](carga-gerenciada.md)
+
 [Memória, painéis flutuantes e reconexão](memoria-paineis-reconexao.md)
 
 [Latência, edição virtualizada, zoom e ciclos de CRUD](latencia-e-ciclos.md)

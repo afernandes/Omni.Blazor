@@ -1,0 +1,66 @@
+name: Managed load and recovery
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          global-json-file: global.json
+      - name: Prepare Chromium and interaction tests
+        run: |
+          mkdir -p artifacts/managed
+          python3 -m pip install playwright==1.66.0
+          python3 -m playwright install --with-deps chromium
+          dotnet build benchmarks/Omni.Blazor.Interactions -c Release
+      - name: Exercise recovery and navigation
+        shell: bash
+        run: |
+          set -euo pipefail
+          for mode in http http-expired navigation; do
+            dotnet run --no-build --no-launch-profile -c Release --project benchmarks/Omni.Blazor.Interactions -- "--$mode" chromium 2>&1 | tee "artifacts/managed/$mode.log"
+            if grep -Eq '^(fail|crit):|Unhandled exception' "artifacts/managed/$mode.log"; then exit 1; fi
+          done
+      - name: Measure managed load
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin=http://127.0.0.1:53975
+          for mode in server wasm; do
+            project=src/Forneria.Demo/Forneria.Demo
+            if [[ "$mode" == wasm ]]; then project="$project.Wasm"; fi
+            dotnet build "$project" -c Release -p:OmniManagedLoad=true
+            dotnet run --project "$project" -c Release --no-build --no-launch-profile -p:OmniManagedLoad=true -- --urls "$origin" > "artifacts/managed/$mode.log" 2>&1 &
+            host=$!
+            trap 'kill "$host" 2>/dev/null || true' EXIT
+            curl -fsS --retry 20 --retry-delay 1 --retry-connrefused "$origin" -o /dev/null
+            python3 benchmarks/Omni.Blazor.ManagedLoad/measure.py "$origin" > "artifacts/managed/$mode.jsonl"
+            kill "$host"
+            wait "$host" || true
+            trap - EXIT
+          done
+          python3 scripts/summarize_managed_load.py artifacts/managed
+          cat artifacts/managed/report.md >> "$GITHUB_STEP_SUMMARY"
+          for mode in http http-expired navigation; do
+            tail -n 1 "artifacts/managed/$mode.log" >> "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: managed-load-${{ github.sha }}
+          path: artifacts/managed/
