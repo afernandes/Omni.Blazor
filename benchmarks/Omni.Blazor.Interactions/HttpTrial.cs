@@ -18,6 +18,9 @@ internal sealed class HttpTrial : IDisposable
     private int _receipts;
     private int _staleWrites;
     private int _validations;
+    private int _offlineAttempts;
+    private readonly TaskCompletionSource _retryStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _retryComplete = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _slow = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal HttpClient Client { get; } = new() { Timeout = TimeSpan.FromSeconds(15) };
@@ -75,7 +78,13 @@ internal sealed class HttpTrial : IDisposable
     {
         Interlocked.Increment(ref _validations);
         if (name == "offline")
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        {
+            if (Interlocked.Increment(ref _offlineAttempts) == 1)
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            _retryStarted.TrySetResult();
+            await _retryComplete.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
+            return Results.Ok(true);
+        }
         if (name == "slow")
         {
             _slow.TrySetResult();
@@ -189,9 +198,9 @@ internal sealed class HttpTrial : IDisposable
         await CheckValidationAsync(first);
         if (!errors.IsEmpty)
             throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
-        if (counters.Opened != 2 || counters.Connected != 3 || Volatile.Read(ref _validations) != 5)
-            throw new InvalidOperationException($"Expected 2 circuits, 3 connections and 5 validations. Observed {counters.Opened}, {counters.Connected}, {_validations}.");
-        Console.WriteLine("HTTP: 2 circuits, 1 reconnect, 4 POSTs, 1 commit, 1 receipt lookup, 2 conflicts, 5 validations (1 cancelled).");
+        if (counters.Opened != 2 || counters.Connected != 3 || Volatile.Read(ref _validations) != 6 || Volatile.Read(ref _offlineAttempts) != 2)
+            throw new InvalidOperationException($"Expected 2 circuits, 3 connections and 6 validations. Observed {counters.Opened}, {counters.Connected}, {_validations}.");
+        Console.WriteLine("HTTP: 2 circuits, 1 reconnect, 4 POSTs, 1 commit, 1 receipt lookup, 2 conflicts, 6 validations (1 cancelled).");
     }
 
     private static async Task EditAsync(IPage page, string url, string name)
@@ -231,13 +240,22 @@ internal sealed class HttpTrial : IDisposable
         await Expect(summary).ToContainTextAsync("Serviço indisponível");
         await Expect(accepted).ToHaveTextAsync("0");
 
+        // Retry the same input twice while the endpoint is still busy.
+        await Expect(input).ToHaveValueAsync("offline");
+        await submit.EvaluateAsync("button => { button.form.requestSubmit(); button.form.requestSubmit(); }");
+        await _retryStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await Expect(accepted).ToHaveTextAsync("0");
+        _retryComplete.TrySetResult();
+        await Expect(summary).ToHaveCountAsync(0);
+        await Expect(accepted).ToHaveTextAsync("1");
+
         await FillAsync("pending");
         await submit.ClickAsync();
         await _started.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await toggle.ClickAsync();
         await _cancelled.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await Expect(input).ToHaveCountAsync(0);
-        await Expect(accepted).ToHaveTextAsync("0");
+        await Expect(accepted).ToHaveTextAsync("1");
         await toggle.ClickAsync();
         var check = section.GetByText("Validar agora", new() { Exact = true });
         await FillAsync("slow");
@@ -245,14 +263,14 @@ internal sealed class HttpTrial : IDisposable
         await _slow.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await FillAsync("current");
         await submit.ClickAsync();
-        await Expect(accepted).ToHaveTextAsync("1");
+        await Expect(accepted).ToHaveTextAsync("2");
         _release.TrySetResult();
         await Expect(section.Locator("#completed")).ToHaveTextAsync("slow=False");
         await Expect(summary).ToHaveCountAsync(0);
         await Expect(input).Not.ToHaveAttributeAsync("aria-invalid", "true");
         await Expect(section).Not.ToContainTextAsync("Nome indisponível");
         await Expect(section).Not.ToContainTextAsync("Serviço indisponível");
-        await Expect(accepted).ToHaveTextAsync("1");
+        await Expect(accepted).ToHaveTextAsync("2");
     }
 
     public void Dispose()
