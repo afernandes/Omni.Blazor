@@ -11,6 +11,19 @@ namespace Omni.Blazor.Tests.Components.Layout;
 /// </summary>
 public class OmniDrawerTests : TestContextBase
 {
+    [Fact]
+    public async Task DisposeAsync_CancelamentoDuranteLimpeza_LiberaRecursosUmaVez()
+    {
+        JSInterop.Setup<bool>("omniBlazor.teardownOverlay", _ => true).SetException(new TaskCanceledException());
+        var cut = Render<OmniDrawer>(p => p.Add(c => c.Open, true).Add(c => c.Variant, DrawerVariant.Temporary));
+
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+
+        JSInterop.VerifyInvoke("omniBlazor.teardownOverlay", 1);
+        JSInterop.VerifyInvoke("omniBlazor.unlockScroll", 1);
+    }
+
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]

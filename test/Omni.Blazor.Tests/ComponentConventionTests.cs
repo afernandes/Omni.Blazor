@@ -55,7 +55,7 @@ public class ComponentConventionTests
         "OmniTabItem", "OmniTourStep",
         "OmniTreeGridColumn",
         "OmniDataFormCollectionEditor", "OmniDataFormFieldRenderer", "OmniDataGridFormEditor",
-        "OmniDataFormGroupRenderer", "OmniDataFormLookupEditor",
+        "OmniDataFormGroupRenderer", "OmniDataFormLookupEditor", "OmniDataFormValidationRegion",
         "OmniHtmlEditorButton", "OmniTreeLevel", "SchedulerTimeView", "SchedulerYearGrid",
     };
 
@@ -125,7 +125,7 @@ public class ComponentConventionTests
         // Already TestedViaParent for the same reason: internal sub-renderers a showcase
         // page never places directly, only their owning composite component does.
         "OmniDataFilterItem", "OmniDataFormCollectionEditor", "OmniDataFormFieldRenderer",
-        "OmniDataFormGroupRenderer", "OmniDataFormLookupEditor", "OmniDataGridFormEditor",
+        "OmniDataFormGroupRenderer", "OmniDataFormLookupEditor", "OmniDataFormValidationRegion", "OmniDataGridFormEditor",
         "OmniGridRefreshAlert", // Rendered by OmniDataGridForm only after a committed write and failed reload.
         "SchedulerTimeView", "SchedulerYearGrid",
     };

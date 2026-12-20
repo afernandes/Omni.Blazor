@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Web.Virtualization;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
 
@@ -12,7 +13,8 @@ public partial class ManagedLoadPage
     private OmniForm<LoadField[]>? _form;
     private int _round, _pass, _errors, _live;
     private long _bytes;
-    private bool _ready, _isolated;
+    private readonly Guid _instance = Guid.NewGuid();
+    private bool _ready, _isolated, _windows;
     private int _built, _delay;
     private static readonly int[] Delays = [25, 125, 300];
 
@@ -20,6 +22,16 @@ public partial class ManagedLoadPage
     {
         _built++;
         return $"field-{field.Number}";
+    }
+
+    private static async ValueTask<ItemsProviderResult<LoadField>> LoadWindowAsync(ItemsProviderRequest request)
+    {
+        const int total = 100_000;
+        int count = Math.Clamp(total - request.StartIndex, 0, request.Count);
+        await Task.Delay(request.StartIndex is > 0 and < 60_000 ? 300 : 25, request.CancellationToken);
+        return new ItemsProviderResult<LoadField>(
+            Enumerable.Range(request.StartIndex + 1, count)
+                .Select(i => new LoadField(i) { Value = $"Item {i}" }), total);
     }
 
     private async ValueTask<GridLoadResult<LoadField>> LoadAsync(GridState<LoadField> state, CancellationToken token)
@@ -80,6 +92,7 @@ public partial class ManagedLoadPage
     {
         Complete();
         _delay = 0;
+        _windows = false;
         if (_grid is not null) _released.Add(new WeakReference(_grid));
         _grid = null;
         _rows = [];

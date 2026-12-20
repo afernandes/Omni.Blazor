@@ -230,6 +230,26 @@ public sealed class OmniDataGridFormTests : TestContextBase
     }
 
     [Fact]
+    public void Save_InvalidDraft_ShowsErrorWithoutRebuildingEditor()
+    {
+        ComponentFactories.Add<OmniDataGridFormEditor<Cliente>>(() => new CountingDataGridFormEditor<Cliente>());
+        List<Cliente> items = [new() { Id = 1, Nome = "Ana" }];
+        var cut = Render<OmniDataGridForm<Cliente, int>>(p => p
+            .Add(c => c.Schema, CreateSchema()).Add(c => c.Items, items));
+        cut.FindAll("tbody button").Single(button => button.TextContent.Contains("Editar")).Click();
+        cut.Find("input[name=Nome]").Input("");
+        var editor = cut.FindComponent<CountingDataGridFormEditor<Cliente>>();
+        int before = editor.Instance.Renders;
+        cut.Find(".omni-data-grid-form-editor .omni-btn-primary").Click();
+        cut.WaitForAssertion(() => Assert.Contains("Informe o nome.", cut.Markup));
+        Assert.Equal("Ana", items[0].Nome);
+        Assert.Equal(before, editor.Instance.Renders);
+        cut.Find("input[name=Nome]").Input("Maria");
+        cut.Find(".omni-data-grid-form-editor .omni-btn-primary").Click();
+        cut.WaitForAssertion(() => Assert.Equal("Maria", items[0].Nome));
+    }
+
+    [Fact]
     public async Task TryImport_EdicaoAntesDoDescarte_RecuperaCopiaSemCompartilharModelo()
     {
         static Cliente Copy(Cliente row) => new() { Id = row.Id, Nome = row.Nome };

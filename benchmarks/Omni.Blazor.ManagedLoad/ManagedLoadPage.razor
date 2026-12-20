@@ -6,7 +6,7 @@
 
 @if (_ready)
 {
-    <section id="managed-load">
+    <section id="managed-load" data-instance="@_instance">
         @foreach (int size in Sizes)
         {
             <button id="@($"size-{size}")" @onclick="() => Mount(size)">@size</button>
@@ -24,6 +24,16 @@
                     <OmniDataGridColumn TItem="LoadField" Title="Texto" Property="@(row => row.Value)" />
                 </Columns>
             </OmniDataGrid>
+        }
+        <button id="windows" @onclick="() => _windows = true">Janelas remotas</button>
+        @if (_windows)
+        {
+            <OmniVirtualize TItem="LoadField" id="window-scroll" Height="360px"
+                            ItemSize="36" OverscanCount="4" ItemsProvider="LoadWindowAsync">
+                <ItemContent Context="row">
+                    <div style="height:36px" data-row="@row.Number">@row.Value</div>
+                </ItemContent>
+            </OmniVirtualize>
         }
         <button id="grid" @onclick="MountGrid">Grade</button>
         @if (_rows.Length > 0)

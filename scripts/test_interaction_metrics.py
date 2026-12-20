@@ -38,7 +38,7 @@ class InteractionMetricsTests(unittest.TestCase):
 
     def test_compare_latency_host_specific_threshold_warns_only_above_limit(self):
         report = summarize(self.root)
-        for host, limit in (("server", 112.8), ("wasm", 87.6)):
+        for host, limit in (("server", 90.2), ("wasm", 65.4)):
             report["milliseconds"]["frame"]["p95"] = limit
             self.assertFalse(compare_latency(report, host)["exceeded"])
             report["milliseconds"]["frame"]["p95"] += 0.01
@@ -69,3 +69,16 @@ class InteractionMetricsTests(unittest.TestCase):
             report["growth"][key] = 30
             with self.assertRaisesRegex(ValueError, key):
                 check(report)
+
+    def test_compare_latency_pointer_series_per_host_and_panel(self):
+        for host, panel, threshold in (("server", "autocomplete-panel", 95.8),
+                                       ("wasm", "multiselect-popover", 29.6),
+                                       ("wasm", "entity-picker-panel", 30.0)):
+            with self.subTest(host=host, panel=panel):
+                data = {"pointerMilliseconds": {panel: {"p95": threshold}}}
+                limit = compare_latency(data, host, panel)
+                self.assertEqual(3, limit["runs"])
+                self.assertEqual(threshold, limit["warningMs"])
+                self.assertFalse(limit["exceeded"])
+                data["pointerMilliseconds"][panel]["p95"] += 0.01
+                self.assertTrue(compare_latency(data, host, panel)["exceeded"])

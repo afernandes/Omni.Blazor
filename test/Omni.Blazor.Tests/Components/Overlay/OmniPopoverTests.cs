@@ -7,6 +7,19 @@ namespace Omni.Blazor.Tests.Components.Overlay;
 /// </summary>
 public class OmniPopoverTests : TestContextBase
 {
+    [Fact]
+    public async Task DisposeAsync_CancelamentoDuranteLimpeza_LiberaRecursosUmaVez()
+    {
+        JSInterop.SetupVoid("omniBlazor.popoverUnregister", _ => true).SetException(new TaskCanceledException());
+        var cut = Render<OmniPopover>(p => p.Add(c => c.Trigger, Probe()).Add(c => c.Open, true));
+
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+
+        JSInterop.VerifyInvoke("omniBlazor.popoverUnregister", 1);
+        JSInterop.VerifyInvoke("omniBlazor.unregisterEsc", 1);
+    }
+
     [Theory]
     [InlineData("unregisterClickOutside")]
     [InlineData("unregisterEsc")]

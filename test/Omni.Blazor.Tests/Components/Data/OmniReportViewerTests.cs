@@ -63,7 +63,7 @@ public sealed class OmniReportViewerTests : TestContextBase, IReportSource
         await pending;
         Assert.Empty(failures);
         Assert.False(disabled);
-        cut.FindAll("header button")[5].Click();
+        await cut.FindAll("header button")[5].ClickAsync(new());
         Assert.NotNull(replacement._export);
         Assert.False(replacement._export.CanRead);
     }
