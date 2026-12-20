@@ -105,7 +105,7 @@ public static class WorkbookExchange
         {
             relationships.Add(Link(id + 1, "styles", "styles.xml"));
             types.Add(Override("/xl/styles.xml", "styles"));
-            Part("xl/styles.xml", GridXlsxReport.Styles());
+            Part("xl/styles.xml", report.Styles);
         }
         Part("[Content_Types].xml", types);
         Part("xl/_rels/workbook.xml.rels", relationships);
@@ -130,7 +130,7 @@ public static class WorkbookExchange
                 current = address.Row;
                 xml.WriteStartElement("row", ns);
                 xml.WriteAttributeString("r", XmlConvert.ToString(current + 1));
-                if (report?.IsDetail(current) == true) xml.WriteAttributeString("outlineLevel", "1");
+                if (report is { Outline: > 0 }) xml.WriteAttributeString("outlineLevel", XmlConvert.ToString(report.Outline));
             }
             xml.WriteStartElement("c", ns);
             xml.WriteAttributeString("r", address.ToString());
