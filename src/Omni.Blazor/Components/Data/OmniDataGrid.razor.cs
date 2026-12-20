@@ -136,8 +136,8 @@ public partial class OmniDataGrid<TItem>
         }
 
         _page = Math.Min(_page, Math.Max(0, TotalPages - 1));
-        var offset = _page * PageSize;
-        _view = ApplyMultiSort(rows).Skip(offset).Take(PageSize).ToList();
+        var offset = _page * ActivePageSize;
+        _view = ApplyMultiSort(rows).Skip(offset).Take(ActivePageSize).ToList();
         _pageStart = _totalCount == 0 ? 0 : offset + 1;
         _pageEnd = offset + _view.Count;
     }
@@ -273,15 +273,15 @@ public partial class OmniDataGrid<TItem>
 
     private async Task<Exception?> ApplyServerSideAsync(int sequence)
     {
-        if (EffectivePaging) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(PageSize);
+        if (EffectivePaging) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ActivePageSize);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxUnpagedItems);
         var sorts = _sorts
             .Where(s => s.Dir != SortDirection.None)
             .Select(s => new SortDescriptor(s.Col.ResolvedPropertyName, s.Dir))
             .ToList();
 
-        var skip = EffectivePaging ? _page * PageSize : 0;
-        var top = EffectivePaging ? PageSize : MaxUnpagedItems;
+        var skip = EffectivePaging ? _page * ActivePageSize : 0;
+        var top = EffectivePaging ? ActivePageSize : MaxUnpagedItems;
 
         var state = new GridState<TItem>(
             Skip: skip,
@@ -341,8 +341,8 @@ public partial class OmniDataGrid<TItem>
         {
             // Don't reset _page here — server controls pagination.
             _page = Math.Min(_page, Math.Max(0, TotalPages - 1));
-            _pageStart = _totalCount == 0 ? 0 : _page * PageSize + 1;
-            _pageEnd = Math.Min(_totalCount, _page * PageSize + _view.Count);
+            _pageStart = _totalCount == 0 ? 0 : _page * ActivePageSize + 1;
+            _pageEnd = Math.Min(_totalCount, _page * ActivePageSize + _view.Count);
         }
         else
         {
@@ -649,7 +649,11 @@ public partial class OmniDataGrid<TItem>
                 Convert.ToString(filter.Value.SecondValue, System.Globalization.CultureInfo.InvariantCulture)))];
         DataGridGroupViewState[] groups = [.. _groupLevels.Select(group =>
             new DataGridGroupViewState(group.Column.ResolvedPropertyName, group.Interval))];
-        return new DataGridViewState(columnStates, sorts, filters, groups, _search);
+        return new DataGridViewState(columnStates, sorts, filters, groups, _search)
+        {
+            PageIndex = PersistPaging && EffectivePaging ? _page : null,
+            PageSize = PersistPaging && EffectivePaging ? ActivePageSize : null
+        };
     }
 
     /// <summary>Applies a view state and raises <see cref="ViewStateChanged"/>.</summary>
@@ -749,7 +753,10 @@ public partial class OmniDataGrid<TItem>
             }
         }
         _search = state.Search;
-        _page = 0;
+        _chosenSize = PersistPaging && state.PageSize is > 0 && PageSizeOptions?.Contains(state.PageSize.Value) == true
+            ? state.PageSize : null;
+        _page = PersistPaging && EffectivePaging && ActivePageSize > 0
+            ? Math.Clamp(state.PageIndex ?? 0, 0, int.MaxValue / ActivePageSize) : 0;
         _shapeMutation++;
         _hasShape = false;
         _collapsedGroups.Clear();

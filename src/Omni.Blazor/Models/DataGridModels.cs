@@ -46,6 +46,11 @@ public sealed record DataGridViewState(
     string? Search = null,
     int Version = DataGridViewState.CurrentVersion)
 {
+    /// <summary>Optional zero-based page, clamped to available data when restored.</summary>
+    public int? PageIndex { get; init; }
+    /// <summary>Optional selected page size, validated against the configured choices.</summary>
+    public int? PageSize { get; init; }
+
     /// <summary>Current serialized contract version.</summary>
     public const int CurrentVersion = 1;
 }

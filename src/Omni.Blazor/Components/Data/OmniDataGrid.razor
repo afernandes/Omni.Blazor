@@ -33,7 +33,7 @@
         {
             <div class="omni-grid-feedback" role="status">@string.Format(FormattingCulture, Texts.HierarchyLimitReached, MaxUnpagedItems)</div>
         }
-        @if (!Embed && (ToolbarContent is not null || AllowSearch || AllowExport || AllowColumnVisibility))
+        @if (!Embed && (ToolbarContent is not null || AllowSearch || AllowExport || AllowColumnVisibility || AllowColumnReorder))
         {
             <div class="omni-grid-toolbar">
                 @if (AllowSearch)
@@ -50,23 +50,33 @@
                 }
                 @ToolbarContent
                 <div style="flex:1"></div>
-                @if (AllowColumnVisibility)
+                @if (AllowColumnVisibility || AllowColumnReorder)
                 {
                     <div class="omni-grid-colmenu-wrap">
-                        <OmniButton Variant="ButtonVariant.Default" Size="ComponentSize.Sm" Icon="settings"
+                        <OmniButton Variant="ButtonVariant.Default" Size="ComponentSize.Sm" Icon="settings" aria-label="@Texts.VisibleColumns" aria-expanded="@(_colMenuOpen ? "true" : "false")"
                                      OnClick="@(_ => { _colMenuOpen = !_colMenuOpen; return Task.CompletedTask; })" />
                         @if (_colMenuOpen)
                         {
                             <div class="omni-grid-colmenu" @onclick:stopPropagation>
                                 <div class="omni-grid-colmenu-title">@Texts.VisibleColumns</div>
-                                @foreach (var col in _columns.Where(c => c.CanHide && !string.IsNullOrEmpty(c.Title)))
+                                @foreach (var col in _columns.Where(c => AllowColumnReorder || c.CanHide))
                                 {
-                                    <label class="omni-grid-colmenu-item">
-                                        <input type="checkbox"
-                                               checked="@col.VisibleInternal"
-                                               @onchange="@(e => ToggleColumn(col, (bool)e.Value!))" />
-                                        <span>@col.Title</span>
-                                    </label>
+                                    var index = _columns.IndexOf(col);
+                                    var title = col.Title ?? col.ResolvedPropertyName;
+                                    <div @key="col" class="omni-grid-colmenu-item">
+                                        @if (AllowColumnVisibility && col.CanHide)
+                                        {
+                                            <OmniCheckBox Value="@col.VisibleInternal" ValueChanged="@(v => ToggleColumn(col, v))" AriaLabel="@title" />
+                                        }
+                                        <span>@title</span>
+                                        @if (AllowColumnReorder)
+                                        {
+                                            <OmniButton IconOnly Icon="chevron-left" Size="ComponentSize.Sm" Disabled="@(index == 0)"
+                                                        aria-label="@($"{Texts.MoveUp} {title}")" OnClick="@(_ => MoveColumnAsync(col, index - 1))" />
+                                            <OmniButton IconOnly Icon="chevron-right" Size="ComponentSize.Sm" Disabled="@(index == _columns.Count - 1)"
+                                                        aria-label="@($"{Texts.MoveDown} {title}")" OnClick="@(_ => MoveColumnAsync(col, index + 1))" />
+                                        }
+                                    </div>
                                 }
                             </div>
                         }
@@ -243,6 +253,10 @@
                             var hi = slot.Index;
                             <th @key="c" id="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
                                 aria-sort="@PrimarySortDirection(c)"
+                                draggable="@(AllowColumnReorder ? "true" : null)"
+                                @ondragstart="@(() => _moving = AllowColumnReorder ? c : null)"
+                                @ondragover:preventDefault="AllowColumnReorder"
+                                @ondrop="@(() => DropColumnAsync(c))" @ondragend="@(() => _moving = null)"
                                 @onclick="@(e => OnHeaderClickAsync(c, e))">
                                 @if (AllowGrouping && c.Groupable)
                                 {
@@ -261,7 +275,8 @@
                                     <button type="button" class="omni-grid-sort-button"
                                             @onkeydown="e => TrackSortKey(c, e)"
                                             @onblur="ClearSortKey">
-                                        @(string.IsNullOrWhiteSpace(c.Title) ? c.ResolvedPropertyName : c.Title)
+                                        @if (c.HeaderTemplate is { } header) { @header }
+                                        else { @(string.IsNullOrWhiteSpace(c.Title) ? c.ResolvedPropertyName : c.Title) }
                                         <span class="omni-grid-th-sort-ico" aria-hidden="true">
                                             <OmniIcon Name="@SortIcon(c)" Size="ComponentSize.Sm" />
                                         </span>
@@ -274,7 +289,8 @@
                                 }
                                 else
                                 {
-                                    @c.Title
+                                    @if (c.HeaderTemplate is { } header) { @header }
+                                    else { @c.Title }
                                 }
                                 @if (AllowColumnResize && c.Resizable)
                                 {
@@ -311,6 +327,7 @@
                                 <td @key="c" headers="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" class="@($"omni-grid-filter-cell {CellCss(c)}")" style="@CellStyle(c)">
                                     @if (c.Filterable)
                                     {
+                                        @c.FilterTemplate
                                         var ops = FilterOptions(c);
                                         var filter = _draftFilters.GetValueOrDefault(c) ?? _filters.GetValueOrDefault(c);
                                         var op = filter?.Operator ?? ops[0];
@@ -477,7 +494,8 @@
                                     {
                                         var v = GetAggregateForColumn(c, ref aggregateRows);
                                         <span class="omni-grid-aggregate-label">@AggregateLabel(c.Aggregate!.Value)</span>
-                                        <span class="omni-grid-aggregate-value">@FormatAggregate(c, v)</span>
+                                        @if (c.FooterTemplate is { } footer) { @footer(v) }
+                                        else { <span class="omni-grid-aggregate-value">@FormatAggregate(c, v)</span> }
                                     }
                                 </td>
                             }
@@ -510,12 +528,17 @@
             </div>
         }
 
-        @if (EffectivePaging && _totalCount > PageSize)
+        @if (EffectivePaging && (_totalCount > ActivePageSize || PageSizeOptions is { Count: > 0 }))
         {
             <div class="omni-grid-footer">
                 @* No modo agrupado a paginação recorta grupos, não linhas — dizer só
                    "1–10 de 37" faria o usuário ler 37 registros onde há 37 grupos. *@
                 <span>@string.Format(FormattingCulture, Texts.PageRange, _pageStart, _pageEnd, _totalCount) @(IsGroupMode && _allGroups is not null ? Texts.Groups : null)</span>
+                @if (PageSizeOptions is { Count: > 0 })
+                {
+                    <OmniSelect TValue="int" Items="@PageChoices" Value="@ActivePageSize" ValueChanged="ChangeSizeAsync"
+                                Clearable="false" AriaLabel="@Texts.GridPageSize" Size="ComponentSize.Sm" />
+                }
                 <div class="omni-grid-pager">
                     <OmniButton Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm" IconOnly Icon="chevron-left"
                                  Disabled="@(_page == 0)" aria-label="@Texts.Previous"
@@ -914,7 +937,7 @@
 
     private bool AllSelectedOnPage => _view.Count > 0 && _view.All(IsSelectedRow);
 
-    private int TotalPages => Math.Max(1, (int)Math.Ceiling(_totalCount / (double)PageSize));
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(_totalCount / (double)ActivePageSize));
 
     /// <summary>Paging efetivo: desligado quando virtualize está ativo (são mutuamente exclusivos).</summary>
     private bool EffectivePaging => AllowPaging && !Virtualize;
@@ -1044,6 +1067,7 @@
         if (_page == 0) return;
         _page--;
         await ApplyAndRenderAsync();
+        if (PersistPaging) await NotifyViewStateChangedAsync();
     }
 
     private async Task OnNextPageAsync()
@@ -1051,6 +1075,7 @@
         if (_page >= TotalPages - 1) return;
         _page++;
         await ApplyAndRenderAsync();
+        if (PersistPaging) await NotifyViewStateChangedAsync();
     }
 
     // ——— Memoização do shaping in-memory ————————————————————————————————
@@ -1080,7 +1105,7 @@
         if (DataProvider is not null || IsHierarchyMode) return null;
         if (Data is not ICollection<TItem> colecao) return null;
         return new ShapeStamp(Data, colecao.Count, _search, _shapeMutation,
-            _page, PageSize, EffectivePaging, AllowSorting,
+            _page, ActivePageSize, EffectivePaging, AllowSorting,
             IsGroupMode || !string.IsNullOrWhiteSpace(_search) ? _columns.Count : 0);
     }
 
@@ -1115,9 +1140,9 @@
         if (EffectivePaging)
         {
             _page = Math.Min(_page, Math.Max(0, TotalPages - 1));
-            var pagina = groups.Skip(_page * PageSize).Take(PageSize).ToList();
-            _pageStart = _totalCount == 0 ? 0 : _page * PageSize + 1;
-            _pageEnd = Math.Min(_totalCount, (_page + 1) * PageSize);
+            var pagina = groups.Skip(_page * ActivePageSize).Take(ActivePageSize).ToList();
+            _pageStart = _totalCount == 0 ? 0 : _page * ActivePageSize + 1;
+            _pageEnd = Math.Min(_totalCount, (_page + 1) * ActivePageSize);
             // _view alimenta a seleção "todos da página" e a contagem de linhas: são os
             // itens dos grupos exibidos, e não a lista inteira.
             _view = pagina.SelectMany(g => g.Items).ToList();
@@ -1207,7 +1232,7 @@
         for (int i = 0; i < _sorts.Count; i++)
         {
             var (col, dir) = _sorts[i];
-            Func<TItem, object?> key = col.GetSortValue;
+            Func<TItem, object?> key = col.SortSelector ?? col.GetSortValue;
             if (i == 0)
             {
                 ordered = dir == SortDirection.Ascending
@@ -1630,7 +1655,7 @@
 
     private static bool MatchesFilter(TItem item, OmniDataGridColumn<TItem> col, FilterDescriptor f)
     {
-        object? raw = col.Property is not null ? col.Property(item) : col.GetCellText(item);
+        object? raw = col.FilterSelector is not null ? col.FilterSelector(item) : col.Property is not null ? col.Property(item) : col.GetCellText(item);
         if (col.FilterType == ColumnFilterType.Date)
             raw = raw switch
             {
@@ -1712,7 +1737,7 @@
         else if (_allGroups is { } todos)
         {
             _groups = EffectivePaging
-                ? todos.Skip(_page * PageSize).Take(PageSize).ToList()
+                ? todos.Skip(_page * ActivePageSize).Take(ActivePageSize).ToList()
                 : todos;
         }
         else
@@ -2367,7 +2392,8 @@
                             ? node.Aggregates?.GetValueOrDefault(c.ResolvedPropertyName)
                             : ComputeAggregate(c, node.Items);
                         <span class="omni-grid-aggregate-label">@AggregateLabel(c.Aggregate!.Value)</span>
-                        <span class="omni-grid-aggregate-value">@FormatAggregate(c, v)</span>
+                        @if (c.GroupFooterTemplate is { } footer) { @footer(v) }
+                        else { <span class="omni-grid-aggregate-value">@FormatAggregate(c, v)</span> }
                     }
                 </td>
             }
@@ -2378,7 +2404,7 @@
 
     private RenderFragment RenderLoadingSkeleton => __builder =>
     {
-        var rows = Math.Max(4, Math.Min(10, EffectivePaging ? PageSize : 8));
+        var rows = Math.Max(4, Math.Min(10, EffectivePaging ? ActivePageSize : 8));
         for (int i = 0; i < rows; i++)
         {
             var rowIdx = i;

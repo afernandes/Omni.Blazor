@@ -116,4 +116,29 @@ public sealed class GridEvolutionTests : TestContextBase
         grid.Render();
         Assert.True(grid.FindComponents<OmniCheckBox>()[1].Instance.Value);
     }
+
+    [Fact]
+    public async Task ChangeSizeAsync_OptionalPersistence_ClampsPageAndRestoresSize()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, Enumerable.Range(1, 6))
+            .Add(g => g.PageSizeOptions, new[] { 2, 4 }).Add(g => g.AllowPaging, true)
+            .Add(g => g.PersistPaging, true).Add(g => g.Columns, Column(ColumnFilterType.Number)));
+        await grid.InvokeAsync(() => grid.FindComponent<OmniSelect<int>>().Instance.ValueChanged.InvokeAsync(2));
+        Assert.Equal(2, grid.FindAll("tbody tr").Count);
+        var state = grid.Instance.CaptureViewState();
+        Assert.Equal(2, state.PageSize);
+        await grid.InvokeAsync(() => grid.Instance.ApplyViewStateAsync(state with { PageIndex = 999 }));
+        Assert.Equal(2, grid.Instance.CaptureViewState().PageIndex);
+        Assert.Equal("5", grid.Find("tbody tr").TextContent.Trim());
+    }
+
+    [Fact]
+    public void MoveColumn_MenuButton_ChangesPersistedOrder()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1 })
+            .Add(g => g.AllowColumnReorder, true).Add(g => g.Columns, GridColumnWindowTests.Columns(count: 3)));
+        grid.Find(".omni-grid-colmenu-wrap button").Click();
+        grid.FindAll(".omni-grid-colmenu-item button")[1].Click();
+        Assert.Equal("C1", grid.Instance.CaptureViewState().Columns[0].Property);
+    }
 }
