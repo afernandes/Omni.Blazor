@@ -16,7 +16,7 @@
                 @for (int i = 1; i <= (_extended ? 498 : 98); i++)
                 {
                     var period = i;
-                    <OmniDataGridColumn @key="period" TItem="int" Title="@($"P{period}")" Width="100px"
+                    <OmniDataGridColumn @key="period" TItem="int" Title="@($"P{period}")" Width="6.25rem"
                                         Property="@(id => id * period)" />
                 }
             </Columns>

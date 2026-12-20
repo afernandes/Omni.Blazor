@@ -96,6 +96,44 @@ public sealed class GridColumnWindowTests : TestContextBase
     }
 
     [Fact]
+    public async Task GridViewportMeasured_RemWidth_ReactsToRootFontAndRejectsStaleObserver()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns("6.25rem"))
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.VirtualizeColumns, true));
+        await grid.Instance.GridViewportMeasured(1, 0, 600, 20);
+        await grid.Instance.GridViewportMeasured(0, 0, 600, 12);
+        Assert.Contains("width:125px", grid.Find("col[id]").GetAttribute("style"));
+        Assert.InRange(grid.FindAll("tbody td").Count, 2, 14);
+    }
+
+    [Fact]
+    public async Task GridViewportMeasured_ExternalEditors_OnlyPinsLastFocusedColumn()
+    {
+        RenderFragment columns = builder =>
+        {
+            for (var index = 0; index < 100; index++)
+            {
+                builder.OpenComponent<OmniDataGridColumn<int>>(0);
+                builder.SetKey(index);
+                builder.AddAttribute(1, "Title", $"C{index}");
+                builder.AddAttribute(2, "Width", "100px");
+                builder.AddAttribute(3, "VirtualizeEditor", true);
+                builder.AddAttribute(4, "EditTemplate", (RenderFragment<int>)(_ => b => b.AddContent(0, "Draft")));
+                builder.CloseComponent();
+            }
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, columns)
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.VirtualizeColumns, true)
+            .Add(g => g.EditMode, DataGridEditMode.Row));
+        grid.Find("tbody .omni-grid-edit-actions button").Click();
+        grid.Find("td[aria-colindex='2']").FocusIn();
+        await grid.Instance.GridViewportMeasured(1, 4000, 500, 16);
+        Assert.Equal("Draft", grid.Find("td[aria-colindex='2']").TextContent.Trim());
+        Assert.Empty(grid.FindAll("td[aria-colindex='1']"));
+        Assert.InRange(grid.FindAll("td[aria-colindex]").Count, 5, 14);
+    }
+
+    [Fact]
     public async Task GridViewportChanged_PercentDuringEdit_RecalculatesWithoutMountingWholeRow()
     {
         var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns("12%"))
@@ -277,7 +315,7 @@ public sealed class GridColumnWindowTests : TestContextBase
 
     [Theory]
     [InlineData(false, "100px")]
-    [InlineData(true, "12rem")]
+    [InlineData(true, "auto")]
     public void Render_DisabledOrUnsupportedWidth_PreservesAllColumns(bool enabled, string width)
     {
         var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns(width))

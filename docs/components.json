@@ -3627,7 +3627,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
-          "summary": "Render only columns near the viewport plus frozen columns. Supports pixel widths and percentages of the viewport. Active editor columns stay mounted."
+          "summary": "Render only columns near the viewport plus frozen columns. Supports px, rem and percentages of the viewport. Stateful editor columns stay mounted by default."
         },
         {
           "name": "Attributes",
@@ -3947,6 +3947,13 @@
           "type": "string",
           "required": false,
           "summary": "Header text for this column."
+        },
+        {
+          "name": "VirtualizeEditor",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Allow an offscreen editor to unmount if its draft lives outside the editor component. The last focused editor stays mounted. Defaults to false to preserve component-local drafts."
         },
         {
           "name": "Visible",

@@ -178,6 +178,10 @@
              data-range-version="@(RangeEnabled ? _rangeVersion : null)"
              data-range-rows="@(RangeEnabled ? _view.Count : null)"
              data-range-columns="@(RangeEnabled ? _logicalColumns.Length : null)">
+            @if (VirtualizeColumns)
+            {
+                <span aria-hidden="true" data-grid-rem style="position:absolute;visibility:hidden;width:1rem;height:0;pointer-events:none"></span>
+            }
             @if (IsDataLoading && LoadingTemplate is null && !LoadingSkeleton)
             {
                 <div class="omni-grid-loading" aria-live="polite" aria-busy="true">
@@ -2300,6 +2304,7 @@
                     data-range-row="@(RangeEnabled ? rowIndex : null)" data-range-column="@(RangeEnabled ? slot.Index : null)"
                     aria-selected="@(RangeEnabled ? (Selected(rowIndex, slot.Index) ? "true" : "false") : null)"
                     @onkeydown:stopPropagation="@(c.Template is not null || (isEditing && c.EditTemplate is not null))"
+                    @onfocusin="@EditorFocus(c, isEditing)"
                     data-draft="@(_draft[rowIndex, slot.Index] is null ? null : "true")"
                     aria-invalid="@(_invalidCell == (rowIndex, slot.Index) ? "true" : null)"
                     class="@(CellClass is null ? CellCss(c) : CssBuilder.Default(CellCss(c)).AddClass(CellClass(row, slot.Index)).Build())" style="@CellStyle(c)">

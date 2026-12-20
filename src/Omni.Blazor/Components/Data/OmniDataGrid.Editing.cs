@@ -20,6 +20,7 @@ public partial class OmniDataGrid<TItem>
     private void BeginEdit(TItem row, int index = -1)
     {
         if (_savingRow || _editingRowIndex.HasValue || _editor.HasValue || _pasting || IsDataLoading) return;
+        _focusedEditor = null;
         _editingRow = row;
         _editingRowIndex = index;
         _editingGroupedRow = IsGroupMode;

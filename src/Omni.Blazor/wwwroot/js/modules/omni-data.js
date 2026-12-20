@@ -391,6 +391,8 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
   if (!enabled) return;
   const lifetime = new AbortController();
   const options = { signal: lifetime.signal };
+  const remProbe = host.querySelector(':scope > [data-grid-rem]');
+  let rem = 16, previousRem = -1;
   let frame = 0, previousLeft = -1, previousWidth = -1;
   let selected = null, dragging = false, filling = false, pointerX = 0, pointerY = 0;
   const editors = new MutationObserver(() => {
@@ -430,13 +432,15 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
     frame = 0;
     if (lifetime.signal.aborted || !host.dataset.windowColumns) return;
     const left = Math.round(Math.abs(host.scrollLeft)), width = host.clientWidth;
-    if (left === previousLeft && width === previousWidth) return;
+    if (left === previousLeft && width === previousWidth && rem === previousRem) return;
+    previousRem = rem;
     previousLeft = left;
     previousWidth = width;
     sending = true;
     changed = false;
     try {
-      await receiver.invokeMethodAsync('GridViewportChanged', generation, left, width);
+      if (remProbe) await receiver.invokeMethodAsync('GridViewportMeasured', generation, left, width, rem);
+      else await receiver.invokeMethodAsync('GridViewportChanged', generation, left, width);
     } catch (error) {
       if (lifetime.signal.aborted) return;
       previousLeft = previousWidth = -1;
@@ -523,7 +527,13 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
       else void measure();
     });
   };
-  const observer = new ResizeObserver(schedule);
+  const observer = new ResizeObserver(entries => {
+    for (const entry of entries) {
+      if (entry.target === remProbe && entry.contentRect.width > 0) rem = entry.contentRect.width;
+    }
+    schedule();
+  });
+  if (remProbe) observer.observe(remProbe);
   observer.observe(host);
   host.addEventListener('scroll', schedule, { passive: true, signal: lifetime.signal });
   const editor = 'input,textarea,select,button,a,[contenteditable=true],[role=combobox]';

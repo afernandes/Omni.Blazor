@@ -11,6 +11,10 @@ public partial class OmniDataGridColumn<TItem>
     /// <summary>Parse a persisted remote option key. Defaults to a string key.</summary>
     [Parameter] public Func<string, object?>? ParseFilterKey { get; set; }
 
+    /// <summary>Allow an offscreen editor to unmount if its draft lives outside the editor component.
+    /// The last focused editor stays mounted. Defaults to false to preserve component-local drafts.</summary>
+    [Parameter] public bool VirtualizeEditor { get; set; }
+
     /// <summary>Minimum user-resized width in pixels. Defaults to 48.</summary>
     [Parameter] public int MinResizeWidth { get; set; } = 48;
 

@@ -7,7 +7,7 @@ namespace Omni.Blazor.Components;
 
 public partial class OmniDataGrid<TItem> : IAsyncDisposable
 {
-    /// <summary>Render only columns near the viewport plus frozen columns. Supports pixel widths and percentages of the viewport. Active editor columns stay mounted.</summary>
+    /// <summary>Render only columns near the viewport plus frozen columns. Supports px, rem and percentages of the viewport. Stateful editor columns stay mounted by default.</summary>
     [Parameter] public bool VirtualizeColumns { get; set; }
 
     /// <summary>Extra pixels to render on each side of the horizontal viewport. Defaults to 240.</summary>
@@ -102,15 +102,26 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
     private bool _pendingFrozenLayout;
 
     private bool _usesPercent;
+    private double _rootFontPixels = 16;
+    private OmniDataGridColumn<TItem>? _focusedEditor;
+
+    private EventCallback<FocusEventArgs> EditorFocus(OmniDataGridColumn<TItem> column, bool editing)
+        => editing && VirtualizeColumns && column.VirtualizeEditor && column.EditTemplate is not null
+            ? EventCallback.Factory.Create<FocusEventArgs>(this, () => { _focusedEditor = column; })
+            : default;
 
     private int? WindowPixels(string? width)
     {
         if (ParsePxWidth(width) is int pixels) return pixels;
         var text = width.AsSpan().Trim();
-        if (!VirtualizeColumns || !text.EndsWith("%") ||
-            !double.TryParse(text[..^1], System.Globalization.NumberStyles.AllowDecimalPoint,
-                System.Globalization.CultureInfo.InvariantCulture, out var percent) || !(percent > 0)) return null;
-        var scaled = Math.Round(_viewportWidth * percent / 100);
+        if (!VirtualizeColumns) return null;
+        int suffix = text.EndsWith("%") ? 1
+            : text.EndsWith("rem", StringComparison.OrdinalIgnoreCase) ? 3
+            : text.EndsWith("px", StringComparison.OrdinalIgnoreCase) ? 2 : 0;
+        if (suffix == 0 || !double.TryParse(text[..^suffix], System.Globalization.NumberStyles.AllowDecimalPoint,
+            System.Globalization.CultureInfo.InvariantCulture, out var amount) || !(amount > 0)) return null;
+        double unit = suffix switch { 1 => _viewportWidth / 100d, 3 => _rootFontPixels, _ => 1d };
+        var scaled = Math.Round(amount * unit);
         return scaled <= int.MaxValue ? Math.Max(1, (int)scaled) : null;
     }
 
@@ -156,7 +167,8 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
                 else _maxRight = Math.Min(_maxRight, start);
             }
             var visible = column.EffectiveFrozen.HasValue ||
-                (_editingRowIndex.HasValue && EditMode != DataGridEditMode.None && column.EditTemplate is not null) ||
+                (_editingRowIndex.HasValue && EditMode != DataGridEditMode.None && column.EditTemplate is not null &&
+                    (!column.VirtualizeEditor || column == _focusedEditor)) ||
                 (offset + (long)width > _scrollLeft - (long)extra &&
                  offset < _scrollLeft + (long)_viewportWidth + extra);
             if (visible)
@@ -197,11 +209,19 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
 
     /// <summary>Updates the measured viewport for the current observer.</summary>
     [JSInvokable]
-    public Task GridViewportChanged(int generation, int left, int width) => InvokeAsync(() =>
+    public Task GridViewportChanged(int generation, int left, int width)
+        => GridViewportMeasured(generation, left, width, _rootFontPixels);
+
+    /// <summary>Updates viewport and root font size from the same observer measurement.</summary>
+    [JSInvokable]
+    public Task GridViewportMeasured(int generation, int left, int width, double rootFontPixels) => InvokeAsync(() =>
     {
         if (!_observingGrid || generation != _viewportGeneration || _disposeState != 0 ||
-            !VirtualizeColumns || width <= 0 || left < 0 || (_scrollLeft == left && _viewportWidth == width)) return;
-        bool resized = _usesPercent && _viewportWidth != width;
+            !VirtualizeColumns || width <= 0 || left < 0 || !double.IsFinite(rootFontPixels) || rootFontPixels <= 0) return;
+        bool fontChanged = _rootFontPixels != rootFontPixels;
+        if (!fontChanged && _scrollLeft == left && _viewportWidth == width) return;
+        _rootFontPixels = rootFontPixels;
+        bool resized = fontChanged || (_usesPercent && _viewportWidth != width);
         if (resized) _pendingFrozenLayout = true;
         _scrollLeft = left;
         _viewportWidth = width;

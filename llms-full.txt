@@ -430,7 +430,7 @@ Parameters:
 - `ValidatePaste`: Func<IReadOnlyList<DataGridCellChange<TItem>>, string> — Validate the complete proposed rectangle without mutating rows. Return null to accept or an explanation to reject. Required for paste.
 - `ViewState`: DataGridViewState — Controlled view preferences. Replace the record instance when changing it; row data, selection and hierarchy expansion are intentionally outside this state.
 - `Virtualize`: bool — Liga a virtualização do <tbody>: somente as linhas visíveis (e um overscan pequeno) são montadas no DOM. **Ignora AllowPaging** — paging e virtualize são mutuamente exclusivos. Requer Height definido (default 520px). Implementação via OmniVirtualize com SpacerElement="tr".
-- `VirtualizeColumns`: bool — Render only columns near the viewport plus frozen columns. Supports pixel widths and percentages of the viewport. Active editor columns stay mounted.
+- `VirtualizeColumns`: bool — Render only columns near the viewport plus frozen columns. Supports px, rem and percentages of the viewport. Stateful editor columns stay mounted by default.
 Events:
 - `CellRangeChanged`: EventCallback<DataGridCellRange> — Raised when a user chooses a rectangle or clears it with Escape. Coordinates are zero based.
 - `CellsPasted`: EventCallback<IReadOnlyList<DataGridCellChange<TItem>>> — Receives the entire validated batch once. The consumer applies it atomically. Paste is disabled without this callback and ValidatePaste.
@@ -487,6 +487,7 @@ Parameters:
 - `Sortable`: bool — Whether clicking the header sorts by this column (requires the grid's AllowSorting). Default true.
 - `TextSelector`: Func<TItem, string> — Selector for the displayed cell text. Overrides Property's ToString() when set.
 - `Title`: string — Header text for this column.
+- `VirtualizeEditor`: bool — Allow an offscreen editor to unmount if its draft lives outside the editor component. The last focused editor stays mounted. Defaults to false to preserve component-local drafts.
 - `Visible`: bool — Initial visibility. Toggled via the grid's column-visibility menu when AllowColumnVisibility is enabled.
 - `Width`: string — CSS width of the column (e.g. "120px"). Null = auto.
 Slots:
