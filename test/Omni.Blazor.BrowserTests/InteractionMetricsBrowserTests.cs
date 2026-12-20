@@ -171,6 +171,11 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
                 await Expect(visible.Locator("input[role=combobox]")).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Escape");
             await Expect(visible).ToHaveCountAsync(0);
+            if (route == "entity-picker")
+            {
+                await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+                await Expect(trigger).ToBeFocusedAsync();
+            }
         }
         if (delay > 0) Assert.True(await page.EvaluateAsync<int>("window.delayedMessages") >= values.Count);
         Report(panel, values);
