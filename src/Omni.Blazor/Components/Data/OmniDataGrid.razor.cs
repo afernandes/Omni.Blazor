@@ -289,7 +289,8 @@ public partial class OmniDataGrid<TItem>
             Search: string.IsNullOrWhiteSpace(_search) ? null : _search!.Trim(),
             Sort: sorts,
             Filters: _filters.Values.ToList(),
-            GroupBy: GroupProperties()) { GroupLevels = QueryGroups(), AdvancedFilter = AdvancedFilter };
+            GroupBy: GroupProperties())
+        { GroupLevels = QueryGroups(), AdvancedFilter = AdvancedFilter };
 
         if (RemoteVirtualize) return await ApplyRemoteQueryAsync(state, sequence);
 
@@ -1069,7 +1070,8 @@ public partial class OmniDataGrid<TItem>
             string.IsNullOrWhiteSpace(_search) ? null : _search.Trim(),
             sorts,
             filters,
-            GroupProperties()) { GroupLevels = QueryGroups(), AdvancedFilter = AdvancedFilter };
+            GroupProperties())
+        { GroupLevels = QueryGroups(), AdvancedFilter = AdvancedFilter };
     }
 
     private IAsyncEnumerable<TItem> CreateExportRows(

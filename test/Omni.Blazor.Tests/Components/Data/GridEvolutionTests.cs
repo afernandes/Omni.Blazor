@@ -1,8 +1,8 @@
 using Bunit;
-using Omni.Blazor.Spreadsheet;
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
+using Omni.Blazor.Spreadsheet;
 
 namespace Omni.Blazor.Tests.Components.Data;
 

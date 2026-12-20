@@ -1,0 +1,22 @@
+Text input=text role= op=Contains rows=1,10,21
+Number input=text role= op=Contains rows=1,10,21
+Date input=text role= op=Contains rows=1,10,21
+Boolean input=text role= op=Contains rows=1,10,21
+Select input=text role= op=Contains rows=1,10,21
+groups=1 sent=0 rows=4 server=False requests=2
+requests after Class change=3
+Omni pct=False td=16 values=13
+Omni editing values=100
+Radzen pct=False td=24 values=23
+Radzen editing values=23
+Omni pct=True td=101 values=100
+Radzen pct=True td=23 values=22
+Radzen numeric=1 rows=1
+Omni 5 renders=5
+Radzen initial requests=1
+Radzen 5 renders=0
+Omni 5 renders style=5
+selected=0 keys=36 mounted=18
+selected=100 keys=3836 mounted=18
+selected=1000 keys=38036 mounted=18
+selected=10000 keys=380036 mounted=18
