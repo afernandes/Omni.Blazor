@@ -280,6 +280,10 @@ ns.viewportHeight = function () {
     };
   };
 
+  ns.mountAutoCompleteTrigger = function (trigger) {
+    return trigger ? watchOptionPanel(trigger, ':scope > .omni-autocomplete-panel') : null;
+  };
+
   ns.mountOptionPanel = function (panel) {
     const anchor = panel?.parentElement;
     const trigger = anchor?.querySelector('[role="combobox"]');

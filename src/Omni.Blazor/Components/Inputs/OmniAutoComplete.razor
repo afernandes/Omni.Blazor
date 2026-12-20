@@ -8,7 +8,7 @@
 @* Search-as-you-type selection with bounded local or cancellable server-side data. *@
 
 <div class="@RootCss" style="@Style" data-omni-acid="@_id" @attributes="Attributes">
-    <input id="@InputId"
+    <input @ref="_trigger" id="@InputId"
            aria-invalid="@(IsInvalid ? "true" : null)"
            aria-required="@(Required ? "true" : null)"
            class="omni-input omni-autocomplete-input"
@@ -49,8 +49,7 @@
 
     @if (_open)
     {
-        <div @ref="_panel"
-             class="omni-autocomplete-panel"
+        <div class="omni-autocomplete-panel"
              @onclick:stopPropagation>
             <div id="@($"{_id}-listbox")" role="listbox" aria-label="@EffectivePlaceholder"
                  aria-busy="@(_loading ? "true" : "false")">

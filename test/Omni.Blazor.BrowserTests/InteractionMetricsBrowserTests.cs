@@ -17,30 +17,7 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
         var trigger = page.GetByRole(AriaRole.Combobox, new() { Name = "Ano", Exact = true });
         await trigger.FocusAsync();
         await BrowserFixture.PositionControlAsync(trigger);
-        var delay = int.Parse(Environment.GetEnvironmentVariable("OMNI_METRIC_UPLINK_MS") ?? "0",
-            System.Globalization.CultureInfo.InvariantCulture);
-        Assert.InRange(delay, 0, 500);
-        if (delay > 0)
-        {
-            // Simulate only the client-to-server leg of this page's Blazor socket.
-            await page.EvaluateAsync("""
-                delay => {
-                    const send = WebSocket.prototype.send;
-                    window.delayedMessages = 0;
-                    WebSocket.prototype.send = function(data) {
-                        if (!new URL(this.url).pathname.endsWith('/_blazor')) return send.call(this, data);
-                        const payload = ArrayBuffer.isView(data)
-                            ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice()
-                            : data instanceof ArrayBuffer ? data.slice(0) : data;
-                        setTimeout(() => {
-                            if (this.readyState !== WebSocket.OPEN) return;
-                            send.call(this, payload);
-                            window.delayedMessages++;
-                        }, delay);
-                    };
-                }
-                """, delay);
-        }
+        var delay = await ConfigureUplinkAsync(page);
         var chromium = context.Browser?.BrowserType.Name == "chromium";
         var cdp = chromium ? await context.NewCDPSessionAsync(page) : null;
         var updates = new List<double>();
@@ -117,6 +94,82 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
         Report("dom", updates);
         Report("position", ready);
         Report("frame", frames);
+    }
+
+    private static async Task<int> ConfigureUplinkAsync(IPage page)
+    {
+        var delay = int.Parse(Environment.GetEnvironmentVariable("OMNI_METRIC_UPLINK_MS") ?? "0",
+            System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(delay, 0, 500);
+        if (delay > 0)
+        {
+            // Simulate only the client-to-server leg of this page's Blazor socket.
+            await page.EvaluateAsync("""
+                delay => {
+                    const send = WebSocket.prototype.send;
+                    window.delayedMessages = 0;
+                    WebSocket.prototype.send = function(data) {
+                        if (!new URL(this.url).pathname.endsWith('/_blazor')) return send.call(this, data);
+                        const payload = ArrayBuffer.isView(data)
+                            ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice()
+                            : data instanceof ArrayBuffer ? data.slice(0) : data;
+                        setTimeout(() => {
+                            if (this.readyState !== WebSocket.OPEN) return;
+                            send.call(this, payload);
+                            window.delayedMessages++;
+                        }, delay);
+                    };
+                }
+                """, delay);
+        }
+        return delay;
+    }
+
+    [Theory]
+    [InlineData("select", ".omni-section-demo .omni-autocomplete-input", ".omni-autocomplete-panel")]
+    [InlineData("selection-extras", ".omni-multiselect-trigger", ".omni-multiselect-popover")]
+    [InlineData("entity-picker", "[data-testid=entity-picker-local] .omni-entity-picker-trigger", ".omni-entity-picker-panel")]
+    public async Task Open_PointerAfterWarmup_ShowsAndDismissesPanel(string route, string selector, string panel)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 1280, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/{route}");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var delay = await ConfigureUplinkAsync(page);
+        var trigger = page.Locator(selector).First;
+        var visible = page.Locator($"{panel}:visible");
+        List<double> values = [];
+        for (var i = 0; i < 12; i++)
+        {
+            await trigger.EvaluateAsync("""
+                (el, selector) => {
+                    el.blur();
+                    el.addEventListener('pointerdown', () => {
+                        const start = performance.now();
+                        el.openFrame = new Promise(resolve => {
+                            const check = () => {
+                                const shown = [...document.querySelectorAll(selector)].some(panel =>
+                                    panel.getBoundingClientRect().height > 0 && getComputedStyle(panel).visibility === 'visible' &&
+                                    (selector !== '.omni-autocomplete-panel' || !panel.showPopover || panel.matches(':popover-open')));
+                                if (shown) resolve(performance.now() - start);
+                                else if (performance.now() - start < 5000) requestAnimationFrame(check);
+                                else resolve(-1);
+                            };
+                            requestAnimationFrame(check);
+                        });
+                    }, { once: true });
+                }
+                """, panel);
+            await trigger.ClickAsync();
+            await Expect(visible).ToHaveCountAsync(1);
+            var elapsed = await trigger.EvaluateAsync<double>("el => el.openFrame");
+            Assert.True(elapsed >= 0);
+            if (i >= 2) values.Add(elapsed);
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(visible).ToHaveCountAsync(0);
+        }
+        if (delay > 0) Assert.True(await page.EvaluateAsync<int>("window.delayedMessages") >= values.Count);
+        Report(panel, values);
     }
 
     private async Task SampleAsync(ICDPSession? session, string stage)

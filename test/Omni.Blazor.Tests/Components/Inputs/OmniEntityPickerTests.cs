@@ -17,6 +17,32 @@ public sealed class OmniEntityPickerTests : TestContextBase
     ];
 
     [Fact]
+    public void OnTriggerKeyDown_EscapeBeforeSearchFocus_ClosesPanel()
+    {
+        var cut = RenderLocal(1);
+        const string trigger = "button.omni-entity-picker-trigger";
+        cut.Find(trigger).Click();
+        Assert.Equal("true", cut.Find(trigger).GetAttribute("aria-expanded"));
+
+        cut.Find(trigger).KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.Equal("false", cut.Find(trigger).GetAttribute("aria-expanded"));
+        Assert.Empty(cut.FindAll(".omni-entity-picker-panel"));
+    }
+
+    [Fact]
+    public void OnPanelKeyDown_EscapeDuringStartup_IgnoresCompositionThenCloses()
+    {
+        var cut = RenderLocal(1);
+        cut.Find("button.omni-entity-picker-trigger").Click();
+        const string search = ".omni-entity-picker-panel input.omni-input";
+        cut.Find(search).KeyDown(new KeyboardEventArgs { Key = "Escape", IsComposing = true });
+        Assert.Single(cut.FindAll(search));
+        cut.Find(search).KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(cut.FindAll(".omni-entity-picker-panel"));
+    }
+
+    [Fact]
     public void Render_RequiredPicker_ExposesStateOnCombobox()
     {
         var cut = RenderLocal();
