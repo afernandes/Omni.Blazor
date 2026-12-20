@@ -11,6 +11,7 @@ public partial class OmniPivotGrid<TItem>
     private readonly List<OmniPivotRow<TItem>> _registeredRows = [];
     private readonly List<OmniPivotColumn<TItem>> _registeredCols = [];
     private readonly List<OmniPivotValue<TItem>> _registeredValues = [];
+    private readonly HashSet<OmniPivotFieldBase<TItem>> _moved = [];
     private readonly HashSet<OmniPivotFieldBase<TItem>> _hidden = [];
     private OmniPivotValue<TItem>? _sortMeasure;
     private bool _descending;
@@ -25,7 +26,7 @@ public partial class OmniPivotGrid<TItem>
         return field switch
         {
             OmniPivotRow<TItem> row => $"{Texts.PivotRows} {_registeredRows.IndexOf(row) + 1}",
-            OmniPivotColumn<TItem> col => $"{Texts.VisibleColumns} {_registeredCols.IndexOf(col) + 1}",
+            OmniPivotColumn<TItem> col => $"{Texts.PivotColumns} {_registeredCols.IndexOf(col) + 1}",
             OmniPivotValue<TItem> measure => $"{measure.Aggregate} {_registeredValues.IndexOf(measure) + 1}",
             _ => string.Empty
         };
@@ -36,14 +37,31 @@ public partial class OmniPivotGrid<TItem>
         _rows.Clear();
         _cols.Clear();
         _values.Clear();
-        _rows.AddRange(_registeredRows.Where(x => !AllowConfiguration || !_hidden.Contains(x)));
-        _cols.AddRange(_registeredCols.Where(x => !AllowConfiguration || !_hidden.Contains(x)));
+        foreach (var field in Dimensions)
+        {
+            if (AllowConfiguration && _hidden.Contains(field)) continue;
+            (IsRowAxis(field) ? _rows : _cols).Add(field);
+        }
         _values.AddRange(_registeredValues.Where(x => !AllowConfiguration || !_hidden.Contains(x)));
+    }
+
+    private IEnumerable<OmniPivotFieldBase<TItem>> Dimensions =>
+        _registeredRows.Cast<OmniPivotFieldBase<TItem>>().Concat(_registeredCols);
+
+    private bool IsRowAxis(OmniPivotFieldBase<TItem> field) =>
+        (field is OmniPivotRow<TItem>) != (AllowConfiguration && _moved.Contains(field));
+
+    private Task MoveAxisAsync(OmniPivotFieldBase<TItem> field)
+    {
+        if (!AllowConfiguration || _hidden.Contains(field) || IsLastRequired(field) || !Dimensions.Contains(field))
+            return Task.CompletedTask;
+        if (!_moved.Remove(field)) _moved.Add(field);
+        return ConfigurationChangedAsync();
     }
 
     private bool IsLastRequired(OmniPivotFieldBase<TItem> field) => !_hidden.Contains(field) && field switch
     {
-        OmniPivotRow<TItem> => _registeredRows.Count(x => !_hidden.Contains(x)) <= 1,
+        _ when IsRowAxis(field) => Dimensions.Count(x => IsRowAxis(x) && !_hidden.Contains(x)) <= 1,
         OmniPivotValue<TItem> => _registeredValues.Count(x => !_hidden.Contains(x)) <= 1,
         _ => false
     };
@@ -91,8 +109,8 @@ public partial class OmniPivotGrid<TItem>
     }
 
     private PivotConfiguration? CurrentConfiguration() => !AllowConfiguration ? null : new(
-        _registeredRows.Where(x => !_hidden.Contains(x)).Select(FieldName).ToArray(),
-        _registeredCols.Where(x => !_hidden.Contains(x)).Select(FieldName).ToArray(),
+        Dimensions.Where(x => IsRowAxis(x) && !_hidden.Contains(x)).Select(FieldName).ToArray(),
+        Dimensions.Where(x => !IsRowAxis(x) && !_hidden.Contains(x)).Select(FieldName).ToArray(),
         _registeredValues.Where(x => !_hidden.Contains(x)).Select(FieldName).ToArray(),
         _filter?.Trim(), SortIndex == 0 ? null : FieldName(_sortMeasure!), _descending);
 }

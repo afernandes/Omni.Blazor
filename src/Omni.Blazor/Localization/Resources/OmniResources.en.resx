@@ -210,6 +210,15 @@
   <data name="Actions" xml:space="preserve">
     <value>Actions</value>
   </data>
+  <data name="PivotColumns" xml:space="preserve">
+    <value>Columns</value>
+  </data>
+  <data name="PivotMoveToColumns" xml:space="preserve">
+    <value>Move to columns</value>
+  </data>
+  <data name="PivotMoveToRows" xml:space="preserve">
+    <value>Move to rows</value>
+  </data>
   <data name="PivotRows" xml:space="preserve">
     <value>Rows</value>
   </data>

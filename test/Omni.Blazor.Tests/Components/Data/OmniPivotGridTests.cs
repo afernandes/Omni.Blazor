@@ -82,6 +82,41 @@ public class OmniPivotGridTests : TestContextBase
         });
 
     [Fact]
+    public void MoveAxisAsync_RotatesDimensions_PreservesTotalsAndLastRow()
+    {
+        var grid = Render<OmniPivotGrid<Sale>>(p => p.Add(g => g.Data, Sales)
+            .Add(g => g.AllowConfiguration, true).Add(g => g.ShowColumnTotals, true).Add(g => g.ShowRowTotals, true)
+            .Add(g => g.Rows, PivotRows(nameof(Sale.Category))).Add(g => g.Columns, PivotCols(nameof(Sale.Year)))
+            .Add(g => g.Values, PivotVals((nameof(Sale.Amount), AggregateFunction.Sum))));
+        Assert.True(grid.FindAll(".omni-pivot-move")[0].HasAttribute("disabled"));
+        grid.FindAll(".omni-pivot-move")[1].Click();
+        grid.FindAll(".omni-pivot-move")[0].Click();
+        Assert.Contains("2024", grid.Find(".omni-pivot-row-head").TextContent);
+        Assert.Contains("Food", grid.Find("thead").TextContent);
+        Assert.Contains("380", grid.Find("table").TextContent);
+        Assert.True(grid.FindAll(".omni-pivot-move")[1].HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void MoveAxisAsync_RemotePivot_SendsChangedAxesWithinRequestLimits()
+    {
+        PivotAggregateRequest? request = null;
+        var grid = Render<OmniPivotGrid<Sale>>(p => p.Add(g => g.AllowConfiguration, true)
+            .Add(g => g.Rows, PivotRows(nameof(Sale.Category))).Add(g => g.Columns, PivotCols(nameof(Sale.Year)))
+            .Add(g => g.Values, PivotVals((nameof(Sale.Amount), AggregateFunction.Sum)))
+            .Add(g => g.MaxCells, 123).Add(g => g.AggregateProvider, (query, _) =>
+            {
+                request = query;
+                return ValueTask.FromResult(new PivotAggregatePage([], [], 0));
+            }));
+        grid.FindAll(".omni-pivot-move")[1].Click();
+        Assert.Equal(123, request!.MaxCells);
+        Assert.Equal(2, request.Configuration!.Rows.Count);
+        Assert.Empty(request.Configuration.Columns);
+        Assert.Single(request.Configuration.Measures);
+    }
+
+    [Fact]
     public async Task ConfigureFields_FilterSortAndMeasureToggle_RebuildsLocalMatrix()
     {
         var grid = Render<OmniPivotGrid<Sale>>(p => p.Add(g => g.Data, Sales)

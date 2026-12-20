@@ -44,8 +44,17 @@
                 @foreach (var field in AvailableFields)
                 {
                     var label = FieldName(field);
-                    <OmniCheckBox @key="field" Value="@(!_hidden.Contains(field))" AriaLabel="@label"
-                                  Disabled="@IsLastRequired(field)" ValueChanged="@(enabled => ToggleFieldAsync(field, enabled))">@label</OmniCheckBox>
+                    <div @key="field" class="omni-pivot-field">
+                        <OmniCheckBox Value="@(!_hidden.Contains(field))" AriaLabel="@label"
+                                      Disabled="@IsLastRequired(field)" ValueChanged="@(enabled => ToggleFieldAsync(field, enabled))">@label</OmniCheckBox>
+                        @if (field is not OmniPivotValue<TItem>)
+                        {
+                            var target = IsRowAxis(field) ? Texts.PivotMoveToColumns : Texts.PivotMoveToRows;
+                            <OmniButton Class="omni-pivot-move" Size="ComponentSize.Sm" Variant="ButtonVariant.Ghost"
+                                        Text="@target" aria-label="@($"{target} · {label}")"
+                                        Disabled="@(_hidden.Contains(field) || IsLastRequired(field))" OnClick="@(_ => MoveAxisAsync(field))" />
+                        }
+                    </div>
                 }
                 <OmniSelect TValue="int" Items="@SortChoices" TextSelector="SortTitle" Value="@SortIndex"
                             ValueChanged="SortAsync" AriaLabel="@Texts.PivotOrder" Clearable="false" />

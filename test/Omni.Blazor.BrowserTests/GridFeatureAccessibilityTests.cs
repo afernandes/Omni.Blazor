@@ -21,6 +21,12 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
         {
             var grid = page.GetByTestId("grid-forecast");
             await AuditAsync(grid);
+            await page.EvaluateAsync("document.documentElement.style.fontSize = '20px'");
+            await Expect(grid.Locator("col[id]").Nth(2)).ToHaveAttributeAsync("style",
+                new System.Text.RegularExpressions.Regex(@"width:\s*125px"));
+            await page.EvaluateAsync("document.documentElement.style.fontSize = '16px'");
+            await Expect(grid.Locator("col[id]").Nth(2)).ToHaveAttributeAsync("style",
+                new System.Text.RegularExpressions.Regex(@"width:\s*100px"));
             var settings = grid.Locator(".omni-grid-colmenu-wrap button").First;
             await settings.PressAsync("Enter");
             await Expect(settings).ToHaveAttributeAsync("aria-expanded", "true");
@@ -50,7 +56,16 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
             var config = page.Locator(".omni-pivot-config").First;
             await config.Locator("summary").PressAsync("Enter");
             await Expect(config.Locator(".omni-pivot-fields")).ToBeVisibleAsync();
-            await AuditAsync(config.Locator(".."));
+            var pivot = config.Locator("..");
+            await AuditAsync(pivot);
+            var axes = config.Locator(".omni-pivot-move");
+            await Expect(axes.First).ToBeDisabledAsync();
+            await axes.Nth(1).PressAsync("Enter");
+            await Expect(axes.First).ToBeEnabledAsync();
+            await axes.First.PressAsync("Enter");
+            await Expect(axes.Nth(1)).ToBeDisabledAsync();
+            await Expect(pivot.Locator(".omni-pivot-corner").First).ToHaveTextAsync("Ano");
+            await AuditAsync(pivot);
         }
     }
 

@@ -52,8 +52,8 @@ public partial class OmniPivotGrid<TItem>
     /// <summary>Label of the grand-total footer cell.</summary>
     [Parameter] public string? GrandTotalText { get; set; }
 
-    private readonly List<OmniPivotRow<TItem>> _rows = new();
-    private readonly List<OmniPivotColumn<TItem>> _cols = new();
+    private readonly List<OmniPivotFieldBase<TItem>> _rows = new();
+    private readonly List<OmniPivotFieldBase<TItem>> _cols = new();
     private readonly List<OmniPivotValue<TItem>> _values = new();
     private readonly HashSet<string> _collapsedRows = new();
     private readonly HashSet<string> _collapsedCols = new();
@@ -63,11 +63,11 @@ public partial class OmniPivotGrid<TItem>
 
     // ─── Registration ──────────────────────────────────────────────────────
     internal void AddRow(OmniPivotRow<TItem> f) { if (!_registeredRows.Contains(f)) { _registeredRows.Add(f); MarkDirty(); } }
-    internal void RemoveRow(OmniPivotRow<TItem> f) { if (_registeredRows.Remove(f)) { _hidden.Remove(f); MarkDirty(); } }
+    internal void RemoveRow(OmniPivotRow<TItem> f) { if (_registeredRows.Remove(f)) { _hidden.Remove(f); _moved.Remove(f); MarkDirty(); } }
     internal void AddColumn(OmniPivotColumn<TItem> f) { if (!_registeredCols.Contains(f)) { _registeredCols.Add(f); MarkDirty(); } }
-    internal void RemoveColumn(OmniPivotColumn<TItem> f) { if (_registeredCols.Remove(f)) { _hidden.Remove(f); MarkDirty(); } }
+    internal void RemoveColumn(OmniPivotColumn<TItem> f) { if (_registeredCols.Remove(f)) { _hidden.Remove(f); _moved.Remove(f); MarkDirty(); } }
     internal void AddValue(OmniPivotValue<TItem> f) { if (!_registeredValues.Contains(f)) { _registeredValues.Add(f); MarkDirty(); } }
-    internal void RemoveValue(OmniPivotValue<TItem> f) { if (_registeredValues.Remove(f)) { _hidden.Remove(f); MarkDirty(); } }
+    internal void RemoveValue(OmniPivotValue<TItem> f) { if (_registeredValues.Remove(f)) { _hidden.Remove(f); _moved.Remove(f); MarkDirty(); } }
 
     private void MarkDirty() { _dirty = true; StateHasChanged(); }
 
@@ -141,7 +141,7 @@ public partial class OmniPivotGrid<TItem>
         if (AllowConfiguration && !string.IsNullOrWhiteSpace(_filter))
         {
             string term = _filter.Trim();
-            var dimensions = _rows.Cast<OmniPivotFieldBase<TItem>>().Concat(_cols).ToArray();
+            var dimensions = _rows.Concat(_cols).ToArray();
             data = data.Where(item => dimensions.Any(field =>
                 field.GetValue(item)?.ToString()?.Contains(term, StringComparison.CurrentCultureIgnoreCase) == true)).ToArray();
             if (data.Count == 0)
@@ -154,10 +154,10 @@ public partial class OmniPivotGrid<TItem>
 
         // Build trees.
         var indices = Enumerable.Range(0, data.Count).ToList();
-        var rowTree = BuildLevel(data, indices, _rows.Cast<OmniPivotFieldBase<TItem>>().ToList(), 0, "", null);
+        var rowTree = BuildLevel(data, indices, _rows, 0, "", null);
         var colTree = _cols.Count == 0
             ? new List<PivotNode<TItem>>()
-            : BuildLevel(data, indices, _cols.Cast<OmniPivotFieldBase<TItem>>().ToList(), 0, "", null);
+            : BuildLevel(data, indices, _cols, 0, "", null);
 
         // Visible (frontier) leaves.
         var rowLeaves = new List<PivotNode<TItem>>();
@@ -299,7 +299,7 @@ public partial class OmniPivotGrid<TItem>
         if (level >= fields.Count) return nodes;
         var field = fields[level];
         var groups = indices.GroupBy(index => field.GetValue(data[index])).OrderBy(g => g.Key, PivotKeyComparer.Instance).ToList();
-        if (AllowConfiguration && _sortMeasure is { } measure && _values.Contains(measure) && field is OmniPivotRow<TItem>)
+        if (AllowConfiguration && _sortMeasure is { } measure && _values.Contains(measure) && IsRowAxis(field))
         {
             object? Total(IEnumerable<int> group)
             {

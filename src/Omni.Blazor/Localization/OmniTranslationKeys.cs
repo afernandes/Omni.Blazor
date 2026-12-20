@@ -135,6 +135,12 @@ public static class OmniTranslationKeys
     public const string Copy = nameof(OmniTexts.Copy);
     /// <summary>Translation key for <see cref="OmniTexts.Actions"/>.</summary>
     public const string Actions = nameof(OmniTexts.Actions);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotColumns"/>.</summary>
+    public const string PivotColumns = nameof(OmniTexts.PivotColumns);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotMoveToColumns"/>.</summary>
+    public const string PivotMoveToColumns = nameof(OmniTexts.PivotMoveToColumns);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotMoveToRows"/>.</summary>
+    public const string PivotMoveToRows = nameof(OmniTexts.PivotMoveToRows);
     /// <summary>Translation key for <see cref="OmniTexts.PivotRows"/>.</summary>
     public const string PivotRows = nameof(OmniTexts.PivotRows);
     /// <summary>Translation key for <see cref="OmniTexts.PivotOrder"/>.</summary>
@@ -1029,6 +1035,9 @@ public static class OmniTranslationKeys
         Send,
         Copy,
         Actions,
+        PivotColumns,
+        PivotMoveToColumns,
+        PivotMoveToRows,
         PivotRows,
         PivotOrder,
         GridPageSize,
@@ -1512,6 +1521,9 @@ public static class OmniTranslationKeys
         "Send",
         "Copy",
         "Actions",
+        "PivotColumns",
+        "PivotMoveToColumns",
+        "PivotMoveToRows",
         "PivotRows",
         "PivotOrder",
         "GridPageSize",

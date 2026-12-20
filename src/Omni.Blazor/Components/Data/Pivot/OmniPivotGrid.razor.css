@@ -10,3 +10,11 @@
 .omni-pivot-config summary {
     cursor: pointer;
 }
+
+.omni-pivot-field {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    max-inline-size: 100%;
+}

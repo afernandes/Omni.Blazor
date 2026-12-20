@@ -292,6 +292,12 @@ public class OmniTexts
     private string _valueForActions = "Ações";
     public string Actions { get => Resolve(nameof(Actions), _valueForActions); set => _valueForActions = value; }
     /// <summary>Select all visible rows.</summary>
+    private string _valueForPivotColumns = "Colunas";
+    public string PivotColumns { get => Resolve(nameof(PivotColumns), _valueForPivotColumns); set => _valueForPivotColumns = value; }
+    private string _valueForPivotMoveToColumns = "Mover para colunas";
+    public string PivotMoveToColumns { get => Resolve(nameof(PivotMoveToColumns), _valueForPivotMoveToColumns); set => _valueForPivotMoveToColumns = value; }
+    private string _valueForPivotMoveToRows = "Mover para linhas";
+    public string PivotMoveToRows { get => Resolve(nameof(PivotMoveToRows), _valueForPivotMoveToRows); set => _valueForPivotMoveToRows = value; }
     private string _valueForPivotRows = "Linhas";
     public string PivotRows { get => Resolve(nameof(PivotRows), _valueForPivotRows); set => _valueForPivotRows = value; }
     private string _valueForPivotOrder = "Ordenar linhas por";
@@ -1537,6 +1543,9 @@ public class OmniTexts
         Send = "Send",
         Copy = "Copy",
         Actions = "Actions",
+        PivotColumns = "Columns",
+        PivotMoveToColumns = "Move to columns",
+        PivotMoveToRows = "Move to rows",
         PivotRows = "Rows",
         PivotOrder = "Sort rows by",
         GridPageSize = "Rows per page",
