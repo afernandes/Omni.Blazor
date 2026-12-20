@@ -979,6 +979,7 @@
     protected override async Task OnParametersSetAsync()
     {
         ApplySchemaConfiguration();
+        PrepareAdvancedFilter();
         if (PersistKey is not null && string.IsNullOrWhiteSpace(PersistKey))
             throw new ArgumentException("PersistKey cannot be empty or whitespace.", nameof(PersistKey));
         if (!ReferenceEquals(_lastViewStateParameter, ViewState))
@@ -1645,6 +1646,7 @@
     // ——— Column filters ————————————————————————————————————————————————
     private IEnumerable<TItem> ApplyColumnFilters(IEnumerable<TItem> src)
     {
+        if (_advancedPredicate is not null) src = src.Where(_advancedPredicate);
         if (_filters.Count == 0) return src;
         foreach (var (col, filter) in _filters)
         {

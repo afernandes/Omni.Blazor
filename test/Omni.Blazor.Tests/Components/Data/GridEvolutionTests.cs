@@ -1,4 +1,5 @@
 using Bunit;
+using Omni.Blazor.Spreadsheet;
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
@@ -140,5 +141,37 @@ public sealed class GridEvolutionTests : TestContextBase
         grid.Find(".omni-grid-colmenu-wrap button").Click();
         grid.FindAll(".omni-grid-colmenu-item button")[1].Click();
         Assert.Equal("C1", grid.Instance.CaptureViewState().Columns[0].Property);
+    }
+
+    [Fact]
+    public async Task ExportXlsxAsync_AdvancedFilter_PreservesLiteralAndNumericCells()
+    {
+        var schema = DataFilterSchema<string>.Create(b => b.Field(x => x.Length));
+        var query = schema.Query(q => q.Condition(x => x.Length, FilterOperator.GreaterThan, 2));
+        RenderFragment columns = b =>
+        {
+            b.OpenComponent<OmniDataGridColumn<string>>(0);
+            b.AddAttribute(1, "Title", "Code");
+            b.AddAttribute(2, "Property", (Func<string, object>)(x => x));
+            b.CloseComponent();
+            b.OpenComponent<OmniDataGridColumn<string>>(3);
+            b.AddAttribute(4, "Title", "Length");
+            b.AddAttribute(5, "Property", (Func<string, object>)(x => x.Length));
+            b.CloseComponent();
+        };
+        var grid = Render<OmniDataGrid<string>>(p => p.Add(g => g.Data, new[] { "x", "=1+2", "001" })
+            .Add(g => g.Columns, columns).Add(g => g.FilterSchema, schema).Add(g => g.AdvancedFilter, query));
+        Assert.Equal(2, grid.FindAll("tbody tr").Count);
+        using var stream = new MemoryStream();
+        await grid.InvokeAsync(() => grid.Instance.ExportXlsxAsync(stream));
+        stream.Position = 0;
+        using var archive = new System.IO.Compression.ZipArchive(stream);
+        using var reader = new StreamReader(archive.GetEntry("xl/worksheets/sheet1.xml")!.Open());
+        var xml = await reader.ReadToEndAsync(Xunit.TestContext.Current.CancellationToken);
+        Assert.Contains("=1+2", xml);
+        Assert.Contains(">001<", xml);
+        Assert.Contains("<v>4</v>", xml);
+        Assert.DoesNotContain("<f>", xml);
+        Assert.DoesNotContain(">x<", xml);
     }
 }

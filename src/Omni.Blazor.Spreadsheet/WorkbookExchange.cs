@@ -67,6 +67,12 @@ public static class WorkbookExchange
     public static void WriteXlsx(Workbook book, Stream destination)
     {
         if (book.Sheets.Count == 0) throw new InvalidDataException();
+        WriteSheets(book.Sheets.Select(sheet => (sheet.Name,
+            sheet.Used.Select(address => (address, (object?)sheet.Value(address))))), destination);
+    }
+
+    internal static void WriteSheets(IEnumerable<(string Name, IEnumerable<(CellAddress Address, object? Value)> Cells)> source, Stream destination)
+    {
         using var zip = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
         void Part(string key, XElement element)
         {
@@ -84,7 +90,7 @@ public static class WorkbookExchange
         var relationships = new XElement(Relations + "Relationships");
         var sheets = new XElement(Main + "sheets");
         int id = 0;
-        foreach (var sheet in book.Sheets)
+        foreach (var sheet in source)
         {
             id++;
             var path = $"worksheets/sheet{id}.xml";
@@ -93,14 +99,16 @@ public static class WorkbookExchange
             sheets.Add(new XElement(Main + "sheet", new XAttribute("name", sheet.Name),
                 new XAttribute("sheetId", id), new XAttribute(Office + "id", $"rId{id}")));
             var data = new XElement(Main + "sheetData");
-            foreach (var group in sheet.Used.OrderBy(a => a.Row).ThenBy(a => a.Column).GroupBy(a => a.Row))
+            foreach (var group in sheet.Cells.OrderBy(a => a.Address.Row).ThenBy(a => a.Address.Column).GroupBy(a => a.Address.Row))
             {
                 var row = new XElement(Main + "row", new XAttribute("r", group.Key + 1));
-                foreach (var a in group)
+                foreach (var (a, value) in group)
                 {
                     var cell = new XElement(Main + "c", new XAttribute("r", a.ToString()));
-                    var value = sheet.Value(a);
+                    if (value is null) continue;
                     if (value is decimal n) cell.Add(new XElement(Main + "v", n));
+                    else if (value is DateTime or DateOnly or DateTimeOffset)
+                        cell.Add(new XAttribute("t", "d"), new XElement(Main + "v", ((IFormattable)value).ToString("O", CultureInfo.InvariantCulture)));
                     else if (value is bool flag)
                         cell.Add(new XAttribute("t", "b"), new XElement(Main + "v", flag ? "1" : "0"));
                     else cell.Add(new XAttribute("t", "inlineStr"), new XElement(Main + "is",

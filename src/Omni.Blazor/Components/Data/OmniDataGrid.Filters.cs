@@ -1,10 +1,33 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Models;
 
 namespace Omni.Blazor.Components;
 
 public partial class OmniDataGrid<TItem>
 {
+    /// <summary>Schema used to validate and evaluate AdvancedFilter.</summary>
+    [Parameter] public DataFilterSchema<TItem>? FilterSchema { get; set; }
+
+    /// <summary>Immutable query from OmniDataFilter. Combined with column filters using AND.</summary>
+    [Parameter] public DataFilterQuery<TItem>? AdvancedFilter { get; set; }
+
+    private DataFilterSchema<TItem>? _lastSchema;
+    private DataFilterQuery<TItem>? _lastAdvanced;
+    private Func<TItem, bool>? _advancedPredicate;
+
+    private void PrepareAdvancedFilter()
+    {
+        if (AdvancedFilter == _lastAdvanced && FilterSchema == _lastSchema) return;
+        _advancedPredicate = AdvancedFilter?.Compile(FilterSchema ??
+            throw new InvalidOperationException("AdvancedFilter requires FilterSchema."));
+        _lastSchema = FilterSchema;
+        _lastAdvanced = AdvancedFilter;
+        _providerInputs = null;
+        _shapeMutation++;
+        _page = 0;
+    }
+
     private static readonly bool[] BothBounds = [false, true];
     private static readonly bool[] FirstBound = [false];
     private static readonly object[] TruthValues = [true, false];

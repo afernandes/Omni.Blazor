@@ -93,6 +93,9 @@ public sealed record GridState<TItem>(
     IReadOnlyList<FilterDescriptor> Filters,
     IReadOnlyList<string> GroupBy)
 {
+    /// <summary>Validated advanced filter shared with OmniDataFilter. Apply together with Filters.</summary>
+    public DataFilterQuery<TItem>? AdvancedFilter { get; init; }
+
     /// <summary>Grouping levels with date intervals. Skip and Top refer to flat rows.</summary>
     public IReadOnlyList<DataGridGroupViewState> GroupLevels { get; init; } = [];
 

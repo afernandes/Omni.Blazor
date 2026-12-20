@@ -82,7 +82,7 @@ public partial class OmniDataGrid<TItem>
     private async Task<Exception?> ApplyRemoteQueryAsync(GridState<TItem> query, int sequence)
     {
         if (_windowVersion != QueryVersion || _windowQuery is not { } old || !Equals(_windowSource, DataProvider) || !Equals(_windowKey, KeySelector)
-            || old.Search != query.Search || !old.Sort.SequenceEqual(query.Sort) || !old.Filters.SequenceEqual(query.Filters))
+            || old.AdvancedFilter != query.AdvancedFilter || old.Search != query.Search || !old.Sort.SequenceEqual(query.Sort) || !old.Filters.SequenceEqual(query.Filters))
         {
             ResetRemoteWindow();
         }
