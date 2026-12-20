@@ -404,11 +404,12 @@ Parameters:
 - `MaxDepth`: int — Maximum hierarchy depth traversed, protecting against cycles and pathological input.
 - `MaxExportRows`: int — Hard cap applied to every export, including custom streaming providers.
 - `MaxGroups`: int — Teto de nós de grupo montados numa passada (todos os níveis somados). Default 10.000. Agrupar por uma coluna quase-única — um id, um timestamp com segundos — renderia um grupo por linha, e a árvore de grupos passaria a custar mais que os próprios dados. Ao estourar, a árvore é cortada e a UI avisa, no mesmo desenho do MaxVisibleRows da hierarquia. Valores <= 0 são tratados como 1.
-- `MaxUnpagedItems`: int — Maximum remote rows requested and rendered when paging is disabled. Default 10,000.
+- `MaxUnpagedItems`: int — Maximum remote rows when paging is disabled and RemoteVirtualize is false. Default 10,000.
 - `MaxVisibleRows`: int — Maximum hierarchy rows flattened before rendering or virtualization.
 - `OverscanCount`: int — Linhas extras renderizadas fora do viewport. Default 4.
 - `PageSize`: int — Quantidade de linhas por página. Default 10.
 - `PersistKey`: string — Optional stable local-storage key for automatic view-state restore. Column PropertyName values must be unique and stable. Null disables browser persistence.
+- `RemoteVirtualize`: bool — With Virtualize and DataProvider, request a bounded window of flat, fixed-height rows as the user scrolls. Supply KeySelector for editing or selection. The provider must honor Skip and Top and return the full filtered TotalCount. RefreshAsync invalidates the current window. Grouping, hierarchy, detail rows and cell ranges are unsupported.
 - `RowClass`: Func<TItem, string> — Função opcional que retorna classes CSS extras por linha — útil para destacar linhas específicas (ex: "linha atual", "registro com pendência"). Aplicado em conjunto com as classes internas (selecionado, edição, etc.).
 - `RowHeight`: float — Altura fixa (px) por linha quando virtualize ativo. Default 44.
 - `RowSelectable`: Func<TItem, bool> — Optional predicate for single selection. Keyboard navigation skips rows that return false and exposes them as aria-disabled; row clicks still raise OnRowClick.

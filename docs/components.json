@@ -3382,7 +3382,7 @@
           "kind": "parameter",
           "type": "int",
           "required": false,
-          "summary": "Maximum remote rows requested and rendered when paging is disabled. Default 10,000."
+          "summary": "Maximum remote rows when paging is disabled and RemoteVirtualize is false. Default 10,000."
         },
         {
           "name": "MaxVisibleRows",
@@ -3439,6 +3439,13 @@
           "type": "string",
           "required": false,
           "summary": "Optional stable local-storage key for automatic view-state restore. Column PropertyName values must be unique and stable. Null disables browser persistence."
+        },
+        {
+          "name": "RemoteVirtualize",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "With Virtualize and DataProvider, request a bounded window of flat, fixed-height rows as the user scrolls. Supply KeySelector for editing or selection. The provider must honor Skip and Top and return the full filtered TotalCount. RefreshAsync invalidates the current window. Grouping, hierarchy, detail rows and cell ranges are unsupported."
         },
         {
           "name": "RowClass",
