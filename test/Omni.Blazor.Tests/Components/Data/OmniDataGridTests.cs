@@ -114,6 +114,55 @@ public class OmniDataGridTests : TestContextBase
         Assert.Single(cut.FindAll("tbody tr[tabindex='0']"));
     }
 
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, true)]
+    public async Task Render_EditorDuringRepeatedReplacements_ReleasesMissingRow(bool grouped, bool virtualize, bool horizontal)
+    {
+        var rows = Sample.ToArray();
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, rows)
+            .Add(c => c.AllowGrouping, true)
+            .Add(c => c.Virtualize, virtualize)
+            .Add(c => c.VirtualizeColumns, horizontal)
+            .Add(c => c.EditMode, DataGridEditMode.Row)
+            .Add(c => c.Columns, GroupableColumnsFragment()));
+        if (grouped) await cut.InvokeAsync(() => cut.Instance.GroupByAsync("Name"));
+        const string actions = ".omni-grid-edit-actions button";
+        var count = cut.FindAll(actions).Count;
+        Assert.True(count > 0);
+        for (var iteration = 0; iteration < 10; iteration++)
+        {
+            cut.Find(actions).Click();
+            Assert.Equal(count + 1, cut.FindAll(actions).Count);
+            cut.Render();
+            Assert.Equal(count + 1, cut.FindAll(actions).Count);
+            rows = rows.Select(row => row with { }).ToArray();
+            cut.Render(p => p.Add(c => c.Data, rows));
+            Assert.Equal(count, cut.FindAll(actions).Count);
+            Assert.All(cut.FindAll(actions), button => Assert.False(button.HasAttribute("disabled")));
+        }
+    }
+
+    [Fact]
+    public async Task BeginEdit_RepeatedGroupedRow_OpensOnlyOneEditor()
+    {
+        var cut = Render<OmniDataGrid<Person>>(p => p
+            .Add(c => c.Data, new[] { Sample[0], Sample[0] })
+            .Add(c => c.AllowGrouping, true)
+            .Add(c => c.Virtualize, true)
+            .Add(c => c.VirtualizeColumns, true)
+            .Add(c => c.EditMode, DataGridEditMode.Row)
+            .Add(c => c.Columns, GroupableColumnsFragment()));
+        await cut.InvokeAsync(() => cut.Instance.GroupByAsync("Name"));
+        const string actions = ".omni-grid-edit-actions button";
+        cut.FindAll(actions)[1].Click();
+        Assert.Equal(3, cut.FindAll(actions).Count);
+        Assert.True(cut.Find(actions).HasAttribute("disabled"));
+    }
+
     [Fact]
     public async Task RefreshAsync_RemoteRowReplaced_CancelsEditorEvenWhenValuesMatch()
     {
@@ -908,6 +957,7 @@ public class OmniDataGridTests : TestContextBase
         b.AddAttribute(1, nameof(OmniDataGridColumn<Person>.Title), "Name");
         b.AddAttribute(2, nameof(OmniDataGridColumn<Person>.Property), (Func<Person, object?>)(p => p.Name));
         b.AddAttribute(3, nameof(OmniDataGridColumn<Person>.Groupable), true);
+        b.AddAttribute(4, nameof(OmniDataGridColumn<Person>.Width), "140px");
         b.CloseComponent();
     };
 

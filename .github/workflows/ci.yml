@@ -362,6 +362,10 @@ jobs:
           --filter "${{ matrix.filter }}"
           --logger "trx;LogFileName=browser.trx" --results-directory ./artifacts/browser-results
 
+      - name: Check selector measurements and retention
+        if: matrix.engine == 'chromium'
+        run: python3 scripts/check_interaction_metrics.py artifacts/browser-results/browser.trx
+
       - name: Audit catalog text and placeholder contrast
         if: matrix.host == 'server' && matrix.engine == 'chromium'
         shell: bash

@@ -17,15 +17,43 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
         var trigger = page.GetByRole(AriaRole.Combobox, new() { Name = "Ano", Exact = true });
         await trigger.FocusAsync();
         await BrowserFixture.PositionControlAsync(trigger);
+        var delay = int.Parse(Environment.GetEnvironmentVariable("OMNI_METRIC_UPLINK_MS") ?? "0",
+            System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(delay, 0, 500);
+        if (delay > 0)
+        {
+            // Simulate only the client-to-server leg of this page's Blazor socket.
+            await page.EvaluateAsync("""
+                delay => {
+                    const send = WebSocket.prototype.send;
+                    window.delayedMessages = 0;
+                    WebSocket.prototype.send = function(data) {
+                        if (!new URL(this.url).pathname.endsWith('/_blazor')) return send.call(this, data);
+                        const payload = ArrayBuffer.isView(data)
+                            ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice()
+                            : data instanceof ArrayBuffer ? data.slice(0) : data;
+                        setTimeout(() => {
+                            if (this.readyState !== WebSocket.OPEN) return;
+                            send.call(this, payload);
+                            window.delayedMessages++;
+                        }, delay);
+                    };
+                }
+                """, delay);
+        }
         var chromium = context.Browser?.BrowserType.Name == "chromium";
         var cdp = chromium ? await context.NewCDPSessionAsync(page) : null;
         var updates = new List<double>();
+        var ready = new List<double>();
         var frames = new List<double>();
         const int warmup = 5;
         const int samples = 30;
+        var settle = Environment.GetEnvironmentVariable("OMNI_METRIC_SETTLE") == "1";
         for (var i = 0; i < warmup + samples; i++)
         {
             if (i == warmup) await SampleAsync(cdp, "before");
+            if (settle)
+                await page.EvaluateAsync("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
             await trigger.EvaluateAsync("""
                 el => {
                     el.addEventListener('keydown', () => {
@@ -35,14 +63,26 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
                                 if (el.getAttribute('aria-expanded') !== 'true') return;
                                 observer.disconnect();
                                 const updated = performance.now() - start;
+                                const panel = document.getElementById(el.getAttribute('aria-controls'))?.closest('.omni-select-panel');
+                                if (!panel) return resolve([]);
+                                const positioned = () => !panel.showPopover ||
+                                    (panel.style.top && panel.style.visibility === 'visible' && panel.matches(':popover-open'));
+                                let mounted = positioned() ? updated : null;
+                                const layout = new MutationObserver(() => {
+                                    if (mounted === null && positioned()) mounted = performance.now() - start;
+                                });
+                                layout.observe(panel, { attributes: true, attributeFilter: ['style', 'popover'] });
                                 const check = () => {
-                                    const panel = document.getElementById(el.getAttribute('aria-controls'));
-                                    if (panel?.getBoundingClientRect().height > 0 &&
+                                    if (mounted !== null && panel.getBoundingClientRect().height > 0 &&
                                         getComputedStyle(panel).visibility === 'visible') {
-                                        resolve([updated, performance.now() - start]);
+                                        layout.disconnect();
+                                        resolve([updated, mounted, performance.now() - start]);
                                     } else if (performance.now() - start < 5000) {
                                         requestAnimationFrame(check);
-                                    } else resolve([]);
+                                    } else {
+                                        layout.disconnect();
+                                        resolve([]);
+                                    }
                                 };
                                 requestAnimationFrame(check);
                             });
@@ -54,12 +94,14 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
             await page.Keyboard.PressAsync("ArrowDown");
             await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
             var timings = await trigger.EvaluateAsync<double[]>("el => el.measureOpen");
-            Assert.Equal(2, timings.Length);
+            Assert.Equal(3, timings.Length);
+            Assert.True(timings[2] >= timings[1]);
             Assert.True(timings[1] >= timings[0]);
             if (i >= warmup)
             {
                 updates.Add(timings[0]);
-                frames.Add(timings[1]);
+                ready.Add(timings[1]);
+                frames.Add(timings[2]);
             }
             var id = await trigger.GetAttributeAsync("aria-controls");
             Assert.False(string.IsNullOrEmpty(id));
@@ -68,9 +110,12 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
             await Expect(page.Locator($"[id='{id}']")).ToHaveCountAsync(0);
             await Expect(trigger).ToBeFocusedAsync();
         }
+        if (delay > 0) Assert.True(await page.EvaluateAsync<int>("window.delayedMessages") >= samples);
+        output.WriteLine($"metrics uplinkMs={delay} settle={settle}");
         await SampleAsync(cdp, "after");
         if (cdp is not null) await cdp.DetachAsync();
         Report("dom", updates);
+        Report("position", ready);
         Report("frame", frames);
     }
 

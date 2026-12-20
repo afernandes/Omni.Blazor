@@ -128,8 +128,13 @@ ns.viewportHeight = function () {
 
     const margin = 8;
     const gap = Math.max(0, Number(entry.gap) || 0);
-    const viewportWidth = document.documentElement.clientWidth;
-    const viewportHeight = document.documentElement.clientHeight;
+    // Fixed coordinates are relative to the layout viewport. Pinch zoom and
+    // the on-screen keyboard can move or shrink the visible rectangle.
+    const visual = window.visualViewport;
+    const originX = visual?.offsetLeft ?? 0;
+    const originY = visual?.offsetTop ?? 0;
+    const viewportWidth = Math.min(document.documentElement.clientWidth, visual?.width ?? Infinity);
+    const viewportHeight = Math.min(document.documentElement.clientHeight, visual?.height ?? Infinity);
     const maxWidth = Math.max(0, viewportWidth - margin * 2);
     const maxHeight = Math.max(0, viewportHeight - margin * 2);
 
@@ -150,9 +155,11 @@ ns.viewportHeight = function () {
     let left = direction === 'rtl'
       ? anchorRect.right - floatingRect.width
       : anchorRect.left;
-    left = Math.max(margin, Math.min(left, viewportWidth - floatingRect.width - margin));
+    left = originX + Math.max(margin, Math.min(left - originX, viewportWidth - floatingRect.width - margin));
 
-    const top = anchoredTop(floating, anchorRect, floatingRect.height, viewportHeight, gap, margin);
+    const relative = { top: anchorRect.top - originY, bottom: anchorRect.bottom - originY };
+    const preferred = anchoredTop(floating, relative, floatingRect.height, viewportHeight, gap, margin);
+    const top = originY + Math.max(margin, Math.min(preferred, viewportHeight - floating.offsetHeight - margin));
 
     floating.style.left = Math.round(left) + 'px';
     floating.style.top = Math.round(top) + 'px';
@@ -172,6 +179,8 @@ ns.viewportHeight = function () {
     if (floatingPopoverListenersAttached) return;
     window.addEventListener('resize', scheduleFloatingPopoverReflow, { passive: true });
     window.addEventListener('scroll', scheduleFloatingPopoverReflow, { passive: true, capture: true });
+    window.visualViewport?.addEventListener('resize', scheduleFloatingPopoverReflow);
+    window.visualViewport?.addEventListener('scroll', scheduleFloatingPopoverReflow);
     floatingPopoverListenersAttached = true;
   }
 
@@ -180,6 +189,8 @@ ns.viewportHeight = function () {
     window.removeEventListener('resize', scheduleFloatingPopoverReflow);
     window.removeEventListener('scroll', scheduleFloatingPopoverReflow, { capture: true });
     floatingPopoverListenersAttached = false;
+    window.visualViewport?.removeEventListener('resize', scheduleFloatingPopoverReflow);
+    window.visualViewport?.removeEventListener('scroll', scheduleFloatingPopoverReflow);
     if (floatingPopoverFrame) cancelAnimationFrame(floatingPopoverFrame);
     floatingPopoverFrame = 0;
   }
