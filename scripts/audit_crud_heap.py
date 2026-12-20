@@ -5,10 +5,10 @@ import sys
 from collections import Counter, deque
 from urllib.parse import urlparse
 
-from playwright.sync_api import expect, sync_playwright
-
 
 def cycle(page):
+    from playwright.sync_api import expect
+
     scope = page.get_by_test_id("data-grid-form-standalone")
     scope.get_by_role("button", name="Adicionar", exact=True).click()
     editor = scope.get_by_role("dialog")
@@ -43,6 +43,8 @@ def snapshot(session):
 
 
 def main(url):
+    from playwright.sync_api import sync_playwright
+
     if urlparse(url).hostname not in {"localhost", "127.0.0.1"}:
         raise ValueError("Use a local demo")
     with sync_playwright() as api:
@@ -69,6 +71,7 @@ def main(url):
                 del heap
         browser.close()
 
+
 def analyze(heap, previous):
     meta = heap["snapshot"]["meta"]
     nodes, edges, strings = heap["nodes"], heap["edges"], heap["strings"]
@@ -79,7 +82,7 @@ def analyze(heap, previous):
     types = meta["node_types"][kind]
     edge_types = meta["edge_types"][edge_type]
     offsets = {}
-    current = {}
+    current = set()
     totals = Counter()
     cursor = 0
 
@@ -92,7 +95,7 @@ def analyze(heap, previous):
     for pos in range(0, len(nodes), width):
         offsets[pos] = cursor
         cursor += nodes[pos + count] * stride
-        current[nodes[pos + identity]] = pos
+        current.add(nodes[pos + identity])
         totals[label(pos)] += nodes[pos + size]
     if cursor != len(edges):
         raise ValueError("Invalid V8 graph")
@@ -121,9 +124,8 @@ def analyze(heap, previous):
                 if dest not in parent and edge_types[edges[edge + edge_type]] != "weak":
                     parent[dest] = pos
                     queue.append(dest)
-    return set(current), totals
+    return current, totals
 
 
 if __name__ == "__main__":
     main(sys.argv[1])
-
