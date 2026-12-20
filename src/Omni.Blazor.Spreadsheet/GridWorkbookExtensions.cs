@@ -22,14 +22,26 @@ public static class GridWorkbookExtensions
                 cancellationToken.ThrowIfCancellationRequested();
                 for (var column = 0; column < table[row].Length; column++)
                 {
-                    object? value = table[row][column];
-                    if (value is byte or sbyte or short or ushort or int or uint or long or ulong)
-                        value = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
-                    if (value is float or double)
-                        value = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
-                    yield return (new CellAddress(row, column), value);
+                    yield return (new CellAddress(row, column), CellValue(table[row][column]));
                 }
             }
         }
+    }
+
+    internal static object? CellValue(object? value) =>
+        value is byte or sbyte or short or ushort or int or uint or long or ulong or float or double
+            ? Convert.ToDecimal(value, CultureInfo.InvariantCulture) : value;
+
+    /// <summary>Write styled headers, numeric formats, optional outlined groups, subtotals and grand totals.</summary>
+    public static async Task ExportFormattedXlsxAsync<TItem>(this OmniDataGrid<TItem> grid, Stream destination,
+        GridXlsxOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(options);
+        var table = await grid.GetExportTableAsync(cancellationToken: cancellationToken);
+        if (table[0].Length > 16_384) throw new InvalidOperationException("Too many XLSX columns.");
+        var report = new GridXlsxReport(options, table[0].Length);
+        WorkbookExchange.WriteSheets([("Data", report.Cells(table, cancellationToken))], destination, report);
     }
 }

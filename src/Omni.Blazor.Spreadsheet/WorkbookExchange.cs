@@ -71,7 +71,7 @@ public static class WorkbookExchange
             sheet.Used.OrderBy(a => a.Row).ThenBy(a => a.Column).Select(address => (address, (object?)sheet.Value(address))))), destination);
     }
 
-    internal static void WriteSheets(IEnumerable<(string Name, IEnumerable<(CellAddress Address, object? Value)> Cells)> source, Stream destination)
+    internal static void WriteSheets(IEnumerable<(string Name, IEnumerable<(CellAddress Address, object? Value)> Cells)> source, Stream destination, GridXlsxReport? report = null)
     {
         using var zip = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
         void Part(string key, XElement element)
@@ -99,7 +99,13 @@ public static class WorkbookExchange
             sheets.Add(new XElement(Main + "sheet", new XAttribute("name", sheet.Name),
                 new XAttribute("sheetId", id), new XAttribute(Office + "id", $"rId{id}")));
             using var entry = zip.CreateEntry("xl/" + path).Open();
-            WriteRows(entry, sheet.Cells);
+            WriteRows(entry, sheet.Cells, report);
+        }
+        if (report is not null)
+        {
+            relationships.Add(Link(id + 1, "styles", "styles.xml"));
+            types.Add(Override("/xl/styles.xml", "styles"));
+            Part("xl/styles.xml", GridXlsxReport.Styles());
         }
         Part("[Content_Types].xml", types);
         Part("xl/_rels/workbook.xml.rels", relationships);
@@ -108,7 +114,7 @@ public static class WorkbookExchange
 
     // Both sources yield row-major cells. Avoid sorting grid data again and retaining
     // the full worksheet XML alongside the typed export snapshot.
-    private static void WriteRows(Stream destination, IEnumerable<(CellAddress Address, object? Value)> cells)
+    private static void WriteRows(Stream destination, IEnumerable<(CellAddress Address, object? Value)> cells, GridXlsxReport? report)
     {
         using var xml = XmlWriter.Create(destination, new XmlWriterSettings { Encoding = new UTF8Encoding(false) });
         string ns = Main.NamespaceName;
@@ -124,9 +130,11 @@ public static class WorkbookExchange
                 current = address.Row;
                 xml.WriteStartElement("row", ns);
                 xml.WriteAttributeString("r", XmlConvert.ToString(current + 1));
+                if (report?.IsDetail(current) == true) xml.WriteAttributeString("outlineLevel", "1");
             }
             xml.WriteStartElement("c", ns);
             xml.WriteAttributeString("r", address.ToString());
+            if (report is not null) xml.WriteAttributeString("s", XmlConvert.ToString(report.Style(address, value)));
             switch (value)
             {
                 case decimal number:

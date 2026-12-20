@@ -331,4 +331,33 @@ public sealed class GridEvolutionTests : TestContextBase
         grid.Render(p => p.Add(g => g.QueryVersion, 2L));
         Assert.Null(selection);
     }
+
+    [Fact]
+    public async Task ExportFormattedXlsxAsync_InterleavedGroups_StylesAndSumsDecimals()
+    {
+        RenderFragment columns = b =>
+        {
+            b.OpenComponent<OmniDataGridColumn<int>>(0);
+            b.AddAttribute(1, "Title", "Group");
+            b.AddAttribute(2, "Property", (Func<int, object>)(x => x % 2));
+            b.CloseComponent();
+            b.OpenComponent<OmniDataGridColumn<int>>(3);
+            b.AddAttribute(4, "Title", "Amount");
+            b.AddAttribute(5, "Property", (Func<int, object>)(x => x / 10m));
+            b.CloseComponent();
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2, 3 }).Add(g => g.Columns, columns));
+        using var stream = new MemoryStream();
+        var options = new GridXlsxOptions { GroupColumn = 0, SumColumns = [1] };
+        await grid.InvokeAsync(() => grid.Instance.ExportFormattedXlsxAsync(stream, options));
+        stream.Position = 0;
+        using var archive = new System.IO.Compression.ZipArchive(stream);
+        Assert.NotNull(archive.GetEntry("xl/styles.xml"));
+        using var sheet = archive.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        var xml = System.Xml.Linq.XElement.Load(sheet);
+        var ns = xml.Name.Namespace;
+        Assert.Equal(3, xml.Descendants(ns + "row").Count(row => (string?)row.Attribute("outlineLevel") == "1"));
+        var totals = xml.Descendants(ns + "c").Where(cell => (string?)cell.Attribute("s") == "4");
+        Assert.Equal(new[] { "0.4", "0.2", "0.6" }, totals.Select(cell => cell.Value));
+    }
 }
