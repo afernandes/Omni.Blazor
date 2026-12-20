@@ -36,6 +36,8 @@ public partial class OmniDataForm<
     private IReadOnlyList<DataFormResolvedGroup<TModel>> _resolvedGroups = [];
     private IReadOnlyList<DataFormDiagnostic> _diagnostics = [];
     private OmniForm<TModel>? _form;
+    private OmniDataFormValidationRegion? _summary;
+    private bool _staticEditors;
     private TModel? _currentModel;
     private readonly HashSet<string> _touchedFields = new(StringComparer.Ordinal);
     private readonly object _validationSync = new();
@@ -306,8 +308,13 @@ public partial class OmniDataForm<
         if (_currentModel is null || CurrentEditContext is not { } context) return null;
         DataFormResolvedField<TModel>? field = _allResolvedFields.FirstOrDefault(
             field => StringComparer.Ordinal.Equals(field.Metadata.Property, propertyPath));
-        if (field is null) return null;
-        FieldIdentifier identifier = field.GetFieldIdentifier(_currentModel);
+        return field is null ? null : ReadFieldState(field, context, _currentModel);
+    }
+
+    private DataFormFieldState ReadFieldState(DataFormResolvedField<TModel> field, EditContext context, TModel model)
+    {
+        string propertyPath = field.Metadata.Property;
+        FieldIdentifier identifier = field.GetFieldIdentifier(model);
         string[] errors = context.GetValidationMessages(identifier).ToArray();
         return new DataFormFieldState(
             propertyPath,
@@ -565,7 +572,9 @@ public partial class OmniDataForm<
         }
 
         if (_currentModel is not { } model || CurrentEditContext is null) return;
-        if (publishAll) paths = _allResolvedFields.Select(static field => field.Metadata.Property).ToArray();
+        bool validationOnly = publishAll && paths.Length == 0;
+        if (publishAll && FieldStateChanged.HasDelegate)
+            paths = _allResolvedFields.Select(static field => field.Metadata.Property).ToArray();
 
         if (FieldStateChanged.HasDelegate)
         {
@@ -581,10 +590,9 @@ public partial class OmniDataForm<
         if (ValidationStateChanged.HasDelegate)
         {
             if (Volatile.Read(ref _disposeState) != 0) return;
+            if (!ReferenceEquals(_currentModel, model) || CurrentEditContext is not { } context) return;
             DataFormFieldState[] fields = _allResolvedFields
-                .Select(field => GetFieldState(field.Metadata.Property))
-                .Where(static state => state is not null)
-                .Cast<DataFormFieldState>()
+                .Select(field => ReadFieldState(field, context, model))
                 .ToArray();
             string[] errors = Errors.Distinct(StringComparer.Ordinal).ToArray();
             await ValidationStateChanged.InvokeAsync(new DataFormValidationStateChangedEventArgs<TModel>(
@@ -595,7 +603,20 @@ public partial class OmniDataForm<
                 errors));
         }
 
-        if (Volatile.Read(ref _disposeState) == 0) StateHasChanged();
+        if (Volatile.Read(ref _disposeState) != 0) return;
+        // Generated fields already listen to EditContext. Custom fragments and
+        // conditional editors can depend on validation outside their own field.
+        if (validationOnly && _staticEditors && GetType() == typeof(OmniDataForm<TModel>)
+            && _resolvedGroups.Count == 0
+            && ChildContent is null && Actions is null && DiagnosticsTemplate is null
+            && !ValidationStateChanged.HasDelegate && !FieldStateChanged.HasDelegate
+            && _summary is not null)
+        {
+            if (ShowValidationSummary) _summary.Refresh();
+            return;
+        }
+
+        StateHasChanged();
     }
 
     private void InvalidateDependentLookups(
@@ -930,6 +951,11 @@ public partial class OmniDataForm<
         });
 
         _allResolvedFields = all;
+        _staticEditors = all.TrueForAll(static field =>
+            field.Metadata.GroupId is null && field.Metadata.Template is null
+            && field.Metadata.Collection is null && field.Metadata.VisibleWhen is null
+            && field.Metadata.RequiredWhen is null && field.Metadata.EnabledWhen is null
+            && field.Metadata.ReadOnlyWhen is null);
         _resolvedFields = all.Where(static field => field.Metadata.GroupId is null).ToArray();
         _resolvedGroups = ResolveGroups(Schema?.Groups ?? [], all);
         _diagnostics = diagnostics;

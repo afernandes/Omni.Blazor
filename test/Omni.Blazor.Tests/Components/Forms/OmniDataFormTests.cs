@@ -145,6 +145,45 @@ public class OmniDataFormTests : TestContextBase
     }
 
     [Fact]
+    public async Task NotifyValidationStateChanged_ConditionalField_ReevaluatesVisibilityAndSummary()
+    {
+        var context = new EditContext(new Cadastro());
+        var store = new ValidationMessageStore(context);
+        var name = context.Field(nameof(Cadastro.Nome));
+        var schema = DataFormSchema<Cadastro>.Create(form => form.AutoGenerateFields(false)
+            .Field(item => item.Nome)
+            .Field(item => item.Observacoes, field => field.VisibleWhen(_ => context.GetValidationMessages(name).Any())));
+        var cut = Render<OmniDataForm<Cadastro>>(p => p.Add(c => c.EditContext, context).Add(c => c.Schema, schema));
+        Assert.Empty(cut.FindAll("textarea"));
+        store.Add(name, "Detalhar motivo");
+        await cut.InvokeAsync(context.NotifyValidationStateChanged);
+        Assert.Single(cut.FindAll("textarea"));
+        Assert.Contains("Detalhar motivo", cut.Find(".omni-data-form-validation-summary").TextContent);
+        store.Clear();
+        await cut.InvokeAsync(context.NotifyValidationStateChanged);
+        Assert.Empty(cut.FindAll("textarea"));
+        Assert.Empty(cut.FindAll(".omni-data-form-validation-summary"));
+    }
+
+    [Fact]
+    public async Task ValidateAsync_StaticEditors_UpdatesSummaryWithoutRebuildingFieldList()
+    {
+        ComponentFactories.Add<OmniDataFormFieldRenderer<Cadastro, string>>(() => new CountingDataFormEditor<Cadastro>());
+        var cut = Render<OmniDataForm<Cadastro>>(p => p.Add(c => c.Model, new Cadastro()));
+        var editor = cut.FindComponents<CountingDataFormEditor<Cadastro>>().First();
+        int before = editor.Instance.Renders;
+        await cut.InvokeAsync(() => cut.Instance.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        Assert.Contains("Informe o nome.", cut.Find(".omni-data-form-validation-summary").TextContent);
+        Assert.Equal("true", cut.Find("input[name=Nome]").GetAttribute("aria-invalid"));
+        Assert.Equal(before, editor.Instance.Renders);
+
+        cut.Find("input[name=Nome]").Input("Maria");
+        await cut.InvokeAsync(() => cut.Instance.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        Assert.Empty(cut.FindAll(".omni-data-form-validation-summary"));
+        Assert.NotEqual("true", cut.Find("input[name=Nome]").GetAttribute("aria-invalid"));
+    }
+
+    [Fact]
     public void GuardNavigationWithUnsavedChanges_ContextoAlteradoAntesDeMontar_ProtegeDesdeAbertura()
     {
         var model = new Cadastro { Nome = "Ana" };
