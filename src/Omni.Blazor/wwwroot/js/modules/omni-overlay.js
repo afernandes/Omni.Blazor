@@ -60,10 +60,17 @@ ns.viewportHeight = function () {
 
   // ESC key dispatcher
   const escRegistry = new Map();
+
+  // The combobox keeps focus while its list is promoted to the top layer.
+  // Its own Blazor key handler must receive Escape before an ancestor closes.
+  function optionOwnsEscape(event) {
+    return event.target?.matches?.(
+      ':is([data-omni-scid], [data-omni-acid]) > [role="combobox"][aria-expanded="true"]');
+  }
   // The dialog's capture listener must not dismiss the parent while a
   // registered popup owns the focused control. Pick the innermost owner.
   document.addEventListener('keydown', function (event) {
-    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size) return;
+    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size || optionOwnsEscape(event)) return;
     const top = Array.from(overlayStack.values()).at(-1)?.el;
     let selected = null;
     let owner = null;
@@ -1149,7 +1156,7 @@ ns.viewportHeight = function () {
     // Esc bubbles up so other listeners can handle it.
     function escKey(e) {
       if (e.key !== 'Escape' && e.key !== 'Esc') return;
-      if (onEsc === false) return;
+      if (onEsc === false || optionOwnsEscape(e)) return;
       const cancelBtn = el.querySelector('[data-omni-cancel]:not([disabled])');
       if (cancelBtn) {
         e.preventDefault();

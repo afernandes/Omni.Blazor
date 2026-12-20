@@ -7,6 +7,46 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
 {
     [Theory]
+    [InlineData(".omni-select-trigger")]
+    [InlineData(".omni-autocomplete-input")]
+    public async Task Escape_OpenOptionsInDialog_ClosesOptionsBeforeDialog(string selector)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trigger = page.Locator($".omni-section-demo {selector}").First;
+        await trigger.EvaluateAsync("""
+            async trigger => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                window.dialogEscapes = 0;
+                const dotnet = { invokeMethodAsync: async () => { window.dialogEscapes++; } };
+                invoke('setupOverlay', ['test-options', trigger.parentElement, { dotnet }]);
+            }
+            """);
+        try
+        {
+            await trigger.ClickAsync();
+            await trigger.FocusAsync();
+            await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+            await page.Keyboard.PressAsync("Escape");
+            Assert.Equal(0, await page.EvaluateAsync<int>("window.dialogEscapes"));
+            await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+            await page.Keyboard.PressAsync("Escape");
+            Assert.Equal(1, await page.EvaluateAsync<int>("window.dialogEscapes"));
+        }
+        finally
+        {
+            await page.EvaluateAsync("""
+                async () => {
+                    const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                    invoke('teardownOverlay', ['test-options']);
+                }
+                """);
+        }
+    }
+
+    [Theory]
     [InlineData("ArrowDown")]
     [InlineData("ArrowUp")]
     public async Task Select_OpeningWithArrow_PreventsPageScroll(string key)
