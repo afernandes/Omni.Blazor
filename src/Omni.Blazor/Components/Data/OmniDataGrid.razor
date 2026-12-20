@@ -1282,7 +1282,7 @@
         foreach (var c in _columns)
         {
             if (c.EffectiveFrozen != FrozenPosition.Left || !IsVisibleColumn(c)) continue;
-            var w = ParsePxWidth(c.EffectiveWidth);
+            var w = WindowPixels(c.EffectiveWidth);
             _frozenStyles[c] = (
                 Css: "omni-grid-frozen omni-grid-frozen-left",
                 Style: $"position: sticky; left: {leftOffset}px;"
@@ -1303,7 +1303,7 @@
         {
             var c = _columns[i];
             if (c.EffectiveFrozen != FrozenPosition.Right || !IsVisibleColumn(c)) continue;
-            var w = ParsePxWidth(c.EffectiveWidth);
+            var w = WindowPixels(c.EffectiveWidth);
             _frozenStyles[c] = (
                 Css: "omni-grid-frozen omni-grid-frozen-right",
                 Style: $"position: sticky; right: {rightOffset}px;"
@@ -1347,7 +1347,8 @@
     private string ColUid(int visibleIndex) => $"{Id}-gcol-{visibleIndex}";
 
     private string? ColWidthStyle(OmniDataGridColumn<TItem> c)
-        => string.IsNullOrWhiteSpace(c.EffectiveWidth) || c.EffectiveWidth == "auto"
+        => HasWindow ? $"width:{WindowPixels(c.EffectiveWidth)}px"
+            : string.IsNullOrWhiteSpace(c.EffectiveWidth) || c.EffectiveWidth == "auto"
             ? null : $"width:{c.EffectiveWidth}";
 
     // ——— Row expand ————————————————————————————————————————————————————

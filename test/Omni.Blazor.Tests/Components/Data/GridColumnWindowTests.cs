@@ -96,6 +96,20 @@ public sealed class GridColumnWindowTests : TestContextBase
     }
 
     [Fact]
+    public async Task GridViewportChanged_PercentDuringEdit_RecalculatesWithoutMountingWholeRow()
+    {
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns("12%"))
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.VirtualizeColumns, true)
+            .Add(g => g.EditMode, DataGridEditMode.Row));
+        cut.Find("tbody .omni-grid-edit-actions button").Click();
+        Assert.InRange(cut.FindAll("tbody td").Count, 2, 25);
+        await cut.InvokeAsync(() => cut.Instance.GridViewportChanged(1, 4200, 500));
+        Assert.Contains("width:60px", cut.Find("col[id]").GetAttribute("style"));
+        Assert.InRange(cut.FindAll("tbody td").Count, 2, 25);
+        Assert.Equal(2, cut.FindAll("tbody .omni-grid-edit-actions button").Count);
+    }
+
+    [Fact]
     public void BeginEdit_ValueTypeRows_OnlyEditsSelectedRowAndAllowsCancel()
     {
         var saved = new List<int>();
@@ -263,8 +277,8 @@ public sealed class GridColumnWindowTests : TestContextBase
 
     [Theory]
     [InlineData(false, "100px")]
-    [InlineData(true, "12%")]
-    public void Render_DisabledOrRelativeWidth_PreservesAllColumns(bool enabled, string width)
+    [InlineData(true, "12rem")]
+    public void Render_DisabledOrUnsupportedWidth_PreservesAllColumns(bool enabled, string width)
     {
         var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns(width))
             .Add(g => g.Data, new[] { 1 }).Add(g => g.VirtualizeColumns, enabled));

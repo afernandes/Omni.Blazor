@@ -7,7 +7,7 @@ namespace Omni.Blazor.Components;
 
 public partial class OmniDataGrid<TItem> : IAsyncDisposable
 {
-    /// <summary>Render only columns near the viewport plus frozen columns. Requires positive integer pixel widths. Other units and active row editors use the full layout.</summary>
+    /// <summary>Render only columns near the viewport plus frozen columns. Supports pixel widths and percentages of the viewport. Active editor columns stay mounted.</summary>
     [Parameter] public bool VirtualizeColumns { get; set; }
 
     /// <summary>Extra pixels to render on each side of the horizontal viewport. Defaults to 240.</summary>
@@ -101,6 +101,19 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
 
     private bool _pendingFrozenLayout;
 
+    private bool _usesPercent;
+
+    private int? WindowPixels(string? width)
+    {
+        if (ParsePxWidth(width) is int pixels) return pixels;
+        var text = width.AsSpan().Trim();
+        if (!VirtualizeColumns || !text.EndsWith("%") ||
+            !double.TryParse(text[..^1], System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out var percent) || !(percent > 0)) return null;
+        var scaled = Math.Round(_viewportWidth * percent / 100);
+        return scaled <= int.MaxValue ? Math.Max(1, (int)scaled) : null;
+    }
+
     private void PrepareColumns()
     {
         if (_pendingFrozenLayout)
@@ -114,9 +127,9 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
         _logicalColumns = columns;
         _slots.Clear();
         _windowStyle = null;
+        _usesPercent = VirtualizeColumns && columns.Any(c => c.EffectiveWidth?.TrimEnd().EndsWith('%') == true);
         if (!VirtualizeColumns || columns.Length == 0 ||
-            (EditMode != DataGridEditMode.None && _editingRowIndex.HasValue) ||
-            columns.Any(c => ParsePxWidth(c.EffectiveWidth) is not > 0))
+            columns.Any(c => WindowPixels(c.EffectiveWidth) is not > 0))
         {
             for (var i = 0; i < columns.Length; i++)
                 _slots.Add(new(columns[i], i));
@@ -131,7 +144,7 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
         for (var i = 0; i < columns.Length; i++)
         {
             var column = columns[i];
-            var width = ParsePxWidth(column.EffectiveWidth)!.Value;
+            var width = WindowPixels(column.EffectiveWidth)!.Value;
             if (!column.EffectiveFrozen.HasValue)
             {
                 // Crossing either edge changes the set of mounted columns.
@@ -143,6 +156,7 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
                 else _maxRight = Math.Min(_maxRight, start);
             }
             var visible = column.EffectiveFrozen.HasValue ||
+                (_editingRowIndex.HasValue && EditMode != DataGridEditMode.None && column.EditTemplate is not null) ||
                 (offset + (long)width > _scrollLeft - (long)extra &&
                  offset < _scrollLeft + (long)_viewportWidth + extra);
             if (visible)
@@ -187,10 +201,12 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
     {
         if (!_observingGrid || generation != _viewportGeneration || _disposeState != 0 ||
             !VirtualizeColumns || width <= 0 || left < 0 || (_scrollLeft == left && _viewportWidth == width)) return;
+        bool resized = _usesPercent && _viewportWidth != width;
+        if (resized) _pendingFrozenLayout = true;
         _scrollLeft = left;
         _viewportWidth = width;
         var right = left + (long)width;
-        if (HasWindow && (left < _minLeft || left >= _maxLeft || right <= _minRight || right > _maxRight))
+        if (HasWindow && (resized || left < _minLeft || left >= _maxLeft || right <= _minRight || right > _maxRight))
             StateHasChanged();
     });
 
