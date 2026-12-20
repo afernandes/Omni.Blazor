@@ -43,6 +43,9 @@ public sealed class LocalizationBrowserTests(BrowserFixture fixture)
         await selector.Locator(".omni-select-trigger").ClickAsync();
         await page.GetByRole(AriaRole.Option, new() { Name = "Pseudo — RTL", Exact = true }).ClickAsync();
         await page.WaitForFunctionAsync("() => document.documentElement.lang === 'ar-XB'");
+        // Changing culture reloads the document. The RTL markup can be visible
+        // before Blazor focuses the heading and restores the horizontal viewport.
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
         await page.GetByTestId("current-culture").WaitForAsync();
 
         Assert.Equal("ar-XB", await page.Locator("html").GetAttributeAsync("lang"));
