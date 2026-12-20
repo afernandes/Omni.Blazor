@@ -125,6 +125,14 @@ public class OmniDatePickerTests : TestContextBase
     }
 
     [Fact]
+    public async Task Dispose_NeverOpened_DoesNotCallBrowser()
+    {
+        Render<OmniDatePicker<DateOnly?>>();
+        await DisposeComponentsAsync();
+        Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.unregisterClickOutside");
+    }
+
+    [Fact]
     public async Task Open_promotes_the_calendar_through_the_floating_popover_lifecycle()
     {
         var cut = Render<OmniDatePicker<DateOnly?>>();
@@ -136,12 +144,12 @@ public class OmniDatePickerTests : TestContextBase
         Assert.Equal("dialog", popover.GetAttribute("role"));
         Assert.False(string.IsNullOrWhiteSpace(popover.GetAttribute("aria-label")));
         Assert.Equal(popover.Id, cut.Find(".omni-datepicker-input").GetAttribute("aria-controls"));
-        JSInterop.VerifyInvoke("omniBlazor.floatingPopoverOpen");
+        JSInterop.VerifyInvoke("omniBlazor.mountCalendar");
 
         await cut.InvokeAsync(cut.Instance.OnClickOutsideAsync);
 
         Assert.Empty(cut.FindAll(".omni-datepicker-popover"));
-        JSInterop.VerifyInvoke("omniBlazor.floatingPopoverClose");
+        JSInterop.VerifyInvoke("omniBlazor.unregisterClickOutside");
     }
 
     // ── ParameterState: derived state recomputes only when Value changes ──

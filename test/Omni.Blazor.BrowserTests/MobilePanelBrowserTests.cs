@@ -7,6 +7,51 @@ namespace Omni.Blazor.BrowserTests;
 public sealed class MobilePanelBrowserTests(BrowserFixture fixture)
 {
     [Theory]
+    [InlineData("omni-datepicker-popover")]
+    [InlineData("omni-daterange-popover")]
+    public async Task MountCalendar_LateCleanup_DoesNotCloseNewGeneration(string css)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datepicker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var states = await page.EvaluateAsync<bool[]>("""
+            async css => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const root = document.body.appendChild(document.createElement('div'));
+                const dotnet = { invokeMethodAsync: async () => {} };
+                function insert() {
+                    const panel = document.createElement('div');
+                    panel.className = css;
+                    panel.setAttribute('popover', 'manual');
+                    root.replaceChildren(panel);
+                    return panel;
+                }
+                const key = 'calendar-test';
+                try {
+                    invoke('mountCalendar', [key, root, dotnet, 1, 4, null]);
+                    const first = insert();
+                    await Promise.resolve();
+                    const opened = first.matches(':popover-open');
+                    const second = insert();
+                    invoke('mountCalendar', [key, root, dotnet, 3, 4, null]);
+                    invoke('unregisterClickOutside', [key, 1]);
+                    await Promise.resolve();
+                    const stillOpen = second.matches(':popover-open');
+                    invoke('unregisterClickOutside', [key, 3]);
+                    const third = insert();
+                    await Promise.resolve();
+                    return [opened, stillOpen, third.matches(':popover-open')];
+                } finally {
+                    invoke('unregisterClickOutside', [key]);
+                    root.remove();
+                }
+            }
+            """, css);
+        Assert.Equal(new[] { true, true, false }, states);
+    }
+
+    [Theory]
     [InlineData("select", ".omni-select-trigger", ".omni-select-panel")]
     [InlineData("select", ".omni-autocomplete-input", ".omni-autocomplete-panel")]
     [InlineData("datepicker", ".omni-datepicker-trigger", ".omni-datepicker-popover")]

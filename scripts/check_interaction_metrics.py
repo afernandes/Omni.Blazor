@@ -36,6 +36,28 @@ def summarize(root):
     return dict(samples=30, milliseconds=timings, snapshots=snapshots, growth=growth)
 
 
+def pointer_metrics(root):
+    panels = {"autocomplete-panel", "multiselect-popover", "entity-picker-panel"}
+    measurements = {}
+    for item in root.iter():
+        if item.tag.split("}")[-1] != "UnitTestResult" or not (
+            "InteractionMetricsBrowserTests.Open_PointerAfterWarmup_" in item.get("testName", "")
+        ):
+            continue
+        if item.get("outcome") != "Passed":
+            raise ValueError("Expected a successful pointer measurement")
+        (panel, median, tail), = re.findall(
+            r"metrics \.omni-([\w-]+) samples=10 p50=([\d.,]+) p95=([\d.,]+) ms",
+            "".join(item.itertext()))
+        p50, p95 = (float(value.replace(",", ".")) for value in (median, tail))
+        if panel in measurements or panel not in panels or p50 > p95:
+            raise ValueError(f"Invalid pointer measurement for {panel}")
+        measurements[panel] = dict(samples=10, p50=p50, p95=p95)
+    if measurements.keys() != panels:
+        raise ValueError(f"Missing pointer measurements for {sorted(panels - measurements.keys())}")
+    return measurements
+
+
 def check(report):
     for key in ("nodes", "jsEventListeners"):
         if report["growth"][key] >= report["samples"]:
@@ -53,7 +75,9 @@ def compare_latency(report, host):
 
 if __name__ == "__main__":
     path = Path(sys.argv[1])
-    data = summarize(ET.parse(path).getroot())
+    root = ET.parse(path).getroot()
+    data = summarize(root)
+    data["pointerMilliseconds"] = pointer_metrics(root)
     if len(sys.argv) > 2:
         comparison = compare_latency(data, sys.argv[2])
         data["latency"] = comparison
@@ -67,6 +91,8 @@ if __name__ == "__main__":
         if os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
                 print(summary, file=output)
+                for panel, measurement in sorted(data["pointerMilliseconds"].items()):
+                    print(f"- {panel} · p95 {measurement['p95']} ms", file=output)
     path.with_name("interaction.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(data))
     check(data)

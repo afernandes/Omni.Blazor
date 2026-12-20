@@ -111,6 +111,14 @@ public class OmniDateRangePickerTests : TestContextBase
     }
 
     [Fact]
+    public async Task Dispose_NeverOpened_DoesNotCallBrowser()
+    {
+        Render<OmniDateRangePicker>();
+        await DisposeComponentsAsync();
+        Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.unregisterClickOutside");
+    }
+
+    [Fact]
     public async Task Open_promotes_the_range_panel_through_the_floating_popover_lifecycle()
     {
         var cut = Render<OmniDateRangePicker>();
@@ -121,12 +129,12 @@ public class OmniDateRangePickerTests : TestContextBase
         Assert.Equal("manual", popover.GetAttribute("popover"));
         Assert.Equal("dialog", popover.GetAttribute("role"));
         Assert.Equal(popover.Id, cut.Find(".omni-daterange-input").GetAttribute("aria-controls"));
-        JSInterop.VerifyInvoke("omniBlazor.floatingPopoverOpen");
+        JSInterop.VerifyInvoke("omniBlazor.mountCalendar");
 
         await cut.InvokeAsync(cut.Instance.OnClickOutsideAsync);
 
         Assert.Empty(cut.FindAll(".omni-daterange-popover"));
-        JSInterop.VerifyInvoke("omniBlazor.floatingPopoverClose");
+        JSInterop.VerifyInvoke("omniBlazor.unregisterClickOutside");
     }
 
     // ── ParameterState: pending sync fires only on From/To/FromExpression changes ──
