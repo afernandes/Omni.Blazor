@@ -53,6 +53,8 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture, ITestOutput
                 new LocatorFilterOptions { HasTextString = "Cliente browser editado" });
             await editedRow.WaitForAsync();
             await editedRow.GetByRole(AriaRole.Button, new() { Name = "Mais ações", Exact = true }).ClickAsync();
+            var actions = page.Locator(".omni-context-menu").GetByRole(AriaRole.Menuitem);
+            await Assertions.Expect(actions.First).ToBeFocusedAsync();
             await page.GetByRole(AriaRole.Menuitem, new() { NameRegex = new(@"^Remover\b") }).ClickAsync();
             ILocator confirmation = standalone.GetByRole(AriaRole.Alertdialog);
             await TrackAsync(confirmation);
