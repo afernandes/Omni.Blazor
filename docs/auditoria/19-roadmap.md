@@ -1,5 +1,7 @@
 # 19 · Roadmap incremental
 
+[Validação dos editores, janelas remotas e circuitos simultâneos](validacao-janelas-circuitos.md)
+
 [Carga gerenciada, concorrência e recuperação](carga-gerenciada.md)
 
 [Memória, painéis flutuantes e reconexão](memoria-paineis-reconexao.md)
