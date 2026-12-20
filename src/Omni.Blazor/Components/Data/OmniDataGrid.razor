@@ -33,7 +33,7 @@
         {
             <div class="omni-grid-feedback" role="status">@string.Format(FormattingCulture, Texts.HierarchyLimitReached, MaxUnpagedItems)</div>
         }
-        @if (!Embed && (HasViews || ToolbarContent is not null || AllowSearch || AllowExport || AllowColumnVisibility || AllowColumnReorder))
+        @if (!Embed && (CanSelectResults || HasViews || ToolbarContent is not null || AllowSearch || AllowExport || AllowColumnVisibility || AllowColumnReorder))
         {
             <div class="omni-grid-toolbar">
                 @if (AllowSearch)
@@ -49,6 +49,15 @@
                                   OnKeyDown="@OnSearchKeyDownAsync" />
                 }
                 @ToolbarContent
+                @if (CanSelectResults)
+                {
+                    <OmniButton Text="@(SelectingResults ? Texts.GridClearResults : Texts.GridAllResults)"
+                                OnClick="@(_ => SelectingResults ? ClearResultSelectionAsync() : SelectAllResultsAsync())" />
+                    @if (SelectingResults)
+                    {
+                        <span role="status">@Texts.GridExclusions (@_exclusions.Count)</span>
+                    }
+                }
                 @if (HasViews)
                 {
                     <OmniSelect TValue="string" Items="@ViewNames" Value="@CurrentView" ValueChanged="ChooseView"
@@ -1080,6 +1089,7 @@
             return;
         }
         CheckRemoteMode();
+        await CheckResultScopeAsync();
         if (!RequiresProviderLoad())
         {
             SynchronizeKeyboardRowIndex();
@@ -1128,6 +1138,7 @@
     private async Task OnSearchChangedAsync(string? value)
     {
         _search = value;
+        await CheckResultScopeAsync();
         _page = 0;
         // The row under the cursor is probably gone; start again at the top of what is left.
         _cursor = 0;
@@ -1346,6 +1357,12 @@
     // ——— Selection ————————————————————————————————————————————————————
     private async Task OnHeaderSelectChangedAsync(bool value)
     {
+        if (SelectingResults)
+        {
+            foreach (var item in _view) IncludeResult(item, value);
+            await PublishResultsAsync();
+            return;
+        }
         if (RemoteVirtualize)
         {
             var keys = _view.Select(KeySelector!).ToHashSet();
@@ -1359,6 +1376,12 @@
 
     private async Task OnRowSelectChangedAsync(TItem row, bool value)
     {
+        if (SelectingResults)
+        {
+            IncludeResult(row, value);
+            await PublishResultsAsync();
+            return;
+        }
         SetRowSelected(row, value);
         await NotifySelectionChangedAsync();
     }

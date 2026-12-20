@@ -131,6 +131,7 @@ public partial class OmniDataGrid<TItem>
         else _filters[col] = next;
         _page = 0;
         _shapeMutation++;
+        await CheckResultScopeAsync();
         if (DataProvider is not null && DebounceMs > 0) ScheduleDebouncedApply();
         else await ApplyAndRenderAsync();
         await NotifyViewStateChangedAsync();

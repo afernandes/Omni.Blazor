@@ -324,6 +324,12 @@ public class OmniTexts
     public string GridViewRemoved { get => Resolve(nameof(GridViewRemoved), _valueForGridViewRemoved); set => _valueForGridViewRemoved = value; }
     private string _valueForGridViewApplied = "Visualização aplicada";
     public string GridViewApplied { get => Resolve(nameof(GridViewApplied), _valueForGridViewApplied); set => _valueForGridViewApplied = value; }
+    private string _valueForGridAllResults = "Selecionar todos os resultados filtrados";
+    public string GridAllResults { get => Resolve(nameof(GridAllResults), _valueForGridAllResults); set => _valueForGridAllResults = value; }
+    private string _valueForGridClearResults = "Limpar seleção de resultados";
+    public string GridClearResults { get => Resolve(nameof(GridClearResults), _valueForGridClearResults); set => _valueForGridClearResults = value; }
+    private string _valueForGridExclusions = "Exclusões";
+    public string GridExclusions { get => Resolve(nameof(GridExclusions), _valueForGridExclusions); set => _valueForGridExclusions = value; }
     private string _valueForPivotRows = "Linhas";
     public string PivotRows { get => Resolve(nameof(PivotRows), _valueForPivotRows); set => _valueForPivotRows = value; }
     private string _valueForPivotOrder = "Ordenar linhas por";
@@ -1585,6 +1591,9 @@ public class OmniTexts
         GridViewSaved = "View saved",
         GridViewRemoved = "View deleted",
         GridViewApplied = "View applied",
+        GridAllResults = "Select all filtered results",
+        GridClearResults = "Clear result selection",
+        GridExclusions = "Exclusions",
         PivotRows = "Rows",
         PivotOrder = "Sort rows by",
         GridPageSize = "Rows per page",

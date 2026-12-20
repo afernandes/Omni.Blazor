@@ -306,4 +306,29 @@ public sealed class GridEvolutionTests : TestContextBase
         Assert.True(await grid.InvokeAsync(() => grid.Instance.DeleteViewAsync("b")));
         await Assert.ThrowsAsync<ArgumentException>(() => grid.Instance.DeleteViewAsync("other"));
     }
+
+    [Fact]
+    public async Task SelectAllResultsAsync_ExcludeKey_DoesNotLoadPagesAndClearsOnQueryChange()
+    {
+        var calls = 0;
+        GridResultSelection<int>? selection = null;
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.DataProvider, (_, _) =>
+        {
+            calls++;
+            return ValueTask.FromResult(new GridLoadResult<int>([1, 2], 1000000));
+        }).Add(g => g.AllowMultiSelection, true).Add(g => g.AllowSelectAllResults, true)
+            .Add(g => g.KeySelector, row => row).Add(g => g.ResultSelectionChanged, value => selection = value)
+            .Add(g => g.Columns, Column(ColumnFilterType.Number)));
+        var before = calls;
+        await grid.InvokeAsync(grid.Instance.SelectAllResultsAsync);
+        Assert.Equal(0, selection!.Query.Top);
+        var box = grid.FindComponents<OmniCheckBox>()[1];
+        await grid.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync(false));
+        Assert.Equal(1, Assert.Single(selection.ExcludedKeys));
+        await grid.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync(true));
+        Assert.Empty(selection.ExcludedKeys);
+        Assert.Equal(before, calls);
+        grid.Render(p => p.Add(g => g.QueryVersion, 2L));
+        Assert.Null(selection);
+    }
 }

@@ -270,7 +270,9 @@ public partial class OmniDataGrid<TItem>
         foreach (var item in Selection) _selectedKeys.Add(KeySelector!(item));
     }
 
-    private bool IsSelectedRow(TItem item) => RemoteVirtualize
+    private bool IsSelectedRow(TItem item) => SelectingResults
+        ? !_exclusions.Contains(KeySelector!(item))
+        : RemoteVirtualize
         ? _selectedKeys is { Count: > 0 } && _selectedKeys.Contains(KeySelector!(item))
         : Selection.Contains(item);
 

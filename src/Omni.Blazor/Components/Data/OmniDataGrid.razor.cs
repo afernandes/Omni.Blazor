@@ -217,6 +217,7 @@ public partial class OmniDataGrid<TItem>
     private async Task ApplyAndRenderAsync(bool propagateLoadFailure = false)
     {
         if (Volatile.Read(ref _disposeState) != 0) return;
+        await CheckResultScopeAsync();
         CheckRemoteMode();
         CancelSafely(Interlocked.Exchange(ref _searchDebounceCts, null));
         var sequence = InvalidateRemoteLoad();
@@ -946,7 +947,7 @@ public partial class OmniDataGrid<TItem>
                 await _hierarchy.CollapseAsync(row.Item);
                 break;
             case " " when AllowMultiSelection:
-                await OnRowSelectChangedAsync(row.Item, !Selection.Contains(row.Item));
+                await OnRowSelectChangedAsync(row.Item, !IsSelectedRow(row.Item));
                 break;
             case "Enter":
             case " ":
@@ -965,7 +966,7 @@ public partial class OmniDataGrid<TItem>
 
     private string? HierarchySelectedAria(TItem item)
         => AllowMultiSelection
-            ? Selection.Contains(item) ? "true" : "false"
+            ? IsSelectedRow(item) ? "true" : "false"
             : null;
 
     private void EnsureHierarchyFocusKey()
