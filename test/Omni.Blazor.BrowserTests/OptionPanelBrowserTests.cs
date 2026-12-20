@@ -106,23 +106,30 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
         Assert.Null(await trigger.GetAttributeAsync("aria-activedescendant"));
         await Expect(trigger).ToBeFocusedAsync();
     }
-    [Fact]
-    public async Task MountSelectTrigger_PanelReplacedOrDisposed_ReleasesPreviousNavigation()
+
+    [Theory]
+    [InlineData("mountSelectTrigger", "omni-select-panel", false)]
+    [InlineData("mountSelectTrigger", "omni-select-panel", true)]
+    [InlineData("mountAutoCompleteTrigger", "omni-autocomplete-panel", false)]
+    [InlineData("mountAutoCompleteTrigger", "omni-autocomplete-panel", true)]
+    public async Task MountTrigger_PanelReplacedOrDisposed_ReleasesPreviousNavigation(
+        string method, string panelClass, bool alreadyOpen)
     {
         await using var context = await fixture.CreateContextAsync();
         var page = await context.NewPageAsync();
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var states = await page.EvaluateAsync<bool[]>("""
-            async () => {
+            async ({method, panelClass, alreadyOpen}) => {
                 const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
                 const root = document.body.appendChild(document.createElement('div'));
                 const trigger = root.appendChild(document.createElement('button'));
                 trigger.setAttribute('role', 'combobox');
                 const panel = document.createElement('div');
-                panel.className = 'omni-select-panel';
+                panel.className = panelClass;
+                if (alreadyOpen) root.append(panel);
                 const handled = () => !trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', cancelable: true }));
-                const handle = invoke('mountSelectTrigger', [trigger]);
+                const handle = invoke(method, [trigger]);
                 try {
                     const results = [handled()];
                     root.append(panel);
@@ -145,7 +152,7 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
                     root.remove();
                 }
             }
-            """);
-        Assert.Equal(new[] { false, true, true, false, false }, states);
+            """, new { method, panelClass, alreadyOpen });
+        Assert.Equal(new[] { alreadyOpen, true, true, false, false }, states);
     }
 }
