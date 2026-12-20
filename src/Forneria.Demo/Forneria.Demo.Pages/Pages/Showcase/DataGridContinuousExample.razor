@@ -1,0 +1,12 @@
+<ShowcaseSection Title="Rolagem remota de um milhão de registros"
+                 Description="O provedor simulado recebe somente a janela solicitada. Role até o fim ou inverta a ordem pelo cabeçalho. A seleção permanece vinculada ao número do registro.">
+    <OmniDataGrid TItem="int" DataProvider="LoadAsync" Height="360px" Virtualize RemoteVirtualize
+                  KeySelector="@(item => item)" AllowMultiSelection AriaLabel="Registros por janela">
+        <Columns>
+            <OmniDataGridColumn TItem="int" Title="Registro" PropertyName="Numero"
+                                Property="@(item => (object)item)" Width="160px" />
+            <OmniDataGridColumn TItem="int" Title="Lote" Sortable="false"
+                                Property="@(item => (object)((item - 1) / 1000 + 1))" />
+        </Columns>
+    </OmniDataGrid>
+</ShowcaseSection>
