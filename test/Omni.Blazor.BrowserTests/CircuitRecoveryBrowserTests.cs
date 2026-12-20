@@ -155,13 +155,16 @@ public sealed class CircuitRecoveryBrowserTests(BrowserFixture fixture)
         await Expect(rows).ToHaveCountAsync(1);
     }
 
-    [Fact]
-    public async Task Reconnect_ValidationInProgress_ShowsOneConfirmation()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Reconnect_ValidationInProgress_ShowsOneConfirmation(bool initiallyTaken)
     {
         await using var context = await fixture.CreateContextAsync();
         var page = await OpenAsync(context, "form-validation");
         var form = page.Locator("form:has(#formvalidation-asyncmodel-username)");
-        await form.Locator("#formvalidation-asyncmodel-username").FillAsync("teste_reconexao");
+        var username = form.Locator("#formvalidation-asyncmodel-username");
+        await username.FillAsync(initiallyTaken ? "admin" : "teste_reconexao");
         var save = form.GetByRole(AriaRole.Button, new() { Name = "Salvar", Exact = true });
         // Disconnect during the brief validation state, independent of Playwright polling latency.
         // Record transient confirmations even when the reconnect UI outlives the toast.
@@ -187,6 +190,14 @@ public sealed class CircuitRecoveryBrowserTests(BrowserFixture fixture)
         await save.ClickAsync();
         await WaitForRecoveryAsync(page);
         await Expect(save).ToBeEnabledAsync();
+        if (initiallyTaken)
+        {
+            await Expect(username).ToHaveValueAsync("admin");
+            await Expect(form.GetByText("já está em uso.").First).ToBeVisibleAsync();
+            Assert.Equal(0, await page.EvaluateAsync<int>("confirmations.size"));
+            await username.FillAsync("teste_corrigido");
+            await save.ClickAsync();
+        }
         await using var shown = await page.WaitForFunctionAsync("() => confirmations.size > 0", null, new() { Timeout = 5000 });
         await Expect(page.GetByText("Conta criada", new() { Exact = true })).ToHaveCountAsync(0, new() { Timeout = 15000 });
         Assert.Equal(1, await page.EvaluateAsync<int>("() => { watchToasts.disconnect(); return confirmations.size; }"));
