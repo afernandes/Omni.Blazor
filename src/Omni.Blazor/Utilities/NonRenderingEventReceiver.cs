@@ -9,6 +9,8 @@ internal sealed class NonRenderingEventReceiver : IHandleEvent
 
     private NonRenderingEventReceiver() { }
 
-    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem item, object? arg) =>
-        item.InvokeAsync(arg);
+    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem item, object? arg)
+    {
+        return item.InvokeAsync(arg);
+    }
 }
