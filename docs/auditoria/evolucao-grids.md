@@ -35,3 +35,37 @@ No Showcase, abra `/showcase/datagrid` e procure Projeção por período. O ensa
 A coluna ms no CSV mede do deslocamento até localizar o cabeçalho final e aguardar dois quadros de animação. Uma amostra por combinação inclui comunicação com o navegador e carga da máquina. Não há série histórica equivalente de latência da versão publicada. O teste permanente `GridWindowBrowserTests.Scroll_MixedWidths_PreservesDraftUntilCancelOrSave` cobre três combinações por execução, com host e navegador configuráveis. Para a tabela dinâmica é importante aguardar o foco inicial da navegação antes de digitar.
 
 Os testes validam provedores simulados e páginas de demonstração. O desempenho de consultas reais em EF Core ou PostgreSQL, a compatibilidade com leitores de tela e o consumo de memória do XLSX no limite exigem ensaios próprios.
+
+## Lotes 9 a 16 — configuração, edição e relatórios
+
+| Lote | Como usar | Comportamento verificado |
+|---|---|---|
+| 9 | Ative `AllowColumnMenu` no DataGrid. Abra o botão do cabeçalho ou use o menu de contexto. | Ordenação explícita, fixação nos dois lados e ações de filtro, agrupamento e visibilidade conforme as permissões da coluna. |
+| 10 | Combine `AllowColumnFilter`, `Filterable` e `DistinctFilter`. Permita `Equals`. | O filtro pesquisável reúne chaves não nulas. Dentro da coluna vale qualquer uma das chaves. Entre colunas valem todas as condições. Limpar remove o filtro. |
+| 11 | Configure `ValidateCell` em conjunto com `AllowBatchEditing`, `ValidatePaste` e `CellsPasted`. | `PendingCells` expõe uma cópia das alterações. `GetCellError` recebe índices iniciados em zero. Desfazer, refazer e confirmar revalidam as células. Um erro mantém o lote para correção. |
+| 12 | Forneça `PersistKey`, nomes de propriedades estáveis e `ViewNames`. | A aplicação define os nomes. O usuário salva, aplica e exclui layouts com esses nomes no navegador. A personalização automática atual continua separada. |
+| 13 | Combine `AllowSelectAllResults`, `AllowMultiSelection`, `DataProvider` e `KeySelector`. | `ResultSelectionChanged` entrega a consulta e as chaves excluídas. A caixa do cabeçalho continua limitada à página ou janela. |
+| 14 | No pacote Spreadsheet use `ExportFormattedXlsxAsync(stream, new GridXlsxOptions { GroupColumn = 0, SumColumns = [1] })`. | Os índices seguem a ordem exportada, a partir de zero. O relatório agrupa por uma coluna e soma valores numéricos em decimal. O XLSX simples segue disponível. |
+| 15 | Atribua `ResponsivePriority` às colunas dispensáveis. | Os maiores números saem primeiro. Sem prioridade a coluna permanece. A largura disponível não altera a visibilidade salva nem a exportação. |
+| 16 | Habilite `AllowConfiguration` no PivotGrid. | O painel apresenta os eixos e as medidas. É possível mover dimensões entre linhas e colunas por arraste ou pelos botões. A última linha e a última medida são protegidas. |
+
+### Integração e limites
+
+- Para filtros remotos, forneça `FilterOptionsProvider` ou `FilterSelectOptions`. Use `ParseFilterKey` para restaurar chaves remotas tipadas. O provedor de linhas deve interpretar `FilterDescriptor.Values`. O adaptador `ApplyGridFilters` valida campos, operadores e limite de regras.
+- A seleção de resultados não carrega todas as páginas. Em operações em massa, valide novamente autorização, consulta, versão e exclusões no servidor. Ignore `Skip` e `Top` da seleção. Alterações de filtro, ordenação ou versão invalidam a seleção. `SelectedItems` representa apenas as linhas explícitas.
+- Os layouts incluem filtros e busca. Escolha um `PersistKey` por usuário e contexto quando o navegador for compartilhado. Não persista dados sensíveis. Rascunhos e seleção ficam fora das visualizações.
+- A adaptação preserva colunas fixas, obrigatórias, âncoras de hierarquia e filtros ativos. Com seleção de intervalos ela fica desativada para preservar coordenadas. Na edição de linha, todas as colunas configuradas ficam disponíveis.
+- O exemplo de projeção por período demonstra o menu, os filtros e as visualizações. O planejamento por loja demonstra validação de quantidades. O exemplo de rolagem remota usa um milhão de registros simulados.
+
+### Validação local dos lotes 9 a 16
+
+Em 20/12/2026, passaram 3.172 testes no projeto Omni.Blazor.Tests em Release e três em Omni.Blazor.PostgresTests. A consulta de chaves distintas foi combinada com busca e filtro avançado na tabela temporária de 50.000 produtos. O teste de seleção de um milhão de resultados usa um provedor simulado e verifica a contagem de chamadas.
+
+Os builds Server e WebAssembly terminaram sem avisos. Os oito cenários selecionados foram executados em Chromium, Firefox e WebKit nos dois hosts, com 48 aprovações. O recorte cobre teclado, axe, ordenação pelo menu, arraste entre eixos, rolagem, edição e entrega de medições da área visível. Não houve homologação manual com leitores de tela.
+
+```powershell
+dotnet test test/Omni.Blazor.BrowserTests -c Release --filter "FullyQualifiedName~GridFeatureAccessibilityTests|FullyQualifiedName~GridWindowBrowserTests.Scroll_MixedWidths|FullyQualifiedName~GridViewportDeliveryTests"
+dotnet run --file docs/auditoria/evidencias/grid-xlsx-report.cs -c Release -p:RunAnalyzers=false -p:BuildProjectReferences=false
+```
+
+Para os testes de navegador, selecione o host com `OMNI_BROWSER_HOST` (server ou wasm) e o motor com `OMNI_BROWSER_ENGINE` (chromium, firefox ou webkit). Compile os hosts e o projeto Spreadsheet em Release antes dos ensaios. O [validador do relatório](evidencias/grid-xlsx-report.cs) usa Open XML SDK 3.5.1 para Office 2019. O resultado foi zero erros de estrutura e soma final de 499.940.001. As 100.000 células de entrada incluem os cabeçalhos. Três subtotais e um total geral acrescentam oito células. O ensaio não mede a apresentação visual no Excel.
