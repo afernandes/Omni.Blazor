@@ -1,5 +1,6 @@
 """Summarize Chromium selector measurements from a browser test TRX."""
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -41,9 +42,31 @@ def check(report):
             raise ValueError(f"{key} grew by at least one per opening on average")
 
 
+def compare_latency(report, host):
+    # Max p95 from Chromium CI runs 50540225692, 50542177145 and 50559735038.
+    # The initial cohort is small, so flag outliers without failing the build.
+    baseline = {"server": 56.4, "wasm": 43.8}[host]
+    threshold = round(baseline * 2, 2)
+    observed = report["milliseconds"]["frame"]["p95"]
+    return dict(host=host, referenceMs=baseline, warningMs=threshold, exceeded=observed > threshold)
+
+
 if __name__ == "__main__":
     path = Path(sys.argv[1])
     data = summarize(ET.parse(path).getroot())
+    if len(sys.argv) > 2:
+        comparison = compare_latency(data, sys.argv[2])
+        data["latency"] = comparison
+        data["commit"] = os.environ.get("GITHUB_SHA")
+        data["run"] = os.environ.get("GITHUB_RUN_ID")
+        p95 = data["milliseconds"]["frame"]["p95"]
+        summary = (f"Chromium {comparison['host']} · p95 {p95} ms · "
+                   f"aviso acima de {comparison['warningMs']} ms")
+        if comparison["exceeded"]:
+            print("::warning::" + summary)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
+                print(summary, file=output)
     path.with_name("interaction.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(data))
     check(data)

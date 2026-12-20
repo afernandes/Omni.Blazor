@@ -364,7 +364,7 @@ jobs:
 
       - name: Check selector measurements and retention
         if: matrix.engine == 'chromium'
-        run: python3 scripts/check_interaction_metrics.py artifacts/browser-results/browser.trx
+        run: python3 scripts/check_interaction_metrics.py artifacts/browser-results/browser.trx ${{ matrix.host }}
 
       - name: Audit catalog text and placeholder contrast
         if: matrix.host == 'server' && matrix.engine == 'chromium'
