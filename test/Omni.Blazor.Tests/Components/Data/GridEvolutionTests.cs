@@ -224,4 +224,59 @@ public sealed class GridEvolutionTests : TestContextBase
         await grid.InvokeAsync(() => editors[0].Instance.ValueChanged.InvokeAsync(null));
         Assert.Empty(grid.Instance.CaptureViewState().Filters);
     }
+
+    [Fact]
+    public void ColumnMenu_ContextClick_SortsAndPinsWithoutCyclingSort()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.AllowColumnMenu, true).Add(g => g.Columns, Column(ColumnFilterType.Number)));
+        grid.Find("th[scope=col]").ContextMenu();
+        grid.FindAll("[role=menuitem]")[1].Click();
+        Assert.Equal("2", grid.Find("tbody tr").TextContent.Trim());
+        Assert.Empty(grid.FindAll("[role=menuitem]"));
+        grid.Find(".omni-popover-trigger").Click();
+        grid.FindAll("[role=menuitem]")[2].Click();
+        var state = grid.Instance.CaptureViewState();
+        Assert.Equal(FrozenPosition.Left, Assert.Single(state.Columns).Frozen);
+        Assert.Equal(SortDirection.Descending, Assert.Single(state.Sort).Direction);
+    }
+
+    [Fact]
+    public async Task DistinctFilter_MultipleKeys_RoundTripsTypedSelectionAndClears()
+    {
+        RenderFragment columns = b =>
+        {
+            b.OpenComponent<OmniDataGridColumn<int>>(0);
+            b.AddAttribute(1, "PropertyName", "N");
+            b.AddAttribute(2, "Property", (Func<int, object>)(x => x));
+            b.AddAttribute(3, "Filterable", true);
+            b.AddAttribute(4, "DistinctFilter", true);
+            b.CloseComponent();
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 1, 2, 3 })
+            .Add(g => g.AllowColumnFilter, true).Add(g => g.Columns, columns));
+        var filter = grid.FindComponent<OmniMultiSelect<object>>();
+        Assert.True(filter.Instance.Searchable);
+        Assert.Equal(new object[] { 1, 2, 3 }, filter.Instance.Items);
+        await grid.InvokeAsync(() => filter.Instance.ValueChanged.InvokeAsync(new object[] { 1, 3 }));
+        Assert.Equal(3, grid.FindAll("tbody tr").Count);
+        var state = grid.Instance.CaptureViewState();
+        await grid.InvokeAsync(() => filter.Instance.ValueChanged.InvokeAsync(null));
+        Assert.Equal(4, grid.FindAll("tbody tr").Count);
+        await grid.InvokeAsync(() => grid.Instance.ApplyViewStateAsync(state));
+        Assert.Equal(new object[] { 1, 3 }, filter.Instance.Value);
+        Assert.Equal(3, grid.FindAll("tbody tr").Count);
+    }
+
+    [Fact]
+    public void ApplyGridFilters_DistinctKeys_CombinesAlternativesAndRejectsEmptyList()
+    {
+        var schema = DataFilterSchema<string>.Create(b => b.Field(x => x.Length));
+        var source = new[] { "a", "bb", "ccc" }.AsQueryable();
+        var filter = new FilterDescriptor("Length", FilterOperator.Equals, null) { Values = [1, 3] };
+        var state = GridState<string>.Empty with { Filters = [filter] };
+        Assert.Equal(new[] { "a", "ccc" }, source.ApplyGridFilters(state, schema).ToArray());
+        Assert.Throws<InvalidOperationException>(() => source.ApplyGridFilters(
+            state with { Filters = [filter with { Values = [] }] }, schema));
+    }
 }

@@ -647,7 +647,10 @@ public partial class OmniDataGrid<TItem>
                 filter.Key.ResolvedPropertyName,
                 filter.Value.Operator,
                 Convert.ToString(filter.Value.Value, System.Globalization.CultureInfo.InvariantCulture),
-                Convert.ToString(filter.Value.SecondValue, System.Globalization.CultureInfo.InvariantCulture)))];
+                Convert.ToString(filter.Value.SecondValue, System.Globalization.CultureInfo.InvariantCulture))
+            {
+                Values = filter.Value.Values?.Select(PersistKeyText).ToArray()
+            })];
         DataGridGroupViewState[] groups = [.. _groupLevels.Select(group =>
             new DataGridGroupViewState(group.Column.ResolvedPropertyName, group.Interval))];
         return new DataGridViewState(columnStates, sorts, filters, groups, _search)
@@ -737,6 +740,13 @@ public partial class OmniDataGrid<TItem>
             if (!columns.TryGetValue(filter.Property, out OmniDataGridColumn<TItem>? column)
                 || !column.Filterable || !FilterOptions(column).Contains(filter.Operator))
                 continue;
+            if (filter.Values is { } values)
+            {
+                if (column.DistinctFilter && filter.Operator == FilterOperator.Equals &&
+                    RestoreKeys(column, values) is { Length: > 0 } keys)
+                    _filters[column] = new FilterDescriptor(filter.Property, filter.Operator, null) { Values = Array.AsReadOnly(keys) };
+                continue;
+            }
             var first = Unary(filter.Operator) ? null : ParseBound(column, filter.Value);
             var second = RangeOperator(filter.Operator) ? ParseBound(column, filter.SecondValue) : null;
             if ((!Unary(filter.Operator) && Missing(first)) || (RangeOperator(filter.Operator) && Missing(second)))

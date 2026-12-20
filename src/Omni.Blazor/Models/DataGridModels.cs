@@ -27,7 +27,11 @@ public sealed record DataGridFilterViewState(
     string Property,
     FilterOperator Operator,
     string? Value,
-    string? SecondValue = null);
+    string? SecondValue = null)
+{
+    /// <summary>When supplied, match any of these non-null keys with Equals.</summary>
+    public IReadOnlyList<string>? Values { get; init; }
+}
 
 /// <summary>Persistable grouping level, including an optional date hierarchy interval.</summary>
 public sealed record DataGridGroupViewState(
@@ -63,7 +67,11 @@ public sealed record FilterDescriptor(
     string Property,
     FilterOperator Operator,
     object? Value,
-    object? SecondValue = null);
+    object? SecondValue = null)
+{
+    /// <summary>When supplied, match any of these non-null keys with Equals.</summary>
+    public IReadOnlyList<object>? Values { get; init; }
+}
 
 /// <summary>
 /// Resultado de agregação por grupo. Caso o consumidor server-side retorne

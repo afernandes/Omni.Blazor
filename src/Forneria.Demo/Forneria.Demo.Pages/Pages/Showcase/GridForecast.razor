@@ -2,13 +2,13 @@
                  Description="Alterne entre 100 e 500 colunas, filtre pelo código e edite a referência. O editor continua ativo ao percorrer os períodos.">
     <section data-testid="grid-forecast">
         <OmniCheckBox @bind-Value="_extended" Label="Exibir 500 colunas" />
-        <OmniDataGrid @key="_extended" TItem="int" Data="@_codes" AllowColumnFilter AllowColumnReorder
+        <OmniDataGrid @key="_extended" TItem="int" Data="@_codes" AllowColumnFilter AllowColumnMenu AllowColumnReorder
                       AllowPaging PageSize="2" PageSizeOptions="@Sizes" PersistPaging VirtualizeColumns
                       EditMode="DataGridEditMode.Row" RowUpdated="Save">
             <Columns>
                 <OmniDataGridColumn TItem="int" Title="Código" PropertyName="Code" Width="180px" Property="@(id => id)"
                                     Filterable FilterType="ColumnFilterType.Number" FilterOperators="@Equality" />
-                <OmniDataGridColumn TItem="int" Title="Referência" Width="20%" PropertyName="Reference" Property="@(id => _names[id])">
+                <OmniDataGridColumn TItem="int" Title="Referência" Filterable DistinctFilter Width="20%" PropertyName="Reference" Property="@(id => _names[id])">
                     <EditTemplate Context="id">
                         <ForecastEditor @key="id" @ref="_editor" Initial="@_names[id]" />
                     </EditTemplate>

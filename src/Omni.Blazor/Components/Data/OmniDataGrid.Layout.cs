@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Components;
 
+using Omni.Blazor.Models;
+
 namespace Omni.Blazor.Components;
 
 public partial class OmniDataGrid<TItem>
@@ -42,5 +44,39 @@ public partial class OmniDataGrid<TItem>
         RecomputeFrozenStyles();
         StateHasChanged();
         await NotifyViewStateChangedAsync();
+    }
+
+    /// <summary>Enable header actions by button, context click or Shift+F10.</summary>
+    [Parameter] public bool AllowColumnMenu { get; set; }
+
+    private OmniDataGridColumn<TItem>? _menuColumn;
+
+    private void SetMenu(OmniDataGridColumn<TItem> column, bool open)
+    {
+        if (open && AllowColumnMenu) _menuColumn = column;
+        else if (_menuColumn == column) _menuColumn = null;
+    }
+
+    private async Task SortColumnAsync(OmniDataGridColumn<TItem> column, SortDirection direction)
+    {
+        _sorts.Clear();
+        _sorts.Add((column, direction));
+        _page = 0;
+        _shapeMutation++;
+        await ApplyAndRenderAsync();
+        await NotifyViewStateChangedAsync();
+    }
+
+    private async Task PinAsync(OmniDataGridColumn<TItem> column, FrozenPosition? edge)
+    {
+        column.SetFrozen(edge);
+        RecomputeFrozenStyles();
+        await NotifyViewStateChangedAsync();
+    }
+
+    private Task RunMenuAsync(Func<Task> action)
+    {
+        _menuColumn = null;
+        return action();
     }
 }

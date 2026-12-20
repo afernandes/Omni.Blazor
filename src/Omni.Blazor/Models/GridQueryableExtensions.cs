@@ -21,6 +21,7 @@ public static class GridQueryableExtensions
         if (state.Filters.Count == 0) return source;
 
         var rules = new List<DataFilterQueryRule>(state.Filters.Count);
+        var remaining = schema.MaximumRules;
         foreach (var filter in state.Filters)
         {
             if (!schema.TryGetField(filter.Property, out var field) || field is null ||
@@ -35,6 +36,17 @@ public static class GridQueryableExtensions
                     Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.UInt64)
                     throw new InvalidOperationException("Fractional bounds cannot be rounded to an integer.");
                 return field.SerializeValue(value);
+            }
+
+            remaining -= filter.Values?.Count ?? 1;
+            if (remaining < 0) throw new InvalidOperationException("Too many column filters.");
+            if (filter.Values is { } keys)
+            {
+                if (filter.Operator != FilterOperator.Equals || keys.Count == 0 || keys.Any(key => key is null))
+                    throw new InvalidOperationException("Invalid distinct filter.");
+                rules.Add(DataFilterQueryRule.Nested(new DataFilterQueryGroup(FilterLogic.Or,
+                    keys.Select(key => DataFilterQueryRule.Condition(field.Id, FilterOperator.Equals, Bound(key))).ToArray())));
+                continue;
             }
 
             rules.Add(DataFilterQueryRule.Condition(field.Id, filter.Operator,

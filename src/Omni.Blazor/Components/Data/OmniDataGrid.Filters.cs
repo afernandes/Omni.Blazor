@@ -88,6 +88,40 @@ public partial class OmniDataGrid<TItem>
             else
                 next = descriptor;
         }
+        await ApplyColumnFilterAsync(col, next);
+    }
+
+    private static object? FilterKey(OmniDataGridColumn<TItem> column, TItem item) =>
+        column.FilterSelector is not null ? column.FilterSelector(item) :
+        column.Property is not null ? column.Property(item) : column.GetCellText(item);
+
+    private IEnumerable<object>? DistinctKeys(OmniDataGridColumn<TItem> column)
+    {
+        if (column.FilterOptionsProvider is not null) return null;
+        return (column.FilterSelectOptions ?? Data?.Select(item => FilterKey(column, item)).OfType<object>()
+            ?? throw new InvalidOperationException("Remote distinct filters require an options source.")).Distinct().ToArray();
+    }
+
+    private Task SelectKeysAsync(OmniDataGridColumn<TItem> column, IEnumerable<object>? selection)
+    {
+        var keys = selection?.OfType<object>().Distinct().ToArray();
+        return ApplyColumnFilterAsync(column, keys is not { Length: > 0 } ? null :
+            new FilterDescriptor(column.ResolvedPropertyName, FilterOperator.Equals, null) { Values = Array.AsReadOnly(keys) });
+    }
+
+    private static string PersistKeyText(object key) => key is DateTime date
+        ? date.ToString("O", CultureInfo.InvariantCulture) : Convert.ToString(key, CultureInfo.InvariantCulture) ?? "";
+
+    private object[] RestoreKeys(OmniDataGridColumn<TItem> column, IReadOnlyList<string> values)
+    {
+        if (DistinctKeys(column) is { } options)
+            return options.Where(key => values.Contains(PersistKeyText(key))).ToArray();
+        return values.Select(value => column.ParseFilterKey is null ? value : column.ParseFilterKey(value))
+            .OfType<object>().Distinct().ToArray();
+    }
+
+    private async Task ApplyColumnFilterAsync(OmniDataGridColumn<TItem> col, FilterDescriptor? next)
+    {
         if (_filters.GetValueOrDefault(col) == next)
         {
             StateHasChanged();

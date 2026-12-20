@@ -257,6 +257,8 @@
                             var hi = slot.Index;
                             <th @key="c" id="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
                                 aria-sort="@PrimarySortDirection(c)"
+                                @oncontextmenu:preventDefault="AllowColumnMenu"
+                                @oncontextmenu="@(() => SetMenu(c, true))"
                                 draggable="@(AllowColumnReorder ? "true" : null)"
                                 @ondragstart="@(() => _moving = AllowColumnReorder ? c : null)"
                                 @ondragover:preventDefault="AllowColumnReorder"
@@ -296,6 +298,53 @@
                                     @if (c.HeaderTemplate is { } header) { @header }
                                     else { @c.Title }
                                 }
+                                @if (AllowColumnMenu)
+                                {
+                                    <span @onclick:stopPropagation="true">
+                                        <OmniPopover Open="@(_menuColumn == c)" OpenChanged="@(open => SetMenu(c, open))">
+                                            <Trigger>
+                                                <OmniButton IconOnly Icon="more-horizontal" Size="ComponentSize.Sm"
+                                                            aria-label="@($"{Texts.GridColumnMenu} {c.Title ?? c.ResolvedPropertyName}")"
+                                                            aria-expanded="@(_menuColumn == c ? "true" : "false")" />
+                                            </Trigger>
+                                            <ChildContent>
+                                                <OmniMenu>
+                                                    @if (AllowSorting && c.Sortable && !string.IsNullOrWhiteSpace(c.ResolvedPropertyName))
+                                                    {
+                                                        <OmniMenuItem Text="@Texts.GridAscending" OnClick="@(_ => RunMenuAsync(() => SortColumnAsync(c, SortDirection.Ascending)))" />
+                                                        <OmniMenuItem Text="@Texts.GridDescending" OnClick="@(_ => RunMenuAsync(() => SortColumnAsync(c, SortDirection.Descending)))" />
+                                                    }
+                                                    @if (AllowColumnFilter && _filters.ContainsKey(c))
+                                                    {
+                                                        <OmniMenuItem Text="@Texts.GridClearFilter" OnClick="@(_ => RunMenuAsync(() => SetFilterAsync(c, null, null, null)))" />
+                                                    }
+                                                    @if (AllowGrouping && c.Groupable)
+                                                    {
+                                                        var grouped = _groupLevels.Any(level => level.Column == c);
+                                                        <OmniMenuItem Text="@(grouped ? Texts.RemoveGrouping : Texts.GridGroup)"
+                                                                      OnClick="@(_ => RunMenuAsync(() => grouped ? UngroupAsync(c) : AddGroupColumnAsync(c)))" />
+                                                    }
+                                                    @if (c.EffectiveFrozen != FrozenPosition.Left)
+                                                    {
+                                                        <OmniMenuItem Text="@Texts.GridPinLeft" OnClick="@(_ => RunMenuAsync(() => PinAsync(c, FrozenPosition.Left)))" />
+                                                    }
+                                                    @if (c.EffectiveFrozen != FrozenPosition.Right)
+                                                    {
+                                                        <OmniMenuItem Text="@Texts.GridPinRight" OnClick="@(_ => RunMenuAsync(() => PinAsync(c, FrozenPosition.Right)))" />
+                                                    }
+                                                    @if (c.EffectiveFrozen is not null)
+                                                    {
+                                                        <OmniMenuItem Text="@Texts.GridUnpin" OnClick="@(_ => RunMenuAsync(() => PinAsync(c, null)))" />
+                                                    }
+                                                    @if (AllowColumnVisibility && c.CanHide && _columns.Count(IsVisibleColumn) > 1)
+                                                    {
+                                                        <OmniMenuItem Text="@Texts.GridHide" OnClick="@(_ => RunMenuAsync(() => ToggleColumn(c, false)))" />
+                                                    }
+                                                </OmniMenu>
+                                            </ChildContent>
+                                        </OmniPopover>
+                                    </span>
+                                }
                                 @if (AllowColumnResize && c.Resizable)
                                 {
                                     <span class="omni-grid-resizer" title="@Texts.ResizeColumn"
@@ -329,7 +378,16 @@
                                     continue;
                                 }
                                 <td @key="c" headers="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" class="@($"omni-grid-filter-cell {CellCss(c)}")" style="@CellStyle(c)">
-                                    @if (c.Filterable)
+                                    @if (c.Filterable && c.DistinctFilter && FilterOptions(c).Contains(FilterOperator.Equals))
+                                    {
+                                        @c.FilterTemplate
+                                        <OmniMultiSelect TValue="object" Items="@DistinctKeys(c)" ItemsProvider="@c.FilterOptionsProvider"
+                                                         Searchable TextSelector="@FilterOptionText" Placeholder="@Texts.FilterPlaceholder"
+                                                         aria-label="@($"{Texts.FilterPlaceholder} {c.Title ?? c.ResolvedPropertyName}")"
+                                                         Value="@(_filters.GetValueOrDefault(c)?.Values)"
+                                                         ValueChanged="@(keys => SelectKeysAsync(c, keys))" />
+                                    }
+                                    else if (c.Filterable)
                                     {
                                         @c.FilterTemplate
                                         var ops = FilterOptions(c);
@@ -1668,7 +1726,8 @@
 
     private static bool MatchesFilter(TItem item, OmniDataGridColumn<TItem> col, FilterDescriptor f)
     {
-        object? raw = col.FilterSelector is not null ? col.FilterSelector(item) : col.Property is not null ? col.Property(item) : col.GetCellText(item);
+        object? raw = FilterKey(col, item);
+        if (f.Values is { } keys) return raw is not null && keys.Contains(raw);
         if (col.FilterType == ColumnFilterType.Date)
             raw = raw switch
             {

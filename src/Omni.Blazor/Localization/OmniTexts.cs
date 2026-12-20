@@ -298,6 +298,24 @@ public class OmniTexts
     public string PivotMoveToColumns { get => Resolve(nameof(PivotMoveToColumns), _valueForPivotMoveToColumns); set => _valueForPivotMoveToColumns = value; }
     private string _valueForPivotMoveToRows = "Mover para linhas";
     public string PivotMoveToRows { get => Resolve(nameof(PivotMoveToRows), _valueForPivotMoveToRows); set => _valueForPivotMoveToRows = value; }
+    private string _valueForGridAscending = "Ordem crescente";
+    public string GridAscending { get => Resolve(nameof(GridAscending), _valueForGridAscending); set => _valueForGridAscending = value; }
+    private string _valueForGridDescending = "Ordem decrescente";
+    public string GridDescending { get => Resolve(nameof(GridDescending), _valueForGridDescending); set => _valueForGridDescending = value; }
+    private string _valueForGridPinLeft = "Fixar à esquerda";
+    public string GridPinLeft { get => Resolve(nameof(GridPinLeft), _valueForGridPinLeft); set => _valueForGridPinLeft = value; }
+    private string _valueForGridPinRight = "Fixar à direita";
+    public string GridPinRight { get => Resolve(nameof(GridPinRight), _valueForGridPinRight); set => _valueForGridPinRight = value; }
+    private string _valueForGridUnpin = "Desafixar";
+    public string GridUnpin { get => Resolve(nameof(GridUnpin), _valueForGridUnpin); set => _valueForGridUnpin = value; }
+    private string _valueForGridHide = "Ocultar coluna";
+    public string GridHide { get => Resolve(nameof(GridHide), _valueForGridHide); set => _valueForGridHide = value; }
+    private string _valueForGridGroup = "Agrupar por coluna";
+    public string GridGroup { get => Resolve(nameof(GridGroup), _valueForGridGroup); set => _valueForGridGroup = value; }
+    private string _valueForGridClearFilter = "Limpar filtro";
+    public string GridClearFilter { get => Resolve(nameof(GridClearFilter), _valueForGridClearFilter); set => _valueForGridClearFilter = value; }
+    private string _valueForGridColumnMenu = "Menu da coluna";
+    public string GridColumnMenu { get => Resolve(nameof(GridColumnMenu), _valueForGridColumnMenu); set => _valueForGridColumnMenu = value; }
     private string _valueForPivotRows = "Linhas";
     public string PivotRows { get => Resolve(nameof(PivotRows), _valueForPivotRows); set => _valueForPivotRows = value; }
     private string _valueForPivotOrder = "Ordenar linhas por";
@@ -1546,6 +1564,15 @@ public class OmniTexts
         PivotColumns = "Columns",
         PivotMoveToColumns = "Move to columns",
         PivotMoveToRows = "Move to rows",
+        GridAscending = "Sort ascending",
+        GridDescending = "Sort descending",
+        GridPinLeft = "Pin left",
+        GridPinRight = "Pin right",
+        GridUnpin = "Unpin",
+        GridHide = "Hide column",
+        GridGroup = "Group by column",
+        GridClearFilter = "Clear filter",
+        GridColumnMenu = "Column menu",
         PivotRows = "Rows",
         PivotOrder = "Sort rows by",
         GridPageSize = "Rows per page",
