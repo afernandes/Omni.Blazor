@@ -238,6 +238,31 @@ ns.viewportHeight = function () {
 
   // Keep focus on the combobox. Scroll the panel only, never the document.
   // The panel listener is attached too late to cancel the opening arrow key.
+  // React to the Blazor DOM patch without waiting for a second server round trip.
+  // Only direct children can replace the panel. Option changes are handled inside it.
+  function watchOptionPanel(trigger, selector) {
+    const root = trigger.parentElement;
+    let current = null;
+    let registration = null;
+    function sync() {
+      const panel = root.querySelector(selector);
+      if (panel === current) return;
+      registration?.dispose();
+      current = panel;
+      registration = panel ? ns.mountOptionPanel(panel) : null;
+    }
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { childList: true });
+    sync();
+    return {
+      dispose() {
+        observer.disconnect();
+        registration?.dispose();
+        registration = current = null;
+      }
+    };
+  }
+
   ns.mountSelectTrigger = function (trigger) {
     if (!trigger) return null;
     function onKey(event) {
@@ -246,7 +271,13 @@ ns.viewportHeight = function () {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') event.preventDefault();
     }
     trigger.addEventListener('keydown', onKey);
-    return { dispose: () => trigger.removeEventListener('keydown', onKey) };
+    const panels = watchOptionPanel(trigger, ':scope > .omni-select-panel');
+    return {
+      dispose() {
+        trigger.removeEventListener('keydown', onKey);
+        panels.dispose();
+      }
+    };
   };
 
   ns.mountOptionPanel = function (panel) {

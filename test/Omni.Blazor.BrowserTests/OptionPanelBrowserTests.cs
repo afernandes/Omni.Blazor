@@ -106,4 +106,46 @@ public sealed class OptionPanelBrowserTests(BrowserFixture fixture)
         Assert.Null(await trigger.GetAttributeAsync("aria-activedescendant"));
         await Expect(trigger).ToBeFocusedAsync();
     }
+    [Fact]
+    public async Task MountSelectTrigger_PanelReplacedOrDisposed_ReleasesPreviousNavigation()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var states = await page.EvaluateAsync<bool[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const root = document.body.appendChild(document.createElement('div'));
+                const trigger = root.appendChild(document.createElement('button'));
+                trigger.setAttribute('role', 'combobox');
+                const panel = document.createElement('div');
+                panel.className = 'omni-select-panel';
+                const handled = () => !trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', cancelable: true }));
+                const handle = invoke('mountSelectTrigger', [trigger]);
+                try {
+                    const results = [handled()];
+                    root.append(panel);
+                    await Promise.resolve();
+                    results.push(handled());
+                    const replacement = panel.cloneNode();
+                    panel.replaceWith(replacement);
+                    await Promise.resolve();
+                    results.push(handled());
+                    replacement.remove();
+                    await Promise.resolve();
+                    results.push(handled());
+                    root.append(panel);
+                    await Promise.resolve();
+                    handle.dispose();
+                    results.push(handled());
+                    return results;
+                } finally {
+                    handle.dispose();
+                    root.remove();
+                }
+            }
+            """);
+        Assert.Equal(new[] { false, true, true, false, false }, states);
+    }
 }

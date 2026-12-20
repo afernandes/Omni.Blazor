@@ -55,8 +55,7 @@
 
     @if (_open)
     {
-        <div @ref="_panel"
-             class="omni-select-panel"
+        <div class="omni-select-panel"
              @onclick:stopPropagation>
             <div id="@($"{_id}-listbox")" role="listbox" aria-label="@EffectiveAriaLabel(selectedText)"
                  aria-busy="@(_loading ? "true" : "false")">
