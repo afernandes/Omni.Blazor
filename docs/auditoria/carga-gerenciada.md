@@ -65,6 +65,47 @@ Para repetir localmente, instale Playwright 1.66.0 e Chromium e execute os coman
 fluxo. Com cada host de carga iniciado separadamente, use
 `python benchmarks/Omni.Blazor.ManagedLoad/measure.py http://127.0.0.1:53975` e salve a
 saída UTF-8 em `artifacts/managed/server.jsonl` ou `artifacts/managed/wasm.jsonl`.
+Ainda com cada host ativo, execute `python benchmarks/Omni.Blazor.ManagedLoad/extended.py http://127.0.0.1:53975 100`
+e salve a saída em `artifacts/managed/server-extended.jsonl`. Para WASM, use 6 em vez de 100
+e grave `artifacts/managed/wasm-extended.jsonl`.
 Execute `python scripts/summarize_managed_load.py artifacts/managed` no mesmo commit.
 Para a matriz de estabilidade, substitua o argumento final de navegador por
 `firefox` ou `webkit` após instalar o motor correspondente.
+
+## Validação isolada e latência do provedor
+
+No controle de 500 campos, o clique pertence à página que constrói o formulário. Na variante
+isolada, ValidationProbe recebe uma função que chama o mesmo OmniForm.ValidateAsync e
+atualiza seu próprio contador. O contador de construção da lista passou de 500 para zero.
+Ele conta avaliações de FieldId pelo componente pai. Cada campo ainda pode renderizar
+quando sua validade muda. O teste exige 500 inputs com aria-invalid e, após edição, 499.
+
+| Host | Operação | Página (ms) | Ação isolada (ms) |
+|---|---|---:|---:|
+| WASM | Validar | 195,8 | 84,9 |
+| WASM | Revalidar | 141,5 | 32,1 |
+| Server | Validar | 25,9 | 13,8 |
+| Server | Revalidar | 15,6 | 16,2 |
+
+Referência local em Chromium, três ciclos após aquecimento por variante. O controle
+roda primeiro, portanto aquecimento adicional pode favorecer a segunda variante.
+O ganho depende da composição da página. Não há alteração global na API de validação.
+O relatório emite aviso se a mediana isolada igualar ou superar a de controle, como
+ocorreu na revalidação Server. Reconstrução da lista na variante isolada, referências
+retidas e divergências de validade interrompem a execução.
+
+Em outra execução Server, 100 ciclos isolados de montagem e remoção deixaram zero
+formulários monitorados vivos após duas coletas. A mediana do heap após remoção foi
+18.224.128 bytes nos dez primeiros ciclos e 16.012.964 nos dez últimos. O ensaio
+não mede sessões concorrentes ou retenção de outros objetos.
+
+O DataProvider simula atrasos com Task.Delay cancelável e devolve até 1.000 registros
+de 100 mil declarados. A virtualização limita o DOM dentro dessa janela. Não há rede
+externa ou paginação remota contínua por rolagem neste ensaio. Para atrasos de 25,
+125 e 300 ms, a primeira linha chegou em 188,9 / 146,8 / 325,9 ms no Server e
+134,1 / 159,1 / 351,7 ms no WASM. Uma amostra por atraso, com inicialização na
+primeira abertura e 18 células de dados observadas em cada cenário estabilizado.
+
+Na auditoria de descarte, o Popover interrompia a remoção dos registros restantes
+quando o cancelamento ocorria durante a remoção de clique externo ou Escape. A
+limpeza independente passou nos dois testes que falharam antes da correção.

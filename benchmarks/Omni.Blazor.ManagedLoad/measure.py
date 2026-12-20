@@ -6,8 +6,8 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
 
-def measure(page, selector, condition):
-    return page.evaluate("""([selector, condition]) => new Promise((resolve, reject) => {
+def measure(page, selector, condition, expected=None):
+    return page.evaluate("""([selector, condition, expected]) => new Promise((resolve, reject) => {
         const root = document.getElementById('managed-load');
         const observer = new MutationObserver(check);
         const timeout = setTimeout(() => {
@@ -15,7 +15,8 @@ def measure(page, selector, condition):
             reject(new Error(condition + ' was not rendered'));
         }, 15000);
         function check() {
-            if (!document.querySelector(condition)) return;
+            const node = root.querySelector(condition);
+            if (!node || (expected !== null && !node.textContent.includes(expected))) return;
             observer.disconnect();
             clearTimeout(timeout);
             resolve(performance.now() - start);
@@ -24,7 +25,7 @@ def measure(page, selector, condition):
         const start = performance.now();
         document.querySelector(selector).click();
         check();
-    })""", [selector, condition])
+    })""", [selector, condition, expected])
 
 
 def sample(page):
@@ -45,25 +46,37 @@ def released(page):
     raise AssertionError(f"{live} components still alive after five samples")
 
 
-def forms(page, size):
+def forms(page, size, inspect=False):
     before, _ = sample(page)
     render = measure(page, f"#size-{size}", f"#field-{size}")
     if page.locator("#managed-load input[id^=field-]").count() != size:
         raise AssertionError("Missing fields")
     mounted, _ = sample(page)
+
+    def built():
+        return int(page.locator("#built").get_attribute("data-count"))
+
+    start = built() if inspect else 0
     validate = measure(page, "#validate", '#errors[data-pass="1"]')
     if int(page.locator("#errors").inner_text()) != size:
         raise AssertionError("Validation did not cover all fields")
+    rebuilt = built() - start if inspect else 0
+    invalid = page.locator('#managed-load input[aria-invalid="true"]')
+    if inspect and invalid.count() != size:
+        raise AssertionError("Missing invalid states")
     field = page.locator("#field-1")
     field.fill("Alterado")
     field.blur()
     edited = measure(page, "#validate", '#errors[data-pass="2"]')
     if int(page.locator("#errors").inner_text()) != size - 1:
         raise AssertionError("Edit did not clear exactly one validation error")
+    if inspect and (invalid.count() != size - 1 or field.get_attribute("aria-invalid") == "true"):
+        raise AssertionError("Invalid field state after editing")
     page.locator("#release").click()
     field.wait_for(state="detached")
     immediate, after, live, checks = released(page)
-    return dict(size=size, before=before, mounted=mounted, immediate=immediate, after=after, live=live, checks=checks,
+    return dict(size=size, rebuilt=rebuilt if inspect else None, before=before, mounted=mounted,
+                immediate=immediate, after=after, live=live, checks=checks,
                 renderMs=render, validateMs=validate, revalidateMs=edited)
 
 

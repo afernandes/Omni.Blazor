@@ -1,6 +1,6 @@
 import unittest
 
-from summarize_managed_load import SIZES, summarize
+from summarize_managed_load import SIZES, compare_validation, summarize
 
 
 class ManagedLoadTests(unittest.TestCase):
@@ -27,3 +27,15 @@ class ManagedLoadTests(unittest.TestCase):
                         dict(renderMs=-1), dict(editMs=float("nan"))):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 list(summarize([*self.samples[:-1], self.samples[-1] | invalid]))
+
+
+    def test_compare_validation_PairedControls_ExcludesWarmupAndLongTail(self):
+        rows = [dict(size=500, isolated=isolated, rebuilt=0 if isolated else 500, live=0,
+                     iteration=i, validateMs=i if isolated else 10, revalidateMs=i * 2)
+                for isolated in (True, False) for i in range(8)]
+        self.assertEqual(compare_validation(rows), [(10, 2), (4, 4)])
+        for invalid in (dict(rebuilt=500), dict(live=1), dict(validateMs=float("nan"))):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                compare_validation([rows[0] | invalid, *rows[1:]])
+        with self.assertRaises(ValueError):
+            compare_validation(rows[1:])

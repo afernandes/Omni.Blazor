@@ -43,6 +43,27 @@ def summarize(samples):
         ]
 
 
+def compare_validation(samples):
+    groups = {False: {}, True: {}}
+    for row in samples:
+        if "delay" in row:
+            continue
+        isolated, index = row["isolated"], row["iteration"]
+        if row["size"] != 500 or row["live"] or index in groups[isolated]:
+            raise ValueError("Invalid paired sample")
+        if row["rebuilt"] != (0 if isolated else 500):
+            raise ValueError("Unexpected field list rebuild count")
+        for key in ("validateMs", "revalidateMs"):
+            if not math.isfinite(row[key]) or row[key] < 0:
+                raise ValueError("Invalid validation latency")
+        groups[isolated][index] = row
+    if any(not set(range(4)).issubset(group) for group in groups.values()):
+        raise ValueError("Missing paired validation samples")
+    return [(median(groups[False][i][key] for i in range(1, 4)),
+             median(groups[True][i][key] for i in range(1, 4)))
+            for key in ("validateMs", "revalidateMs")]
+
+
 def report(directory, version, commit):
     lines = [
         f"## Carga gerenciada · {version} (`{commit}`)", "",
@@ -57,6 +78,13 @@ def report(directory, version, commit):
                 lines.append(f"| {host} | {size} | {render:.1f} | {first:.1f} | {second:.1f} | {mounted} | {after} | {checks} |")
     lines.extend(["", "32 ciclos completos, sem referências monitoradas vivas na última coleta de cada ciclo. "
                   "O heap inclui o runtime e pode variar entre execuções.", ""])
+    for host in ("server", "wasm"):
+        with (directory / f"{host}-extended.jsonl").open(encoding="utf-8-sig") as stream:
+            pairs = compare_validation(map(json.loads, stream))
+        for name, (control, isolated) in zip(("validação", "revalidação"), pairs):
+            lines.append(f"- {host} · {name} de 500 campos · página {control:.1f} ms · ação isolada {isolated:.1f} ms")
+            if isolated >= control:
+                print(f"::warning::{host} {name} sem ganho frente ao controle local")
     return "\n".join(lines)
 
 

@@ -177,13 +177,18 @@ public partial class OmniPopover
     {
         if (!_requiresJsCleanup) return;
         _requiresJsCleanup = false;
-        try
-        {
-            await JS.InvokeVoidAsync("unregisterClickOutside", _id);
-            await JS.InvokeVoidAsync("unregisterEsc", _id);
-            await JS.InvokeVoidAsync("popoverUnregister", _wrapRef);
-        }
-        catch { }
+        await UnregisterAsync("unregisterClickOutside", _id);
+        await UnregisterAsync("unregisterEsc", _id);
+        await UnregisterAsync("popoverUnregister", _wrapRef);
+    }
+
+    private async ValueTask UnregisterAsync(string method, object target)
+    {
+        // A failed registration cleanup must not strand the remaining handlers.
+        try { await JS.InvokeVoidAsync(method, target); }
+        catch (OperationCanceledException) { }
+        catch (JSException) { }
+        catch (InvalidOperationException) { }
     }
 
     public async ValueTask DisposeAsync()
