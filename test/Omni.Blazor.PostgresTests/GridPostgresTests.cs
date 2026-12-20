@@ -55,6 +55,26 @@ public sealed class GridPostgresTests
     }
 
     [Fact]
+    public void ApplyGridSort_UnknownRepeatedOrMissingDirection_RejectsRequest()
+    {
+        var query = Array.Empty<Produto>().AsQueryable();
+        var fields = new Dictionary<string, System.Linq.Expressions.Expression<Func<Produto, object?>>>
+        {
+            ["Preco"] = x => x.Preco
+        };
+        foreach (var sorts in new SortDescriptor[][]
+        {
+            [new("Unknown", SortDirection.Ascending)],
+            [new("Preco", SortDirection.None)],
+            [new("Preco", SortDirection.Ascending), new("Preco", SortDirection.Descending)]
+        })
+        {
+            var state = GridState<Produto>.Empty with { Sort = sorts };
+            Assert.Throws<InvalidOperationException>(() => query.ApplyGridSort(state, fields, x => x.Id));
+        }
+    }
+
+    [Fact]
     public void ApplyGridFilters_InvalidInput_RejectsUnknownFieldsAndRounding()
     {
         var query = Array.Empty<Produto>().AsQueryable();

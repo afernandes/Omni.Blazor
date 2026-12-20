@@ -10,8 +10,10 @@ import tempfile
 
 def main():
     root = Path(__file__).resolve().parent.parent
-    binary = os.getenv("PG_BIN") or Path(shutil.which("pg_ctl") or "pg_ctl").parent
-    binary = Path(binary)
+    pg_ctl = shutil.which("pg_ctl")
+    if not pg_ctl and not os.getenv("PG_BIN"):
+        raise SystemExit("Set PG_BIN to the directory containing initdb and pg_ctl.")
+    binary = Path(os.environ["PG_BIN"]) if os.getenv("PG_BIN") else Path(pg_ctl).parent
     with tempfile.TemporaryDirectory(prefix="omni-grid-") as directory:
         folder = Path(directory)
         data = folder / "data"
