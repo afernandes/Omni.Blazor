@@ -1,5 +1,7 @@
 # 19 · Roadmap incremental
 
+[Rolagem remota contínua do OmniDataGrid](grade-janelas-remotas.md)
+
 [Validação dos editores, janelas remotas e circuitos simultâneos](validacao-janelas-circuitos.md)
 
 [Carga gerenciada, concorrência e recuperação](carga-gerenciada.md)

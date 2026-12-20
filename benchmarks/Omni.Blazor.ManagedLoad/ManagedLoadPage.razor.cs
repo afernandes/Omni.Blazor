@@ -15,7 +15,17 @@ public partial class ManagedLoadPage
     private long _bytes;
     private readonly Guid _instance = Guid.NewGuid();
     private bool _ready, _isolated, _windows;
-    private int _built, _delay;
+    private int _built, _delay, _total;
+
+    private async ValueTask<GridLoadResult<LoadField>> ContinuousAsync(GridState<LoadField> state, CancellationToken token)
+    {
+        int total = _total;
+        await Task.Delay(state.Skip == 0 ? 25 : state.Skip > total / 2 ? 120 : 300, token);
+        int count = Math.Clamp(total - state.Skip, 0, state.Top);
+        var rows = Enumerable.Range(state.Skip + 1, count)
+            .Select(i => new LoadField(i) { Value = $"Item {i}" }).ToArray();
+        return new GridLoadResult<LoadField>(rows, total);
+    }
     private static readonly int[] Delays = [25, 125, 300];
 
     private string FieldId(LoadField field)
@@ -93,6 +103,7 @@ public partial class ManagedLoadPage
         Complete();
         _delay = 0;
         _windows = false;
+        _total = 0;
         if (_grid is not null) _released.Add(new WeakReference(_grid));
         _grid = null;
         _rows = [];
