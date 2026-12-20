@@ -165,6 +165,10 @@ public sealed class InteractionMetricsBrowserTests(BrowserFixture fixture, ITest
             var elapsed = await trigger.EvaluateAsync<double>("el => el.openFrame");
             Assert.True(elapsed >= 0);
             if (i >= 2) values.Add(elapsed);
+            // WebKit does not necessarily focus a clicked button. Send Escape
+            // after the picker owns focus, outside the measured interval.
+            if (route == "entity-picker")
+                await Expect(visible.Locator("input[role=combobox]")).ToBeFocusedAsync();
             await page.Keyboard.PressAsync("Escape");
             await Expect(visible).ToHaveCountAsync(0);
         }

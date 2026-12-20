@@ -31,6 +31,18 @@ public sealed class OmniEntityPickerTests : TestContextBase
     }
 
     [Fact]
+    public void OnPanelKeyDown_CursorNavigation_DoesNotRenderPickerAgain()
+    {
+        var cut = RenderLocal(1);
+        cut.Find("button.omni-entity-picker-trigger").Click();
+        var renders = cut.RenderCount;
+
+        cut.Find(".omni-entity-picker-panel").KeyDown(new KeyboardEventArgs { Key = "End" });
+
+        Assert.Equal(renders, cut.RenderCount);
+    }
+
+    [Fact]
     public void OnPanelKeyDown_EscapeDuringStartup_IgnoresCompositionThenCloses()
     {
         var cut = RenderLocal(1);
