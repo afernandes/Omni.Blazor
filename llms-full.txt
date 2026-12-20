@@ -347,6 +347,7 @@ Parameters:
 - `AllowCellEditing`: bool — Use F2 or double-click to edit text cells. Requires range selection and both paste callbacks.
 - `AllowCellRange`: bool — Enable rectangular selection and plain TSV copying for the current flat data page. Grouped, hierarchical and active row editors are excluded.
 - `AllowColumnFilter`: bool — Habilita uma linha de filtros por coluna abaixo do header. Só colunas com Filterable exibem o input.
+- `AllowColumnMenu`: bool — Enable header actions by button, context click or Shift+F10.
 - `AllowColumnReorder`: bool — Allow moving columns with the settings buttons or by dragging a header.
 - `AllowColumnResize`: bool — Lets the user resize columns by dragging the right edge of a header cell.
 - `AllowColumnVisibility`: bool — Shows the column visibility menu in the toolbar.
@@ -358,6 +359,7 @@ Parameters:
 - `AllowMultipleRanges`: bool — Keep previous selections when Ctrl or Command is held. Copy and paste use the primary rectangle.
 - `AllowPaging`: bool — Liga a paginação no rodapé. Default true. Ignorado quando Virtualize está ativo.
 - `AllowSearch`: bool — Mostra o campo de busca textual na toolbar. Default false.
+- `AllowSelectAllResults`: bool — Allow selecting all server results with exclusions. Requires multi-selection and a unique KeySelector.
 - `AllowSorting`: bool — Permite ordenar clicando no header das colunas Sortable. Default true.
 - `AriaLabel`: string — Optional accessible label for the flat data grid.
 - `AutoCollapseGroupsThreshold`: int — Acima de quantos grupos de primeiro nível o agrupamento nasce COLAPSADO. Default 100. Sem isso, o primeiro render depois de arrastar uma coluna é sempre o conjunto inteiro aberto — agrupar 200 mil linhas por dia significa achatar as 200 mil de uma vez só para o usuário fechar tudo em seguida. Valores <= 0 desligam o auto-colapso.
@@ -427,7 +429,9 @@ Parameters:
 - `SelectionFollowsFocus`: bool — When true, moving keyboard focus with ArrowUp/ArrowDown/Home/End also changes SelectedItem. When false, Enter or Space commits the focused row, matching the Radzen-style interaction. Default true.
 - `ShowAggregateRow`: bool — Renderiza uma linha de agregação (<tfoot>) somando/contando/etc. colunas que definam Aggregate. Em modo server-side, valores vêm de Aggregates; client-side, calculados sobre o dataset filtrado completo (não só a página atual).
 - `ShowGroupFooters`: bool — Renders a per-group aggregate footer row (reuses each column's Aggregate). Requires aggregated columns.
+- `ValidateCell`: Func<DataGridCellChange<TItem>, string> — Validate each staged cell. Return a message to block commit while retaining the editable draft.
 - `ValidatePaste`: Func<IReadOnlyList<DataGridCellChange<TItem>>, string> — Validate the complete proposed rectangle without mutating rows. Return null to accept or an explanation to reject. Required for paste.
+- `ViewNames`: IReadOnlyList<string> — Named layout slots in browser storage, scoped by PersistKey. Requires stable column names.
 - `ViewState`: DataGridViewState — Controlled view preferences. Replace the record instance when changing it; row data, selection and hierarchy expansion are intentionally outside this state.
 - `Virtualize`: bool — Liga a virtualização do <tbody>: somente as linhas visíveis (e um overscan pequeno) são montadas no DOM. **Ignora AllowPaging** — paging e virtualize são mutuamente exclusivos. Requer Height definido (default 520px). Implementação via OmniVirtualize com SpacerElement="tr".
 - `VirtualizeColumns`: bool — Render only columns near the viewport plus frozen columns. Supports px, rem and percentages of the viewport. Stateful editor columns stay mounted by default.
@@ -445,6 +449,7 @@ Events:
 - `OnRowCollapse`: EventCallback<TItem> — Emitido quando uma linha é colapsada.
 - `OnRowExpand`: EventCallback<TItem> — Emitido quando uma linha é expandida.
 - `PasteRejected`: EventCallback<string> — Receives validation feedback or a reason code (size, bounds, shape or busy).
+- `ResultSelectionChanged`: EventCallback<GridResultSelection<TItem>> — Receives the complete query selection or null when cleared. SelectedItems represents explicit rows only.
 - `RowUpdated`: EventCallback<TItem> — Fired when the user confirms an inline edit (clicks check). Use to persist changes.
 - `SelectedItemChanged`: EventCallback<TItem> — Raised when the keyboard or a row click changes SelectedItem.
 - `SelectedItemsChanged`: EventCallback<HashSet<TItem>> — Emitido quando a seleção muda. O argumento é o set atual.
@@ -465,6 +470,7 @@ Parameters:
 - `AggregateFormat`: Func<object, string> — Formatador opcional do valor agregado (ex: v => $"R$ {v:N2}").
 - `AggregateProperty`: Func<TItem, decimal> — Selector específico p/ agregação (default: usa Property).
 - `CanHide`: bool — Whether the user can hide this column via the visibility menu. Default true.
+- `DistinctFilter`: bool — Search and select multiple distinct non-null keys. Requires Equals. For remote data supply FilterOptionsProvider or FilterSelectOptions.
 - `FilterOperators`: FilterOperator[] — Override dos operadores oferecidos (default depende de FilterType).
 - `FilterOptionsProvider`: OmniItemsProvider<object> — Cancellable paged distinct values for a Select filter. Mutually exclusive with FilterSelectOptions.
 - `FilterSelectOptions`: IEnumerable<object> — Opções para FilterType=Select.
@@ -483,6 +489,7 @@ Parameters:
 - `Property`: Func<TItem, object> — Selector for the column's raw value — used for cell text, sorting, and filtering.
 - `PropertyName`: string — Nome canônico da propriedade (usado para serializar em SortDescriptor, FilterDescriptor e GroupBy). Quando ausente, cai no Title. Em modo server-side é altamente recomendado definir explicitamente.
 - `Resizable`: bool — Whether this column can be resized when the grid has AllowColumnResize. Default true.
+- `ResponsivePriority`: int — Optional adaptive priority. Higher numbers hide first when space is insufficient. Null keeps this column. Frozen, required and filtered columns remain visible.
 - `SortSelector`: Func<TItem, object> — Optional local comparison value independent of display and grouping.
 - `Sortable`: bool — Whether clicking the header sorts by this column (requires the grid's AllowSorting). Default true.
 - `TextSelector`: Func<TItem, string> — Selector for the displayed cell text. Overrides Property's ToString() when set.

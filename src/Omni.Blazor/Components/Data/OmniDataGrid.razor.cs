@@ -1003,7 +1003,7 @@ public partial class OmniDataGrid<TItem>
 
             var maxRows = Math.Clamp(MaxExportRows, 1, 1_000_000);
             var batchSize = Math.Clamp(ExportBatchSize, 1, Math.Min(maxRows, 10_000));
-            OmniDataGridColumn<TItem>[] columns = [.. VisibleColumns];
+            OmniDataGridColumn<TItem>[] columns = [.. _columns.Where(IsConfiguredColumn)];
             var state = CreateExportState(skip: 0, top: batchSize);
             var rows = CreateExportRows(columns, state, maxRows, batchSize, iteration, exportSource.Token);
 

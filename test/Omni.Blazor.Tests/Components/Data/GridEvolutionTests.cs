@@ -360,4 +360,27 @@ public sealed class GridEvolutionTests : TestContextBase
         var totals = xml.Descendants(ns + "c").Where(cell => (string?)cell.Attribute("s") == "4");
         Assert.Equal(new[] { "0.4", "0.2", "0.6" }, totals.Select(cell => cell.Value));
     }
+
+    [Fact]
+    public async Task SelectAllResultsAsync_Paging_PreservesExclusionsAndClearsOnSort()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.DataProvider, (state, _) =>
+            ValueTask.FromResult(new GridLoadResult<int>([state.Skip + 1, state.Skip + 2], 4)))
+            .Add(g => g.AllowPaging, true).Add(g => g.PageSize, 2)
+            .Add(g => g.AllowMultiSelection, true).Add(g => g.AllowSelectAllResults, true)
+            .Add(g => g.KeySelector, row => row).Add(g => g.Columns, Column(ColumnFilterType.Number)));
+        await grid.InvokeAsync(grid.Instance.SelectAllResultsAsync);
+        var first = grid.FindComponents<OmniCheckBox>()[1];
+        await grid.InvokeAsync(() => first.Instance.ValueChanged.InvokeAsync(false));
+        grid.FindAll(".omni-grid-pager button")[1].Click();
+        Assert.True(grid.FindComponents<OmniCheckBox>()[1].Instance.Value);
+        var header = grid.FindComponents<OmniCheckBox>()[0];
+        await grid.InvokeAsync(() => header.Instance.ValueChanged.InvokeAsync(false));
+        Assert.Equal(new object[] { 1, 3, 4 }, grid.Instance.ResultSelection!.ExcludedKeys.Order());
+        grid.Find(".omni-grid-pager button").Click();
+        Assert.False(grid.FindComponents<OmniCheckBox>()[1].Instance.Value);
+        Assert.True(grid.FindComponents<OmniCheckBox>()[2].Instance.Value);
+        grid.Find(".omni-grid-sort-button").Click();
+        Assert.Null(grid.Instance.ResultSelection);
+    }
 }

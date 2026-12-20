@@ -48,4 +48,8 @@ public partial class OmniDataGridColumn<TItem>
 
     /// <summary>Search and select multiple distinct non-null keys. Requires Equals. For remote data supply FilterOptionsProvider or FilterSelectOptions.</summary>
     [Parameter] public bool DistinctFilter { get; set; }
+
+    /// <summary>Optional adaptive priority. Higher numbers hide first when space is insufficient.
+    /// Null keeps this column. Frozen, required and filtered columns remain visible.</summary>
+    [Parameter] public int? ResponsivePriority { get; set; }
 }

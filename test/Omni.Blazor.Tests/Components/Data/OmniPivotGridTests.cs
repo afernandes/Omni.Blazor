@@ -324,4 +324,21 @@ public class OmniPivotGridTests : TestContextBase
         Assert.NotNull(cut.Find(".omni-pivot-empty"));
         Assert.Empty(cut.FindAll("table.omni-pivot-table"));
     }
+
+    [Fact]
+    public void DropDimensionAsync_MoveAndRepeat_ProtectsLastRowAndPreservesTotal()
+    {
+        var grid = RenderPivot(PivotRows(nameof(Sale.Category)), PivotCols(nameof(Sale.Year)),
+            PivotVals((nameof(Sale.Amount), AggregateFunction.Sum)), p => p.Add(g => g.AllowConfiguration, true)
+                .Add(g => g.ShowColumnTotals, true).Add(g => g.ShowRowTotals, true));
+        grid.Find("[data-axis=rows] span").DragStart();
+        grid.Find("[data-axis=columns]").Drop();
+        Assert.Single(grid.FindAll("[data-axis=rows] span"));
+        grid.Find("[data-axis=columns] span").DragStart();
+        grid.Find("[data-axis=rows]").Drop();
+        grid.Find("[data-axis=columns]").Drop();
+        Assert.Equal(2, grid.FindAll("[data-axis=rows] span").Count);
+        Assert.Empty(grid.FindAll("[data-axis=columns] span"));
+        Assert.Contains("380", grid.Find("table").TextContent);
+    }
 }

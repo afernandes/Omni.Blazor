@@ -40,6 +40,32 @@
     {
         <details class="omni-pivot-config">
             <summary>@Texts.ChartData</summary>
+            <p>@Texts.PivotDrag</p>
+            <div class="omni-pivot-axes">
+                @foreach (var rows in AxisTargets)
+                {
+                    var name = rows ? Texts.PivotRows : Texts.PivotColumns;
+                    <div @key="rows" class="omni-pivot-axis" data-axis="@(rows ? "rows" : "columns")"
+                         role="group" aria-label="@name" @ondragover:preventDefault="true" @ondrop:preventDefault="true"
+                         @ondrop="@(() => DropDimensionAsync(rows))">
+                        <strong>@name</strong>
+                        @foreach (var dimension in Dimensions.Where(x => !_hidden.Contains(x) && IsRowAxis(x) == rows))
+                        {
+                            <span @key="dimension" draggable="@(IsLastRequired(dimension) ? "false" : "true")"
+                                  @ondragstart="@(() => _dragged = dimension)" @ondragend="@(() => _dragged = null)">
+                                @FieldName(dimension)
+                            </span>
+                        }
+                    </div>
+                }
+                <div class="omni-pivot-axis" role="group" aria-label="@Texts.PivotMeasures">
+                    <strong>@Texts.PivotMeasures</strong>
+                    @foreach (var measure in _registeredValues.Where(x => !_hidden.Contains(x)))
+                    {
+                        <span @key="measure">@FieldName(measure)</span>
+                    }
+                </div>
+            </div>
             <div class="omni-pivot-fields">
                 @foreach (var field in AvailableFields)
                 {

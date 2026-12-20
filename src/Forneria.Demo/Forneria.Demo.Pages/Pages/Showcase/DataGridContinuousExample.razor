@@ -5,7 +5,7 @@
         <Columns>
             <OmniDataGridColumn TItem="int" Title="Registro" PropertyName="Numero"
                                 Property="@(item => (object)item)" Width="160px" />
-            <OmniDataGridColumn TItem="int" Title="Lote" Sortable="false"
+            <OmniDataGridColumn TItem="int" Title="Lote" Width="180px" ResponsivePriority="1" Sortable="false"
                                 Property="@(item => (object)((item - 1) / 1000 + 1))" />
         </Columns>
     </OmniDataGrid>

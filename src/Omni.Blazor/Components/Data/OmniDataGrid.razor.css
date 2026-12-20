@@ -5,3 +5,15 @@
     white-space: normal;
     overflow-wrap: anywhere;
 }
+
+.omni-grid-toolbar:has(.omni-grid-views) {
+    flex-wrap: wrap;
+}
+
+.omni-grid-views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    max-inline-size: 100%;
+}

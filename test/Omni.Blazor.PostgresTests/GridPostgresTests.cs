@@ -30,6 +30,13 @@ public sealed class GridPostgresTests
             AdvancedFilter = ProdutoProvider.Schema.Query(q => q.Condition(x => x.Ativo, FilterOperator.Equals, false))
         };
 
+        var distinct = await load(state with
+        {
+            Filters = [new("Preco", FilterOperator.Equals, null) { Values = [2m, 6m] }]
+        }, token);
+        Assert.Equal(Enumerable.Range(1, 50000).Count(i => i % 6 == 0 && i % 10 is 2 or 6), distinct.TotalCount);
+        Assert.All(distinct.Items, item => Assert.True(item.Preco is 2m or 6m));
+
         var first = await load(state, token);
         var second = await load(state with { Skip = 25 }, token);
         var expected = Enumerable.Range(1, 50000).Where(i => i % 6 == 0 && i % 10 is >= 2 and <= 6)

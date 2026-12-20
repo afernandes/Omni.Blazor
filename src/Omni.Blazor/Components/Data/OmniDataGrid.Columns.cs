@@ -114,7 +114,7 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
     {
         if (ParsePxWidth(width) is int pixels) return pixels;
         var text = width.AsSpan().Trim();
-        if (!VirtualizeColumns) return null;
+        if (!VirtualizeColumns && !AdaptiveColumns) return null;
         int suffix = text.EndsWith("%") ? 1
             : text.EndsWith("rem", StringComparison.OrdinalIgnoreCase) ? 3
             : text.EndsWith("px", StringComparison.OrdinalIgnoreCase) ? 2 : 0;
@@ -125,8 +125,38 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
         return scaled <= int.MaxValue ? Math.Max(1, (int)scaled) : null;
     }
 
+    private readonly HashSet<OmniDataGridColumn<TItem>> _adaptiveHidden = [];
+    private bool AdaptiveColumns => !AllowCellRange && _columns.Exists(c => c.ResponsivePriority.HasValue);
+    private bool MeasureColumns => VirtualizeColumns || AdaptiveColumns;
+
+    private void FitColumns()
+    {
+        _adaptiveHidden.Clear();
+        if (!AdaptiveColumns || _editingRowIndex.HasValue) return;
+        var columns = _columns.Where(IsConfiguredColumn).ToArray();
+        int Width(OmniDataGridColumn<TItem> column) =>
+            WindowPixels(column.EffectiveWidth) ?? Math.Max(144, column.MinResizeWidth);
+        long required = columns.Sum(column => (long)Width(column)) + PrefixCount * 36L +
+            (EditMode == DataGridEditMode.None ? 0 : 110);
+        if (required <= _viewportWidth) return;
+        foreach (var column in columns.Reverse().Where(column => column.ResponsivePriority.HasValue &&
+            column.CanHide && !column.EffectiveFrozen.HasValue && !column.IsHierarchyAnchor &&
+            !_filters.ContainsKey(column) && !_draftFilters.ContainsKey(column))
+            .OrderByDescending(column => column.ResponsivePriority))
+        {
+            if (required <= _viewportWidth || _adaptiveHidden.Count >= columns.Length - 1) break;
+            _adaptiveHidden.Add(column);
+            required -= Width(column);
+        }
+    }
+
     private void PrepareColumns()
     {
+        if (_adaptiveHidden.Count != 0 || AdaptiveColumns)
+        {
+            FitColumns();
+            _pendingFrozenLayout = true;
+        }
         if (_pendingFrozenLayout)
         {
             _pendingFrozenLayout = false;
@@ -191,10 +221,10 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
     private async ValueTask ConfigureViewportAsync()
     {
         if (Volatile.Read(ref _disposeState) != 0) return;
-        var enabled = RemoteVirtualize || VirtualizeColumns || RangeEnabled || FrozenRows > 0;
-        if (_observingGrid == enabled && _observingColumns == VirtualizeColumns && _observingRows == RemoteVirtualize) return;
+        var enabled = RemoteVirtualize || MeasureColumns || RangeEnabled || FrozenRows > 0;
+        if (_observingGrid == enabled && _observingColumns == MeasureColumns && _observingRows == RemoteVirtualize) return;
         _observingRows = RemoteVirtualize;
-        _observingColumns = VirtualizeColumns;
+        _observingColumns = MeasureColumns;
         _observingGrid = enabled;
         _selfRef ??= DotNetObjectReference.Create(this);
         _viewportLifetime ??= new CancellationTokenSource();
@@ -217,16 +247,16 @@ public partial class OmniDataGrid<TItem> : IAsyncDisposable
     public Task GridViewportMeasured(int generation, int left, int width, double rootFontPixels) => InvokeAsync(() =>
     {
         if (!_observingGrid || generation != _viewportGeneration || _disposeState != 0 ||
-            !VirtualizeColumns || width <= 0 || left < 0 || !double.IsFinite(rootFontPixels) || rootFontPixels <= 0) return;
+            !MeasureColumns || width <= 0 || left < 0 || !double.IsFinite(rootFontPixels) || rootFontPixels <= 0) return;
         bool fontChanged = _rootFontPixels != rootFontPixels;
         if (!fontChanged && _scrollLeft == left && _viewportWidth == width) return;
         _rootFontPixels = rootFontPixels;
-        bool resized = fontChanged || (_usesPercent && _viewportWidth != width);
+        bool resized = fontChanged || ((_usesPercent || AdaptiveColumns) && _viewportWidth != width);
         if (resized) _pendingFrozenLayout = true;
         _scrollLeft = left;
         _viewportWidth = width;
         var right = left + (long)width;
-        if (HasWindow && (resized || left < _minLeft || left >= _maxLeft || right <= _minRight || right > _maxRight))
+        if ((AdaptiveColumns && resized) || HasWindow && (resized || left < _minLeft || left >= _maxLeft || right <= _minRight || right > _maxRight))
             StateHasChanged();
     });
 

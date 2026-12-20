@@ -113,4 +113,14 @@ public partial class OmniPivotGrid<TItem>
         Dimensions.Where(x => !IsRowAxis(x) && !_hidden.Contains(x)).Select(FieldName).ToArray(),
         _registeredValues.Where(x => !_hidden.Contains(x)).Select(FieldName).ToArray(),
         _filter?.Trim(), SortIndex == 0 ? null : FieldName(_sortMeasure!), _descending);
+
+    private static readonly bool[] AxisTargets = [true, false];
+    private OmniPivotFieldBase<TItem>? _dragged;
+
+    private Task DropDimensionAsync(bool rows)
+    {
+        var field = _dragged;
+        _dragged = null;
+        return field is null || IsRowAxis(field) == rows ? Task.CompletedTask : MoveAxisAsync(field);
+    }
 }

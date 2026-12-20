@@ -34,6 +34,13 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
             await Expect(grid.Locator("col[id]").Nth(2)).ToHaveAttributeAsync("style",
                 new System.Text.RegularExpressions.Regex(@"width:\s*100px"));
             await AuditAsync(grid);
+            var menu = grid.Locator("th .omni-popover-trigger button").First;
+            await menu.PressAsync("Enter");
+            var descending = grid.GetByRole(AriaRole.Menuitem).Nth(1);
+            await Expect(descending).ToBeVisibleAsync();
+            await descending.ClickAsync(new() { Timeout = 5000 });
+            await Expect(grid.Locator("tbody tr").First).ToContainTextAsync("Leite");
+            await Expect(descending).ToHaveCountAsync(0);
             var settings = grid.Locator(".omni-grid-colmenu-wrap button").First;
             await settings.PressAsync("Enter");
             await Expect(settings).ToHaveAttributeAsync("aria-expanded", "true");
@@ -72,6 +79,8 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
             await axes.First.PressAsync("Enter");
             await Expect(axes.Nth(1)).ToBeDisabledAsync();
             await Expect(pivot.Locator(".omni-pivot-corner").First).ToHaveTextAsync("Ano");
+            await config.Locator("[data-axis=columns] span").DragToAsync(config.Locator("[data-axis=rows]"));
+            await Expect(config.Locator("[data-axis=rows] span")).ToHaveCountAsync(2);
             await AuditAsync(pivot);
         }
     }

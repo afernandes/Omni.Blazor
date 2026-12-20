@@ -11,7 +11,7 @@ public partial class OmniDataGrid<TItem>
         try
         {
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(source.Token, cancellationToken);
-            var columns = VisibleColumns.ToArray();
+            var columns = _columns.Where(IsConfiguredColumn).ToArray();
             if (columns.Length == 0 || columns.Length > maxCells)
                 throw new InvalidOperationException("Export requires visible columns within the cell budget.");
             var result = new List<object?[]> { columns.Select(col => (object?)(col.Title ?? col.ResolvedPropertyName)).ToArray() };

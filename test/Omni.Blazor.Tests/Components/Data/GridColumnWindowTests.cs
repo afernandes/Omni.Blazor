@@ -396,4 +396,35 @@ public sealed class GridColumnWindowTests : TestContextBase
         Assert.Empty(grid.Instance.PendingCells);
         Assert.Empty(grid.FindAll("td[aria-invalid=true]"));
     }
+
+    [Fact]
+    public async Task GridViewportChanged_AdaptivePriority_PreservesLayoutAndExport()
+    {
+        RenderFragment columns = b =>
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                var index = i;
+                b.OpenComponent<OmniDataGridColumn<int>>(0);
+                b.SetKey(i);
+                b.AddAttribute(1, "PropertyName", $"C{i}");
+                b.AddAttribute(2, "Title", $"C{i}");
+                b.AddAttribute(3, "Property", (Func<int, object>)(x => x + index));
+                b.AddAttribute(4, "Width", "220px");
+                b.AddAttribute(5, "ResponsivePriority", 4 - i);
+                if (i == 0) b.AddAttribute(6, "Frozen", FrozenPosition.Left);
+                b.CloseComponent();
+            }
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, columns).Add(g => g.Data, new[] { 1 }));
+        await grid.Instance.GridViewportChanged(1, 0, 320);
+        Assert.Equal("C0", Assert.Single(grid.FindAll("th[scope=col]")).TextContent.Trim());
+        Assert.All(grid.Instance.CaptureViewState().Columns, column => Assert.True(column.Visible));
+        var export = await grid.InvokeAsync(() => grid.Instance.GetExportTableAsync());
+        Assert.Equal(4, export[0].Length);
+        await grid.Instance.GridViewportChanged(1, 0, 768);
+        Assert.Equal(new[] { "C0", "C2", "C3" }, grid.FindAll("th[scope=col]").Select(h => h.TextContent.Trim()));
+        await grid.Instance.GridViewportChanged(1, 0, 1366);
+        Assert.Equal(4, grid.FindAll("th[scope=col]").Count);
+    }
 }

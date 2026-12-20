@@ -60,12 +60,14 @@
                 }
                 @if (HasViews)
                 {
-                    <OmniSelect TValue="string" Items="@ViewNames" Value="@CurrentView" ValueChanged="ChooseView"
-                                Placeholder="@Texts.GridView" aria-label="@Texts.GridView" />
-                    <OmniButton Text="@Texts.Save" Disabled="@(CurrentView is null)" OnClick="@(_ => UseViewAsync(SaveViewAsync, Texts.GridViewSaved))" />
-                    <OmniButton Text="@Texts.Apply" Disabled="@(CurrentView is null)" OnClick="@(_ => UseViewAsync(LoadViewAsync, Texts.GridViewApplied))" />
-                    <OmniButton Text="@Texts.Delete" Disabled="@(CurrentView is null)" OnClick="@(_ => UseViewAsync(DeleteViewAsync, Texts.GridViewRemoved))" />
-                    <span role="status">@_viewStatus</span>
+                    <div class="omni-grid-views">
+                        <OmniSelect TValue="string" Items="@ViewNames" Value="@CurrentView" ValueChanged="ChooseView"
+                                    Placeholder="@Texts.GridView" aria-label="@Texts.GridView" />
+                        <OmniButton Text="@Texts.Save" Disabled="@(CurrentView is null)" OnClick="@(_ => UseViewAsync(SaveViewAsync, Texts.GridViewSaved))" />
+                        <OmniButton Text="@Texts.Apply" Disabled="@(CurrentView is null)" OnClick="@(_ => UseViewAsync(LoadViewAsync, Texts.GridViewApplied))" />
+                        <OmniButton Text="@Texts.Delete" Disabled="@(CurrentView is null)" OnClick="@(_ => UseViewAsync(DeleteViewAsync, Texts.GridViewRemoved))" />
+                        <span role="status">@_viewStatus</span>
+                    </div>
                 }
                 <div style="flex:1"></div>
                 @if (AllowColumnVisibility || AllowColumnReorder)
@@ -188,7 +190,7 @@
              data-remote-total="@(RemoteVirtualize ? _totalCount : null)"
              data-remote-revision="@(RemoteVirtualize ? _windowRevision : null)"
              style="@(RemoteVirtualize ? "overflow-anchor:none" : null)"
-             data-window-columns="@(VirtualizeColumns ? "yes" : null)"
+             data-window-columns="@(MeasureColumns ? "yes" : null)"
              data-range-anchor-row="@_range?.AnchorRow" data-range-anchor-column="@_range?.AnchorColumn"
              data-range-end-row="@_range?.Row" data-range-end-column="@_range?.Column"
              data-range-text="@(_range is null ? null : CopyRange())"
@@ -196,7 +198,7 @@
              data-range-version="@(RangeEnabled ? _rangeVersion : null)"
              data-range-rows="@(RangeEnabled ? _view.Count : null)"
              data-range-columns="@(RangeEnabled ? _logicalColumns.Length : null)">
-            @if (VirtualizeColumns)
+            @if (MeasureColumns)
             {
                 <span aria-hidden="true" data-grid-rem style="position:absolute;visibility:hidden;width:1rem;height:0;pointer-events:none"></span>
             }
@@ -988,7 +990,10 @@
 
     private IEnumerable<OmniDataGridColumn<TItem>> VisibleColumns => _columns.Where(IsVisibleColumn);
 
-    private bool IsVisibleColumn(OmniDataGridColumn<TItem> column)
+    private bool IsVisibleColumn(OmniDataGridColumn<TItem> column) =>
+        !_adaptiveHidden.Contains(column) && IsConfiguredColumn(column);
+
+    private bool IsConfiguredColumn(OmniDataGridColumn<TItem> column)
     {
         if (!column.VisibleInternal) return false;
         if (!HideGroupedColumn) return true;

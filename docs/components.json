@@ -2853,6 +2853,13 @@
           "summary": "Habilita uma linha de filtros por coluna abaixo do header. Só colunas com Filterable exibem o input."
         },
         {
+          "name": "AllowColumnMenu",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Enable header actions by button, context click or Shift+F10."
+        },
+        {
           "name": "AllowColumnReorder",
           "kind": "parameter",
           "type": "bool",
@@ -2928,6 +2935,13 @@
           "type": "bool",
           "required": false,
           "summary": "Mostra o campo de busca textual na toolbar. Default false."
+        },
+        {
+          "name": "AllowSelectAllResults",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Allow selecting all server results with exclusions. Requires multi-selection and a unique KeySelector."
         },
         {
           "name": "AllowSorting",
@@ -3490,6 +3504,13 @@
           "summary": "With Virtualize and DataProvider, request a bounded window of flat, fixed-height rows as the user scrolls. Supply KeySelector for editing or selection. The provider must honor Skip and Top and return the full filtered TotalCount. RefreshAsync invalidates the current window. Grouping, hierarchy, detail rows and cell ranges are unsupported."
         },
         {
+          "name": "ResultSelectionChanged",
+          "kind": "event",
+          "type": "EventCallback<GridResultSelection<TItem>>",
+          "required": false,
+          "summary": "Receives the complete query selection or null when cleared. SelectedItems represents explicit rows only."
+        },
+        {
           "name": "RowClass",
           "kind": "parameter",
           "type": "Func<TItem, string>",
@@ -3595,11 +3616,25 @@
           "summary": "Conteúdo extra na toolbar (entre a busca e os botões à direita)."
         },
         {
+          "name": "ValidateCell",
+          "kind": "parameter",
+          "type": "Func<DataGridCellChange<TItem>, string>",
+          "required": false,
+          "summary": "Validate each staged cell. Return a message to block commit while retaining the editable draft."
+        },
+        {
           "name": "ValidatePaste",
           "kind": "parameter",
           "type": "Func<IReadOnlyList<DataGridCellChange<TItem>>, string>",
           "required": false,
           "summary": "Validate the complete proposed rectangle without mutating rows. Return null to accept or an explanation to reject. Required for paste."
+        },
+        {
+          "name": "ViewNames",
+          "kind": "parameter",
+          "type": "IReadOnlyList<string>",
+          "required": false,
+          "summary": "Named layout slots in browser storage, scoped by PersistKey. Requires stable column names."
         },
         {
           "name": "ViewState",
@@ -3715,6 +3750,13 @@
           "type": "bool",
           "required": false,
           "summary": "Whether the user can hide this column via the visibility menu. Default true."
+        },
+        {
+          "name": "DistinctFilter",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Search and select multiple distinct non-null keys. Requires Equals. For remote data supply FilterOptionsProvider or FilterSelectOptions."
         },
         {
           "name": "EditTemplate",
@@ -3911,6 +3953,13 @@
           "type": "bool",
           "required": false,
           "summary": "Whether this column can be resized when the grid has AllowColumnResize. Default true."
+        },
+        {
+          "name": "ResponsivePriority",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Optional adaptive priority. Higher numbers hide first when space is insufficient. Null keeps this column. Frozen, required and filtered columns remain visible."
         },
         {
           "name": "SortSelector",

@@ -330,6 +330,10 @@ public class OmniTexts
     public string GridClearResults { get => Resolve(nameof(GridClearResults), _valueForGridClearResults); set => _valueForGridClearResults = value; }
     private string _valueForGridExclusions = "Exclusões";
     public string GridExclusions { get => Resolve(nameof(GridExclusions), _valueForGridExclusions); set => _valueForGridExclusions = value; }
+    private string _valueForPivotMeasures = "Medidas";
+    public string PivotMeasures { get => Resolve(nameof(PivotMeasures), _valueForPivotMeasures); set => _valueForPivotMeasures = value; }
+    private string _valueForPivotDrag = "Arraste dimensões entre linhas e colunas ou use os botões abaixo.";
+    public string PivotDrag { get => Resolve(nameof(PivotDrag), _valueForPivotDrag); set => _valueForPivotDrag = value; }
     private string _valueForPivotRows = "Linhas";
     public string PivotRows { get => Resolve(nameof(PivotRows), _valueForPivotRows); set => _valueForPivotRows = value; }
     private string _valueForPivotOrder = "Ordenar linhas por";
@@ -1594,6 +1598,8 @@ public class OmniTexts
         GridAllResults = "Select all filtered results",
         GridClearResults = "Clear result selection",
         GridExclusions = "Exclusions",
+        PivotMeasures = "Measures",
+        PivotDrag = "Drag dimensions between rows and columns or use the buttons below.",
         PivotRows = "Rows",
         PivotOrder = "Sort rows by",
         GridPageSize = "Rows per page",
