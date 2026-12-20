@@ -42,7 +42,7 @@ ns.viewportHeight = function () {
     if (event.key !== 'Tab') return;
     outsideRegistry.forEach(function (entry, key) {
       if (!entry.closeOnTabExit) return;
-      const root = document.querySelector(entry.selector);
+      const root = entry.el ?? document.querySelector(entry.selector);
       if (!root?.contains(event.target)) return;
       setTimeout(function () {
         if (outsideRegistry.get(key) !== entry || root.contains(document.activeElement)) return;
@@ -54,8 +54,38 @@ ns.viewportHeight = function () {
   ns.registerClickOutside = function (key, selector, dotnet, method, closeOnTabExit = false) {
     outsideRegistry.set(key, { selector, dotnet, method, closeOnTabExit });
   };
-  ns.unregisterClickOutside = function (key) {
+  ns.unregisterClickOutside = function (key, generation) {
+    const entry = outsideRegistry.get(key);
+    if (!entry || (generation !== undefined && entry.generation !== generation)) return;
     outsideRegistry.delete(key);
+    entry.dispose?.();
+  };
+
+  // Register during the opening event. The DOM batch can arrive on either
+  // side of this call, so observe only the anchor while the calendar is open.
+  ns.mountCalendar = function (key, anchor, dotnet, generation, gap, focusSelector) {
+    if (!anchor?.isConnected) return;
+    const previous = outsideRegistry.get(key);
+    if (previous?.generation >= generation) return;
+    ns.unregisterClickOutside(key);
+    let current = null;
+    function sync() {
+      const panel = anchor.querySelector(':scope > .omni-datepicker-popover, :scope > .omni-daterange-popover');
+      if (panel === current) return;
+      if (current) ns.floatingPopoverClose(current);
+      current = panel;
+      if (panel?.isConnected) ns.floatingPopoverOpen(anchor, panel, gap, focusSelector);
+    }
+    const observer = new MutationObserver(sync);
+    outsideRegistry.set(key, {
+      el: anchor, dotnet, method: 'OnClickOutsideAsync', closeOnTabExit: true, generation,
+      dispose() {
+        observer.disconnect();
+        if (current) ns.floatingPopoverClose(current);
+      }
+    });
+    observer.observe(anchor, { childList: true });
+    sync();
   };
 
   // ESC key dispatcher
