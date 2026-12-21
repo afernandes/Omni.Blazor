@@ -2,9 +2,10 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from smoke_packages import package_version
+from smoke_packages import package_version, verify_grid_readme
 
 
 class OptionalPackageTests(unittest.TestCase):
@@ -23,3 +24,20 @@ class OptionalPackageTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, name):
                     package_version(folder, version)
                 package.touch()
+
+    def test_verify_grid_readme_missing_or_mismatched_rejects_package(self):
+        with tempfile.TemporaryDirectory() as temp:
+            package = Path(temp) / "sample.nupkg"
+            for body in (None, "Unrelated", "# AndersonN.Omni.Blazor.Reporting"):
+                with self.subTest(body=body):
+                    name = "AndersonN.Omni.Blazor.Reporting"
+                    with ZipFile(package, "w") as archive:
+                        archive.writestr(f"{name}.nuspec",
+                                         "<package><metadata><readme>README.md</readme></metadata></package>")
+                        if body:
+                            archive.writestr("README.md", body)
+                    if body and name in body:
+                        verify_grid_readme(package, name)
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "README"):
+                            verify_grid_readme(package, name)

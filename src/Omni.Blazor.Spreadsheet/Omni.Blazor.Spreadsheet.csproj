@@ -2,11 +2,13 @@
   <PropertyGroup>
     <PackageId>AndersonN.Omni.Blazor.Spreadsheet</PackageId>
     <Description>Optional Spreadsheet components for Omni.Blazor.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="README.md" Pack="true" PackagePath="/" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
     <ProjectReference Include="../Omni.Blazor/Omni.Blazor.csproj" />
   </ItemGroup>

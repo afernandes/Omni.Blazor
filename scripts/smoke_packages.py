@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+from xml.etree import ElementTree
 from zipfile import ZipFile
 
 
@@ -248,6 +249,15 @@ def create_wasm(root: pathlib.Path, version: str) -> pathlib.Path:
     return project
 
 
+def verify_grid_readme(package: pathlib.Path, package_id: str) -> None:
+    with ZipFile(package) as archive:
+        spec = ElementTree.fromstring(archive.read(f"{package_id}.nuspec"))
+        if spec.findtext("{*}metadata/{*}readme") != "README.md" or "README.md" not in archive.namelist():
+            raise RuntimeError(f"Missing README.md for {package_id}")
+        if package_id not in archive.read("README.md").decode("utf-8-sig"):
+            raise RuntimeError(f"Unexpected README.md for {package_id}")
+
+
 def main() -> int:
     if len(sys.argv) not in (2, 3):
         print("usage: smoke_packages.py <artifacts-dir> [expected-version]", file=sys.stderr)
@@ -258,6 +268,10 @@ def main() -> int:
         fail(f"Artifact directory does not exist: {artifacts}")
     version = package_version(artifacts, sys.argv[2] if len(sys.argv) == 3 else None)
     manifest = (pathlib.Path(__file__).resolve().parents[1] / "docs/components.json").read_bytes()
+    for extension in ("Spreadsheet", "Reporting"):
+        package_id = "AndersonN.Omni.Blazor." + extension
+        verify_grid_readme(artifacts / f"{package_id}.{version}.nupkg", package_id)
+
     with ZipFile(artifacts / f"AndersonN.Omni.Blazor.Mcp.{version}.nupkg") as archive:
         binary = archive.read("tools/net10.0/any/Omni.Blazor.Mcp.dll")
         if manifest.replace(b"\r\n", b"\n") not in binary.replace(b"\r\n", b"\n"):
