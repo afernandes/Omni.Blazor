@@ -10,14 +10,17 @@ internal sealed class GridPdfReport
     private readonly string[] _headers;
     private readonly int _width;
     private readonly int _label;
-    private readonly List<string> _pages = [];
+    private readonly List<string> _pages;
+    private readonly GridPdfFont? _font;
     private readonly StringBuilder _page = new();
     private int _y;
     private int _size;
     private string? _group;
 
-    internal GridPdfReport(GridPdfOptions options, object?[] headers)
+    internal GridPdfReport(GridPdfOptions options, object?[] headers, GridPdfFont? font, List<string> pages)
     {
+        _pages = pages;
+        _font = font;
         _options = options;
         _sums = options.SumColumns.ToHashSet();
         int count = headers.Length;
@@ -29,8 +32,9 @@ internal sealed class GridPdfReport
         _width = 770 / count;
     }
 
-    internal MemoryStream Render(IReadOnlyList<object?[]> table, CancellationToken token)
+    internal void Render(IReadOnlyList<object?[]> table, ref int size, CancellationToken token)
     {
+        _size = size;
         var grand = new decimal[_headers.Length];
         var index = 0;
         StartPage();
@@ -63,7 +67,7 @@ internal sealed class GridPdfReport
         }
         if (_sums.Count > 0) Total(grand, _options.TotalLabel);
         EndPage();
-        return GridPdfWriter.Write(_pages, token);
+        size = _size;
     }
 
     private string Format(int column, object? value) => value is IFormattable formattable
@@ -127,7 +131,7 @@ internal sealed class GridPdfReport
             {
                 var text = lines[i][line];
                 int x = 42 + _width * i;
-                if (!header && _sums.Contains(i)) x += _width - 12 - (int)Math.Ceiling(text.Length * 5.4m);
+                if (!header && _sums.Contains(i)) x += _width - 12 - (int)Math.Ceiling(text.Length * (_font is null ? 5.4m : _font.Width * 0.009m));
                 Text(text, x, _y - 14 - line * 12, bold, 9, header);
             }
         }
@@ -137,13 +141,21 @@ internal sealed class GridPdfReport
     private static string[] Lines(string value, int width)
     {
         if (value.Length > width * 35) throw new InvalidOperationException("PDF text exceeds the page height.");
-        return Enumerable.Range(0, Math.Max(1, (value.Length + width - 1) / width))
-            .Select(i => value.Substring(i * width, Math.Min(width, value.Length - i * width))).ToArray();
+        if (value.Length <= width) return [value];
+        var lines = new List<string>();
+        for (int i = 0; i < value.Length;)
+        {
+            int length = Math.Min(width, value.Length - i);
+            if (char.IsHighSurrogate(value[i + length - 1]) && i + length < value.Length) length--;
+            lines.Add(value.Substring(i, length));
+            i += length;
+        }
+        return lines.ToArray();
     }
 
     private void Text(string value, int x, int y, bool bold, int size = 9, bool white = false)
     {
-        var literal = GridPdfWriter.Encode(value);
+        var literal = _font?.Encode(value) ?? GridPdfWriter.Encode(value);
         var ink = white ? "1 1 1" : "0.1 0.18 0.26";
         _page.Append(CultureInfo.InvariantCulture, $"BT {ink} rg /F{(bold ? 2 : 1)} {size} Tf {x} {y} Td <{literal}> Tj ET\n");
     }

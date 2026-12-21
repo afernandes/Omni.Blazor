@@ -13,8 +13,39 @@ public static class GridPdfExtensions
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(options.Title);
         var data = await grid.GetExportTableAsync(cancellationToken: cancellationToken);
-        var report = new GridPdfReport(options, data[0]);
-        using var document = report.Render(data, cancellationToken);
+        var font = options.TrueTypeFont.IsEmpty ? null : new GridPdfFont(options.TrueTypeFont);
+        var pages = new List<string>();
+        int size = 0;
+        int count = data[0].Length;
+        if (count <= 12)
+        {
+            new GridPdfReport(options, data[0], font, pages).Render(data, ref size, cancellationToken);
+        }
+        else
+        {
+            if (options.GroupColumn is < 0 || options.GroupColumn >= count ||
+                options.SumColumns.Contains(options.GroupColumn ?? -1) ||
+                options.SumColumns.Concat(options.Formats.Keys).Any(i => i < 0 || i >= count))
+                throw new ArgumentException("Invalid PDF column position.", nameof(options));
+            int anchor = options.GroupColumn ?? 0;
+            foreach (var panel in Enumerable.Range(0, count).Where(i => i != anchor).Chunk(11))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var indices = panel.Prepend(anchor).ToArray();
+                var projected = options with
+                {
+                    Title = $"{options.Title} ({panel[0] + 1}–{panel[^1] + 1})",
+                    GroupColumn = options.GroupColumn.HasValue ? 0 : null,
+                    SumColumns = indices.Select((i, position) => options.SumColumns.Contains(i) ? position : -1)
+                        .Where(position => position >= 0).ToArray(),
+                    Formats = options.Formats.Where(pair => indices.Contains(pair.Key))
+                        .ToDictionary(pair => Array.IndexOf(indices, pair.Key), pair => pair.Value)
+                };
+                var table = data.Select(row => indices.Select(i => row[i]).ToArray()).ToList();
+                new GridPdfReport(projected, table[0], font, pages).Render(table, ref size, cancellationToken);
+            }
+        }
+        using var document = GridPdfWriter.Write(pages, font, cancellationToken);
         await document.CopyToAsync(destination, cancellationToken);
     }
 }

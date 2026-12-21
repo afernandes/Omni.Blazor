@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <PackageReference Include="SixLabors.Fonts" />
     <ProjectReference Include="../Omni.Blazor/Omni.Blazor.csproj" />
   </ItemGroup>
 </Project>
