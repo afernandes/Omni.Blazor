@@ -154,3 +154,52 @@ O pacote opcional Omni.Blazor.Reporting disponibiliza `await grid.ExportPdfAsync
 - No WebKit, o menu chegou a se deslocar cerca de 33 px na abertura. A grade passou a ocultá-lo até o posicionamento. O clique ainda falhou em ambos os hosts antes de estabilizar a rolagem inicial no teste. Após posicionar o botão antes de Enter, os cinco cenários de ferramentas passaram nos dois hosts. O teste mantém o clique real e exige Leite na primeira linha.
 - No Firefox WebAssembly, o primeiro clique no agrupamento do catálogo estreito excedeu 15 segundos em execução concorrente. O cenário isolado passou com o mesmo limite. Causa em aberto. As dez transições de 500 colunas em RTL nessa execução levaram de 102 a 230 ms.
 - No Chromium Server, o PyMuPDF leu o download sem reparo e confirmou cinco páginas, acentos, cabeçalhos, subtotais e total. Os demais navegadores verificam o nome, a assinatura, o total codificado e o encerramento do PDF.
+
+## Lotes 37 a 48 — edição, análise e relatórios
+
+### Confiabilidade e memória
+
+No WebKit, a leitura de `document.elementsFromPoint` no centro do item de ordenação mostrou o campo numérico do filtro como primeiro elemento. A opção estava no DOM, mas o ponteiro atingia outra célula. O menu de coluna agora usa a camada superior nativa quando disponível, mantém o vínculo com o botão e reaproveita o reposicionamento por rolagem e redimensionamento. O teste verifica abertura por teclado, alvo sob o ponteiro e resultado da ordenação. No catálogo estreito, o teste aguarda os controles de agrupamento ficarem estáveis antes do clique.
+
+No Firefox, os limites de espera originais foram preservados. Ocorreram timeouts de inicialização da janela e expansão do catálogo durante execuções com compilação ou outros testes simultâneos. Esses resultados não isolam a causa da intermitência anterior na passagem para a última coluna.
+
+Para reproduzir o ensaio de navegação, compile o host Server em Release e execute `python benchmarks/navigation_memory.py --grids --cycles 150` com Playwright Chromium e dotnet-gcdump. O percurso passa por DataGrid, PivotGrid e TextBox sem recarregar o documento. Cada amostra mede o processo inteiro e as referências fracas criadas desde a coleta anterior.
+
+Nos [150 ciclos](evidencias/grid-navigation.txt), os cinco pontos de coleta registraram zero elementos observados ainda vivos, 3.438 nós e 46 ouvintes JS. O heap JS passou de 2.997.428 para 3.182.016 bytes. A memória gerenciada passou de 54.929.806 para 68.223.596 bytes, com pico amostrado de 74.040.254. As referências fracas cobrem um cabeçalho e um contêiner de gráfico por ciclo. O ensaio foi feito sobre o host de referência no início do lote 38 e não exclui vazamentos de outros objetos ou em sessões maiores.
+
+### Uso e regressão
+
+| Lote | Cenário | Resultado e limites |
+|---|---|---|
+| 39 | Abra o editor avançado do catálogo e combine grupos AND e OR. | O contador percorre os grupos do DataFilter existente. Limpar o filtro avançado preserva os filtros de coluna. |
+| 40 | Em Planejamento de estoque, abra Formatação condicional. | Ajuste limite, nível do alerta e barras ou restaure os padrões. O exemplo usa componentes Omni e a API CellFormat. |
+| 41 | Ative FillSeries e arraste duas sementes na mesma direção. | Suporta datas ISO, padrão curto da cultura, ano-mês, meses por extenso e sufixos numéricos com prefixo comum. Pares sem padrão se repetem. O consumidor ainda valida os valores. |
+| 42 | Edite em lote e mantenha o foco no corpo da grade. | Ctrl ou Cmd com Z desfaz. Shift+Z com o mesmo modificador ou Ctrl+Y refaz. Um editor aberto conserva o histórico nativo. |
+| 43 | Configure ValidateCellAsync e confirme o lote. | Primeiro ocorre a validação síncrona, depois as células em sequência, depois ValidateBatchAsync e a gravação. Erros por endereço e GridBatchConflictException preservam o rascunho. O descarte cancela a validação. |
+| 44 | Exporte uma tabela com mais de 12 colunas. | Cada painel repete a coluna de grupo ou a primeira coluna e distribui até 11 outras. O orçamento global de células e conteúdo continua valendo. |
+| 45 | Em PivotGrid, selecione uma medida do exemplo remoto. | ShowChart usa os valores da página recebida, omite nulos e não refaz a agregação. |
+| 46 | Clique em um valor da tabela dinâmica. | DrillThrough entrega registros locais na ordem da fonte filtrada, incluindo ocorrências repetidas. No modo remoto, a aplicação recebe as chaves para buscar os detalhes com suas próprias regras de acesso. Templates personalizados mantêm controle da interação. |
+| 47 | Alterne temas claro e escuro e densidades compact, comfortable e spacious. | O teste mede os botões de cabeçalho e detalhe dentro das células, abre a grade de origem e verifica a primeira linha. |
+
+### Fontes de PDF
+
+Por padrão o relatório usa Courier com Windows-1252. Para texto adicional, forneça em `GridPdfOptions.TrueTypeFont` os bytes de uma fonte TrueType monoespaçada confiável com licença para incorporação completa. O pacote Reporting usa SixLabors.Fonts para mapear os glifos. A fonte fica limitada a 16 MiB e avanço de até 666 unidades por mil. Não há composição de escritas complexas nem substituição de glifos ausentes. A exportação rejeita glifos incompatíveis antes de copiar o documento para o destino.
+
+O [ensaio de PDF Unicode](evidencias/grid-unicode.cs) aceita o caminho da fonte e o destino. O PyMuPDF abriu sem reparos o PDF de 15 colunas com Consolas, extraiu a chave grega Δοκιμή nas duas páginas e leu o total 58 na segunda. A fonte e o PDF local não são distribuídos no repositório.
+
+### Lote 48 — nova execução e comparação
+
+A [nova medição](evidencias/grid-browser-48.json) repetiu as 420 montagens no Chromium com o mesmo protocolo dos lotes 28 e 29. Todos os tempos incluem o servidor local e a renderização no navegador.
+
+| Grade | Janela horizontal | Mediana anterior (ms) | Mediana atual (ms) | P95 anterior (ms) | P95 atual (ms) |
+|---|---|---:|---:|---:|---:|
+| Omni | Desligada | 52,50 | 53,45 | 58,50 | 57,70 |
+| Radzen 13.8.1 | Desligada | 77,70 | 68,95 | 90,50 | 73,50 |
+| Omni | Ligada | 48,55 | 48,90 | 58,90 | 56,60 |
+| Radzen 13.8.1 | Ligada | 61,10 | 71,00 | 78,50 | 82,50 |
+
+As medianas do Omni aumentaram 0,95 ms e 0,35 ms entre rodadas. O P95 diminuiu 0,80 ms e 2,30 ms. As diferenças entre execuções do mesmo Radzen mostram a variação do ambiente. O ensaio não permite atribuir causalidade às alterações nem generalizar a vantagem para outras cargas.
+
+- 3.199 testes .NET e 49 testes Python aprovados. Builds Release Server e WebAssembly sem avisos ou erros. Verificações de segurança assíncrona, localização, tokens e diferenças de arquivos passaram.
+- 11 cenários focados em cada combinação de Chromium, Firefox e WebKit com Server e WebAssembly. Todos passaram considerando reexecuções. WebKit e Firefox passaram em cada host na rodada sequencial. No Firefox WebAssembly, as dez transições RTL com 500 colunas ficaram entre 113 e 149 ms.
+- No Chromium, a inspeção mediu um botão de 30 px em cabeçalho de 28,94 px na densidade compacta. Após limitar o botão a 26 px, a nova medição confirmou 26 px na mesma célula e o cenário visual passou nos dois hosts sem ampliar a tolerância. Apenas esse cenário foi reexecutado após o ajuste de CSS. As verificações de geometria e axe não substituem a avaliação com leitores de tela ou dispositivos físicos.

@@ -1,0 +1,191 @@
+[
+  {
+    "grid": "omni",
+    "window": false,
+    "medianMs": 53.45,
+    "p95Ms": 57.7,
+    "cells": [
+      20
+    ],
+    "memory": [
+      {
+        "cycle": 5,
+        "live": 1,
+        "managed": 12865848,
+        "js": 3028924,
+        "documents": 2,
+        "nodes": 60,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 25,
+        "live": 1,
+        "managed": 15319064,
+        "js": 3063564,
+        "documents": 2,
+        "nodes": 60,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 55,
+        "live": 1,
+        "managed": 15318336,
+        "js": 3146572,
+        "documents": 2,
+        "nodes": 60,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 105,
+        "live": 1,
+        "managed": 16241304,
+        "js": 3202408,
+        "documents": 2,
+        "nodes": 60,
+        "jsEventListeners": 49
+      }
+    ]
+  },
+  {
+    "grid": "radzen",
+    "window": false,
+    "medianMs": 68.95,
+    "p95Ms": 73.5,
+    "cells": [
+      20
+    ],
+    "memory": [
+      {
+        "cycle": 5,
+        "live": 1,
+        "managed": 25923056,
+        "js": 3077144,
+        "documents": 2,
+        "nodes": 60,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 25,
+        "live": 1,
+        "managed": 29578432,
+        "js": 3217820,
+        "documents": 2,
+        "nodes": 60,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 55,
+        "live": 1,
+        "managed": 30606000,
+        "js": 3254932,
+        "documents": 2,
+        "nodes": 60,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 105,
+        "live": 1,
+        "managed": 32163152,
+        "js": 3325944,
+        "documents": 2,
+        "nodes": 60,
+        "jsEventListeners": 51
+      }
+    ]
+  },
+  {
+    "grid": "omni",
+    "window": true,
+    "medianMs": 48.9,
+    "p95Ms": 56.6,
+    "cells": [
+      15
+    ],
+    "memory": [
+      {
+        "cycle": 5,
+        "live": 1,
+        "managed": 36230216,
+        "js": 3097400,
+        "documents": 2,
+        "nodes": 62,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 25,
+        "live": 1,
+        "managed": 38119568,
+        "js": 3162824,
+        "documents": 2,
+        "nodes": 62,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 55,
+        "live": 1,
+        "managed": 39396296,
+        "js": 3232940,
+        "documents": 2,
+        "nodes": 62,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 105,
+        "live": 1,
+        "managed": 39444648,
+        "js": 3330224,
+        "documents": 2,
+        "nodes": 62,
+        "jsEventListeners": 49
+      }
+    ]
+  },
+  {
+    "grid": "radzen",
+    "window": true,
+    "medianMs": 71.0,
+    "p95Ms": 82.5,
+    "cells": [
+      14,
+      20
+    ],
+    "memory": [
+      {
+        "cycle": 5,
+        "live": 1,
+        "managed": 43293464,
+        "js": 3086268,
+        "documents": 2,
+        "nodes": 62,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 25,
+        "live": 1,
+        "managed": 45101856,
+        "js": 3233020,
+        "documents": 2,
+        "nodes": 62,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 55,
+        "live": 1,
+        "managed": 46204192,
+        "js": 3292276,
+        "documents": 2,
+        "nodes": 62,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 105,
+        "live": 1,
+        "managed": 46219776,
+        "js": 3365700,
+        "documents": 2,
+        "nodes": 62,
+        "jsEventListeners": 51
+      }
+    ]
+  }
+]
