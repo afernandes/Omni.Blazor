@@ -28,3 +28,11 @@
 [data-row-height] .omni-tree-grid-row {
     scroll-margin-block-start: 42px;
 }
+
+.tree-edit-actions {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+    padding: .5rem;
+}

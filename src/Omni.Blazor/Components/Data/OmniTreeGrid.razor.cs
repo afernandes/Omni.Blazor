@@ -167,7 +167,8 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     internal int CachedItemCount => _hierarchy.CachedItemCount;
     internal int ErrorCount => _hierarchy.ErrorCount;
 
-    private IReadOnlyList<HierarchyRow<TItem>> Rows => _hierarchy.Rows;
+    private IReadOnlyList<HierarchyRow<TItem>>? _searchRows;
+    private IReadOnlyList<HierarchyRow<TItem>> Rows => _searchRows ?? _hierarchy.Rows;
 
     private int AccessibleRowCount => 1 + Math.Max(1, Rows.Count)
         + (Windowed || ErrorCount == 0 ? 0 : Rows.Count(row => TryGetError(row.Key, out _)));
@@ -204,6 +205,16 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
                 _hierarchy.SortLevel = LevelComparer;
                 _hierarchy.RefreshView();
             }).Attach();
+
+        RegisterParameter<IReadOnlyCollection<object>?>(nameof(SelectedKeys))
+            .WithParameter(() => SelectedKeys)
+            .WithChangeHandler(() => { _selectedKeys = new(SelectedKeys ?? []); })
+            .Attach();
+
+        RegisterParameter<Delegate?>(nameof(SearchProvider))
+            .WithParameter(() => SearchProvider)
+            .WithChangeHandler(ClearSearch)
+            .Attach();
 
         _expandedState = RegisterParameter<IReadOnlyCollection<object>?>(nameof(ExpandedKeys))
             .WithParameter(() => ExpandedKeys)
@@ -288,6 +299,8 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     private void ResetData()
     {
+        ClearSearch();
+        if (!_committing) DiscardEdit();
         ResetViewport();
         ConfigureHierarchy();
         _hierarchy.ResetData(Items, ExpandedKeys, InitiallyExpanded);
@@ -330,6 +343,12 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     private async Task SelectAsync(TItem item)
     {
+        if (Multiple)
+        {
+            await ToggleSelectionAsync(item);
+            if (!IsDisposed) await RowSelected.InvokeAsync(item);
+            return;
+        }
         SelectedItem = item;
         if (SelectedItemChanged.HasDelegate) await SelectedItemChanged.InvokeAsync(item);
         if (IsDisposed) return;
@@ -338,7 +357,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     private async Task RowDoubleClickAsync(HierarchyRow<TItem> row)
     {
-        if (Filter is null && ExpandOnRowDoubleClick && row.HasChildren)
+        if (_searchRows is null && Filter is null && ExpandOnRowDoubleClick && row.HasChildren)
             await ToggleAsync(row.Item);
     }
 
@@ -350,7 +369,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             case "ArrowRight" when row.HasChildren && !IsExpanded(row.Key):
                 await ExpandAsync(row.Item);
                 break;
-            case "ArrowLeft" when Filter is null && row.HasChildren && IsExpanded(row.Key):
+            case "ArrowLeft" when _searchRows is null && Filter is null && row.HasChildren && IsExpanded(row.Key):
                 await CollapseAsync(row.Item);
                 break;
             case "ArrowDown" or "ArrowUp" or "ArrowRight" or "ArrowLeft" or "Home" or "End" when Windowed:
@@ -365,11 +384,11 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     private Task RetryAsync(TItem item) => _hierarchy.RetryAsync(item);
 
-    private bool IsExpanded(object key) => Filter is not null || _hierarchy.IsExpanded(key);
+    private bool IsExpanded(object key) => _searchRows is not null || Filter is not null || _hierarchy.IsExpanded(key);
     private bool IsNodeLoading(object key) => _hierarchy.IsNodeLoading(key);
     private bool TryGetError(object key, out string error) => _hierarchy.TryGetError(key, out error);
 
-    private bool IsSelected(TItem item) =>
+    private bool IsSelected(TItem item) => Multiple ? _selectedKeys.Contains(_hierarchy.GetKey(item)) :
         SelectedItem is not null && (KeySelector is null
             ? EqualityComparer<TItem>.Default.Equals(SelectedItem, item)
             : Equals(_hierarchy.GetKey(SelectedItem), _hierarchy.GetKey(item)));
@@ -468,6 +487,10 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposeState, 1) != 0) return;
+        ClearSearch();
+        DiscardEdit();
+        _exportLifetime.Cancel();
+        _exportLifetime.Dispose();
         _receiver?.Dispose();
         _hierarchy.Dispose();
         _columns.Clear();
