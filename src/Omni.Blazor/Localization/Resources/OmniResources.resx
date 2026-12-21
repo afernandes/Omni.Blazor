@@ -271,7 +271,7 @@
     <value>Medidas</value>
   </data>
   <data name="PivotDrag" xml:space="preserve">
-    <value>Arraste dimensões entre linhas e colunas ou use os botões abaixo.</value>
+    <value>Arraste dimensões entre linhas, colunas e filtros. Reordene medidas por arraste ou pelos botões.</value>
   </data>
   <data name="GridAdvanced" xml:space="preserve">
     <value>Filtros avançados</value>
@@ -350,6 +350,15 @@
   </data>
   <data name="SheetViewHint" xml:space="preserve">
     <value>Use a coluna da célula selecionada para ordenar e filtrar.</value>
+  </data>
+  <data name="PivotReset" xml:space="preserve">
+    <value>Restaurar configuração inicial</value>
+  </data>
+  <data name="PivotFilters" xml:space="preserve">
+    <value>Filtros</value>
+  </data>
+  <data name="PivotSubtotals" xml:space="preserve">
+    <value>Subtotais por grupo</value>
   </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Preencher</value>

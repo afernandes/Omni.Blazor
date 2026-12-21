@@ -424,4 +424,62 @@ public class OmniPivotGridTests : TestContextBase
         Assert.Equal(new[] { Sales[0], Sales[0] }, detail.Records);
         Assert.Equal(detail.Records.Sum(item => item.Amount), detail.Value);
     }
+
+    [Fact]
+    public void ResetConfigurationAsync_AfterRotation_RestoresDeclaredAxes()
+    {
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Sum)), p => p.Add(g => g.AllowConfiguration, true));
+        var original = grid.Instance.CaptureLayout();
+        grid.Find("[data-axis=columns] span").DragStart();
+        grid.Find("[data-axis=rows]").Drop();
+        Assert.Empty(grid.Instance.CaptureLayout().Columns);
+        grid.Find(".omni-pivot-reset").Click();
+        Assert.Equal(original.Columns, grid.Instance.CaptureLayout().Columns);
+    }
+
+    [Fact]
+    public void DropMeasureAsync_SwapsMeasures_RejectsDimensionAsMeasure()
+    {
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Sum), ("Qty", AggregateFunction.Max)), p => p.Add(g => g.AllowConfiguration, true));
+        grid.Find("[data-axis=values] span").DragStart();
+        grid.FindAll("[data-axis=values] span")[1].Drop();
+        grid.Find("[data-axis=columns] span").DragStart();
+        grid.Find("[data-axis=values] span").Drop();
+        Assert.Single(grid.Instance.CaptureLayout().Columns);
+        Assert.Equal(AggregateFunction.Max, grid.Instance.CaptureLayout().Aggregates[0]);
+    }
+
+    [Fact]
+    public async Task SelectMembersAsync_FilterAxis_RecalculatesAndRestoresMultipleMembers()
+    {
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Sum)), p => p.Add(g => g.AllowConfiguration, true)
+                .Add(g => g.ShowColumnTotals, true));
+        grid.Find("[data-axis=columns] span").DragStart();
+        grid.Find("[data-axis=filters]").Drop();
+        var select = grid.FindComponent<OmniMultiSelect<string>>();
+        await grid.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(["2024"]));
+        var saved = grid.Instance.CaptureLayout();
+        Assert.Equal("180", grid.Find("tfoot td").TextContent);
+        await grid.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(["2024", "2025"]));
+        Assert.Equal("380", grid.Find("tfoot td").TextContent);
+        grid.Find(".omni-pivot-reset").Click();
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(saved)));
+        Assert.Equal("180", grid.Find("tfoot td").TextContent);
+    }
+
+    [Fact]
+    public async Task ApplyLayoutAsync_GroupAverage_WeightsSourceRecordsAndTogglesTotals()
+    {
+        var grid = RenderPivot(PivotRows("Category", "Region"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Average)), p => p.Add(g => g.AllowConfiguration, true));
+        var layout = grid.Instance.CaptureLayout() with { Subtotals = true, RowTotals = true, ColumnTotals = true };
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(layout)));
+        Assert.Contains(grid.FindAll(".omni-pivot-subtotal"), x => x.TextContent.Contains("117"));
+        Assert.NotEmpty(grid.FindAll("tfoot"));
+        grid.Find(".omni-pivot-reset").Click();
+        Assert.Empty(grid.FindAll("tfoot, .omni-pivot-subtotal"));
+    }
 }

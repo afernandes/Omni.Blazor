@@ -229,6 +229,12 @@ public static class OmniTranslationKeys
     public const string SheetEmpty = nameof(OmniTexts.SheetEmpty);
     /// <summary>Translation key for <see cref="OmniTexts.SheetViewHint"/>.</summary>
     public const string SheetViewHint = nameof(OmniTexts.SheetViewHint);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotReset"/>.</summary>
+    public const string PivotReset = nameof(OmniTexts.PivotReset);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotFilters"/>.</summary>
+    public const string PivotFilters = nameof(OmniTexts.PivotFilters);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotSubtotals"/>.</summary>
+    public const string PivotSubtotals = nameof(OmniTexts.PivotSubtotals);
     /// <summary>Translation key for <see cref="OmniTexts.SheetFill"/>.</summary>
     public const string SheetFill = nameof(OmniTexts.SheetFill);
     /// <summary>Translation key for <see cref="OmniTexts.SheetMerge"/>.</summary>
@@ -1182,6 +1188,9 @@ public static class OmniTranslationKeys
         SheetDescending,
         SheetEmpty,
         SheetViewHint,
+        PivotReset,
+        PivotFilters,
+        PivotSubtotals,
         SheetFill,
         SheetMerge,
         SheetGeneral,
@@ -1718,6 +1727,9 @@ public static class OmniTranslationKeys
         "SheetDescending",
         "SheetEmpty",
         "SheetViewHint",
+        "PivotReset",
+        "PivotFilters",
+        "PivotSubtotals",
         "SheetFill",
         "SheetMerge",
         "SheetGeneral",

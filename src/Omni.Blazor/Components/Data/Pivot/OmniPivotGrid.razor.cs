@@ -137,10 +137,23 @@ public partial class OmniPivotGrid<TItem>
 
         _empty = data.Count == 0 || _rows.Count == 0 || _values.Count == 0;
         if (_empty) { _bodyRows = new(); _visibleColLeaves = new(); _colHeaderRows = new(); return; }
-        if (data.Count > MaxDataItems || _rows.Count + _cols.Count > MaxDimensions || _values.Count > MaxCells)
+        if (data.Count > MaxDataItems || _rows.Count + _cols.Count + (AllowConfiguration ? _filterAxis.Count(x => !_hidden.Contains(x)) : 0) > MaxDimensions || _values.Count > MaxCells)
         {
             RejectModel();
             return;
+        }
+
+        if (AllowConfiguration && _members.Count > 0)
+        {
+            var activeFilters = _members.Where(pair => pair.Value.Count > 0 && !_hidden.Contains(pair.Key)).ToArray();
+            data = data.Where(item => activeFilters.All(pair =>
+                pair.Value.Contains(pair.Key.KeyText(pair.Key.GetValue(item))))).ToArray();
+            if (data.Count == 0)
+            {
+                _empty = true;
+                ClearModel();
+                return;
+            }
         }
 
         if (AllowConfiguration && !string.IsNullOrWhiteSpace(_filter))
@@ -213,9 +226,23 @@ public partial class OmniPivotGrid<TItem>
         // Project the measure just once per item, including when all totals are shown.
         var cell = new PivotAccumulator[R][][];
         var rowTotal = new PivotAccumulator[R][];
+        var groups = new Dictionary<PivotNode<TItem>, PivotAccumulator[]>();
+        if (AllowConfiguration && _subtotals)
+        {
+            foreach (var leaf in rowLeaves)
+                for (var node = leaf.Parent; node is not null && !groups.ContainsKey(node); node = node.Parent)
+                {
+                    if ((long)R * C + groups.Count + 1 > MaxCells / V)
+                    {
+                        RejectModel();
+                        return;
+                    }
+                    groups.Add(node, Measures());
+                }
+        }
         var columnTotal = new PivotAccumulator[C][];
-        var grandTotal = ShowColumnTotals ? Measures() : null;
-        if (ShowColumnTotals)
+        var grandTotal = ColumnsTotalVisible ? Measures() : null;
+        if (ColumnsTotalVisible)
             for (int ci = 0; ci < C; ci++) columnTotal[ci] = Measures();
 
         for (int ri = 0; ri < R; ri++)
@@ -235,10 +262,13 @@ public partial class OmniPivotGrid<TItem>
                 if (ci >= 0)
                 {
                     cell[ri][ci][vi].Add(val);
-                    if (ShowColumnTotals) columnTotal[ci][vi].Add(val);
+                    if (ColumnsTotalVisible) columnTotal[ci][vi].Add(val);
                 }
                 rowTotal[ri][vi].Add(val);
                 grandTotal?[vi].Add(val);
+                if (groups.Count > 0)
+                    for (var node = rowLeaves[ri].Parent; node is not null; node = node.Parent)
+                        groups[node][vi].Add(val);
             }
         }
 
@@ -274,6 +304,8 @@ public partial class OmniPivotGrid<TItem>
                 int colspan = atLeaf ? (_rows.Count - leaf.Level) : 1;
                 headers.Add(new PivotRowCell
                 {
+                    Subtotals = groups.TryGetValue(node, out var totals)
+                        ? totals.Select((value, i) => value.Finalize(Function(_values[i]))).ToArray() : [],
                     Text = node.Field.KeyText(node.Key),
                     RowSpan = rowspan,
                     ColSpan = colspan,
