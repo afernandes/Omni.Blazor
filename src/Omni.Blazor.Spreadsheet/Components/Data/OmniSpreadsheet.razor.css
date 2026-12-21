@@ -42,3 +42,8 @@ output {
         min-block-size: 44px;
     }
 }
+
+.omni-spreadsheet[data-sizing] ::deep .omni-grid-table td[data-range-column] {
+    white-space: pre;
+    height: var(--omni-sheet-row-height, auto);
+}

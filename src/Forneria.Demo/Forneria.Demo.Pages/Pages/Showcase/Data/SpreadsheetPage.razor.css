@@ -1,0 +1,8 @@
+.budget-example {
+    min-inline-size: 0;
+}
+
+.budget-example ::deep .budget-total {
+    font-weight: 700;
+    background-color: var(--omni-bg-sunken);
+}

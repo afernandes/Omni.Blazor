@@ -141,4 +141,67 @@ public sealed class BusinessEvolutionBrowserTests(BrowserFixture fixture)
         await page.GetByText("Simular ordem").ClickAsync();
         await Expect(page.GetByText("Ordem simulada", new() { Exact = false })).ToContainTextAsync("Temporizador");
     }
+
+    [Fact]
+    public async Task Spreadsheet_ChangingAccessAndBars_PreservesProtectedDataAndSelection()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "spreadsheet");
+        var sheet = page.Locator(".omni-spreadsheet");
+        var formula = sheet.GetByLabel("Fórmula", new() { Exact = true });
+        var amount = sheet.Locator("td[data-range-row='1'][data-range-column='2']");
+        await BrowserFixture.PositionControlAsync(amount);
+        await amount.ClickAsync();
+        await Expect(formula).ToHaveValueAsync("12");
+        await page.GetByText("Somente leitura", new() { Exact = true }).First.ClickAsync();
+        await Expect(formula).Not.ToBeEditableAsync();
+        await Expect(sheet.Locator("[data-range-paste]")).ToHaveCountAsync(0);
+        await BrowserFixture.PositionControlAsync(amount);
+        await amount.ClickAsync();
+        await page.Keyboard.PressAsync("F2");
+        await Expect(amount.Locator("input")).ToHaveCountAsync(0);
+        await Expect(sheet.Locator(".sheet-bar button")).ToBeDisabledAsync();
+        await page.GetByText("Barra de ferramentas", new() { Exact = true }).First.ClickAsync();
+        await Expect(sheet.Locator(".sheet-tools")).ToHaveCountAsync(0);
+        await page.GetByText("Barra de fórmulas", new() { Exact = true }).First.ClickAsync();
+        await Expect(sheet.Locator(".sheet-bar")).ToHaveCountAsync(0);
+        await Expect(amount).ToHaveTextAsync("12");
+        await page.GetByText("Barra de fórmulas", new() { Exact = true }).First.ClickAsync();
+        await Expect(formula).ToHaveValueAsync("12");
+    }
+
+    [Fact]
+    public async Task Spreadsheet_InternalCopyAndSize_TranslatesFormulaAndFitsColumn()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "spreadsheet");
+        var sheet = page.Locator(".omni-spreadsheet");
+        var formula = sheet.GetByLabel("Fórmula", new() { Exact = true });
+        var source = sheet.Locator("td[data-range-row='1'][data-range-column='4']");
+        var target = sheet.Locator("td[data-range-row='2'][data-range-column='4']");
+        await BrowserFixture.PositionControlAsync(source);
+        await source.ClickAsync();
+        await Expect(formula).ToHaveValueAsync("=ROUND(B2*C2,2)");
+        await sheet.GetByText("Copiar na aba", new() { Exact = true }).ClickAsync();
+        await BrowserFixture.PositionControlAsync(target);
+        await target.ClickAsync();
+        await Expect(formula).ToHaveValueAsync("");
+        await sheet.GetByText("Colar na aba", new() { Exact = true }).ClickAsync();
+        await Expect(formula).ToHaveValueAsync("=ROUND(B3*C3,2)");
+        await page.GetByText("Redimensionar", new() { Exact = true }).First.ClickAsync();
+        var width = await target.EvaluateAsync<double>("e => e.getBoundingClientRect().width");
+        await sheet.GetByText("Ajustar ao conteúdo", new() { Exact = true }).ClickAsync();
+        await Expect(target).ToHaveAttributeAsync("aria-selected", "true");
+        await page.WaitForFunctionAsync("""
+            width => document.querySelector(".omni-spreadsheet td[data-range-row='2'][data-range-column='4']")
+                ?.getBoundingClientRect().width < width
+            """, width, new() { Timeout = 5000 });
+        var quantity = sheet.Locator("td[data-range-row='2'][data-range-column='2']");
+        await BrowserFixture.PositionControlAsync(quantity);
+        await quantity.ClickAsync();
+        await Expect(formula).ToHaveValueAsync("");
+        await formula.FillAsync("1001");
+        await sheet.Locator(".sheet-bar button").ClickAsync();
+        await Expect(sheet.Locator("output")).ToHaveTextAsync("Informe uma quantidade entre 0 e 1000.");
+    }
 }

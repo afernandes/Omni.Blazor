@@ -315,6 +315,21 @@
   <data name="SheetFormula" xml:space="preserve">
     <value>Fórmula</value>
   </data>
+  <data name="SheetFit" xml:space="preserve">
+    <value>Ajustar ao conteúdo</value>
+  </data>
+  <data name="SheetHeight" xml:space="preserve">
+    <value>Altura das linhas</value>
+  </data>
+  <data name="SheetCut" xml:space="preserve">
+    <value>Recortar na aba</value>
+  </data>
+  <data name="SheetCopy" xml:space="preserve">
+    <value>Copiar na aba</value>
+  </data>
+  <data name="SheetPaste" xml:space="preserve">
+    <value>Colar na aba</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Preencher</value>
   </data>

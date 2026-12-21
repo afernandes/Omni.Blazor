@@ -7962,6 +7962,14 @@
       "source": "src/Omni.Blazor.Spreadsheet/Components/Data/OmniSpreadsheet.razor",
       "parameters": [
         {
+          "name": "AllowResizing",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Enable column dragging, content sizing and a uniform adjustable row height per sheet."
+        },
+        {
           "name": "Book",
           "kind": "parameter",
           "type": "Workbook",
@@ -7998,6 +8006,30 @@
           "default": "480px",
           "required": false,
           "summary": "Height of the scrollable viewport."
+        },
+        {
+          "name": "ReadOnly",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Prevent changes through the component, including paste and history. The owner can still update Book."
+        },
+        {
+          "name": "ShowFormulaBar",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "true",
+          "required": false,
+          "summary": "Display the address and formula editor."
+        },
+        {
+          "name": "ShowToolbar",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "true",
+          "required": false,
+          "summary": "Display the sheet picker and editing commands."
         },
         {
           "name": "Attributes",

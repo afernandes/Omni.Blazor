@@ -4,7 +4,7 @@ using Omni.Blazor.Models;
 namespace Omni.Blazor.Spreadsheet;
 
 /// <summary>A sparse worksheet. Values are invariant text, decimals or formulas. Own it on the UI dispatcher.</summary>
-public sealed class Worksheet
+public sealed partial class Worksheet
 {
     private readonly CellEditBuffer _cells = new();
     private readonly Dictionary<CellAddress, object> _cache = [];
@@ -18,7 +18,15 @@ public sealed class Worksheet
     public IEnumerable<CellAddress> Used => _cells.Addresses.Select(k => new CellAddress(k.Row, k.Column));
     public bool CanUndo => _cells.CanUndo;
     public bool CanRedo => _cells.CanRedo;
-    public Func<CellAddress, string, string?>? Validator { get; set; }
+    public Func<CellAddress, string, string?>? Validator
+    {
+        get;
+        set
+        {
+            if (field != value) _cells.ForgetHistory();
+            field = value;
+        }
+    }
     public Func<CellAddress, object, string?>? ConditionalClass { get; set; }
 
     public Worksheet(string name, int rows = 1000, int columns = 100)
@@ -41,6 +49,7 @@ public sealed class Worksheet
     public void Format(CellAddress address, string format)
     {
         if (format is not ("N2" or "C2" or "P2" or "G")) throw new ArgumentException(nameof(format));
+        if (!CanEdit(address)) throw new InvalidOperationException("#REF!");
         _formats[address] = format;
     }
 
@@ -55,13 +64,15 @@ public sealed class Worksheet
         if (Span(start) > 1 && width == 1)
         {
             int old = Span(start);
+            for (int i = 0; i < old; i++)
+                if (IsLocked(new(start.Row, start.Column + i))) throw new InvalidOperationException("#REF!");
             for (int i = 0; i < old; i++) _merges.Remove(new(start.Row, start.Column + i));
             return;
         }
         for (int i = 0; i < width; i++)
         {
             var cell = new CellAddress(start.Row, start.Column + i);
-            if (Span(cell) != 1 || _locked.Contains(cell) || (i > 0 && Raw(cell) != ""))
+            if (Span(cell) != 1 || IsLocked(cell) || (i > 0 && Raw(cell) != ""))
                 throw new InvalidOperationException("Occupied or protected range.");
         }
         _cells.ForgetHistory();
@@ -70,8 +81,8 @@ public sealed class Worksheet
 
     private bool Contains(CellAddress a) => (uint)a.Row < Rows && (uint)a.Column < Columns;
     public string? Validate(CellAddress a, string text) =>
-        !Contains(a) || _locked.Contains(a) || Span(a) == 0 ? "#REF!" :
-        text.Length > 4096 ? "#SIZE!" : Validator?.Invoke(a, text);
+        !CanEdit(a) ? "#REF!" :
+        text.Length > 4096 ? "#SIZE!" : ValidateRules(a, text);
 
     public void Set(string address, string value) => Apply([(CellAddress.Parse(address), value)]);
 
@@ -102,13 +113,22 @@ public sealed class Worksheet
     public void Redo() { _cells.Redo(); Reset(); }
     private void Reset() { _cache.Clear(); _dependencies.Clear(); }
 
+    public SheetTransfer Copy(SheetRegion region, bool cut = false)
+    {
+        CheckRegion(region);
+        return new(this, region, cut);
+    }
+
     public void Fill(CellAddress start, CellAddress end)
     {
         if (!Contains(start) || !Contains(end) || end.Row < start.Row || end.Column < start.Column)
             throw new ArgumentOutOfRangeException(nameof(end));
+        if ((end.Row - start.Row + 1L) * (end.Column - start.Column + 1) > 10000)
+            throw new InvalidOperationException("#SIZE!");
         var raw = Raw(start);
         Apply(from r in Enumerable.Range(0, end.Row - start.Row + 1)
               from c in Enumerable.Range(0, end.Column - start.Column + 1)
+              where r != 0 || c != 0
               select (new CellAddress(start.Row + r, start.Column + c), CellAddress.Translate(raw, r, c)));
     }
 
@@ -144,9 +164,14 @@ public sealed class Worksheet
                 set.Add(a);
                 return Resolve(target);
             }
-            var value = new Formula(raw, Read, Consume).Calculate();
-            visiting.Remove(a);
-            return _cache[a] = value;
+            try
+            {
+                return _cache[a] = new Formula(raw, Read, Consume).Calculate();
+            }
+            finally
+            {
+                visiting.Remove(a);
+            }
         }
         try { return Resolve(address); }
         catch (DivideByZeroException) { return "#DIV/0!"; }

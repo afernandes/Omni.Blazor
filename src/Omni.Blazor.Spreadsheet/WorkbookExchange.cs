@@ -8,7 +8,7 @@ using Microsoft.VisualBasic.FileIO;
 namespace Omni.Blazor.Spreadsheet;
 
 /// <summary>Data-only exchange. External formulas are never executed. Export uses calculated values.</summary>
-public static class WorkbookExchange
+public static partial class WorkbookExchange
 {
     private static readonly XNamespace Main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     private static readonly XNamespace Office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -68,10 +68,10 @@ public static class WorkbookExchange
     {
         if (book.Sheets.Count == 0) throw new InvalidDataException();
         WriteSheets(book.Sheets.Select(sheet => (sheet.Name,
-            sheet.Used.OrderBy(a => a.Row).ThenBy(a => a.Column).Select(address => (address, (object?)sheet.Value(address))))), destination);
+            sheet.Used.OrderBy(a => a.Row).ThenBy(a => a.Column).Select(address => (address, (object?)sheet.Value(address))))), destination, workbook: book);
     }
 
-    internal static void WriteSheets(IEnumerable<(string Name, IEnumerable<(CellAddress Address, object? Value)> Cells)> source, Stream destination, GridXlsxReport? report = null)
+    internal static void WriteSheets(IEnumerable<(string Name, IEnumerable<(CellAddress Address, object? Value)> Cells)> source, Stream destination, GridXlsxReport? report = null, Workbook? workbook = null)
     {
         using var zip = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
         void Part(string key, XElement element)
@@ -99,13 +99,13 @@ public static class WorkbookExchange
             sheets.Add(new XElement(Main + "sheet", new XAttribute("name", sheet.Name),
                 new XAttribute("sheetId", id), new XAttribute(Office + "id", $"rId{id}")));
             using var entry = zip.CreateEntry("xl/" + path).Open();
-            WriteRows(entry, sheet.Cells, report);
+            WriteRows(entry, sheet.Cells, report, workbook?.Sheets[id - 1]);
         }
-        if (report is not null)
+        if (report is not null || workbook is not null)
         {
             relationships.Add(Link(id + 1, "styles", "styles.xml"));
             types.Add(Override("/xl/styles.xml", "styles"));
-            Part("xl/styles.xml", report.Styles);
+            Part("xl/styles.xml", report?.Styles ?? SheetStyles());
         }
         Part("[Content_Types].xml", types);
         Part("xl/_rels/workbook.xml.rels", relationships);
@@ -114,11 +114,12 @@ public static class WorkbookExchange
 
     // Both sources yield row-major cells. Avoid sorting grid data again and retaining
     // the full worksheet XML alongside the typed export snapshot.
-    private static void WriteRows(Stream destination, IEnumerable<(CellAddress Address, object? Value)> cells, GridXlsxReport? report)
+    private static void WriteRows(Stream destination, IEnumerable<(CellAddress Address, object? Value)> cells, GridXlsxReport? report, Worksheet? sheet)
     {
         using var xml = XmlWriter.Create(destination, new XmlWriterSettings { Encoding = new UTF8Encoding(false) });
         string ns = Main.NamespaceName;
         xml.WriteStartElement("worksheet", ns);
+        if (sheet is not null) WriteLayout(xml, sheet);
         xml.WriteStartElement("sheetData", ns);
         int current = -1;
         foreach (var (address, value) in cells)
@@ -135,6 +136,8 @@ public static class WorkbookExchange
             xml.WriteStartElement("c", ns);
             xml.WriteAttributeString("r", address.ToString());
             if (report is not null) xml.WriteAttributeString("s", XmlConvert.ToString(report.Style(address, value)));
+            if (sheet is not null && Array.IndexOf(Formats, sheet.GetFormat(address)) is > 0 and var style)
+                xml.WriteAttributeString("s", XmlConvert.ToString(style));
             switch (value)
             {
                 case decimal number:
@@ -162,6 +165,7 @@ public static class WorkbookExchange
         }
         if (current >= 0) xml.WriteEndElement();
         xml.WriteEndElement();
+        if (sheet is not null) WriteMerges(xml, sheet);
         xml.WriteEndElement();
     }
 
@@ -186,6 +190,9 @@ public static class WorkbookExchange
             .ToDictionary(e => (string)e.Attribute("Id")!, e => (string)e.Attribute("Target")!);
         var strings = zip.GetEntry("xl/sharedStrings.xml") is null ? [] :
             Part("xl/sharedStrings.xml").Elements(Main + "si").Select(e => e.Value).ToArray();
+        var styles = zip.GetEntry("xl/styles.xml") is null ? [] :
+            Part("xl/styles.xml").Element(Main + "cellXfs")?.Elements(Main + "xf")
+                .Select(x => Array.IndexOf(FormatIds, (int?)x.Attribute("numFmtId") ?? 0)).ToArray() ?? [];
         var result = new Workbook();
         foreach (var sheet in Part("xl/workbook.xml").Descendants(Main + "sheet"))
         {
@@ -193,7 +200,9 @@ public static class WorkbookExchange
             var path = target.StartsWith('/') ? target[1..] : "xl/" + target;
             if (!path.StartsWith("xl/worksheets/", StringComparison.Ordinal) || path.Contains("..")) throw new InvalidDataException();
             var cells = new Dictionary<CellAddress, string>();
-            foreach (var cell in Part(path).Descendants(Main + "c"))
+            var document = Part(path);
+            var formats = new Dictionary<CellAddress, string>();
+            foreach (var cell in document.Descendants(Main + "c"))
             {
                 if (cells.Count >= 10000) throw new InvalidDataException();
                 var a = CellAddress.Parse((string)cell.Attribute("r")!);
@@ -208,10 +217,11 @@ public static class WorkbookExchange
                     "inlineStr" => cell.Element(Main + "is")?.Value ?? "",
                     _ => text
                 };
-                cells.Add(a, Literal(value));
+                if (!cells.TryAdd(a, Literal(value))) throw new InvalidDataException();
+                int style = (int?)cell.Attribute("s") ?? 0;
+                if ((uint)style < styles.Length && styles[style] > 0) formats[a] = Formats[styles[style]];
             }
-            result.Add((string)sheet.Attribute("name")!, cells.Keys.Select(a => a.Row + 1).DefaultIfEmpty(1).Max(),
-                cells.Keys.Select(a => a.Column + 1).DefaultIfEmpty(1).Max()).Apply(cells.Select(p => (p.Key, p.Value)));
+            RestoreSheet(result, (string)sheet.Attribute("name")!, document, cells, formats);
         }
         if (result.Sheets.Count == 0) throw new InvalidDataException();
         return result;
