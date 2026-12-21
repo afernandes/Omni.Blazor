@@ -365,6 +365,9 @@
     "/showcase/parallax": [
       "color-contrast"
     ],
+    "/showcase/pivot": [
+      "color-contrast"
+    ],
     "/showcase/progress-circular": [
       "color-contrast"
     ],
