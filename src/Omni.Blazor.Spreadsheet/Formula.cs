@@ -5,7 +5,24 @@ namespace Omni.Blazor.Spreadsheet;
 // A small expression grammar with a fixed function set. No script execution, reflection or external links.
 internal sealed class Formula(string input, Func<string?, CellAddress, object> read, Action consume)
 {
+    private bool _checking;
     private int _index = 1;
+
+    // Parse all branches without reading any cell. Only local, supported functions may
+    // cross the workbook boundary, including those in unselected IF branches.
+    internal static bool CanExchange(string raw)
+    {
+        if (raw.Length is < 2 or > 4096 || raw[0] != '=') return false;
+        var parser = new Formula(raw, (_, _) => throw new FormatException(), () => { }) { _checking = true };
+        try
+        {
+            parser.Expression(evaluate: false);
+            parser.Skip();
+            return parser._index == raw.Length;
+        }
+        catch (FormatException) { return false; }
+    }
+
     private int _depth;
     private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
 
@@ -103,6 +120,8 @@ internal sealed class Formula(string input, Func<string?, CellAddress, object> r
         string? sheet = null;
         if (Take("!"))
         {
+            if (_checking && (token.Length is 0 or > 31 || token.IndexOfAny(['[', ']', ':', '/', '\\', '*', '?', '|']) >= 0))
+                throw new FormatException();
             sheet = token;
             token = Word();
         }
@@ -113,6 +132,11 @@ internal sealed class Formula(string input, Func<string?, CellAddress, object> r
             if (bool.TryParse(token, out bool flag)) return flag;
             if (Take("("))
             {
+                if (_checking && token.ToUpperInvariant() is not ("SUM" or "MIN" or "MAX" or "AVERAGE" or
+                    "COUNT" or "COUNTA" or "COUNTBLANK" or "SUMIF" or "COUNTIF" or "IF" or "IFERROR" or
+                    "AND" or "OR" or "NOT" or "VLOOKUP" or "XLOOKUP" or "DATE" or "YEAR" or "MONTH" or
+                    "DAY" or "INT" or "ABS" or "SIGN" or "PRODUCT" or "ROUND" or "MOD" or "LEN" or
+                    "LEFT" or "RIGHT" or "TRIM" or "LOWER" or "UPPER" or "CONCAT")) throw new FormatException();
                 if (token.Equals("IFERROR", StringComparison.OrdinalIgnoreCase))
                     return IfError(evaluate);
 

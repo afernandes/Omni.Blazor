@@ -104,4 +104,51 @@ public sealed class SpreadsheetEvolutionTests
         Assert.Equal(5m, target.Value(new(1, 0)));
         Assert.Throws<InvalidOperationException>(() => copy.PasteInto(new Worksheet("Other"), new(1, 0)));
     }
+
+    [Theory]
+    [InlineData(false, true, "6")]
+    [InlineData(true, false, "6")]
+    [InlineData(true, true, "=Data!A1*2")]
+    public void ReadXlsx_FormulaExchange_RequiresBothOptIns(bool write, bool read, string expected)
+    {
+        var book = new Workbook();
+        book.Add("Data").Set("A1", "3");
+        var sheet = book.Add("Report");
+        sheet.Set("A1", "=Data!A1*2");
+        sheet.Set("A2", "=IF(TRUE,7,WEBSERVICE(\"url\"))");
+        sheet.Set("A3", "=IF(TRUE,8,'[file]Other'!A1)");
+        using var stream = new MemoryStream();
+        WorkbookExchange.WriteXlsx(book, stream, write);
+        stream.Position = 0;
+        var copy = WorkbookExchange.ReadXlsx(stream, read);
+        Assert.Equal(expected, copy.Sheets[1].Raw(new(0, 0)));
+        Assert.Equal("7", copy.Sheets[1].Raw(new(1, 0)));
+        Assert.Equal("8", copy.Sheets[1].Raw(new(2, 0)));
+        copy.Sheets[0].Set("A1", "4");
+        Assert.Equal(write && read ? 8m : 6m, copy.Sheets[1].Value(new(0, 0)));
+    }
+
+    [Fact]
+    public void WriteXlsx_DatesAndNumberStyles_PreservesTypedValuesAndDisplay()
+    {
+        var book = new Workbook();
+        var sheet = book.Add("Dates");
+        sheet.Set("A1", "2024-02-29");
+        sheet.Set("B1", "=YEAR(A1)");
+        Assert.Equal("#VALUE!", sheet.Value(new(0, 1)));
+        sheet.Format(new(0, 0), "D");
+        Assert.Equal(2024m, sheet.Value(new(0, 1)));
+        foreach (var (index, format) in new[] { (2, "P0"), (3, "N0"), (4, "F2") })
+        {
+            sheet.Set(CellAddress.Letter(index) + "1", "0.125");
+            sheet.Format(new(0, index), format);
+        }
+        using var data = new MemoryStream();
+        WorkbookExchange.WriteXlsx(book, data, true);
+        data.Position = 0;
+        var restored = WorkbookExchange.ReadXlsx(data, true).Sheets.Single();
+        Assert.Equal(new DateOnly(2024, 2, 29), restored.Value(new(0, 0)));
+        for (int column = 0; column < 5; column++)
+            Assert.Equal(sheet.Display(new(0, column)), restored.Display(new(0, column)));
+    }
 }

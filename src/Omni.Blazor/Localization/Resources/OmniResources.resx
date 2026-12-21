@@ -330,6 +330,9 @@
   <data name="SheetPaste" xml:space="preserve">
     <value>Colar na planilha</value>
   </data>
+  <data name="SheetDate" xml:space="preserve">
+    <value>Data</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Preencher</value>
   </data>

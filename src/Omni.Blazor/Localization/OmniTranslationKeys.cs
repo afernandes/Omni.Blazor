@@ -215,6 +215,8 @@ public static class OmniTranslationKeys
     public const string SheetCopy = nameof(OmniTexts.SheetCopy);
     /// <summary>Translation key for <see cref="OmniTexts.SheetPaste"/>.</summary>
     public const string SheetPaste = nameof(OmniTexts.SheetPaste);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetDate"/>.</summary>
+    public const string SheetDate = nameof(OmniTexts.SheetDate);
     /// <summary>Translation key for <see cref="OmniTexts.SheetFill"/>.</summary>
     public const string SheetFill = nameof(OmniTexts.SheetFill);
     /// <summary>Translation key for <see cref="OmniTexts.SheetMerge"/>.</summary>
@@ -1161,6 +1163,7 @@ public static class OmniTranslationKeys
         SheetCut,
         SheetCopy,
         SheetPaste,
+        SheetDate,
         SheetFill,
         SheetMerge,
         SheetGeneral,
@@ -1690,6 +1693,7 @@ public static class OmniTranslationKeys
         "SheetCut",
         "SheetCopy",
         "SheetPaste",
+        "SheetDate",
         "SheetFill",
         "SheetMerge",
         "SheetGeneral",

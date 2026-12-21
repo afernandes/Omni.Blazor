@@ -55,9 +55,10 @@ public sealed partial class Worksheet
 
     public void Format(CellAddress address, string format)
     {
-        if (format is not ("N2" or "C2" or "P2" or "G")) throw new ArgumentException(nameof(format));
+        if (format is not ("N2" or "C2" or "P2" or "G" or "N0" or "P0" or "F2" or "D")) throw new ArgumentException(nameof(format));
         if (!CanEdit(address)) throw new InvalidOperationException("#REF!");
         _formats[address] = format;
+        Invalidate([address]);
     }
 
     internal string GetFormat(CellAddress address) => _formats.GetValueOrDefault(address, "G");
@@ -209,7 +210,9 @@ public sealed partial class Worksheet
     public string Display(CellAddress address)
     {
         var result = Value(address);
-        return result is decimal n ? n.ToString(_formats.GetValueOrDefault(address, "G"), CultureInfo.CurrentCulture)
+        var format = GetFormat(address);
+        if (result is DateOnly date) return date.ToString("d", CultureInfo.CurrentCulture);
+        return result is decimal n ? n.ToString(format == "D" ? "G" : format, CultureInfo.CurrentCulture)
             : result.ToString() ?? "";
     }
 
@@ -228,6 +231,8 @@ public sealed partial class Worksheet
             if (!sheet.Contains(a)) throw new InvalidOperationException("#REF!");
             if (sheet._cache.TryGetValue(a, out var cached)) return cached;
             var raw = sheet.Raw(a);
+            if (sheet.GetFormat(a) == "D" && DateOnly.TryParseExact(raw, "yyyy-MM-dd",
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) return date;
             if (!raw.StartsWith('='))
                 return decimal.TryParse(raw, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
                     CultureInfo.InvariantCulture, out var n) ? n : raw;

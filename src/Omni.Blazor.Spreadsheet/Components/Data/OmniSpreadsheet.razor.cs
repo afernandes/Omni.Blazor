@@ -70,10 +70,12 @@ public partial class OmniSpreadsheet
         if (_bound != Sheet) BindSheet();
     }
 
-    private static readonly string[] Formats = ["G", "C2", "N2", "P2"];
+    private static readonly string[] Formats = ["G", "C2", "N2", "P2", "D", "N0", "P0", "F2"];
 
     private string FormatLabel(string format) => format switch
     {
+        "D" => Texts.SheetDate,
+        "N0" or "P0" or "F2" => 1234.5m.ToString(format, System.Globalization.CultureInfo.CurrentCulture),
         "C2" => Texts.SheetCurrency,
         "N2" => Texts.SheetNumber,
         "P2" => Texts.SheetPercent,

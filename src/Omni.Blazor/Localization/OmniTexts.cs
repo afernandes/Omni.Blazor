@@ -372,6 +372,8 @@ public class OmniTexts
     public string SheetCopy { get => Resolve(nameof(SheetCopy), _valueForSheetCopy); set => _valueForSheetCopy = value; }
     private string _valueForSheetPaste = "Colar na planilha";
     public string SheetPaste { get => Resolve(nameof(SheetPaste), _valueForSheetPaste); set => _valueForSheetPaste = value; }
+    private string _valueForSheetDate = "Data";
+    public string SheetDate { get => Resolve(nameof(SheetDate), _valueForSheetDate); set => _valueForSheetDate = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
     private string _valueForSheetMerge = "Mesclar ou separar";
@@ -1669,6 +1671,7 @@ public class OmniTexts
         SheetCut = "Cut within workbook",
         SheetCopy = "Copy within workbook",
         SheetPaste = "Paste within workbook",
+        SheetDate = "Date",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

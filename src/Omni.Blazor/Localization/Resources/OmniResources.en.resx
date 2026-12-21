@@ -330,6 +330,9 @@
   <data name="SheetPaste" xml:space="preserve">
     <value>Paste within workbook</value>
   </data>
+  <data name="SheetDate" xml:space="preserve">
+    <value>Date</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Fill</value>
   </data>

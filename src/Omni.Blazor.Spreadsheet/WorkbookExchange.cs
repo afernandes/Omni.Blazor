@@ -7,7 +7,7 @@ using Microsoft.VisualBasic.FileIO;
 
 namespace Omni.Blazor.Spreadsheet;
 
-/// <summary>Data-only exchange. External formulas are never executed. Export uses calculated values.</summary>
+/// <summary>Values by default. Formula exchange requires explicit opt-in and the local formula grammar.</summary>
 public static partial class WorkbookExchange
 {
     private static readonly XNamespace Main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -64,14 +64,17 @@ public static partial class WorkbookExchange
         return result.ToString();
     }
 
-    public static void WriteXlsx(Workbook book, Stream destination)
+    public static void WriteXlsx(Workbook book, Stream destination) => WriteXlsx(book, destination, false);
+
+    /// <summary>Optionally include supported formulas in addition to their cached values.</summary>
+    public static void WriteXlsx(Workbook book, Stream destination, bool preserveFormulas)
     {
         if (book.Sheets.Count == 0) throw new InvalidDataException();
         WriteSheets(book.Sheets.Select(sheet => (sheet.Name,
-            sheet.Used.OrderBy(a => a.Row).ThenBy(a => a.Column).Select(address => (address, (object?)sheet.Value(address))))), destination, workbook: book);
+            sheet.Used.OrderBy(a => a.Row).ThenBy(a => a.Column).Select(address => (address, (object?)sheet.Value(address))))), destination, workbook: book, preserveFormulas: preserveFormulas);
     }
 
-    internal static void WriteSheets(IEnumerable<(string Name, IEnumerable<(CellAddress Address, object? Value)> Cells)> source, Stream destination, GridXlsxReport? report = null, Workbook? workbook = null)
+    internal static void WriteSheets(IEnumerable<(string Name, IEnumerable<(CellAddress Address, object? Value)> Cells)> source, Stream destination, GridXlsxReport? report = null, Workbook? workbook = null, bool preserveFormulas = false)
     {
         using var zip = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
         void Part(string key, XElement element)
@@ -99,7 +102,7 @@ public static partial class WorkbookExchange
             sheets.Add(new XElement(Main + "sheet", new XAttribute("name", sheet.Name),
                 new XAttribute("sheetId", id), new XAttribute(Office + "id", $"rId{id}")));
             using var entry = zip.CreateEntry("xl/" + path).Open();
-            WriteRows(entry, sheet.Cells, report, workbook?.Sheets[id - 1]);
+            WriteRows(entry, sheet.Cells, report, workbook?.Sheets[id - 1], preserveFormulas);
         }
         if (report is not null || workbook is not null)
         {
@@ -114,7 +117,7 @@ public static partial class WorkbookExchange
 
     // Both sources yield row-major cells. Avoid sorting grid data again and retaining
     // the full worksheet XML alongside the typed export snapshot.
-    private static void WriteRows(Stream destination, IEnumerable<(CellAddress Address, object? Value)> cells, GridXlsxReport? report, Worksheet? sheet)
+    private static void WriteRows(Stream destination, IEnumerable<(CellAddress Address, object? Value)> cells, GridXlsxReport? report, Worksheet? sheet, bool preserveFormulas)
     {
         using var xml = XmlWriter.Create(destination, new XmlWriterSettings { Encoding = new UTF8Encoding(false) });
         string ns = Main.NamespaceName;
@@ -138,6 +141,22 @@ public static partial class WorkbookExchange
             if (report is not null) xml.WriteAttributeString("s", XmlConvert.ToString(report.Style(address, value)));
             if (sheet is not null && Array.IndexOf(Formats, sheet.GetFormat(address)) is > 0 and var style)
                 xml.WriteAttributeString("s", XmlConvert.ToString(style));
+            var raw = preserveFormulas ? sheet?.Raw(address) : null;
+            if (raw is not null && Formula.CanExchange(raw))
+            {
+                if (value is string) xml.WriteAttributeString("t", "str");
+                else if (value is bool) xml.WriteAttributeString("t", "b");
+                else if (value is DateOnly) xml.WriteAttributeString("t", "d");
+                xml.WriteElementString("f", ns, raw[1..]);
+                xml.WriteElementString("v", ns, value switch
+                {
+                    bool result => result ? "1" : "0",
+                    DateOnly date => date.ToString("O", CultureInfo.InvariantCulture),
+                    _ => Convert.ToString(value, CultureInfo.InvariantCulture)
+                });
+                xml.WriteEndElement();
+                continue;
+            }
             switch (value)
             {
                 case decimal number:
@@ -169,7 +188,10 @@ public static partial class WorkbookExchange
         xml.WriteEndElement();
     }
 
-    public static Workbook ReadXlsx(Stream source)
+    public static Workbook ReadXlsx(Stream source) => ReadXlsx(source, false);
+
+    /// <summary>Restore only normal, supported formulas. Other cells keep their cached values.</summary>
+    public static Workbook ReadXlsx(Stream source, bool preserveFormulas)
     {
         if (!source.CanSeek || source.Length > Limit) throw new InvalidDataException();
         using var zip = new ZipArchive(source, ZipArchiveMode.Read, leaveOpen: true);
@@ -193,8 +215,10 @@ public static partial class WorkbookExchange
         var styles = zip.GetEntry("xl/styles.xml") is null ? [] :
             Part("xl/styles.xml").Element(Main + "cellXfs")?.Elements(Main + "xf")
                 .Select(x => Array.IndexOf(FormatIds, (int?)x.Attribute("numFmtId") ?? 0)).ToArray() ?? [];
+        var workbook = Part("xl/workbook.xml");
+        bool uses1904 = (bool?)workbook.Element(Main + "workbookPr")?.Attribute("date1904") ?? false;
         var result = new Workbook();
-        foreach (var sheet in Part("xl/workbook.xml").Descendants(Main + "sheet"))
+        foreach (var sheet in workbook.Descendants(Main + "sheet"))
         {
             var target = paths[(string)sheet.Attribute(Office + "id")!];
             var path = target.StartsWith('/') ? target[1..] : "xl/" + target;
@@ -204,7 +228,7 @@ public static partial class WorkbookExchange
             var formats = new Dictionary<CellAddress, string>();
             foreach (var cell in document.Descendants(Main + "c"))
             {
-                if (cells.Count >= 10000) throw new InvalidDataException();
+                if (cells.Count >= Worksheet.MaxStoredCells) throw new InvalidDataException();
                 var a = CellAddress.Parse((string)cell.Attribute("r")!);
                 var text = cell.Element(Main + "v")?.Value ?? "";
                 var value = (string?)cell.Attribute("t") switch
@@ -217,13 +241,29 @@ public static partial class WorkbookExchange
                     "inlineStr" => cell.Element(Main + "is")?.Value ?? "",
                     _ => text
                 };
-                if (!cells.TryAdd(a, Literal(value))) throw new InvalidDataException();
                 int style = (int?)cell.Attribute("s") ?? 0;
                 if ((uint)style < styles.Length && styles[style] > 0) formats[a] = Formats[styles[style]];
+                if ((string?)cell.Attribute("t") == "d" && DateOnly.TryParseExact(value, "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) formats[a] = "D";
+                if (formats.GetValueOrDefault(a) == "D" && (string?)cell.Attribute("t") is null or "n")
+                    value = SerialDate(value, uses1904);
+                var formula = cell.Element(Main + "f");
+                string raw = preserveFormulas && formula is { HasAttributes: false } &&
+                    Formula.CanExchange("=" + formula.Value) ? "=" + formula.Value : Literal(value);
+                if (!cells.TryAdd(a, raw)) throw new InvalidDataException();
             }
             RestoreSheet(result, (string)sheet.Attribute("name")!, document, cells, formats);
         }
         if (result.Sheets.Count == 0) throw new InvalidDataException();
         return result;
+    }
+
+    private static string SerialDate(string value, bool uses1904)
+    {
+        if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int days)) return value;
+        if (!uses1904 && days == 60) return value;
+        var epoch = uses1904 ? new DateOnly(1904, 1, 1) : new DateOnly(1899, 12, days < 60 ? 31 : 30);
+        if (days > DateOnly.MaxValue.DayNumber - epoch.DayNumber) return value;
+        return epoch.AddDays(days).ToString("O", CultureInfo.InvariantCulture);
     }
 }
