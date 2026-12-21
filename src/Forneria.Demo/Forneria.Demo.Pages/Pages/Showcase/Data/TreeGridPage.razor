@@ -94,6 +94,37 @@
                 </Columns>
             </OmniTreeGrid>
         </ShowcaseSection>
+        <ShowcaseSection Title="GESTÃO DE EQUIPES"
+                         Description="Edite o nome, adicione uma equipe ou transfira-a entre departamentos. As mudanças nos dados são locais. A configuração das colunas fica salva neste navegador.">
+            <OmniTreeGrid TItem="TreeGridTeam" @ref="_teamGrid" Items="@_departments" Children="TeamChildren"
+                          KeySelector="@(team => team.Id)" InitiallyExpanded="@(team => team.ParentId is null)"
+                          EditCopy="CopyTeam" ValidateEditAsync="ValidateTeamAsync" RowUpdated="SaveTeam"
+                          Multiple CascadeSelection ChangeRequested="ChangeTeam" AllowColumnSettings
+                          PreferenceKey="showcase-teams" AriaLabel="Gestão de equipes" data-testid="tree-teams">
+                <Columns>
+                    <OmniTreeGridColumn TItem="TreeGridTeam" Title="Equipe" Width="320px" TextSelector="@(team => team.Name)" IsHierarchyAnchor>
+                        <EditTemplate Context="draft">
+                            <OmniTextBox @bind-Value="draft.Name" aria-label="Nome da equipe" />
+                        </EditTemplate>
+                    </OmniTreeGridColumn>
+                    <OmniTreeGridColumn TItem="TreeGridTeam" Title="Ações" Width="280px">
+                        <Template Context="team">
+                            <span @onclick:stopPropagation>
+                                @if (team.ParentId is null)
+                                {
+                                    <OmniButton Size="ComponentSize.Sm" Text="Adicionar equipe" OnClick="@(_ => AddTeamAsync(team))" />
+                                }
+                                else
+                                {
+                                    <OmniButton Size="ComponentSize.Sm" Text="Transferir" OnClick="@(_ => MoveTeamAsync(team))" />
+                                    <OmniButton Size="ComponentSize.Sm" Text="Remover" OnClick="@(_ => RemoveTeamAsync(team))" />
+                                }
+                            </span>
+                        </Template>
+                    </OmniTreeGridColumn>
+                </Columns>
+            </OmniTreeGrid>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>
@@ -105,6 +136,11 @@
             <ShowcaseApiRow Name="Virtualize / ViewportRows" Type="bool / int" Default="false / 12" Description="Janela de linhas de 48 px. Use conteúdo de uma linha." />
             <ShowcaseApiRow Name="Filter / LevelComparer" Type="delegates" Default="null" Description="Busca em dados carregados e ordenação por nível." />
             <ShowcaseApiRow Name="ChildrenPageProvider / ChildrenPageSize" Type="delegate / int" Default="null / 50" Description="Carregamento incremental por ramo." />
+            <ShowcaseApiRow Name="EditCopy / ValidateEditAsync / RowUpdated" Type="delegates" Default="null" Description="Edição de cópia com validação cancelável e confirmação única." />
+            <ShowcaseApiRow Name="ChangeRequested" Type="EventCallback" Default="—" Description="Inclusão, exclusão ou movimentação validada pelo aplicativo." />
+            <ShowcaseApiRow Name="Multiple / CascadeSelection" Type="bool" Default="false" Description="Seleção múltipla por chave com propagação em ramos carregados." />
+            <ShowcaseApiRow Name="SearchProvider" Type="delegate" Default="null" Description="Pesquisa remota por caminhos completos desde a raiz." />
+            <ShowcaseApiRow Name="AllowColumnSettings / PreferenceKey" Type="bool / string" Default="false / null" Description="Ordem, largura e fixação com persistência opcional." />
             <ShowcaseApiRow Name="Columns" Type="RenderFragment" Default="null" Description="OmniTreeGridColumn declarativas." />
             <ShowcaseApiRow Name="SelectedItem / SelectedItemChanged" Type="TItem?" Default="null" Description="Seleção única com binding." />
             <ShowcaseApiRow Name="ExpandedKeys / ExpandedKeysChanged" Type="IReadOnlyCollection&lt;object&gt;?" Default="null" Description="Estado de expansão controlável." />

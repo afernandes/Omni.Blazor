@@ -1,3 +1,6 @@
+using Omni.Blazor.Components;
+using Omni.Blazor.Models;
+
 namespace Forneria.Demo.Pages.Pages.Showcase.Data;
 
 public partial class TreeGridPage
@@ -56,5 +59,63 @@ public partial class TreeGridPage
             ],
             _ => []
         };
+    }
+
+    private OmniTreeGrid<TreeGridTeam>? _teamGrid;
+    private readonly List<TreeGridTeam> _teams =
+    [
+        new(1, null) { Name = "Desenvolvimento" },
+        new(2, null) { Name = "Operações" },
+        new(3, 1) { Name = "Aplicações" },
+        new(4, 2) { Name = "Logística" }
+    ];
+
+    private int _nextTeam = 5;
+    private TreeGridTeam[] _departments = [];
+
+    protected override void OnInitialized() => RefreshDepartments();
+
+    private void RefreshDepartments() => _departments = _teams.Where(team => team.ParentId is null).ToArray();
+    private IEnumerable<TreeGridTeam> TeamChildren(TreeGridTeam parent) => _teams.Where(team => team.ParentId == parent.Id);
+    private static TreeGridTeam CopyTeam(TreeGridTeam team) => team with { };
+
+    private static async ValueTask<string?> ValidateTeamAsync(TreeGridTeam team, CancellationToken token)
+    {
+        await Task.Delay(100, token);
+        return string.IsNullOrWhiteSpace(team.Name) ? "Informe o nome da equipe." : null;
+    }
+
+    private void SaveTeam(TreeGridTeam team)
+    {
+        _teams[_teams.FindIndex(item => item.Id == team.Id)] = team;
+        RefreshDepartments();
+    }
+
+    private Task AddTeamAsync(TreeGridTeam department) =>
+        _teamGrid!.RequestChangeAsync(new(TreeGridOperation.Insert,
+            new(_nextTeam, department.Id) { Name = $"Equipe {_nextTeam}" }, department.Id));
+
+    private Task MoveTeamAsync(TreeGridTeam team) =>
+        _teamGrid!.RequestChangeAsync(new(TreeGridOperation.Move, team, team.ParentId == 1 ? 2 : 1));
+
+    private Task RemoveTeamAsync(TreeGridTeam team) =>
+        _teamGrid!.RequestChangeAsync(new(TreeGridOperation.Delete, team));
+
+    private void ChangeTeam(TreeGridChange<TreeGridTeam> change)
+    {
+        switch (change.Operation)
+        {
+            case TreeGridOperation.Insert:
+                _teams.Add(change.Item);
+                _nextTeam++;
+                break;
+            case TreeGridOperation.Delete:
+                _teams.Remove(change.Item);
+                break;
+            case TreeGridOperation.Move:
+                SaveTeam(change.Item with { ParentId = (int)change.ParentKey! });
+                return;
+        }
+        RefreshDepartments();
     }
 }

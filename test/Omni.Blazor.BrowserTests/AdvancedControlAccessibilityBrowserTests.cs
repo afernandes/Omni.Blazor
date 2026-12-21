@@ -297,4 +297,61 @@ public sealed class AdvancedControlAccessibilityBrowserTests(BrowserFixture fixt
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         Assert.True(await page.EvaluateAsync<bool>("document.activeElement.tagName === 'H1'"));
     }
+
+    [Fact]
+    public async Task TreeGrid_TeamEditor_CancelsValidatesAndMovesWithStableKeys()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/tree-grid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var grid = page.GetByTestId("tree-teams");
+        var rows = grid.Locator("tbody tr");
+        var editor = grid.GetByLabel("Nome da equipe");
+        await Expect(rows).ToHaveCountAsync(4);
+        await BrowserFixture.PositionControlAsync(rows.First);
+        await rows.First.PressAsync("Space");
+        await Expect(grid.Locator("tr[aria-selected=true]")).ToHaveCountAsync(2);
+        await rows.Nth(1).Locator(".tree-edit").PressAsync("Enter");
+        await editor.FillAsync("Temporário");
+        await grid.Locator(".tree-cancel").PressAsync("Enter");
+        await Expect(rows.Nth(1)).ToContainTextAsync("Aplicações");
+        await rows.Nth(1).Locator(".tree-edit").PressAsync("Enter");
+        await editor.FillAsync("");
+        await grid.Locator(".tree-save").PressAsync("Enter");
+        await Expect(grid.GetByRole(AriaRole.Alert)).ToContainTextAsync("Informe o nome");
+        await editor.FillAsync("Infraestrutura");
+        await grid.Locator(".tree-save").PressAsync("Enter");
+        await Expect(rows.Nth(1)).ToContainTextAsync("Infraestrutura");
+        await rows.Nth(1).GetByRole(AriaRole.Button, new() { Name = "Transferir", Exact = true }).PressAsync("Enter");
+        await Expect(rows.Nth(1)).ToContainTextAsync("Operações");
+        await rows.First.GetByRole(AriaRole.Button, new() { Name = "Adicionar equipe", Exact = true }).PressAsync("Enter");
+        await Expect(rows).ToHaveCountAsync(5);
+        await rows.Nth(1).GetByRole(AriaRole.Button, new() { Name = "Remover", Exact = true }).PressAsync("Enter");
+        await Expect(rows).ToHaveCountAsync(4);
+    }
+
+    [Fact]
+    public async Task TreeGrid_ColumnPreferences_RestoresOrderWidthAndPinnedHeader()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/tree-grid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var grid = page.GetByTestId("tree-teams");
+        await grid.Locator("summary").PressAsync("Enter");
+        await grid.Locator(".tree-down").First.PressAsync("Enter");
+        await Expect(grid.Locator("th").First).ToHaveTextAsync("Ações");
+        await grid.Locator(".tree-widen").First.PressAsync("Enter");
+        await grid.Locator(".tree-freeze").First.PressAsync("Enter");
+        await page.WaitForFunctionAsync("""
+            () => JSON.parse(localStorage.getItem("omni.tree.showcase-teams"))?.frozenColumns === 1
+            """);
+        await page.ReloadAsync();
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(grid.Locator("th[data-pinned]")).ToHaveTextAsync("Ações");
+        await Expect(grid.Locator("col").First).ToHaveAttributeAsync("style",
+            new System.Text.RegularExpressions.Regex("304px"));
+        await Expect(grid.Locator("td[data-pinned]").First).ToHaveCSSAsync("position", "sticky");
+    }
 }
