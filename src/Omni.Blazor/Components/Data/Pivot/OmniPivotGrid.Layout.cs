@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Omni.Blazor.Serialization;
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Models;
+using Omni.Blazor.Serialization;
 
 namespace Omni.Blazor.Components;
 
