@@ -96,6 +96,58 @@ public sealed class GridColumnWindowTests : TestContextBase
     }
 
     [Fact]
+    public async Task GridViewportMeasured_RemWidth_ReactsToRootFontAndRejectsStaleObserver()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns("6.25rem"))
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.VirtualizeColumns, true));
+        await grid.Instance.GridViewportMeasured(1, 0, 600, 20);
+        await grid.Instance.GridViewportMeasured(0, 0, 600, 12);
+        Assert.Contains("width:125px", grid.Find("col[id]").GetAttribute("style"));
+        Assert.InRange(grid.FindAll("tbody td").Count, 2, 14);
+    }
+
+    [Fact]
+    public async Task GridViewportMeasured_ExternalEditors_OnlyPinsLastFocusedColumn()
+    {
+        RenderFragment columns = builder =>
+        {
+            for (var index = 0; index < 100; index++)
+            {
+                builder.OpenComponent<OmniDataGridColumn<int>>(0);
+                builder.SetKey(index);
+                builder.AddAttribute(1, "Title", $"C{index}");
+                builder.AddAttribute(2, "Width", "100px");
+                builder.AddAttribute(3, "VirtualizeEditor", true);
+                builder.AddAttribute(4, "EditTemplate", (RenderFragment<int>)(_ => b => b.AddContent(0, "Draft")));
+                builder.CloseComponent();
+            }
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, columns)
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.VirtualizeColumns, true)
+            .Add(g => g.EditMode, DataGridEditMode.Row));
+        grid.Find("tbody .omni-grid-edit-actions button").Click();
+        grid.Find("td[aria-colindex='2']").FocusIn();
+        await grid.Instance.GridViewportMeasured(1, 4000, 500, 16);
+        Assert.Equal("Draft", grid.Find("td[aria-colindex='2']").TextContent.Trim());
+        Assert.Empty(grid.FindAll("td[aria-colindex='1']"));
+        Assert.InRange(grid.FindAll("td[aria-colindex]").Count, 5, 14);
+    }
+
+    [Fact]
+    public async Task GridViewportChanged_PercentDuringEdit_RecalculatesWithoutMountingWholeRow()
+    {
+        var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns("12%"))
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.VirtualizeColumns, true)
+            .Add(g => g.EditMode, DataGridEditMode.Row));
+        cut.Find("tbody .omni-grid-edit-actions button").Click();
+        Assert.InRange(cut.FindAll("tbody td").Count, 2, 25);
+        await cut.InvokeAsync(() => cut.Instance.GridViewportChanged(1, 4200, 500));
+        Assert.Contains("width:60px", cut.Find("col[id]").GetAttribute("style"));
+        Assert.InRange(cut.FindAll("tbody td").Count, 2, 25);
+        Assert.Equal(2, cut.FindAll("tbody .omni-grid-edit-actions button").Count);
+    }
+
+    [Fact]
     public void BeginEdit_ValueTypeRows_OnlyEditsSelectedRowAndAllowsCancel()
     {
         var saved = new List<int>();
@@ -263,8 +315,8 @@ public sealed class GridColumnWindowTests : TestContextBase
 
     [Theory]
     [InlineData(false, "100px")]
-    [InlineData(true, "12%")]
-    public void Render_DisabledOrRelativeWidth_PreservesAllColumns(bool enabled, string width)
+    [InlineData(true, "auto")]
+    public void Render_DisabledOrUnsupportedWidth_PreservesAllColumns(bool enabled, string width)
     {
         var cut = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns(width))
             .Add(g => g.Data, new[] { 1 }).Add(g => g.VirtualizeColumns, enabled));
@@ -317,5 +369,192 @@ public sealed class GridColumnWindowTests : TestContextBase
         Assert.Equal(["1", "2", "3", "4"], batch.Select(x => x.Text));
         Assert.Equal("C99", batch[3].PropertyName);
         Assert.Equal(2, batch[3].Item);
+    }
+
+    [Fact]
+    public async Task CommitBatchAsync_InvalidCells_RetainsDraftAndRevalidatesHistory()
+    {
+        var batches = new List<IReadOnlyList<DataGridCellChange<int>>>();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 1, 2 }).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.ValidateCell, cell => cell.Text == "!" ? "Invalid" : null)
+            .Add(g => g.CellsPasted, batches.Add));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("!\t!"));
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Empty(batches);
+        Assert.Equal(2, grid.Instance.PendingCells.Count);
+        Assert.Equal(2, grid.FindAll("td[aria-invalid=true] [role=alert]").Count);
+        await grid.InvokeAsync(grid.Instance.UndoBatch);
+        Assert.Null(grid.Instance.GetCellError(0, 1));
+        await grid.InvokeAsync(grid.Instance.RedoBatch);
+        Assert.Equal("Invalid", grid.Instance.GetCellError(0, 2));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("4\t5"));
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal(2, Assert.Single(batches).Count);
+        Assert.Empty(grid.Instance.PendingCells);
+        Assert.Empty(grid.FindAll("td[aria-invalid=true]"));
+    }
+
+    [Fact]
+    public async Task GridViewportChanged_AdaptivePriority_PreservesLayoutAndExport()
+    {
+        RenderFragment columns = b =>
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                var index = i;
+                b.OpenComponent<OmniDataGridColumn<int>>(0);
+                b.SetKey(i);
+                b.AddAttribute(1, "PropertyName", $"C{i}");
+                b.AddAttribute(2, "Title", $"C{i}");
+                b.AddAttribute(3, "Property", (Func<int, object>)(x => x + index));
+                b.AddAttribute(4, "Width", "220px");
+                b.AddAttribute(5, "ResponsivePriority", 4 - i);
+                if (i == 0) b.AddAttribute(6, "Frozen", FrozenPosition.Left);
+                b.CloseComponent();
+            }
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, columns).Add(g => g.Data, new[] { 1 }));
+        await grid.Instance.GridViewportChanged(1, 0, 320);
+        Assert.Equal("C0", Assert.Single(grid.FindAll("th[scope=col]")).TextContent.Trim());
+        Assert.All(grid.Instance.CaptureViewState().Columns, column => Assert.True(column.Visible));
+        var export = await grid.InvokeAsync(() => grid.Instance.GetExportTableAsync());
+        Assert.Equal(4, export[0].Length);
+        await grid.Instance.GridViewportChanged(1, 0, 768);
+        Assert.Equal(new[] { "C0", "C2", "C3" }, grid.FindAll("th[scope=col]").Select(h => h.TextContent.Trim()));
+        await grid.Instance.GridViewportChanged(1, 0, 1366);
+        Assert.Equal(4, grid.FindAll("th[scope=col]").Count);
+    }
+
+    [Fact]
+    public async Task CommitBatchAsync_ValidationThenConflict_RetainsValuesForRetry()
+    {
+        var calls = 0;
+        var errors = new Dictionary<(int, int), string> { [(0, 1)] = "invalid" };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.AllowCellRange, true).Add(g => g.AllowBatchEditing, true)
+            .Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.ValidateBatchAsync, (_, _) => new(errors))
+            .Add(g => g.CellsPasted, _ =>
+            {
+                if (++calls == 1) throw new GridBatchConflictException(0, 1, "conflict");
+            }));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42"));
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal("invalid", grid.Instance.GetCellError(0, 1));
+        Assert.Equal(0, calls);
+        errors.Clear();
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal("conflict", grid.Instance.GetCellError(0, 1));
+        Assert.Equal("42", Assert.Single(grid.Instance.PendingCells).Text);
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Empty(grid.Instance.PendingCells);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CommitBatchAsync_DisposedDuringValidation_CancelsAndSkipsSave(bool perCell)
+    {
+        var pending = new TaskCompletionSource<IReadOnlyDictionary<(int, int), string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken token = default;
+        var saved = false;
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
+            .Add(g => g.Data, new[] { 1 }).Add(g => g.AllowCellRange, true).Add(g => g.AllowBatchEditing, true)
+            .Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.ValidateCellAsync, async (_, ct) =>
+            {
+                if (perCell)
+                {
+                    token = ct;
+                    await pending.Task;
+                }
+                return null;
+            })
+            .Add(g => g.ValidateBatchAsync, (_, ct) => { token = ct; return new(pending.Task); })
+            .Add(g => g.CellsPasted, _ => { saved = true; }));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42"));
+        var save = grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        grid.Instance.Dispose();
+        pending.SetResult(new Dictionary<(int, int), string>());
+        await save;
+        Assert.True(token.IsCancellationRequested);
+        Assert.False(saved);
+    }
+
+    [Fact]
+    public async Task GridFill_TwoSeeds_ExtendsSeriesAndSummarizesUniqueDraftValues()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.Columns, Columns()).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowMultipleRanges, true).Add(g => g.AllowBatchEditing, true)
+            .Add(g => g.AllowFillHandle, true).Add(g => g.FillSeries, true).Add(g => g.ShowSelectionSummary, true)
+            .Add(g => g.ValidatePaste, _ => null).Add(g => g.CellsPasted, _ => { }));
+        var version = int.Parse(grid.Find(".omni-grid-scroller").GetAttribute("data-range-version")!);
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 2)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("2\t5"));
+        await grid.InvokeAsync(() => grid.Instance.GridFill(version, 0, 4));
+        await grid.InvokeAsync(() => grid.Instance.GridSelectCells(version, 0, 2, 0, 4, true));
+        var summary = grid.Instance.GetSelectionSummary()!;
+        Assert.Equal(new GridRangeSummary(4, 26, 2, 11), summary);
+        Assert.Equal(6.5m, summary.Average);
+        Assert.Contains("26", grid.Find(".omni-grid-summary").TextContent);
+    }
+
+    [Theory]
+    [InlineData("2024-02-28", "2024-02-29", "2024-03-01")]
+    [InlineData("2024-01-31", "2024-02-29", "2024-03-31")]
+    [InlineData("2025-12", "2026-01", "2026-02")]
+    [InlineData("dezembro", "janeiro", "fevereiro")]
+    [InlineData("SKU-009", "SKU-011", "SKU-013")]
+    [InlineData("A1", "B2", null)]
+    public void Create_SeedPair_ExtendsRecognizedSeries(string first, string second, string? expected)
+    {
+        var sequence = GridFillSeries.Create(first, second, System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+        Assert.Equal(expected, sequence?.Invoke(2));
+    }
+
+    [Fact]
+    public async Task GridHistory_StaleVersion_IgnoresShortcutAndSupportsUndoRedo()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.Columns, Columns()).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.ValidatePaste, _ => null).Add(g => g.CellsPasted, _ => { }));
+        int version = int.Parse(grid.Find(".omni-grid-scroller").GetAttribute("data-range-version")!);
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42"));
+        await grid.InvokeAsync(() => grid.Instance.GridHistory(version - 1, false));
+        Assert.Equal(1, grid.Instance.PendingChanges);
+        await grid.InvokeAsync(() => grid.Instance.GridHistory(version, false));
+        Assert.Equal(0, grid.Instance.PendingChanges);
+        await grid.InvokeAsync(() => grid.Instance.GridHistory(version, true));
+        Assert.Equal(1, grid.Instance.PendingChanges);
+    }
+
+    [Fact]
+    public async Task CommitBatchAsync_CellRejected_PreservesDraftAndRetriesBeforeSaving()
+    {
+        int calls = 0, saves = 0;
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.Columns, Columns()).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.ValidateCellAsync, async (_, token) =>
+            {
+                await Task.Yield();
+                token.ThrowIfCancellationRequested();
+                return ++calls == 1 ? "conflict" : null;
+            }).Add(g => g.CellsPasted, _ => { saves++; }));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42"));
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal("conflict", grid.Instance.GetCellError(0, 1));
+        Assert.Equal(0, saves);
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal(1, saves);
+        Assert.Equal(0, grid.Instance.PendingChanges);
     }
 }

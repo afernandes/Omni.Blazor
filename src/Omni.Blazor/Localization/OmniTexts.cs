@@ -292,6 +292,80 @@ public class OmniTexts
     private string _valueForActions = "Ações";
     public string Actions { get => Resolve(nameof(Actions), _valueForActions); set => _valueForActions = value; }
     /// <summary>Select all visible rows.</summary>
+    private string _valueForPivotColumns = "Colunas";
+    public string PivotColumns { get => Resolve(nameof(PivotColumns), _valueForPivotColumns); set => _valueForPivotColumns = value; }
+    private string _valueForPivotMoveToColumns = "Mover para colunas";
+    public string PivotMoveToColumns { get => Resolve(nameof(PivotMoveToColumns), _valueForPivotMoveToColumns); set => _valueForPivotMoveToColumns = value; }
+    private string _valueForPivotMoveToRows = "Mover para linhas";
+    public string PivotMoveToRows { get => Resolve(nameof(PivotMoveToRows), _valueForPivotMoveToRows); set => _valueForPivotMoveToRows = value; }
+    private string _valueForGridAscending = "Ordem crescente";
+    public string GridAscending { get => Resolve(nameof(GridAscending), _valueForGridAscending); set => _valueForGridAscending = value; }
+    private string _valueForGridDescending = "Ordem decrescente";
+    public string GridDescending { get => Resolve(nameof(GridDescending), _valueForGridDescending); set => _valueForGridDescending = value; }
+    private string _valueForGridPinLeft = "Fixar à esquerda";
+    public string GridPinLeft { get => Resolve(nameof(GridPinLeft), _valueForGridPinLeft); set => _valueForGridPinLeft = value; }
+    private string _valueForGridPinRight = "Fixar à direita";
+    public string GridPinRight { get => Resolve(nameof(GridPinRight), _valueForGridPinRight); set => _valueForGridPinRight = value; }
+    private string _valueForGridUnpin = "Desafixar";
+    public string GridUnpin { get => Resolve(nameof(GridUnpin), _valueForGridUnpin); set => _valueForGridUnpin = value; }
+    private string _valueForGridHide = "Ocultar coluna";
+    public string GridHide { get => Resolve(nameof(GridHide), _valueForGridHide); set => _valueForGridHide = value; }
+    private string _valueForGridGroup = "Agrupar por coluna";
+    public string GridGroup { get => Resolve(nameof(GridGroup), _valueForGridGroup); set => _valueForGridGroup = value; }
+    private string _valueForGridClearFilter = "Limpar filtro";
+    public string GridClearFilter { get => Resolve(nameof(GridClearFilter), _valueForGridClearFilter); set => _valueForGridClearFilter = value; }
+    private string _valueForGridColumnMenu = "Menu da coluna";
+    public string GridColumnMenu { get => Resolve(nameof(GridColumnMenu), _valueForGridColumnMenu); set => _valueForGridColumnMenu = value; }
+    private string _valueForGridViewUnavailable = "Visualização indisponível";
+    public string GridViewUnavailable { get => Resolve(nameof(GridViewUnavailable), _valueForGridViewUnavailable); set => _valueForGridViewUnavailable = value; }
+    private string _valueForGridViewSaved = "Visualização salva";
+    public string GridViewSaved { get => Resolve(nameof(GridViewSaved), _valueForGridViewSaved); set => _valueForGridViewSaved = value; }
+    private string _valueForGridViewRemoved = "Visualização removida";
+    public string GridViewRemoved { get => Resolve(nameof(GridViewRemoved), _valueForGridViewRemoved); set => _valueForGridViewRemoved = value; }
+    private string _valueForGridViewApplied = "Visualização aplicada";
+    public string GridViewApplied { get => Resolve(nameof(GridViewApplied), _valueForGridViewApplied); set => _valueForGridViewApplied = value; }
+    private string _valueForGridAllResults = "Selecionar todos os resultados filtrados";
+    public string GridAllResults { get => Resolve(nameof(GridAllResults), _valueForGridAllResults); set => _valueForGridAllResults = value; }
+    private string _valueForGridClearResults = "Limpar seleção de resultados";
+    public string GridClearResults { get => Resolve(nameof(GridClearResults), _valueForGridClearResults); set => _valueForGridClearResults = value; }
+    private string _valueForGridExclusions = "Exclusões";
+    public string GridExclusions { get => Resolve(nameof(GridExclusions), _valueForGridExclusions); set => _valueForGridExclusions = value; }
+    private string _valueForPivotMeasures = "Medidas";
+    public string PivotMeasures { get => Resolve(nameof(PivotMeasures), _valueForPivotMeasures); set => _valueForPivotMeasures = value; }
+    private string _valueForPivotDrag = "Arraste dimensões entre linhas e colunas ou use os botões abaixo.";
+    public string PivotDrag { get => Resolve(nameof(PivotDrag), _valueForPivotDrag); set => _valueForPivotDrag = value; }
+    private string _valueForGridAdvanced = "Filtros avançados";
+    public string GridAdvanced { get => Resolve(nameof(GridAdvanced), _valueForGridAdvanced); set => _valueForGridAdvanced = value; }
+    private string _valueForGridFavorite = "Favorita";
+    public string GridFavorite { get => Resolve(nameof(GridFavorite), _valueForGridFavorite); set => _valueForGridFavorite = value; }
+    private string _valueForGridPanel = "Configurar grade";
+    public string GridPanel { get => Resolve(nameof(GridPanel), _valueForGridPanel); set => _valueForGridPanel = value; }
+    private string _valueForGridPersonal = "Minhas visualizações";
+    public string GridPersonal { get => Resolve(nameof(GridPersonal), _valueForGridPersonal); set => _valueForGridPersonal = value; }
+    private string _valueForPivotSum = "Soma";
+    public string PivotSum { get => Resolve(nameof(PivotSum), _valueForPivotSum); set => _valueForPivotSum = value; }
+    private string _valueForPivotAverage = "Média";
+    public string PivotAverage { get => Resolve(nameof(PivotAverage), _valueForPivotAverage); set => _valueForPivotAverage = value; }
+    private string _valueForPivotCount = "Contagem";
+    public string PivotCount { get => Resolve(nameof(PivotCount), _valueForPivotCount); set => _valueForPivotCount = value; }
+    private string _valueForPivotMin = "Mínimo";
+    public string PivotMin { get => Resolve(nameof(PivotMin), _valueForPivotMin); set => _valueForPivotMin = value; }
+    private string _valueForPivotMax = "Máximo";
+    public string PivotMax { get => Resolve(nameof(PivotMax), _valueForPivotMax); set => _valueForPivotMax = value; }
+    private string _valueForGridSummary = "Resumo da seleção";
+    public string GridSummary { get => Resolve(nameof(GridSummary), _valueForGridSummary); set => _valueForGridSummary = value; }
+    private string _valueForPivotChart = "Gráfico dos totais por grupo";
+    public string PivotChart { get => Resolve(nameof(PivotChart), _valueForPivotChart); set => _valueForPivotChart = value; }
+    private string _valueForPivotRows = "Linhas";
+    public string PivotRows { get => Resolve(nameof(PivotRows), _valueForPivotRows); set => _valueForPivotRows = value; }
+    private string _valueForPivotOrder = "Ordenar linhas por";
+    public string PivotOrder { get => Resolve(nameof(PivotOrder), _valueForPivotOrder); set => _valueForPivotOrder = value; }
+    private string _valueForGridPageSize = "Linhas por página";
+    public string GridPageSize { get => Resolve(nameof(GridPageSize), _valueForGridPageSize); set => _valueForGridPageSize = value; }
+    private string _valueForGridSelectWindow = "Selecionar linhas da janela carregada";
+    public string GridSelectWindow { get => Resolve(nameof(GridSelectWindow), _valueForGridSelectWindow); set => _valueForGridSelectWindow = value; }
+    private string _valueForGridSelectPage = "Selecionar linhas desta página";
+    public string GridSelectPage { get => Resolve(nameof(GridSelectPage), _valueForGridSelectPage); set => _valueForGridSelectPage = value; }
     private string _valueForSelectAllRows = "Selecionar todas as linhas visíveis";
     public string SelectAllRows { get => Resolve(nameof(SelectAllRows), _valueForSelectAllRows); set => _valueForSelectAllRows = value; }
     /// <summary>Select one grid row.</summary>
@@ -1527,6 +1601,43 @@ public class OmniTexts
         Send = "Send",
         Copy = "Copy",
         Actions = "Actions",
+        PivotColumns = "Columns",
+        PivotMoveToColumns = "Move to columns",
+        PivotMoveToRows = "Move to rows",
+        GridAscending = "Sort ascending",
+        GridDescending = "Sort descending",
+        GridPinLeft = "Pin left",
+        GridPinRight = "Pin right",
+        GridUnpin = "Unpin",
+        GridHide = "Hide column",
+        GridGroup = "Group by column",
+        GridClearFilter = "Clear filter",
+        GridColumnMenu = "Column menu",
+        GridViewUnavailable = "View unavailable",
+        GridViewSaved = "View saved",
+        GridViewRemoved = "View deleted",
+        GridViewApplied = "View applied",
+        GridAllResults = "Select all filtered results",
+        GridClearResults = "Clear result selection",
+        GridExclusions = "Exclusions",
+        PivotMeasures = "Measures",
+        PivotDrag = "Drag dimensions between rows and columns or use the buttons below.",
+        GridAdvanced = "Advanced filters",
+        GridFavorite = "Favorite",
+        GridPanel = "Grid settings",
+        GridPersonal = "My views",
+        PivotSum = "Sum",
+        PivotAverage = "Average",
+        PivotCount = "Count",
+        PivotMin = "Minimum",
+        PivotMax = "Maximum",
+        GridSummary = "Selection summary",
+        PivotChart = "Group totals chart",
+        PivotRows = "Rows",
+        PivotOrder = "Sort rows by",
+        GridPageSize = "Rows per page",
+        GridSelectWindow = "Select rows in the loaded window",
+        GridSelectPage = "Select rows on this page",
         SelectAllRows = "Select all visible rows",
         SelectRow = "Select row",
         SelectOption = "Select an option",

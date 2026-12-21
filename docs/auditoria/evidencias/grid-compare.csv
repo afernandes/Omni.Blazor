@@ -1,0 +1,9 @@
+grid,rows,columns,virtualized,firstRowCells,medianMs,medianAllocatedBytes
+Omni,100,10,False,10,6.13,1238368
+Radzen,100,10,False,10,22.35,4451192
+Omni,20,100,False,100,12.01,2897464
+Radzen,20,100,False,100,42.05,9169288
+Omni,20,100,True,13,4.25,1079560
+Radzen,20,100,True,23,16.90,3227512
+Omni,4,500,True,13,4.34,1350064
+Radzen,4,500,True,23,27.14,2550616

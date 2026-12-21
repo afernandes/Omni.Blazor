@@ -20,6 +20,7 @@ Execute os fluxos com NVDA no Windows e VoiceOver em dispositivo Apple. Compare 
 | `/showcase/markdown` | Navegar por títulos, listas e links. | A hierarquia e os destinos são compreensíveis. | Pendente | Pendente | Pendente |
 | `/showcase/mention-input` | Digitar uma menção e selecionar uma sugestão. | O leitor anuncia resultados e a seleção sem perder o ponto de edição. | Pendente | Pendente | Pendente |
 | `/showcase/parallax` | Percorrer o conteúdo com redução de movimento ativada. | As camadas não ocultam texto nem interrompem a leitura. | Pendente | Pendente | Pendente |
+| `/showcase/pivot` | Percorrer os gráficos local e remoto e expandir um grupo. | Conferir rótulos e valores na tabela acessível, inclusive após a expansão, em tema claro e escuro. | Pendente | Pendente | Pendente |
 | `/showcase/progress-circular` | Consultar o indicador em dois valores. | Nome e valor são anunciados e o estado indeterminado não inventa uma porcentagem. | Pendente | Pendente | Pendente |
 | `/showcase/qty-stepper` | Aumentar e reduzir a quantidade até um limite. | O novo valor é anunciado e o limite não pode ser ultrapassado. | Pendente | Pendente | Pendente |
 | `/showcase/report-viewer` | Percorrer os controles do relatório e trocar de página. | A página atual e as ações disponíveis são identificáveis. | Pendente | Pendente | Pendente |
@@ -46,3 +47,11 @@ O estado `pending` indica que a automação não confirma o anúncio pelo leitor
 O [registro das 21 rotas](evidencias/evolucao/toque-116.json) compara a auditoria axe 4.10.3 antes e depois das correções, no Chromium a 360 px com toque emulado. A tabela de pessoas do DataFilter e as áreas de código do Splitter receberam nomes e foco sequencial. Para verificar a correção, use Tab e Shift+Tab, confirme o anúncio da região e percorra o conteúdo horizontalmente com as setas quando houver rolagem.
 
 O CI verifica a lista completa de rotas, falhas de execução e violações. A emulação não confirma os gestos físicos nem a leitura por NVDA ou VoiceOver. Todas as avaliações humanas permanecem pendentes.
+
+## Evidência complementar do Pivot
+
+O axe classificou oito textos SVG como inconclusivos por tamanho ou fundo gráfico. A revisão automática
+adicional de `scripts/check_text_contrast.py` examina todos os rótulos visíveis dos gráficos local e remoto
+contra a superfície pintada. Em Chromium com Server a 1366 × 900, os 17 textos mediram 7,458:1 no
+tema claro e 7,128:1 no escuro. O teste exige 4,5:1 em ambos. O registro em `requiresReview`
+mantém a sinalização do axe e a verificação humana continua pendente.

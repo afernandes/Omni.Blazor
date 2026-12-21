@@ -1,0 +1,30 @@
+Number op=Equals rows=1
+groups=1 sent=1 rows=3 server=True requests=2
+requests after Class change=2
+Omni pct=False td=16 values=13
+Omni editing values=13
+Radzen pct=False td=24 values=23
+Radzen editing values=23
+Omni pct=True td=16 values=13
+Radzen pct=True td=23 values=22
+Radzen numeric=1 rows=1
+Omni 5 renders=0
+Radzen initial requests=1
+Radzen 5 renders=0
+Omni 5 renders style=0
+selected=0 keys=36 mounted=18
+selected=100 keys=155 mounted=18
+selected=1000 keys=1055 mounted=18
+selected=10000 keys=10055 mounted=18
+
+0.13.0
+columns=100 mixed=False cells=100 medianBytes=1482960
+columns=100 mixed=True cells=100 medianBytes=1729032
+columns=500 mixed=False cells=500 medianBytes=7680336
+columns=500 mixed=True cells=500 medianBytes=8582128
+
+Local
+columns=100 mixed=False cells=13 medianBytes=329056
+columns=100 mixed=True cells=13 medianBytes=670832
+columns=500 mixed=False cells=13 medianBytes=371240
+columns=500 mixed=True cells=13 medianBytes=1463248

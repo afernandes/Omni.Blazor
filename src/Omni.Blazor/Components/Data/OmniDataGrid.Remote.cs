@@ -21,6 +21,7 @@ public partial class OmniDataGrid<TItem>
     private double _measuredHeight;
     private GridDataProvider<TItem>? _windowSource;
     private Func<TItem, object>? _windowKey;
+    private long _windowVersion;
     private GridState<TItem>? _windowQuery;
     private (int Skip, int Top)? _pendingWindow;
 
@@ -80,12 +81,13 @@ public partial class OmniDataGrid<TItem>
 
     private async Task<Exception?> ApplyRemoteQueryAsync(GridState<TItem> query, int sequence)
     {
-        if (_windowQuery is not { } old || !Equals(_windowSource, DataProvider) || !Equals(_windowKey, KeySelector)
-            || old.Search != query.Search || !old.Sort.SequenceEqual(query.Sort) || !old.Filters.SequenceEqual(query.Filters))
+        if (_windowVersion != QueryVersion || _windowQuery is not { } old || !Equals(_windowSource, DataProvider) || !Equals(_windowKey, KeySelector)
+            || old.AdvancedFilter != query.AdvancedFilter || old.Search != query.Search || !old.Sort.SequenceEqual(query.Sort) || !old.Filters.SequenceEqual(query.Filters))
         {
             ResetRemoteWindow();
         }
 
+        _windowVersion = QueryVersion;
         _windowQuery = query;
         _windowSource = DataProvider;
         _windowKey = KeySelector;
@@ -250,8 +252,28 @@ public partial class OmniDataGrid<TItem>
         ? Equals(key(left), key(right))
         : EqualityComparer<TItem>.Default.Equals(left, right);
 
-    private bool IsSelectedRow(TItem item) => RemoteVirtualize
-        ? Selection.Any(selected => SameIdentity(selected, item))
+    private HashSet<object>? _selectedKeys;
+
+    private string SelectionScope => RemoteVirtualize ? Texts.GridSelectWindow
+        : EffectivePaging ? Texts.GridSelectPage : Texts.SelectAllRows;
+
+    private void IndexSelection()
+    {
+        // SelectedItems can be mutated in place, even with unchanged Count.
+        if (!RemoteVirtualize || !AllowMultiSelection)
+        {
+            _selectedKeys = null;
+            return;
+        }
+        _selectedKeys ??= [];
+        _selectedKeys.Clear();
+        foreach (var item in Selection) _selectedKeys.Add(KeySelector!(item));
+    }
+
+    private bool IsSelectedRow(TItem item) => SelectingResults
+        ? !_exclusions.Contains(KeySelector!(item))
+        : RemoteVirtualize
+        ? _selectedKeys is { Count: > 0 } && _selectedKeys.Contains(KeySelector!(item))
         : Selection.Contains(item);
 
     private void SetRowSelected(TItem item, bool selected)

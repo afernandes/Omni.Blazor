@@ -135,6 +135,80 @@ public static class OmniTranslationKeys
     public const string Copy = nameof(OmniTexts.Copy);
     /// <summary>Translation key for <see cref="OmniTexts.Actions"/>.</summary>
     public const string Actions = nameof(OmniTexts.Actions);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotColumns"/>.</summary>
+    public const string PivotColumns = nameof(OmniTexts.PivotColumns);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotMoveToColumns"/>.</summary>
+    public const string PivotMoveToColumns = nameof(OmniTexts.PivotMoveToColumns);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotMoveToRows"/>.</summary>
+    public const string PivotMoveToRows = nameof(OmniTexts.PivotMoveToRows);
+    /// <summary>Translation key for <see cref="OmniTexts.GridAscending"/>.</summary>
+    public const string GridAscending = nameof(OmniTexts.GridAscending);
+    /// <summary>Translation key for <see cref="OmniTexts.GridDescending"/>.</summary>
+    public const string GridDescending = nameof(OmniTexts.GridDescending);
+    /// <summary>Translation key for <see cref="OmniTexts.GridPinLeft"/>.</summary>
+    public const string GridPinLeft = nameof(OmniTexts.GridPinLeft);
+    /// <summary>Translation key for <see cref="OmniTexts.GridPinRight"/>.</summary>
+    public const string GridPinRight = nameof(OmniTexts.GridPinRight);
+    /// <summary>Translation key for <see cref="OmniTexts.GridUnpin"/>.</summary>
+    public const string GridUnpin = nameof(OmniTexts.GridUnpin);
+    /// <summary>Translation key for <see cref="OmniTexts.GridHide"/>.</summary>
+    public const string GridHide = nameof(OmniTexts.GridHide);
+    /// <summary>Translation key for <see cref="OmniTexts.GridGroup"/>.</summary>
+    public const string GridGroup = nameof(OmniTexts.GridGroup);
+    /// <summary>Translation key for <see cref="OmniTexts.GridClearFilter"/>.</summary>
+    public const string GridClearFilter = nameof(OmniTexts.GridClearFilter);
+    /// <summary>Translation key for <see cref="OmniTexts.GridColumnMenu"/>.</summary>
+    public const string GridColumnMenu = nameof(OmniTexts.GridColumnMenu);
+    /// <summary>Translation key for <see cref="OmniTexts.GridViewUnavailable"/>.</summary>
+    public const string GridViewUnavailable = nameof(OmniTexts.GridViewUnavailable);
+    /// <summary>Translation key for <see cref="OmniTexts.GridViewSaved"/>.</summary>
+    public const string GridViewSaved = nameof(OmniTexts.GridViewSaved);
+    /// <summary>Translation key for <see cref="OmniTexts.GridViewRemoved"/>.</summary>
+    public const string GridViewRemoved = nameof(OmniTexts.GridViewRemoved);
+    /// <summary>Translation key for <see cref="OmniTexts.GridViewApplied"/>.</summary>
+    public const string GridViewApplied = nameof(OmniTexts.GridViewApplied);
+    /// <summary>Translation key for <see cref="OmniTexts.GridAllResults"/>.</summary>
+    public const string GridAllResults = nameof(OmniTexts.GridAllResults);
+    /// <summary>Translation key for <see cref="OmniTexts.GridClearResults"/>.</summary>
+    public const string GridClearResults = nameof(OmniTexts.GridClearResults);
+    /// <summary>Translation key for <see cref="OmniTexts.GridExclusions"/>.</summary>
+    public const string GridExclusions = nameof(OmniTexts.GridExclusions);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotMeasures"/>.</summary>
+    public const string PivotMeasures = nameof(OmniTexts.PivotMeasures);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotDrag"/>.</summary>
+    public const string PivotDrag = nameof(OmniTexts.PivotDrag);
+    /// <summary>Translation key for <see cref="OmniTexts.GridAdvanced"/>.</summary>
+    public const string GridAdvanced = nameof(OmniTexts.GridAdvanced);
+    /// <summary>Translation key for <see cref="OmniTexts.GridFavorite"/>.</summary>
+    public const string GridFavorite = nameof(OmniTexts.GridFavorite);
+    /// <summary>Translation key for <see cref="OmniTexts.GridPanel"/>.</summary>
+    public const string GridPanel = nameof(OmniTexts.GridPanel);
+    /// <summary>Translation key for <see cref="OmniTexts.GridPersonal"/>.</summary>
+    public const string GridPersonal = nameof(OmniTexts.GridPersonal);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotSum"/>.</summary>
+    public const string PivotSum = nameof(OmniTexts.PivotSum);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotAverage"/>.</summary>
+    public const string PivotAverage = nameof(OmniTexts.PivotAverage);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotCount"/>.</summary>
+    public const string PivotCount = nameof(OmniTexts.PivotCount);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotMin"/>.</summary>
+    public const string PivotMin = nameof(OmniTexts.PivotMin);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotMax"/>.</summary>
+    public const string PivotMax = nameof(OmniTexts.PivotMax);
+    /// <summary>Translation key for <see cref="OmniTexts.GridSummary"/>.</summary>
+    public const string GridSummary = nameof(OmniTexts.GridSummary);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotChart"/>.</summary>
+    public const string PivotChart = nameof(OmniTexts.PivotChart);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotRows"/>.</summary>
+    public const string PivotRows = nameof(OmniTexts.PivotRows);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotOrder"/>.</summary>
+    public const string PivotOrder = nameof(OmniTexts.PivotOrder);
+    /// <summary>Translation key for <see cref="OmniTexts.GridPageSize"/>.</summary>
+    public const string GridPageSize = nameof(OmniTexts.GridPageSize);
+    /// <summary>Translation key for <see cref="OmniTexts.GridSelectWindow"/>.</summary>
+    public const string GridSelectWindow = nameof(OmniTexts.GridSelectWindow);
+    /// <summary>Translation key for <see cref="OmniTexts.GridSelectPage"/>.</summary>
+    public const string GridSelectPage = nameof(OmniTexts.GridSelectPage);
     /// <summary>Translation key for <see cref="OmniTexts.SelectAllRows"/>.</summary>
     public const string SelectAllRows = nameof(OmniTexts.SelectAllRows);
     /// <summary>Translation key for <see cref="OmniTexts.SelectRow"/>.</summary>
@@ -1019,6 +1093,43 @@ public static class OmniTranslationKeys
         Send,
         Copy,
         Actions,
+        PivotColumns,
+        PivotMoveToColumns,
+        PivotMoveToRows,
+        GridAscending,
+        GridDescending,
+        GridPinLeft,
+        GridPinRight,
+        GridUnpin,
+        GridHide,
+        GridGroup,
+        GridClearFilter,
+        GridColumnMenu,
+        GridViewUnavailable,
+        GridViewSaved,
+        GridViewRemoved,
+        GridViewApplied,
+        GridAllResults,
+        GridClearResults,
+        GridExclusions,
+        PivotMeasures,
+        PivotDrag,
+        GridAdvanced,
+        GridFavorite,
+        GridPanel,
+        GridPersonal,
+        PivotSum,
+        PivotAverage,
+        PivotCount,
+        PivotMin,
+        PivotMax,
+        GridSummary,
+        PivotChart,
+        PivotRows,
+        PivotOrder,
+        GridPageSize,
+        GridSelectWindow,
+        GridSelectPage,
         SelectAllRows,
         SelectRow,
         SelectOption,
@@ -1497,6 +1608,43 @@ public static class OmniTranslationKeys
         "Send",
         "Copy",
         "Actions",
+        "PivotColumns",
+        "PivotMoveToColumns",
+        "PivotMoveToRows",
+        "GridAscending",
+        "GridDescending",
+        "GridPinLeft",
+        "GridPinRight",
+        "GridUnpin",
+        "GridHide",
+        "GridGroup",
+        "GridClearFilter",
+        "GridColumnMenu",
+        "GridViewUnavailable",
+        "GridViewSaved",
+        "GridViewRemoved",
+        "GridViewApplied",
+        "GridAllResults",
+        "GridClearResults",
+        "GridExclusions",
+        "PivotMeasures",
+        "PivotDrag",
+        "GridAdvanced",
+        "GridFavorite",
+        "GridPanel",
+        "GridPersonal",
+        "PivotSum",
+        "PivotAverage",
+        "PivotCount",
+        "PivotMin",
+        "PivotMax",
+        "GridSummary",
+        "PivotChart",
+        "PivotRows",
+        "PivotOrder",
+        "GridPageSize",
+        "GridSelectWindow",
+        "GridSelectPage",
         "SelectAllRows",
         "SelectRow",
         "SelectOption",

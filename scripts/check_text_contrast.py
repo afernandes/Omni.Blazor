@@ -19,6 +19,7 @@ TARGETS = {
     "diagram": ".omni-diagram-edgelabel",
     "gantt": ".omni-gantt-bar-label",
     "mention-input": ".omni-mention-input textarea:placeholder-shown",
+    "pivot": ".omni-chart-tick",
     "scheduler": ".omni-scheduler-nav-title",
     "speech-to-text": ".stt-status-detail",
     "workflow-designer": ".omni-diagram-edgelabel",
@@ -98,7 +99,9 @@ def main():
                 for theme in ("light", "dark"):
                     page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
                     page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))")
-                    samples = [inspect(el) for el in targets.all()[:12]]
+                    visible = targets.all()
+                    # Pivot renders independent local and remote charts on the same page.
+                    samples = [inspect(el) for el in (visible if route == "pivot" else visible[:12])]
                     if not samples:
                         raise ValueError(f"No visible target for {route} {theme}")
                     results[route][theme] = samples

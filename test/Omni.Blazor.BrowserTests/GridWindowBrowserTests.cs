@@ -4,8 +4,58 @@ using static Microsoft.Playwright.Assertions;
 namespace Omni.Blazor.BrowserTests;
 
 [Collection(BrowserCollection.Name)]
-public sealed class GridWindowBrowserTests(BrowserFixture fixture)
+public sealed class GridWindowBrowserTests(BrowserFixture fixture, ITestOutputHelper output)
 {
+    [Theory]
+    [InlineData(100, 1366, false)]
+    [InlineData(500, 768, true)]
+    [InlineData(500, 320, false)]
+    public async Task Scroll_MixedWidths_PreservesDraftUntilCancelOrSave(int columns, int width, bool rtl)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.SetViewportSizeAsync(width, 850);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var sample = page.Locator("[data-testid=grid-forecast]");
+        var host = sample.Locator(".omni-grid-scroller");
+        if (columns == 500)
+            await sample.Locator("input[type=checkbox]").First.EvaluateAsync("e => e.click()");
+        await page.WaitForFunctionAsync("""
+            n => {
+                const host = document.querySelector('[data-testid=grid-forecast] .omni-grid-scroller');
+                return host?.style.getPropertyValue('--omni-grid-head-size') && host.scrollWidth > n * 80;
+            }
+            """, columns);
+        if (rtl) await host.EvaluateAsync("e => { e.dir = 'rtl'; e.style.zoom = 1.25; }");
+        var row = host.Locator("tbody tr").First;
+        var actions = row.Locator(".omni-grid-edit-actions button");
+        var editor = row.Locator("input").First;
+        await actions.First.EvaluateAsync("e => e.click()");
+        await editor.FillAsync("Alterado");
+        await editor.BlurAsync();
+        for (var cycle = 0; cycle < (rtl ? 5 : 1); cycle++)
+        {
+            await ScrollToEdgeAsync(host, columns, true);
+            Assert.InRange(await row.Locator("td[aria-colindex]").CountAsync(), 2, 34);
+            await Expect(editor).ToHaveValueAsync("Alterado");
+            await ScrollToEdgeAsync(host, 1, false);
+            await Expect(editor).ToHaveValueAsync("Alterado");
+        }
+        await actions.Nth(1).EvaluateAsync("e => e.click()");
+        await Expect(row).ToContainTextAsync("Café");
+        await actions.First.EvaluateAsync("e => e.click()");
+        await editor.FillAsync("Salvo");
+        await editor.BlurAsync();
+        await actions.First.EvaluateAsync("e => e.click()");
+        await Expect(row).ToContainTextAsync("Salvo");
+        var number = host.Locator(".omni-grid-filter-row input").First;
+        await number.FillAsync("1");
+        await number.BlurAsync();
+        await Expect(host.Locator("tbody tr")).ToHaveCountAsync(1);
+        await Expect(row).ToContainTextAsync("Salvo");
+    }
+
     [Theory]
     [InlineData("datagrid", "[data-testid=stock-plan]")]
     [InlineData("spreadsheet", ".omni-spreadsheet")]
@@ -173,6 +223,11 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture)
         await input.FillAsync("123");
         await input.PressAsync("Enter");
         await Expect(cell).ToHaveAttributeAsync("data-draft", "true");
+        var host = plan.Locator(".omni-grid-scroller");
+        await host.PressAsync("Control+z");
+        await Expect(plan.Locator("td[data-draft]")).ToHaveCountAsync(0);
+        await host.PressAsync("Control+Shift+z");
+        await Expect(cell).ToHaveAttributeAsync("data-draft", "true");
         await plan.GetByText("Confirmar lote").ClickAsync();
         await Expect(plan.Locator("td[data-draft]")).ToHaveCountAsync(0);
         await Expect(cell).ToHaveTextAsync("123");
@@ -189,4 +244,110 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture)
                 return event.clipboardData.getData('text/plain');
             }
             """, content);
+
+    private async Task ScrollToEdgeAsync(ILocator host, int column, bool end)
+    {
+        // Observe the actual DOM commit before scrolling, independently of Playwright polling.
+        var elapsed = await host.EvaluateAsync<double>("""
+            (host, [column, end]) => new Promise((resolve, reject) => {
+                const start = performance.now();
+                const selector = 'th[aria-colindex="' + column + '"]';
+                const stop = () => { observer.disconnect(); clearTimeout(timeout); };
+                const check = () => {
+                    if (!host.querySelector(selector)) return;
+                    stop();
+                    resolve(performance.now() - start);
+                };
+                const observer = new MutationObserver(check);
+                observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-colindex'] });
+                const timeout = setTimeout(() => {
+                    stop();
+                    reject(new Error(JSON.stringify({ left: host.scrollLeft, width: host.clientWidth,
+                        total: host.scrollWidth, headers: [...host.querySelectorAll('th[aria-colindex]')].map(e => e.ariaColIndex) })));
+                }, 5000);
+                host.scrollLeft = end ? (host.dir === 'rtl' ? -1 : 1) * host.scrollWidth : 0;
+                check();
+            })
+            """, new object[] { column, end });
+        output.WriteLine($"column={column} elapsedMs={elapsed:F1}");
+        Assert.InRange(elapsed, 0, 5000);
+    }
+
+    [Fact]
+    public async Task Edit_TabAndEnter_MoveSelectionAndKeepFocus()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var plan = page.GetByTestId("stock-plan");
+        var host = plan.Locator(".omni-grid-scroller");
+        await host.Locator("td[data-range-row='0'][data-range-column='1']").ClickAsync();
+        await host.PressAsync("F2");
+        var input = host.Locator(".omni-grid-cell-editor");
+        await input.PressAsync("Tab");
+        await Expect(host).ToBeFocusedAsync();
+        await Expect(host).ToHaveAttributeAsync("data-range-end-column", "2");
+        await host.PressAsync("Enter");
+        await input.PressAsync("Enter");
+        await Expect(host).ToHaveAttributeAsync("data-range-end-row", "1");
+        await Expect(host).ToBeFocusedAsync();
+        await Expect(plan.Locator(".omni-grid-summary")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task StockFormat_ChangeThresholdAndReset_UpdatesVisibleIndicators()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var plan = page.GetByTestId("stock-plan");
+        await plan.Locator("details summary").First.ClickAsync();
+        var input = plan.Locator("details input:not([type=hidden])").First;
+        await input.FillAsync("100");
+        await input.PressAsync("Tab");
+        var cell = plan.Locator("td[data-range-row='0'][data-range-column='1']");
+        await Expect(cell).ToContainTextAsync("Baixo");
+        await plan.GetByRole(AriaRole.Button, new() { Name = "Restaurar formatação" }).ClickAsync();
+        await Expect(cell).Not.ToContainTextAsync("Baixo");
+    }
+
+    [Fact]
+    public async Task GridAppearance_ThemesAndDensities_KeepHeadersAndDetailsAccessible()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        foreach (string route in new[] { "datagrid", "pivot" })
+        {
+            await page.GotoAsync($"{fixture.BaseUrl}/showcase/{route}");
+            await BrowserFixture.WaitForNavigationFocusAsync(page);
+            var target = route == "datagrid" ? page.GetByTestId("grid-forecast") : page.Locator(".omni-pivot-config").First.Locator("..");
+            await target.ScrollIntoViewIfNeededAsync();
+            foreach (string theme in new[] { "light", "dark" })
+            {
+                foreach (string density in new[] { "compact", "comfortable", "spacious" })
+                {
+                    var result = await target.EvaluateAsync<bool>("""
+                        async (root, settings) => {
+                            Object.assign(document.documentElement.dataset, settings);
+                            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                            const button = root.querySelector('th .omni-popover-trigger button, .omni-pivot-detail');
+                            if (!button) return false;
+                            const bounds = button.getBoundingClientRect();
+                            const cell = button.closest('th,td').getBoundingClientRect();
+                            return bounds.width > 0 && bounds.height > 0 && bounds.left >= cell.left - 1 &&
+                                bounds.right <= cell.right + 1 && bounds.top >= cell.top - 1 && bounds.bottom <= cell.bottom + 1;
+                        }
+                        """, new { theme, density });
+                    Assert.True(result, $"{route} {theme} {density}");
+                }
+            }
+            if (route == "pivot")
+            {
+                await target.Locator(".omni-pivot-detail").First.ClickAsync();
+                await Expect(page.GetByRole(AriaRole.Region, new() { Name = "Registros de origem" }).Locator("tbody tr").First).ToBeVisibleAsync();
+            }
+        }
+    }
 }

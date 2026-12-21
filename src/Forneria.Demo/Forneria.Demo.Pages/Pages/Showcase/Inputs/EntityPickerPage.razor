@@ -46,6 +46,16 @@
             </div>
         </ShowcaseSection>
 
+        <ShowcaseSection Title="Seleção múltipla" Description="Marque fornecedores em páginas diferentes. As escolhas são aplicadas imediatamente.">
+            <div data-testid="entity-picker-multiple">
+                <OmniLabel Text="Fornecedores" For="picker-varios" />
+                <OmniEntityPicker TItem="Fornecedor" TKey="Guid" Multiple PageSize="2" InputId="picker-varios"
+                                  Items="@_fornecedores" KeySelector="@(x => x.Id)" TextSelector="@(x => x.Nome)"
+                                  @bind-SelectedKeys="_selectedKeys" />
+                <output>@_selectedKeys.Count</output>
+            </div>
+        </ShowcaseSection>
+
         <ShowcaseSection Title="PROVIDER E RESOLVER ASSÍNCRONOS"
                          Description="DataProvider pagina e pesquisa; ResolveItem recupera a entidade quando o formulário recebe somente uma chave. Ambos recebem CancellationToken."
                          Code="@ProviderExample">

@@ -82,6 +82,59 @@ public class OmniPivotGridTests : TestContextBase
         });
 
     [Fact]
+    public void MoveAxisAsync_RotatesDimensions_PreservesTotalsAndLastRow()
+    {
+        var grid = Render<OmniPivotGrid<Sale>>(p => p.Add(g => g.Data, Sales)
+            .Add(g => g.AllowConfiguration, true).Add(g => g.ShowColumnTotals, true).Add(g => g.ShowRowTotals, true)
+            .Add(g => g.Rows, PivotRows(nameof(Sale.Category))).Add(g => g.Columns, PivotCols(nameof(Sale.Year)))
+            .Add(g => g.Values, PivotVals((nameof(Sale.Amount), AggregateFunction.Sum))));
+        Assert.True(grid.FindAll(".omni-pivot-move")[0].HasAttribute("disabled"));
+        grid.FindAll(".omni-pivot-move")[1].Click();
+        grid.FindAll(".omni-pivot-move")[0].Click();
+        Assert.Contains("2024", grid.Find(".omni-pivot-row-head").TextContent);
+        Assert.Contains("Food", grid.Find("thead").TextContent);
+        Assert.Contains("380", grid.Find("table").TextContent);
+        Assert.True(grid.FindAll(".omni-pivot-move")[1].HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void MoveAxisAsync_RemotePivot_SendsChangedAxesWithinRequestLimits()
+    {
+        PivotAggregateRequest? request = null;
+        var grid = Render<OmniPivotGrid<Sale>>(p => p.Add(g => g.AllowConfiguration, true)
+            .Add(g => g.Rows, PivotRows(nameof(Sale.Category))).Add(g => g.Columns, PivotCols(nameof(Sale.Year)))
+            .Add(g => g.Values, PivotVals((nameof(Sale.Amount), AggregateFunction.Sum)))
+            .Add(g => g.MaxCells, 123).Add(g => g.AggregateProvider, (query, _) =>
+            {
+                request = query;
+                return ValueTask.FromResult(new PivotAggregatePage([], [], 0));
+            }));
+        grid.FindAll(".omni-pivot-move")[1].Click();
+        Assert.Equal(123, request!.MaxCells);
+        Assert.Equal(2, request.Configuration!.Rows.Count);
+        Assert.Empty(request.Configuration.Columns);
+        Assert.Single(request.Configuration.Measures);
+    }
+
+    [Fact]
+    public async Task ConfigureFields_FilterSortAndMeasureToggle_RebuildsLocalMatrix()
+    {
+        var grid = Render<OmniPivotGrid<Sale>>(p => p.Add(g => g.Data, Sales)
+            .Add(g => g.AllowConfiguration, true)
+            .Add(g => g.Rows, PivotRows(nameof(Sale.Category)))
+            .Add(g => g.Values, PivotVals((nameof(Sale.Amount), AggregateFunction.Sum), (nameof(Sale.Qty), AggregateFunction.Sum))));
+        Assert.Contains("Drink", grid.Find(".omni-pivot-row-head").TextContent);
+        await grid.InvokeAsync(() => grid.FindComponent<OmniSelect<int>>().Instance.ValueChanged.InvokeAsync(-1));
+        Assert.Contains("Food", grid.Find(".omni-pivot-row-head").TextContent);
+        await grid.InvokeAsync(() => grid.FindComponents<OmniCheckBox>()[2].Instance.ValueChanged.InvokeAsync(false));
+        await grid.InvokeAsync(() => grid.FindComponent<OmniTextBox>().Instance.ValueChanged.InvokeAsync("Drink"));
+        var row = Assert.Single(grid.FindAll(".omni-pivot-row"));
+        Assert.Contains("Drink", row.TextContent);
+        Assert.Contains("30", row.TextContent);
+        Assert.True(grid.FindComponents<OmniCheckBox>()[1].Instance.Disabled);
+    }
+
+    [Fact]
     public void Aggregate_EqualDecimalsGroupedByScale_PreservesEachOccurrence()
     {
         RenderFragment rows = builder =>
@@ -270,5 +323,105 @@ public class OmniPivotGridTests : TestContextBase
             data: System.Array.Empty<Sale>());
         Assert.NotNull(cut.Find(".omni-pivot-empty"));
         Assert.Empty(cut.FindAll("table.omni-pivot-table"));
+    }
+
+    [Fact]
+    public void DropDimensionAsync_MoveAndRepeat_ProtectsLastRowAndPreservesTotal()
+    {
+        var grid = RenderPivot(PivotRows(nameof(Sale.Category)), PivotCols(nameof(Sale.Year)),
+            PivotVals((nameof(Sale.Amount), AggregateFunction.Sum)), p => p.Add(g => g.AllowConfiguration, true)
+                .Add(g => g.ShowColumnTotals, true).Add(g => g.ShowRowTotals, true));
+        grid.Find("[data-axis=rows] span").DragStart();
+        grid.Find("[data-axis=columns]").Drop();
+        Assert.Single(grid.FindAll("[data-axis=rows] span"));
+        grid.Find("[data-axis=columns] span").DragStart();
+        grid.Find("[data-axis=rows]").Drop();
+        grid.Find("[data-axis=columns]").Drop();
+        Assert.Equal(2, grid.FindAll("[data-axis=rows] span").Count);
+        Assert.Empty(grid.FindAll("[data-axis=columns] span"));
+        Assert.Contains("380", grid.Find("table").TextContent);
+    }
+
+    [Fact]
+    public async Task ApplyLayoutAsync_ChangedOrderAndAggregation_RestoresOnlyValidLayouts()
+    {
+        var grid = RenderPivot(PivotRows(nameof(Sale.Category), nameof(Sale.Region)), PivotCols(nameof(Sale.Year)),
+            PivotVals((nameof(Sale.Amount), AggregateFunction.Sum)), p => p.Add(g => g.AllowConfiguration, true)
+                .Add(g => g.ShowColumnTotals, true).Add(g => g.ShowRowTotals, true));
+        var original = grid.Instance.CaptureLayout();
+        grid.Find(".omni-pivot-later").Click();
+        var select = grid.FindComponent<OmniSelect<AggregateFunction>>();
+        await grid.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(AggregateFunction.Count));
+        var changed = grid.Instance.CaptureLayout();
+        Assert.Equal(original.Rows.Reverse(), changed.Rows);
+        Assert.Equal(AggregateFunction.Count, Assert.Single(changed.Aggregates));
+        Assert.DoesNotContain("380", grid.Find("table").TextContent);
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(original with { Rows = ["unknown"] })));
+        Assert.Equal(changed.Rows, grid.Instance.CaptureLayout().Rows);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(original)));
+        Assert.Contains("380", grid.Find("table").TextContent);
+    }
+
+    [Fact]
+    public async Task ShowChart_MeasureAndAggregationChange_UsesCurrentRowTotals()
+    {
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Sum), ("Amount", AggregateFunction.Count)),
+            p => p.Add(g => g.ShowChart, true).Add(g => g.AllowConfiguration, true));
+        double Sum() => grid.FindComponent<OmniChart>().Instance.Series.Single().Points.Sum(p => p.Value);
+        Assert.Equal(380d, Sum());
+        var selector = grid.FindComponents<OmniSelect<int>>().Single(x => x.Instance.Items!.SequenceEqual(new[] { 0, 1 }));
+        await grid.InvokeAsync(() => selector.Instance.ValueChanged.InvokeAsync(1));
+        Assert.Equal(4d, Sum());
+        await grid.InvokeAsync(() => selector.Instance.ValueChanged.InvokeAsync(0));
+        Assert.Equal(380d, Sum());
+        await grid.InvokeAsync(() => grid.FindComponents<OmniSelect<AggregateFunction>>()[0]
+            .Instance.ValueChanged.InvokeAsync(AggregateFunction.Count));
+        Assert.Equal(4d, Sum());
+    }
+
+    [Fact]
+    public void ShowChart_ManyGroups_PagesWithoutChangingTable()
+    {
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"), PivotVals(("Amount", AggregateFunction.Sum)),
+            p => p.Add(g => g.ShowChart, true),
+            Enumerable.Range(1, 13).Select(i => new Sale($"Group {i}", "North", 2025, 5m, 1)).ToArray());
+        Assert.Equal(12, grid.FindComponent<OmniChart>().Instance.Series.Single().Points.Count());
+        grid.FindAll(".omni-pivot-chart button").Last().Click();
+        Assert.Single(grid.FindComponent<OmniChart>().Instance.Series.Single().Points);
+        Assert.Equal(13, grid.FindAll(".omni-pivot-row").Count);
+    }
+
+    [Fact]
+    public async Task ShowChart_RemoteMeasure_UsesCurrentPageAndPassesDetailKeys()
+    {
+        PivotDrillThrough<Sale>? detail = null;
+        var grid = Render<OmniPivotGrid<Sale>>(p => p.Add(g => g.ShowChart, true)
+            .Add(g => g.DrillThrough, value => { detail = value; })
+            .Add(g => g.AggregateProvider, (_, _) => ValueTask.FromResult(new PivotAggregatePage(
+                [new("a", "First"), new("b", "Second")],
+                [new("x", "North", [null, 10m]), new("y", "South", [20m, 30m])], 2))));
+        Assert.Equal(20d, grid.FindComponent<OmniChart>().Instance.Series.Single().Points.Single().Value);
+        await grid.InvokeAsync(() => grid.FindComponent<OmniSelect<int>>().Instance.ValueChanged.InvokeAsync(1));
+        Assert.Equal(40d, grid.FindComponent<OmniChart>().Instance.Series.Single().Points.Sum(x => x.Value));
+        grid.Find(".omni-pivot-detail").Click();
+        Assert.Equal("x", detail!.RowId);
+        Assert.Equal("b", detail.ColumnId);
+        Assert.Equal(10m, detail.Value);
+        Assert.Empty(detail.Records);
+    }
+
+    [Fact]
+    public void DrillThrough_LocalIntersection_RetainsDuplicateSourceOccurrences()
+    {
+        PivotDrillThrough<Sale>? detail = null;
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"), PivotVals(("Amount", AggregateFunction.Sum)),
+            p => p.Add(g => g.DrillThrough, value => { detail = value; }), [Sales[0], Sales[0], Sales[2], Sales[3]]);
+        grid.FindAll(".omni-pivot-row").Single(row => row.TextContent.Contains("Food"))
+            .QuerySelector(".omni-pivot-detail")!.Click();
+        Assert.Equal("Food", detail!.Row);
+        Assert.Equal("2024", detail.Column);
+        Assert.Equal(new[] { Sales[0], Sales[0] }, detail.Records);
+        Assert.Equal(detail.Records.Sum(item => item.Amount), detail.Value);
     }
 }

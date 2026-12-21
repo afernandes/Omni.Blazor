@@ -48,7 +48,10 @@ public partial class OmniPivotGrid<TItem>
         if (provider is null) { _aggregateLoading = false; StateHasChanged(); return; }
         if (AggregatePageSize is < 1 or > 1000 || MaxAggregateColumns is < 1 or > 10000 || MaxCells < 1 || MaxDimensions < 1)
             throw new InvalidOperationException("Invalid remote pivot limits.");
-        var request = new PivotAggregateRequest(_aggregateParent, checked(_aggregatePageIndex * AggregatePageSize), AggregatePageSize, MaxAggregateColumns, MaxCells);
+        var request = new PivotAggregateRequest(_aggregateParent, checked(_aggregatePageIndex * AggregatePageSize), AggregatePageSize, MaxAggregateColumns, MaxCells)
+        {
+            Configuration = CurrentConfiguration()
+        };
         _aggregateLoading = true;
         StateHasChanged();
         try
@@ -62,6 +65,7 @@ public partial class OmniPivotGrid<TItem>
                 || page.Rows.Any(x => string.IsNullOrWhiteSpace(x.Id) || x.Values.Count != page.Columns.Count)
                 || page.Rows.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != page.Rows.Count)
                 throw new InvalidOperationException("The aggregate provider returned an invalid or oversized matrix.");
+            _remoteChartPage = 0;
             _aggregatePage = new(Array.AsReadOnly(page.Columns.ToArray()), Array.AsReadOnly(page.Rows.Select(x => x with { Values = Array.AsReadOnly(x.Values.ToArray()) }).ToArray()), page.TotalCount);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || version != _aggregateVersion || _aggregateDisposed) { }

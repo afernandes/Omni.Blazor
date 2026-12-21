@@ -20,6 +20,7 @@ public partial class OmniDataGrid<TItem>
     private void BeginEdit(TItem row, int index = -1)
     {
         if (_savingRow || _editingRowIndex.HasValue || _editor.HasValue || _pasting || IsDataLoading) return;
+        _focusedEditor = null;
         _editingRow = row;
         _editingRowIndex = index;
         _editingGroupedRow = IsGroupMode;
@@ -107,6 +108,38 @@ public partial class OmniDataGrid<TItem>
     private string _inputText = "";
     private (int Row, int Column)? _invalidCell;
     private bool CanEditCells => AllowCellEditing && CanPaste;
+    /// <summary>Validate each staged cell. Return a message to block commit while retaining the editable draft.</summary>
+    [Parameter] public Func<DataGridCellChange<TItem>, string?>? ValidateCell { get; set; }
+
+    /// <summary>Validate each staged cell asynchronously before batch validation. Return a message to retain the draft and block the save.</summary>
+    [Parameter] public Func<DataGridCellChange<TItem>, CancellationToken, ValueTask<string?>>? ValidateCellAsync { get; set; }
+
+    /// <summary>Validate the complete draft before saving. Return errors by zero-based cell address. Cancelled when the draft expires.</summary>
+    [Parameter]
+    public Func<IReadOnlyList<DataGridCellChange<TItem>>, CancellationToken,
+        ValueTask<IReadOnlyDictionary<(int Row, int Column), string>>>? ValidateBatchAsync
+    { get; set; }
+
+    private CancellationTokenSource? _batchValidation;
+    private readonly Dictionary<(int Row, int Column), string> _cellErrors = new();
+
+    /// <summary>Read-only snapshot of staged values with row, column and property identity.</summary>
+    public IReadOnlyList<DataGridCellChange<TItem>> PendingCells => _draft.Addresses.Select(p =>
+        new DataGridCellChange<TItem>(_view[p.Row], p.Row, p.Column,
+            _logicalColumns[p.Column].ResolvedPropertyName, _draft[p.Row, p.Column]!)).ToList().AsReadOnly();
+
+    /// <summary>Current validation message at a zero-based draft coordinate.</summary>
+    public string? GetCellError(int row, int column) => _cellErrors.GetValueOrDefault((row, column));
+
+    private void ValidateDraft(IReadOnlyList<DataGridCellChange<TItem>>? cells = null)
+    {
+        _cellErrors.Clear();
+        if (ValidateCell is null) return;
+        foreach (var cell in cells ?? PendingCells)
+            if (ValidateCell(cell) is { Length: > 0 } message)
+                _cellErrors[(cell.Row, cell.Column)] = message;
+    }
+
     public int PendingChanges => _draft.Count;
     public bool CanUndoBatch => _draft.CanUndo;
     public bool CanRedoBatch => _draft.CanRedo;
@@ -121,7 +154,9 @@ public partial class OmniDataGrid<TItem>
 
     private void ClearDraft()
     {
+        CancelSafely(_batchValidation);
         _draft.Clear();
+        _cellErrors.Clear();
         _invalidCell = _editor = null;
     }
 
@@ -155,11 +190,26 @@ public partial class OmniDataGrid<TItem>
         await SelectRangeAsync(new(row, column, row, column));
     }
 
+    /// <summary>Enable spreadsheet navigation within mounted cells. Tab advances horizontally, Enter vertically. Shift reverses direction.</summary>
+    [Parameter] public bool SpreadsheetNavigation { get; set; }
+
+    /// <summary>Extend two numbers, dates, month names or matching numbered identifiers in a single row or column.</summary>
+    [Parameter] public bool FillSeries { get; set; }
+
     private async Task EditKeyAsync(KeyboardEventArgs args)
     {
         if (_pasting || args.IsComposing) return;
         if (args.Key == "Escape") _editor = _invalidCell = null;
-        if (args.Key == "Enter") await FinishEditAsync();
+        if (_editor is not { } current || args.AltKey || args.CtrlKey || args.MetaKey ||
+            (args.Key != "Enter" && (args.Key != "Tab" || !SpreadsheetNavigation))) return;
+        var version = _rangeVersion;
+        await FinishEditAsync();
+        if (_editor.HasValue || !SpreadsheetNavigation || version != _rangeVersion || _disposeState != 0) return;
+        int delta = args.ShiftKey ? -1 : 1;
+        int row = current.Row + (args.Key == "Enter" ? delta : 0);
+        int column = current.Column + (args.Key == "Tab" ? delta : 0);
+        if ((uint)row < _view.Count && (uint)column < _logicalColumns.Length)
+            await SelectRangeAsync(new(row, column, row, column));
     }
 
     private async Task FinishEditAsync()
@@ -180,6 +230,13 @@ public partial class OmniDataGrid<TItem>
         }
 
         var version = _rangeVersion;
+        if (AllowBatchEditing && ValidateCell?.Invoke(new(_view[address.Row], address.Row, address.Column,
+            _logicalColumns[address.Column].ResolvedPropertyName, _inputText)) is { Length: > 0 } message)
+        {
+            _invalidCell = address;
+            await PasteRejected.InvokeAsync(message);
+            return;
+        }
         var applied = await PasteAtAsync(_inputText, new(address.Row, address.Column, address.Row, address.Column));
         if (version == _rangeVersion && applied) _editor = null;
     }
@@ -196,6 +253,11 @@ public partial class OmniDataGrid<TItem>
             await PasteRejected.InvokeAsync("size");
             return;
         }
+        bool horizontal = source.Bottom == source.Top && row == source.Top && source.Right == source.Left + 1;
+        bool vertical = source.Left == source.Right && column == source.Left && source.Bottom == source.Top + 1;
+        var sequence = FillSeries && (horizontal || vertical)
+            ? GridFillSeries.Create(ReadCell(source.Top, source.Left), ReadCell(source.Bottom, source.Right), FormattingCulture)
+            : null;
         var text = new System.Text.StringBuilder();
         for (int r = area.Top; r <= row; r++)
         {
@@ -205,6 +267,19 @@ public partial class OmniDataGrid<TItem>
                 if (c > area.Left) text.Append('\t');
                 var value = ReadCell(area.Top + (r - area.Top) % (source.Bottom - area.Top + 1),
                     area.Left + (c - area.Left) % (source.Right - area.Left + 1));
+                if (sequence is not null && (r > source.Bottom || c > source.Right))
+                {
+                    try
+                    {
+                        var step = horizontal ? c - source.Left : r - source.Top;
+                        value = sequence(step);
+                    }
+                    catch (Exception error) when (error is OverflowException or ArgumentOutOfRangeException)
+                    {
+                        await PasteRejected.InvokeAsync("overflow");
+                        return;
+                    }
+                }
                 if (value.Length > MaxCharacters - text.Length)
                 {
                     await PasteRejected.InvokeAsync("size");
@@ -217,6 +292,14 @@ public partial class OmniDataGrid<TItem>
         await PasteAtAsync(text.ToString(), area);
     }
 
+    [JSInvokable]
+    public void GridHistory(int version, bool redo)
+    {
+        if (!AllowBatchEditing || _editor.HasValue || version != _rangeVersion) return;
+        if (redo && CanRedoBatch) RedoBatch();
+        else if (!redo && CanUndoBatch) UndoBatch();
+    }
+
     public void UndoBatch() => UpdateDraft(_draft.Undo);
     public void RedoBatch() => UpdateDraft(_draft.Redo);
     public void CancelBatch() => UpdateDraft(ClearDraft);
@@ -225,6 +308,7 @@ public partial class OmniDataGrid<TItem>
     {
         if (_pasting || _disposeState != 0) return;
         update();
+        ValidateDraft();
         _invalidCell = null;
         StateHasChanged();
     }
@@ -236,14 +320,70 @@ public partial class OmniDataGrid<TItem>
         var version = _rangeVersion;
         try
         {
-            var batch = _draft.Addresses.Select(p => new DataGridCellChange<TItem>(_view[p.Row],
-                p.Row, p.Column, _logicalColumns[p.Column].ResolvedPropertyName, _draft[p.Row, p.Column]!)).ToList().AsReadOnly();
+            var batch = PendingCells;
+            ValidateDraft(batch);
+            if (_cellErrors.Count > 0)
+            {
+                await PasteRejected.InvokeAsync(_cellErrors.Values.First());
+                return;
+            }
             if (ValidatePaste!(batch) is { } error)
             {
                 await PasteRejected.InvokeAsync(error);
                 return;
             }
-            await CellsPasted.InvokeAsync(batch);
+            if (ValidateCellAsync is not null || ValidateBatchAsync is not null)
+            {
+                using var source = new CancellationTokenSource();
+                _batchValidation = source;
+                try
+                {
+                    if (ValidateCellAsync is { } validateCell)
+                    {
+                        foreach (var cell in batch)
+                        {
+                            var errorMessage = await validateCell(cell, source.Token);
+                            if (source.IsCancellationRequested || version != _rangeVersion || _disposeState != 0) return;
+                            if (!string.IsNullOrWhiteSpace(errorMessage)) _cellErrors[(cell.Row, cell.Column)] = errorMessage;
+                        }
+                        if (_cellErrors.Count > 0)
+                        {
+                            await PasteRejected.InvokeAsync(_cellErrors.Values.First());
+                            return;
+                        }
+                    }
+                    if (ValidateBatchAsync is { } validate)
+                    {
+                        var errors = await validate(batch, source.Token);
+                        if (source.IsCancellationRequested || version != _rangeVersion || _disposeState != 0) return;
+                        foreach (var (address, message) in errors)
+                        {
+                            if (_draft[address.Row, address.Column] is null || string.IsNullOrWhiteSpace(message))
+                                throw new InvalidOperationException("Expected an error for a pending cell.");
+                            _cellErrors[address] = message;
+                        }
+                        if (_cellErrors.Count != 0)
+                        {
+                            await PasteRejected.InvokeAsync(_cellErrors.Values.First());
+                            return;
+                        }
+                    }
+                }
+                catch (OperationCanceledException) when (source.IsCancellationRequested) { return; }
+                finally { _batchValidation = null; }
+            }
+            try
+            {
+                await CellsPasted.InvokeAsync(batch);
+            }
+            catch (GridBatchConflictException conflict)
+            {
+                if (version != _rangeVersion || _disposeState != 0) return;
+                if (_draft[conflict.Row, conflict.Column] is null) throw;
+                _cellErrors[(conflict.Row, conflict.Column)] = conflict.Message;
+                await PasteRejected.InvokeAsync(conflict.Message);
+                return;
+            }
             if (version == _rangeVersion) ClearDraft();
         }
         finally
@@ -252,4 +392,21 @@ public partial class OmniDataGrid<TItem>
             if (_disposeState == 0) StateHasChanged();
         }
     }
+
+    /// <summary>Select a semantic tone for each data row.</summary>
+    [Parameter] public Func<TItem, GridTone>? RowTone { get; set; }
+
+    /// <summary>Decorate flat cells using their logical index. Provide indicator text to explain color cues.</summary>
+    [Parameter] public Func<TItem, int, GridCellFormat?>? CellFormat { get; set; }
+
+    private static string? ToneName(GridTone? tone) => tone switch
+    {
+        GridTone.Positive => "positive",
+        GridTone.Attention => "attention",
+        GridTone.Negative => "negative",
+        _ => null
+    };
+
+    private static string BarWidth(decimal value) =>
+        FormattableString.Invariant($"inline-size:{Math.Clamp(value, 0m, 100m)}%");
 }

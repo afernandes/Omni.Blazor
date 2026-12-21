@@ -1,0 +1,33 @@
+@using Omni.Blazor.Components
+@using Radzen.Blazor
+@using Microsoft.AspNetCore.Components.Web
+<button id="window" @onclick="@(() => _window = true)">Virtualizar</button>
+<button id="omni" @onclick="@(() => Show(true))">Omni</button>
+<button id="radzen" @onclick="@(() => Show(false))">Radzen</button>
+<button id="remove" @onclick="Remove">Desmontar</button>
+<button id="collect" @onclick="Collect">Medir</button>
+<output data-cycle="@_cycle" data-live="@_live" data-bytes="@_bytes">@_cycle</output>
+<section>
+    @if (_omni is true)
+    {
+        <OmniDataGrid @ref="_grid" TItem="Entry" Data="@Rows" AllowPaging="false" AllowSorting="false" VirtualizeColumns="@_window">
+            <Columns>
+                @for (int i = 0; i < 20; i++)
+                {
+                    <OmniDataGridColumn @key="i" TItem="Entry" PropertyName="@($"N{i}")" Title="@($"N{i}")" Width="100px" Property="@(x => x.N)" />
+                }
+            </Columns>
+        </OmniDataGrid>
+    }
+    else if (_omni is false)
+    {
+        <RadzenDataGrid @ref="_grid" TItem="Entry" Data="@Rows" AllowPaging="false" AllowSorting="false" Responsive="false" AllowColumnVirtualization="@_window">
+            <Columns>
+                @for (int i = 0; i < 20; i++)
+                {
+                    <RadzenDataGridColumn @key="i" TItem="Entry" UniqueID="@($"N{i}")" Property="N" Title="@($"N{i}")" Width="100px" />
+                }
+            </Columns>
+        </RadzenDataGrid>
+    }
+</section>

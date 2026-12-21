@@ -210,6 +210,117 @@
   <data name="Actions" xml:space="preserve">
     <value>Ações</value>
   </data>
+  <data name="PivotColumns" xml:space="preserve">
+    <value>Colunas</value>
+  </data>
+  <data name="PivotMoveToColumns" xml:space="preserve">
+    <value>Mover para colunas</value>
+  </data>
+  <data name="PivotMoveToRows" xml:space="preserve">
+    <value>Mover para linhas</value>
+  </data>
+  <data name="GridAscending" xml:space="preserve">
+    <value>Ordem crescente</value>
+  </data>
+  <data name="GridDescending" xml:space="preserve">
+    <value>Ordem decrescente</value>
+  </data>
+  <data name="GridPinLeft" xml:space="preserve">
+    <value>Fixar à esquerda</value>
+  </data>
+  <data name="GridPinRight" xml:space="preserve">
+    <value>Fixar à direita</value>
+  </data>
+  <data name="GridUnpin" xml:space="preserve">
+    <value>Desafixar</value>
+  </data>
+  <data name="GridHide" xml:space="preserve">
+    <value>Ocultar coluna</value>
+  </data>
+  <data name="GridGroup" xml:space="preserve">
+    <value>Agrupar por coluna</value>
+  </data>
+  <data name="GridClearFilter" xml:space="preserve">
+    <value>Limpar filtro</value>
+  </data>
+  <data name="GridColumnMenu" xml:space="preserve">
+    <value>Menu da coluna</value>
+  </data>
+  <data name="GridViewUnavailable" xml:space="preserve">
+    <value>Visualização indisponível</value>
+  </data>
+  <data name="GridViewSaved" xml:space="preserve">
+    <value>Visualização salva</value>
+  </data>
+  <data name="GridViewRemoved" xml:space="preserve">
+    <value>Visualização removida</value>
+  </data>
+  <data name="GridViewApplied" xml:space="preserve">
+    <value>Visualização aplicada</value>
+  </data>
+  <data name="GridAllResults" xml:space="preserve">
+    <value>Selecionar todos os resultados filtrados</value>
+  </data>
+  <data name="GridClearResults" xml:space="preserve">
+    <value>Limpar seleção de resultados</value>
+  </data>
+  <data name="GridExclusions" xml:space="preserve">
+    <value>Exclusões</value>
+  </data>
+  <data name="PivotMeasures" xml:space="preserve">
+    <value>Medidas</value>
+  </data>
+  <data name="PivotDrag" xml:space="preserve">
+    <value>Arraste dimensões entre linhas e colunas ou use os botões abaixo.</value>
+  </data>
+  <data name="GridAdvanced" xml:space="preserve">
+    <value>Filtros avançados</value>
+  </data>
+  <data name="GridFavorite" xml:space="preserve">
+    <value>Favorita</value>
+  </data>
+  <data name="GridPanel" xml:space="preserve">
+    <value>Configurar grade</value>
+  </data>
+  <data name="GridPersonal" xml:space="preserve">
+    <value>Minhas visualizações</value>
+  </data>
+  <data name="PivotSum" xml:space="preserve">
+    <value>Soma</value>
+  </data>
+  <data name="PivotAverage" xml:space="preserve">
+    <value>Média</value>
+  </data>
+  <data name="PivotCount" xml:space="preserve">
+    <value>Contagem</value>
+  </data>
+  <data name="PivotMin" xml:space="preserve">
+    <value>Mínimo</value>
+  </data>
+  <data name="PivotMax" xml:space="preserve">
+    <value>Máximo</value>
+  </data>
+  <data name="GridSummary" xml:space="preserve">
+    <value>Resumo da seleção</value>
+  </data>
+  <data name="PivotChart" xml:space="preserve">
+    <value>Gráfico dos totais por grupo</value>
+  </data>
+  <data name="PivotRows" xml:space="preserve">
+    <value>Linhas</value>
+  </data>
+  <data name="PivotOrder" xml:space="preserve">
+    <value>Ordenar linhas por</value>
+  </data>
+  <data name="GridPageSize" xml:space="preserve">
+    <value>Linhas por página</value>
+  </data>
+  <data name="GridSelectWindow" xml:space="preserve">
+    <value>Selecionar linhas da janela carregada</value>
+  </data>
+  <data name="GridSelectPage" xml:space="preserve">
+    <value>Selecionar linhas desta página</value>
+  </data>
   <data name="SelectAllRows" xml:space="preserve">
     <value>Selecionar todas as linhas visíveis</value>
   </data>

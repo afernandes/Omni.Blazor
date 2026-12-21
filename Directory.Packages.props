@@ -15,6 +15,11 @@
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="10.11.1" />
   </ItemGroup>
 
+  <ItemGroup Label="PostgreSQL integration tests">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+  </ItemGroup>
+
   <ItemGroup Label="ASP.NET Core / Blazor">
     <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
@@ -55,4 +60,10 @@
     <PackageVersion Include="Deque.AxeCore.Playwright" Version="4.14.0" />
   </ItemGroup>
 
+  <ItemGroup Label="PDF font metrics">
+    <PackageVersion Include="SixLabors.Fonts" Version="1.0.1" />
+  </ItemGroup>
+  <ItemGroup Label="Browser benchmark">
+    <PackageVersion Include="Radzen.Blazor" Version="13.8.1" />
+  </ItemGroup>
 </Project>

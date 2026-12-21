@@ -80,4 +80,24 @@ public sealed class DataGridStateStorageService
             or InvalidOperationException
             or ObjectDisposedException
             or JsonException;
+
+    internal async ValueTask<bool> SavePivotAsync(string key, PivotConfiguration layout)
+    {
+        try
+        {
+            var json = JsonSerializer.Serialize(layout, OmniJsonSerializerContext.Default.PivotConfiguration);
+            return await _js.InvokeAsync<bool>("storageSet", CancellationToken.None, "omni.pivot." + key, json);
+        }
+        catch (Exception exception) when (IsUnavailableStorage(exception)) { return false; }
+    }
+
+    internal async ValueTask<PivotConfiguration?> LoadPivotAsync(string key)
+    {
+        try
+        {
+            var json = await _js.InvokeAsync<string?>("storageGet", CancellationToken.None, "omni.pivot." + key);
+            return json is null ? null : JsonSerializer.Deserialize(json, OmniJsonSerializerContext.Default.PivotConfiguration);
+        }
+        catch (Exception exception) when (IsUnavailableStorage(exception)) { return null; }
+    }
 }

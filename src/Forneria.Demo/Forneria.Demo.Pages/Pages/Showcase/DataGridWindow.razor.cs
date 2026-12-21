@@ -87,13 +87,17 @@ public partial class DataGridWindow
             : "Seleção removida.";
     }
 
-    private static string? Validate(IReadOnlyList<DataGridCellChange<StockPlanRow>> cells)
+    private static string? ValidateQuantity(DataGridCellChange<StockPlanRow> cell) =>
+        int.TryParse(cell.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var quantity) && quantity <= 999999
+            ? null : "Use inteiros de 0 a 999999.";
+
+    private string? Validate(IReadOnlyList<DataGridCellChange<StockPlanRow>> cells)
     {
         foreach (var cell in cells)
         {
             if (cell.PropertyName is null || !cell.PropertyName.StartsWith("Loja ", StringComparison.Ordinal))
                 return "Produto e Total são somente leitura.";
-            if (!int.TryParse(cell.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var quantity) || quantity > 999999)
+            if (!_batch && ValidateQuantity(cell) is not null)
                 return $"Quantidade inválida na linha {cell.Row + 1}, coluna {cell.Column + 1}. Use inteiros de 0 a 999999.";
         }
         return null;
@@ -145,4 +149,20 @@ public partial class DataGridWindow
         "busy" => "Já existe uma colagem em andamento.",
         _ => error
     };
+
+    private int _threshold = 1;
+    private GridTone _tone = GridTone.Negative;
+    private bool _bars = true;
+    private static readonly GridTone[] Tones = [GridTone.Negative, GridTone.Attention];
+    private static string ToneLabel(GridTone tone) => tone == GridTone.Negative ? "Crítico" : "Atenção";
+    private void ResetFormat() => (_threshold, _tone, _bars) = (1, GridTone.Negative, true);
+
+    private GridCellFormat? StockFormat(StockPlanRow row, int column)
+    {
+        if (column < 1 || column > StockPlanRow.Stores) return null;
+        int units = row[column - 1];
+        decimal? percent = _bars ? units * 2m : null;
+        if (units < _threshold) return new(_tone, percent, units == 0 ? "Falta" : "Baixo");
+        return _bars ? new(BarPercent: percent) : null;
+    }
 }

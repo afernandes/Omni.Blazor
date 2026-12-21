@@ -6,6 +6,7 @@
 @using System.Globalization
 @using Omni.Blazor.Models
 @using Omni.Blazor.Utilities
+@inject Omni.Blazor.Services.DataGridStateStorageService LayoutStorage
 
 @*
     OmniPivotGrid — pivot table (RadzenPivotDataGrid port). Cross-tabulates a flat
@@ -36,6 +37,83 @@
 @{ if (AggregateProvider is null) EnsureModel(); }
 
 <div class="@RootCss" style="@Style" @attributes="Attributes">
+    @if (AllowConfiguration)
+    {
+        <details class="omni-pivot-config">
+            <summary>@Texts.ChartData</summary>
+            <p>@Texts.PivotDrag</p>
+            <div class="omni-pivot-axes">
+                @foreach (var rows in AxisTargets)
+                {
+                    var name = rows ? Texts.PivotRows : Texts.PivotColumns;
+                    <div @key="rows" class="omni-pivot-axis" data-axis="@(rows ? "rows" : "columns")"
+                         role="group" aria-label="@name" @ondragover:preventDefault="true" @ondrop:preventDefault="true"
+                         @ondrop="@(() => DropDimensionAsync(rows))">
+                        <strong>@name</strong>
+                        @foreach (var dimension in Dimensions.Where(x => !_hidden.Contains(x) && IsRowAxis(x) == rows))
+                        {
+                            <span @key="dimension" draggable="@(IsLastRequired(dimension) ? "false" : "true")"
+                                  @ondragstart="@(() => _dragged = dimension)" @ondragend="@(() => _dragged = null)">
+                                @FieldName(dimension)
+                            </span>
+                        }
+                    </div>
+                }
+                <div class="omni-pivot-axis" role="group" aria-label="@Texts.PivotMeasures">
+                    <strong>@Texts.PivotMeasures</strong>
+                    @foreach (var measure in Measures.Where(x => !_hidden.Contains(x)))
+                    {
+                        <span @key="measure">@FieldName(measure) · @FunctionName(Function(measure))</span>
+                    }
+                </div>
+            </div>
+            <div class="omni-pivot-fields">
+                @foreach (var field in AvailableFields)
+                {
+                    var label = FieldName(field);
+                    <div @key="field" class="omni-pivot-field">
+                        <OmniCheckBox Value="@(!_hidden.Contains(field))" AriaLabel="@label"
+                                      Disabled="@IsLastRequired(field)" ValueChanged="@(enabled => ToggleFieldAsync(field, enabled))">@label</OmniCheckBox>
+                        @if (!_hidden.Contains(field))
+                        {
+                            var peers = Peers(field);
+                            @if (peers.Count > 1)
+                            {
+                                <OmniButton Class="omni-pivot-earlier" IconOnly Icon="chevron-up" Size="ComponentSize.Sm"
+                                            aria-label="@($"{Texts.MoveUp} {label}")" Disabled="@(peers[0] == field)"
+                                            OnClick="@(_ => ShiftAsync(field, -1))" />
+                                <OmniButton Class="omni-pivot-later" IconOnly Icon="chevron-down" Size="ComponentSize.Sm"
+                                            aria-label="@($"{Texts.MoveDown} {label}")" Disabled="@(peers[^1] == field)"
+                                            OnClick="@(_ => ShiftAsync(field, 1))" />
+                            }
+                            @if (field is OmniPivotValue<TItem> value)
+                            {
+                                <OmniSelect TValue="AggregateFunction" Items="@Functions" Value="@Function(value)" Clearable="false"
+                                            TextSelector="FunctionName" AriaLabel="@($"{Texts.PivotMeasures} {label}")"
+                                            ValueChanged="@(fn => ChangeFunctionAsync(value, fn))" />
+                            }
+                        }
+                        @if (field is not OmniPivotValue<TItem>)
+                        {
+                            var target = IsRowAxis(field) ? Texts.PivotMoveToColumns : Texts.PivotMoveToRows;
+                            <OmniButton Class="omni-pivot-move" Size="ComponentSize.Sm" Variant="ButtonVariant.Ghost"
+                                        Text="@target" aria-label="@($"{target} · {label}")"
+                                        Disabled="@(_hidden.Contains(field) || IsLastRequired(field))" OnClick="@(_ => MoveAxisAsync(field))" />
+                        }
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(LayoutKey))
+                {
+                    <OmniButton Class="omni-pivot-save" Disabled="@_layoutBusy" Text="@Texts.Save" OnClick="@(_ => PersistLayoutAsync(true))" />
+                    <OmniButton Class="omni-pivot-load" Disabled="@_layoutBusy" Text="@Texts.Apply" OnClick="@(_ => PersistLayoutAsync(false))" />
+                    <span role="status">@_layoutStatus</span>
+                }
+                <OmniSelect TValue="int" Items="@SortChoices" TextSelector="SortTitle" Value="@SortIndex"
+                            ValueChanged="SortAsync" AriaLabel="@Texts.PivotOrder" Clearable="false" />
+                <OmniTextBox Value="@_filter" ValueChanged="FilterAsync" Placeholder="@Texts.SearchPlaceholder" Clearable="true" />
+            </div>
+        </details>
+    }
     @if (AggregateProvider is not null)
     {
         @if (_aggregateParents.Count > 0) { <OmniButton OnClick="@(_ => BackAggregateAsync())" Disabled="@_aggregateLoading">@Texts.Previous</OmniButton> }
@@ -47,6 +125,35 @@
         else if (_aggregatePage is null || _aggregatePage.Rows.Count == 0) { <div>@(EmptyText ?? Texts.NoRecords)</div> }
         else
         {
+            @if (ShowChart && _aggregatePage.Columns.Count > 0)
+            {
+                var page = _aggregatePage;
+                var index = Math.Clamp(_remoteMeasure, 0, page.Columns.Count - 1);
+                var first = _remoteChartPage * ChartPageSize;
+                var remoteSeries = RemoteSeries(page, index, first);
+                <div class="omni-pivot-chart" role="group" aria-label="@Texts.PivotChart">
+                    @if (page.Columns.Count > 1)
+                    {
+                        <OmniSelect TValue="int" Items="@Enumerable.Range(0, page.Columns.Count)" Value="@index"
+                                    TextSelector="@(i => page.Columns[i].Title)" Clearable="false" AriaLabel="@Texts.PivotChart"
+                                    ValueChanged="@(i => _remoteMeasure = i)" />
+                    }
+                    @if (remoteSeries.Points.Any())
+                    {
+                        <OmniChart Series="@(new[] { remoteSeries })" Height="260px" AriaLabel="@($"{Texts.PivotChart} · {remoteSeries.Title}")" />
+                    }
+                    else
+                    {
+                        <div>@(EmptyText ?? Texts.NoRecords)</div>
+                    }
+                    @if (page.Rows.Count > ChartPageSize)
+                    {
+                        <OmniButton Disabled="@(first == 0)" OnClick="@(_ => _remoteChartPage--)">@Texts.Previous</OmniButton>
+                        <span role="status">@(first + 1)–@Math.Min(first + ChartPageSize, page.Rows.Count) / @(page.Rows.Count)</span>
+                        <OmniButton Disabled="@(first + ChartPageSize >= page.Rows.Count)" OnClick="@(_ => _remoteChartPage++)">@Texts.Next</OmniButton>
+                    }
+                </div>
+            }
             <div class="omni-pivot-scroll">
                 <table class="omni-pivot-table">
                     <thead><tr><th scope="col">@Texts.ChartCategory</th>@foreach (var column in _aggregatePage.Columns) { <th @key="column.Id" scope="col">@column.Title</th> }</tr></thead>
@@ -56,7 +163,21 @@
                             <tr @key="row.Id"><th scope="row">
                                 @if (row.HasChildren && AllowDrillDown && _aggregateParents.Count < MaxDimensions) { <OmniButton OnClick="@(_ => DrillAggregateAsync(row))">@row.Label</OmniButton> }
                                 else { @row.Label }
-                            </th>@foreach (var value in row.Values) { <td class="omni-pivot-value">@value?.ToString(FormattingCulture)</td> }</tr>
+                            </th>
+                            @for (int i = 0; i < row.Values.Count; i++)
+                            {
+                                var column = _aggregatePage.Columns[i];
+                                var number = row.Values[i];
+                                <td class="omni-pivot-value">
+                                    @if (DrillThrough.HasDelegate && number is decimal amount)
+                                    {
+                                        <OmniButton Class="omni-pivot-detail" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+                                                    OnClick="@(_ => OpenRemoteDetailsAsync(row, column, amount))">@amount.ToString(FormattingCulture)</OmniButton>
+                                    }
+                                    else { @number?.ToString(FormattingCulture) }
+                                </td>
+                            }
+                            </tr>
                         }
                     </tbody>
                 </table>
@@ -79,6 +200,33 @@
     }
     else
     {
+        @if (ShowChart && _values.Count > 0 && _bodyRows.Count > 0)
+        {
+            var offset = ChartOffset;
+            var series = BuildChartSeries(offset, ChartMeasure);
+            <div class="omni-pivot-chart" role="group" aria-label="@Texts.PivotChart">
+                @if (_values.Count > 1)
+                {
+                    <OmniSelect TValue="int" Items="@Enumerable.Range(0, _values.Count)" Value="@ChartMeasure"
+                                TextSelector="@(i => _values[i].GetTitle())" Clearable="false" AriaLabel="@Texts.PivotChart"
+                                ValueChanged="@(i => _chartMeasure = i)" />
+                }
+                @if (series.Points.Any())
+                {
+                    <OmniChart Series="@(new[] { series })" Height="260px" AriaLabel="@($"{Texts.PivotChart} · {series.Title}")" />
+                }
+                else
+                {
+                    <div>@(EmptyText ?? Texts.NoRecords)</div>
+                }
+                @if (_bodyRows.Count > ChartPageSize)
+                {
+                    <OmniButton Disabled="@(offset == 0)" OnClick="@(_ => _chartPage = offset / ChartPageSize - 1)">@Texts.Previous</OmniButton>
+                    <span role="status">@(offset + 1)–@Math.Min(offset + ChartPageSize, _bodyRows.Count) / @_bodyRows.Count</span>
+                    <OmniButton Disabled="@(offset + ChartPageSize >= _bodyRows.Count)" OnClick="@(_ => _chartPage = offset / ChartPageSize + 1)">@Texts.Next</OmniButton>
+                }
+            </div>
+        }
         <div class="omni-pivot-scroll">
             <table class="omni-pivot-table">
                 <thead class="omni-pivot-head">
@@ -179,6 +327,12 @@
                                     var val = row.Values[ci * _values.Count + vi];
                                     <td class="omni-pivot-value" style="@($"text-align:{v.Align}")">
                                         @if (v.Template is not null) { @v.Template(val) }
+                                        else if (DrillThrough.HasDelegate && val is not null)
+                                        {
+                                            var columnIndex = ci;
+                                            <OmniButton Class="omni-pivot-detail" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+                                                        OnClick="@(_ => OpenDetailsAsync(ri, columnIndex, v.GetTitle(), val))">@v.Format(val, FormattingCulture)</OmniButton>
+                                        }
                                         else { @v.Format(val, FormattingCulture) }
                                     </td>
                                 }

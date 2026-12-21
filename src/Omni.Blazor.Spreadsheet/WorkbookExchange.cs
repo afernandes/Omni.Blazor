@@ -67,6 +67,12 @@ public static class WorkbookExchange
     public static void WriteXlsx(Workbook book, Stream destination)
     {
         if (book.Sheets.Count == 0) throw new InvalidDataException();
+        WriteSheets(book.Sheets.Select(sheet => (sheet.Name,
+            sheet.Used.OrderBy(a => a.Row).ThenBy(a => a.Column).Select(address => (address, (object?)sheet.Value(address))))), destination);
+    }
+
+    internal static void WriteSheets(IEnumerable<(string Name, IEnumerable<(CellAddress Address, object? Value)> Cells)> source, Stream destination, GridXlsxReport? report = null)
+    {
         using var zip = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
         void Part(string key, XElement element)
         {
@@ -84,7 +90,7 @@ public static class WorkbookExchange
         var relationships = new XElement(Relations + "Relationships");
         var sheets = new XElement(Main + "sheets");
         int id = 0;
-        foreach (var sheet in book.Sheets)
+        foreach (var sheet in source)
         {
             id++;
             var path = $"worksheets/sheet{id}.xml";
@@ -92,28 +98,71 @@ public static class WorkbookExchange
             relationships.Add(Link(id, "worksheet", path));
             sheets.Add(new XElement(Main + "sheet", new XAttribute("name", sheet.Name),
                 new XAttribute("sheetId", id), new XAttribute(Office + "id", $"rId{id}")));
-            var data = new XElement(Main + "sheetData");
-            foreach (var group in sheet.Used.OrderBy(a => a.Row).ThenBy(a => a.Column).GroupBy(a => a.Row))
-            {
-                var row = new XElement(Main + "row", new XAttribute("r", group.Key + 1));
-                foreach (var a in group)
-                {
-                    var cell = new XElement(Main + "c", new XAttribute("r", a.ToString()));
-                    var value = sheet.Value(a);
-                    if (value is decimal n) cell.Add(new XElement(Main + "v", n));
-                    else if (value is bool flag)
-                        cell.Add(new XAttribute("t", "b"), new XElement(Main + "v", flag ? "1" : "0"));
-                    else cell.Add(new XAttribute("t", "inlineStr"), new XElement(Main + "is",
-                        new XElement(Main + "t", new XAttribute(XNamespace.Xml + "space", "preserve"), value.ToString())));
-                    row.Add(cell);
-                }
-                data.Add(row);
-            }
-            Part("xl/" + path, new XElement(Main + "worksheet", data));
+            using var entry = zip.CreateEntry("xl/" + path).Open();
+            WriteRows(entry, sheet.Cells, report);
+        }
+        if (report is not null)
+        {
+            relationships.Add(Link(id + 1, "styles", "styles.xml"));
+            types.Add(Override("/xl/styles.xml", "styles"));
+            Part("xl/styles.xml", report.Styles);
         }
         Part("[Content_Types].xml", types);
         Part("xl/_rels/workbook.xml.rels", relationships);
         Part("xl/workbook.xml", new XElement(Main + "workbook", new XAttribute(XNamespace.Xmlns + "r", Office), sheets));
+    }
+
+    // Both sources yield row-major cells. Avoid sorting grid data again and retaining
+    // the full worksheet XML alongside the typed export snapshot.
+    private static void WriteRows(Stream destination, IEnumerable<(CellAddress Address, object? Value)> cells, GridXlsxReport? report)
+    {
+        using var xml = XmlWriter.Create(destination, new XmlWriterSettings { Encoding = new UTF8Encoding(false) });
+        string ns = Main.NamespaceName;
+        xml.WriteStartElement("worksheet", ns);
+        xml.WriteStartElement("sheetData", ns);
+        int current = -1;
+        foreach (var (address, value) in cells)
+        {
+            if (value is null) continue;
+            if (address.Row != current)
+            {
+                if (current >= 0) xml.WriteEndElement();
+                current = address.Row;
+                xml.WriteStartElement("row", ns);
+                xml.WriteAttributeString("r", XmlConvert.ToString(current + 1));
+                if (report is { Outline: > 0 }) xml.WriteAttributeString("outlineLevel", XmlConvert.ToString(report.Outline));
+            }
+            xml.WriteStartElement("c", ns);
+            xml.WriteAttributeString("r", address.ToString());
+            if (report is not null) xml.WriteAttributeString("s", XmlConvert.ToString(report.Style(address, value)));
+            switch (value)
+            {
+                case decimal number:
+                    xml.WriteElementString("v", ns, XmlConvert.ToString(number));
+                    break;
+                case bool flag:
+                    xml.WriteAttributeString("t", "b");
+                    xml.WriteElementString("v", ns, flag ? "1" : "0");
+                    break;
+                case DateTime or DateOnly or DateTimeOffset:
+                    xml.WriteAttributeString("t", "d");
+                    xml.WriteElementString("v", ns, ((IFormattable)value).ToString("O", CultureInfo.InvariantCulture));
+                    break;
+                default:
+                    xml.WriteAttributeString("t", "inlineStr");
+                    xml.WriteStartElement("is", ns);
+                    xml.WriteStartElement("t", ns);
+                    xml.WriteAttributeString("xml", "space", XNamespace.Xml.NamespaceName, "preserve");
+                    xml.WriteString(value.ToString());
+                    xml.WriteEndElement();
+                    xml.WriteEndElement();
+                    break;
+            }
+            xml.WriteEndElement();
+        }
+        if (current >= 0) xml.WriteEndElement();
+        xml.WriteEndElement();
+        xml.WriteEndElement();
     }
 
     public static Workbook ReadXlsx(Stream source)

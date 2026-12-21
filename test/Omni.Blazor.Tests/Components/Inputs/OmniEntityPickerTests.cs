@@ -17,6 +17,36 @@ public sealed class OmniEntityPickerTests : TestContextBase
     ];
 
     [Fact]
+    public void SelectAsync_MultipleAcrossPages_KeepsPreviousKeysAndClearsAll()
+    {
+        IReadOnlyList<int> keys = [2];
+        var cut = Render<OmniEntityPicker<Produto, int>>(p => p.Add(c => c.Items, Produtos)
+            .Add(c => c.KeySelector, x => x.Id).Add(c => c.TextSelector, x => x.Nome)
+            .Add(c => c.Multiple, true).Add(c => c.SelectedKeys, keys).Add(c => c.PageSize, 1)
+            .Add(c => c.SelectedKeysChanged, selected => keys = selected));
+        cut.Find(".omni-entity-picker-trigger").Click();
+        cut.Find("tbody tr").Click();
+        Assert.Equal([2, 1], keys);
+        Assert.Contains("Pão, Café", cut.Find(".omni-entity-picker-trigger").TextContent);
+        cut.Find(".omni-entity-picker-clear").Click();
+        Assert.Empty(keys);
+    }
+
+    [Fact]
+    public void ResolveItems_OutOfOrder_RetainsCurrentLabelsInKeyOrder()
+    {
+        var stale = new TaskCompletionSource<IReadOnlyList<Produto>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniEntityPicker<Produto, int>>(p => p
+            .Add(c => c.DataProvider, (_, _) => ValueTask.FromResult(new GridLoadResult<Produto>([], 0)))
+            .Add(c => c.KeySelector, x => x.Id).Add(c => c.TextSelector, x => x.Nome)
+            .Add(c => c.Multiple, true).Add(c => c.SelectedKeys, new[] { 1 })
+            .Add(c => c.ResolveItems, (keys, _) => keys.Count == 1 ? new(stale.Task) : new(Produtos)));
+        cut.Render(p => p.Add(c => c.SelectedKeys, new[] { 2, 1, 2 }));
+        stale.SetResult([Produtos[0]]);
+        cut.WaitForAssertion(() => Assert.Contains("Pão, Café", cut.Find(".omni-entity-picker-trigger").TextContent));
+    }
+
+    [Fact]
     public void OnTriggerKeyDown_EscapeBeforeSearchFocus_ClosesPanel()
     {
         var cut = RenderLocal(1);

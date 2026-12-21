@@ -342,10 +342,13 @@ Rich data grid with sorting, filtering, grouping, editing, virtualization and op
 _base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniDataGrid.razor · role: component · showcase: /showcase/datagrid_
 
 Parameters:
+- `AdvancedFilter`: DataFilterQuery<TItem> — Immutable query from OmniDataFilter. Combined with column filters using AND.
 - `AllowBatchEditing`: bool — Stage validated edits until CommitBatchAsync. Changes of page or column order discard the page draft.
 - `AllowCellEditing`: bool — Use F2 or double-click to edit text cells. Requires range selection and both paste callbacks.
 - `AllowCellRange`: bool — Enable rectangular selection and plain TSV copying for the current flat data page. Grouped, hierarchical and active row editors are excluded.
 - `AllowColumnFilter`: bool — Habilita uma linha de filtros por coluna abaixo do header. Só colunas com Filterable exibem o input.
+- `AllowColumnMenu`: bool — Enable header actions by button, context click or Shift+F10.
+- `AllowColumnReorder`: bool — Allow moving columns with the settings buttons or by dragging a header.
 - `AllowColumnResize`: bool — Lets the user resize columns by dragging the right edge of a header cell.
 - `AllowColumnVisibility`: bool — Shows the column visibility menu in the toolbar.
 - `AllowExport`: bool — Shows an export action that streams the filtered dataset as a bounded CSV.
@@ -356,11 +359,14 @@ Parameters:
 - `AllowMultipleRanges`: bool — Keep previous selections when Ctrl or Command is held. Copy and paste use the primary rectangle.
 - `AllowPaging`: bool — Liga a paginação no rodapé. Default true. Ignorado quando Virtualize está ativo.
 - `AllowSearch`: bool — Mostra o campo de busca textual na toolbar. Default false.
+- `AllowSelectAllResults`: bool — Allow selecting all server results with exclusions. Requires multi-selection and a unique KeySelector.
+- `AllowSettingsPanel`: bool — Show the settings drawer for column visibility, grouping and active filters.
 - `AllowSorting`: bool — Permite ordenar clicando no header das colunas Sortable. Default true.
 - `AriaLabel`: string — Optional accessible label for the flat data grid.
 - `AutoCollapseGroupsThreshold`: int — Acima de quantos grupos de primeiro nível o agrupamento nasce COLAPSADO. Default 100. Sem isso, o primeiro render depois de arrastar uma coluna é sempre o conjunto inteiro aberto — agrupar 200 mil linhas por dia significa achatar as 200 mil de uma vez só para o usuário fechar tudo em seguida. Valores <= 0 desligam o auto-colapso.
 - `AutoFocusSearch`: bool — Puts focus in the search box on first render. Meant for a grid that opens inside a dialog, where the user's first act is to type.
 - `CellClass`: Func<TItem, int, string> — Returns additional CSS classes for a row and logical column.
+- `CellFormat`: Func<TItem, int, GridCellFormat> — Decorate flat cells using their logical index. Provide indicator text to explain color cues.
 - `CellSpan`: Func<TItem, int, int> — Horizontal span for a flat data cell. Zero skips covered cells. Disable column virtualization while merging.
 - `Children`: Func<TItem, IEnumerable<TItem>> — Synchronous child selector that enables hierarchy mode for in-memory trees.
 - `ChildrenProvider`: HierarchyChildrenProvider<TItem> — Asynchronous, cancellable child source that enables lazy hierarchy mode.
@@ -382,6 +388,8 @@ Parameters:
 - `ExportFilename`: string — Nome do arquivo gerado pelo export CSV. Default "export.csv".
 - `ExportProvider`: GridExportProvider<TItem> — Optional streaming source used only by CSV export. When omitted, the grid pages through DataProvider or exports its in-memory source.
 - `ExportTextPolicy`: CsvTextPolicy {SpreadsheetSafe | PreserveText} — SpreadsheetSafe neutralizes formula-like text in CSV. PreserveText exports exact text for trusted machine consumers.
+- `FillSeries`: bool — Extend two numbers, dates, month names or matching numbered identifiers in a single row or column.
+- `FilterSchema`: DataFilterSchema<TItem> — Schema used to validate and evaluate AdvancedFilter.
 - `FrozenRows`: int — Number of leading fixed-height rows pinned below the header for flat, nonvirtual pages.
 - `GroupLimitReachedText`: string — Aviso exibido quando MaxGroups é atingido; {0} é o teto.
 - `GroupPanelText`: string — Placeholder text shown in the (empty) group panel.
@@ -408,11 +416,17 @@ Parameters:
 - `MaxVisibleRows`: int — Maximum hierarchy rows flattened before rendering or virtualization.
 - `OverscanCount`: int — Linhas extras renderizadas fora do viewport. Default 4.
 - `PageSize`: int — Quantidade de linhas por página. Default 10.
+- `PageSizeOptions`: IReadOnlyList<int> — Positive page sizes available in the pager. Empty hides the selector.
 - `PersistKey`: string — Optional stable local-storage key for automatic view-state restore. Column PropertyName values must be unique and stable. Null disables browser persistence.
+- `PersistPaging`: bool — Include paging in the view state. Off by default.
+- `PersistPersonalViewsAsync`: Func<IReadOnlyList<GridPersonalView>, IReadOnlyList<GridPersonalView>, CancellationToken, ValueTask<bool>> — Optional remote atomic write. Compare the expected list with stored revisions before accepting the replacement.
+- `PersonalViews`: IReadOnlyList<GridPersonalView> — Application-owned layouts. Bind an empty list to enable creating personal views.
+- `QueryVersion`: long — Change this revision when external query criteria change without replacing DataProvider. RefreshAsync also forces a reload.
 - `RemoteVirtualize`: bool — With Virtualize and DataProvider, request a bounded window of flat, fixed-height rows as the user scrolls. Supply KeySelector for editing or selection. The provider must honor Skip and Top and return the full filtered TotalCount. RefreshAsync invalidates the current window. Grouping, hierarchy, detail rows and cell ranges are unsupported.
 - `RowClass`: Func<TItem, string> — Função opcional que retorna classes CSS extras por linha — útil para destacar linhas específicas (ex: "linha atual", "registro com pendência"). Aplicado em conjunto com as classes internas (selecionado, edição, etc.).
 - `RowHeight`: float — Altura fixa (px) por linha quando virtualize ativo. Default 44.
 - `RowSelectable`: Func<TItem, bool> — Optional predicate for single selection. Keyboard navigation skips rows that return false and exposes them as aria-disabled; row clicks still raise OnRowClick.
+- `RowTone`: Func<TItem, GridTone> — Select a semantic tone for each data row.
 - `Schema`: DataGridSchema<TItem> — Optional immutable typed schema. Schema columns are rendered before declarative Columns and its structural feature defaults take precedence while supplied.
 - `SearchCursorNavigation`: bool — Lets the search box drive a row cursor: arrows move it, Enter activates the row, and focus never leaves the input — so typing keeps filtering no matter where the cursor is. This is the WAI-ARIA combobox pattern, and it is what a lookup dialog needs: AllowKeyboardNavigation moves DOM focus onto the rows instead, which is right for a standalone grid but would swallow the next keystroke here.
 - `SearchPlaceholder`: string — Placeholder do campo de busca. Default "Buscar...".
@@ -420,12 +434,20 @@ Parameters:
 - `SelectedItems`: HashSet<TItem> — Itens selecionados. Quando setado pelo consumidor (via @bind-SelectedItems), o DataGrid usa essa referência diretamente.
 - `SelectionFollowsFocus`: bool — When true, moving keyboard focus with ArrowUp/ArrowDown/Home/End also changes SelectedItem. When false, Enter or Space commits the focused row, matching the Radzen-style interaction. Default true.
 - `ShowAggregateRow`: bool — Renderiza uma linha de agregação (<tfoot>) somando/contando/etc. colunas que definam Aggregate. Em modo server-side, valores vêm de Aggregates; client-side, calculados sobre o dataset filtrado completo (não só a página atual).
+- `ShowFilterBuilder`: bool — Show the visual query editor when FilterSchema is provided.
 - `ShowGroupFooters`: bool — Renders a per-group aggregate footer row (reuses each column's Aggregate). Requires aggregated columns.
+- `ShowSelectionSummary`: bool — Display count, sum, average and extrema for selected numbers, including valid staged values.
+- `SpreadsheetNavigation`: bool — Enable spreadsheet navigation within mounted cells. Tab advances horizontally, Enter vertically. Shift reverses direction.
+- `ValidateBatchAsync`: Func<IReadOnlyList<DataGridCellChange<TItem>>, CancellationToken, ValueTask<IReadOnlyDictionary<ValueTuple<int, int>, string>>> — Validate the complete draft before saving. Return errors by zero-based cell address. Cancelled when the draft expires.
+- `ValidateCell`: Func<DataGridCellChange<TItem>, string> — Validate each staged cell. Return a message to block commit while retaining the editable draft.
+- `ValidateCellAsync`: Func<DataGridCellChange<TItem>, CancellationToken, ValueTask<string>> — Validate each staged cell asynchronously before batch validation. Return a message to retain the draft and block the save.
 - `ValidatePaste`: Func<IReadOnlyList<DataGridCellChange<TItem>>, string> — Validate the complete proposed rectangle without mutating rows. Return null to accept or an explanation to reject. Required for paste.
+- `ViewNames`: IReadOnlyList<string> — Named layout slots in browser storage, scoped by PersistKey. Requires stable column names.
 - `ViewState`: DataGridViewState — Controlled view preferences. Replace the record instance when changing it; row data, selection and hierarchy expansion are intentionally outside this state.
 - `Virtualize`: bool — Liga a virtualização do <tbody>: somente as linhas visíveis (e um overscan pequeno) são montadas no DOM. **Ignora AllowPaging** — paging e virtualize são mutuamente exclusivos. Requer Height definido (default 520px). Implementação via OmniVirtualize com SpacerElement="tr".
-- `VirtualizeColumns`: bool — Render only columns near the viewport plus frozen columns. Requires positive integer pixel widths. Other units and active row editors use the full layout.
+- `VirtualizeColumns`: bool — Render only columns near the viewport plus frozen columns. Supports px, rem and percentages of the viewport. Stateful editor columns stay mounted by default.
 Events:
+- `AdvancedFilterChanged`: EventCallback<DataFilterQuery<TItem>> — Receives the validated query after editing the visual filter.
 - `CellRangeChanged`: EventCallback<DataGridCellRange> — Raised when a user chooses a rectangle or clears it with Escape. Coordinates are zero based.
 - `CellsPasted`: EventCallback<IReadOnlyList<DataGridCellChange<TItem>>> — Receives the entire validated batch once. The consumer applies it atomically. Paste is disabled without this callback and ValidatePaste.
 - `ColumnResized`: EventCallback<DataGridColumnResizedEventArgs> — Fired after a column is resized (drag of the header handle finished).
@@ -439,6 +461,8 @@ Events:
 - `OnRowCollapse`: EventCallback<TItem> — Emitido quando uma linha é colapsada.
 - `OnRowExpand`: EventCallback<TItem> — Emitido quando uma linha é expandida.
 - `PasteRejected`: EventCallback<string> — Receives validation feedback or a reason code (size, bounds, shape or busy).
+- `PersonalViewsChanged`: EventCallback<IReadOnlyList<GridPersonalView>> — Updated collection after a successful change. Use with bind-PersonalViews.
+- `ResultSelectionChanged`: EventCallback<GridResultSelection<TItem>> — Receives the complete query selection or null when cleared. SelectedItems represents explicit rows only.
 - `RowUpdated`: EventCallback<TItem> — Fired when the user confirms an inline edit (clicks check). Use to persist changes.
 - `SelectedItemChanged`: EventCallback<TItem> — Raised when the keyboard or a row click changes SelectedItem.
 - `SelectedItemsChanged`: EventCallback<HashSet<TItem>> — Emitido quando a seleção muda. O argumento é o set atual.
@@ -459,26 +483,41 @@ Parameters:
 - `AggregateFormat`: Func<object, string> — Formatador opcional do valor agregado (ex: v => $"R$ {v:N2}").
 - `AggregateProperty`: Func<TItem, decimal> — Selector específico p/ agregação (default: usa Property).
 - `CanHide`: bool — Whether the user can hide this column via the visibility menu. Default true.
+- `DistinctFilter`: bool — Search and select multiple distinct non-null keys. Requires Equals. For remote data supply FilterOptionsProvider or FilterSelectOptions.
+- `FilterCountsProvider`: Func<GridState<TItem>, OmniItemsRequest, CancellationToken, ValueTask<OmniItemsPage<GridFilterOption>>> — Searchable paged counts for DistinctFilter. The query excludes this column. Use ParseFilterKey for non-string keys.
 - `FilterOperators`: FilterOperator[] — Override dos operadores oferecidos (default depende de FilterType).
+- `FilterOptionsProvider`: OmniItemsProvider<object> — Cancellable paged distinct values for a Select filter. Mutually exclusive with FilterSelectOptions.
 - `FilterSelectOptions`: IEnumerable<object> — Opções para FilterType=Select.
+- `FilterSelector`: Func<TItem, object> — Optional local filter value independent of display and sorting.
 - `FilterType`: ColumnFilterType {Text | Number | Date | Boolean | Select} — Tipo de UI/operadores oferecidos. Default: Text.
 - `Filterable`: bool — Liga o filtro por coluna nesta coluna. Requer AllowColumnFilter no DataGrid.
 - `Frozen`: FrozenPosition {Left | Right} — Congela esta coluna no scroll horizontal. null = não congelada.
 - `GroupHierarchy`: IReadOnlyList<DateGroupInterval> — Desdobra esta coluna em vários níveis de agrupamento por data. Agrupar uma coluna de data pelo valor exato rende um grupo por linha — o instante nunca se repete —, então aqui se declara a granularidade de cada nível: GroupHierarchy="@DateGroupHierarchy.YearMonthDay" dá Ano › Mês › Dia com um único arrasto. Um nível só (new[] { DateGroupInterval.Month }) agrupa por mês, sem hierarquia. null (padrão) mantém o agrupamento pelo valor exato, e itens cujo valor não é uma data caem num grupo vazio.
 - `Groupable`: bool — Permite arrastar esta coluna para a group zone do DataGrid.
 - `IsHierarchyAnchor`: bool — Marca esta coluna como o "âncora" da hierarquia — receberá o chevron de expand/collapse + indentação por nível. Quando nenhuma coluna marca, o grid usa a primeira coluna visível.
+- `MaxResizeWidth`: int — Maximum user-resized width in pixels.
+- `MinResizeWidth`: int — Minimum user-resized width in pixels. Defaults to 48.
 - `Monospace`: bool — Uses the design system's monospace family and tabular numerals for this column. Intended for identifiers, codes, dates, and technical values.
 - `Numeric`: bool — Marks this as a numeric column. Numeric columns use the monospace family, tabular numerals, and end alignment in both left-to-right and right-to-left layouts.
+- `ParseFilterKey`: Func<string, object> — Parse a persisted remote option key. Defaults to a string key.
 - `Property`: Func<TItem, object> — Selector for the column's raw value — used for cell text, sorting, and filtering.
 - `PropertyName`: string — Nome canônico da propriedade (usado para serializar em SortDescriptor, FilterDescriptor e GroupBy). Quando ausente, cai no Title. Em modo server-side é altamente recomendado definir explicitamente.
 - `Resizable`: bool — Whether this column can be resized when the grid has AllowColumnResize. Default true.
+- `ResponsivePriority`: int — Optional adaptive priority. Higher numbers hide first when space is insufficient. Null keeps this column. Frozen, required and filtered columns remain visible.
+- `ShowFilterCounts`: bool — For local distinct filters, count matching rows under other filters and combine null and empty strings.
+- `SortSelector`: Func<TItem, object> — Optional local comparison value independent of display and grouping.
 - `Sortable`: bool — Whether clicking the header sorts by this column (requires the grid's AllowSorting). Default true.
 - `TextSelector`: Func<TItem, string> — Selector for the displayed cell text. Overrides Property's ToString() when set.
 - `Title`: string — Header text for this column.
+- `VirtualizeEditor`: bool — Allow an offscreen editor to unmount if its draft lives outside the editor component. The last focused editor stays mounted. Defaults to false to preserve component-local drafts.
 - `Visible`: bool — Initial visibility. Toggled via the grid's column-visibility menu when AllowColumnVisibility is enabled.
 - `Width`: string — CSS width of the column (e.g. "120px"). Null = auto.
 Slots:
 - `EditTemplate`: RenderFragment<TItem> (context: TItem) — Editor render fragment used when the row/cell is in edit mode. If null, the column is treated as read-only even when EditMode is active.
+- `FilterTemplate`: RenderFragment — Additional content before the built-in typed editor.
+- `FooterTemplate`: RenderFragment<object> (context: object) — Custom aggregate value in the table footer.
+- `GroupFooterTemplate`: RenderFragment<object> (context: object) — Custom aggregate value in each group footer.
+- `HeaderTemplate`: RenderFragment — Header content inside the native sort control.
 - `Template`: RenderFragment<TItem> (context: TItem) — Custom cell render template. Receives the row item as @context. Falls back to the cell text.
 
 ### OmniDataGridForm
@@ -909,20 +948,24 @@ _base: OmniComponent · source: src/Omni.Blazor/Components/Data/Pivot/OmniPivotG
 Parameters:
 - `AggregatePageSize`: int — Maximum remote page size, from 1 to 1,000. Default 50.
 - `AggregateProvider`: Func<PivotAggregateRequest, CancellationToken, ValueTask<PivotAggregatePage>> — Optional cancellable provider of pre-aggregated matrices. Replaces local Data/dimension processing.
+- `AllowConfiguration`: bool — Offer a field chooser, dimension search and row ordering by measure. Remote providers receive the requested configuration.
 - `AllowDrillDown`: bool — Lets the user expand/collapse row and column groups. Default true.
 - `Data`: IReadOnlyList<TItem> — Flat data source to pivot.
 - `EmptyText`: string — Text shown when there's nothing to pivot.
 - `GrandTotalText`: string — Label of the grand-total footer cell.
+- `LayoutKey`: string — Enable explicit browser save and restore. Use unique stable titles and scope the key per user.
 - `LimitText`: string — Message displayed when local aggregation exceeds a configured limit.
 - `MaxAggregateColumns`: int — Maximum remote aggregate columns. Default 256.
 - `MaxCells`: int — Maximum materialized cells including measures. Default 100,000.
 - `MaxDataItems`: int — Maximum input records aggregated locally. Default 50,000.
 - `MaxDimensions`: int — Maximum dimension depth across both axes. Default 8.
+- `ShowChart`: bool — Show local row totals or a selected column of the remote page. Missing values are omitted.
 - `ShowColumnTotals`: bool — Shows a bottom totals row (per measure, per column group) + grand total.
 - `ShowRowTotals`: bool — Shows a right-hand totals column (per measure, per row group).
 - `TotalsText`: string — Label of the totals column/row headers.
 Events:
 - `AggregationFailed`: EventCallback<Exception> — Diagnostic callback for failed remote aggregation or local numeric overflow. UI messages remain localized.
+- `DrillThrough`: EventCallback<PivotDrillThrough<TItem>> — Enables detail actions for nonempty cells. Local results include the matching source records. Remote results provide row, column and parent identifiers for the consumer's detail query.
 Slots:
 - `Columns`: RenderFragment — Column dimension declarations (OmniPivotColumn).
 - `Rows`: RenderFragment — Row dimension declarations (OmniPivotRow).
@@ -2148,18 +2191,23 @@ Parameters:
 - `GridSchema`: DataGridSchema<TItem> — Optional reusable typed schema for the embedded entity DataGrid.
 - `Items`: IEnumerable<TItem> — Local entity source. Supply either Items or DataProvider.
 - `KeySelector`: Func<TItem, TKey> *required* — Stable key selector stored by the form-bound value.
+- `Multiple`: bool — Bind SelectedKeys instead of Value. Each selection takes effect immediately and keeps the panel open.
 - `PageSize`: int — Entity grid page size. Default ten.
 - `Placeholder`: string — Text shown when no entity is selected.
 - `Presentation`: EntityPickerPresentation {Dialog | Drawer} — Dialog or drawer presentation.
 - `ResolveItem`: EntityPickerResolver<TItem, TKey> — Resolves an externally supplied key not present in local Items.
+- `ResolveItems`: Func<IReadOnlyList<TKey>, CancellationToken, ValueTask<IReadOnlyList<TItem>>> — Resolve a remote selection in a single cancellable operation. Unresolved keys retain their labels as keys.
 - `SearchPlaceholder`: string — DataGrid search placeholder.
 - `SelectedItem`: TItem — Optional externally supplied entity corresponding to Value.
+- `SelectedKeys`: IReadOnlyList<TKey> — Ordered stable keys selected across pages in multiple mode.
+- `SelectedKeysExpression`: Expression<Func<IReadOnlyList<TKey>>> — Collection property to notify in an EditContext when using multiple selection.
 - `TextSelector`: Func<TItem, string> *required* — Human-readable selected entity text.
 - `Title`: string — Selection dialog title.
 - `Width`: string — Picker panel width.
 Events:
 - `ResolveFailed`: EventCallback<Exception> — Raised after an observed entity-resolution failure.
 - `SelectedItemChanged`: EventCallback<TItem> — Raised after a user selects or clears an entity.
+- `SelectedKeysChanged`: EventCallback<IReadOnlyList<TKey>> — Raised with an independent snapshot when the selection changes.
 Slots:
 - `Columns`: RenderFragment — Custom typed DataGrid columns. A text column is generated when omitted.
 - `LoadingTemplate`: RenderFragment — Custom DataGrid loading content.

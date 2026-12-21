@@ -27,7 +27,11 @@ public sealed record DataGridFilterViewState(
     string Property,
     FilterOperator Operator,
     string? Value,
-    string? SecondValue = null);
+    string? SecondValue = null)
+{
+    /// <summary>When supplied, match any of these non-null keys with Equals.</summary>
+    public IReadOnlyList<string>? Values { get; init; }
+}
 
 /// <summary>Persistable grouping level, including an optional date hierarchy interval.</summary>
 public sealed record DataGridGroupViewState(
@@ -46,6 +50,11 @@ public sealed record DataGridViewState(
     string? Search = null,
     int Version = DataGridViewState.CurrentVersion)
 {
+    /// <summary>Optional zero-based page, clamped to available data when restored.</summary>
+    public int? PageIndex { get; init; }
+    /// <summary>Optional selected page size, validated against the configured choices.</summary>
+    public int? PageSize { get; init; }
+
     /// <summary>Current serialized contract version.</summary>
     public const int CurrentVersion = 1;
 }
@@ -58,7 +67,11 @@ public sealed record FilterDescriptor(
     string Property,
     FilterOperator Operator,
     object? Value,
-    object? SecondValue = null);
+    object? SecondValue = null)
+{
+    /// <summary>When supplied, match any of these non-null keys with Equals.</summary>
+    public IReadOnlyList<object>? Values { get; init; }
+}
 
 /// <summary>
 /// Resultado de agregação por grupo. Caso o consumidor server-side retorne
@@ -69,7 +82,14 @@ public sealed record GroupResult<TItem>(
     object? Key,
     IReadOnlyList<TItem> Items,
     IReadOnlyList<GroupResult<TItem>>? Children = null,
-    IReadOnlyDictionary<string, object?>? Aggregates = null);
+    IReadOnlyDictionary<string, object?>? Aggregates = null)
+{
+    /// <summary>Filtered count across pages. Items contains only the group's rows on this page.</summary>
+    public int? TotalCount { get; init; }
+
+    /// <summary>Send a collapsed header with TotalCount and no items or children until its key path is requested.</summary>
+    public bool Deferred { get; init; }
+}
 
 /// <summary>
 /// Snapshot do estado do DataGrid no momento de uma busca. Enviado ao
@@ -84,6 +104,15 @@ public sealed record GridState<TItem>(
     IReadOnlyList<FilterDescriptor> Filters,
     IReadOnlyList<string> GroupBy)
 {
+    /// <summary>Validated advanced filter shared with OmniDataFilter. Apply together with Filters.</summary>
+    public DataFilterQuery<TItem>? AdvancedFilter { get; init; }
+
+    /// <summary>Grouping levels with date intervals. Skip and Top refer to flat rows.</summary>
+    public IReadOnlyList<DataGridGroupViewState> GroupLevels { get; init; } = [];
+
+    /// <summary>Requested deferred groups, represented by ordered keys from root to node. Return the whole current page.</summary>
+    public IReadOnlyList<IReadOnlyList<object?>> ExpandedGroupPaths { get; init; } = [];
+
     /// <summary>Estado inicial limitado a uma página, sem ordenação ou filtros.</summary>
     public static GridState<TItem> Empty { get; } =
         new(0, 50, null, Array.Empty<SortDescriptor>(),

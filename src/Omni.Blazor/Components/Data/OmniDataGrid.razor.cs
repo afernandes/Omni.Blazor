@@ -85,14 +85,14 @@ public partial class OmniDataGrid<TItem>
         }
     }
 
-    private IEnumerable<TItem> FilterLocalRows(IEnumerable<TItem> rows)
+    private IEnumerable<TItem> FilterLocalRows(IEnumerable<TItem> rows, OmniDataGridColumn<TItem>? except = null)
     {
         if (!string.IsNullOrWhiteSpace(_search))
         {
             var query = _search.Trim();
             rows = rows.Where(row => MatchesSearch(row, query));
         }
-        return ApplyColumnFilters(rows);
+        return ApplyColumnFilters(rows, except);
     }
 
     private bool MatchesSearch(TItem row, string query)
@@ -136,8 +136,8 @@ public partial class OmniDataGrid<TItem>
         }
 
         _page = Math.Min(_page, Math.Max(0, TotalPages - 1));
-        var offset = _page * PageSize;
-        _view = ApplyMultiSort(rows).Skip(offset).Take(PageSize).ToList();
+        var offset = _page * ActivePageSize;
+        _view = ApplyMultiSort(rows).Skip(offset).Take(ActivePageSize).ToList();
         _pageStart = _totalCount == 0 ? 0 : offset + 1;
         _pageEnd = offset + _view.Count;
     }
@@ -189,9 +189,35 @@ public partial class OmniDataGrid<TItem>
         return function == AggregateFunction.Average ? result / count : result;
     }
 
+    /// <summary>Change this revision when external query criteria change without replacing DataProvider. RefreshAsync also forces a reload.</summary>
+    [Parameter] public long QueryVersion { get; set; }
+
+    private readonly record struct ProviderInputs(GridDataProvider<TItem> Provider, long Version, int? Count,
+        bool Paging, int PageSize, int MaxRows, bool Remote, int Overscan, double Height, Func<TItem, object>? Key);
+
+    private ProviderInputs? _providerInputs;
+
+    private bool RequiresProviderLoad()
+    {
+        if (DataProvider is null || IsHierarchyMode)
+        {
+            _providerInputs = null;
+            return true;
+        }
+
+        // Internal query changes (search, sort, filter, page, groups) already call
+        // ApplyAndRenderAsync directly. Parent renders must not cancel those requests.
+        var inputs = new ProviderInputs(DataProvider, QueryVersion, Count, EffectivePaging, PageSize,
+            MaxUnpagedItems, RemoteVirtualize, OverscanCount, RowHeight, KeySelector);
+        if (_providerInputs == inputs) return false;
+        _providerInputs = inputs;
+        return true;
+    }
+
     private async Task ApplyAndRenderAsync(bool propagateLoadFailure = false)
     {
         if (Volatile.Read(ref _disposeState) != 0) return;
+        await CheckResultScopeAsync();
         CheckRemoteMode();
         CancelSafely(Interlocked.Exchange(ref _searchDebounceCts, null));
         var sequence = InvalidateRemoteLoad();
@@ -248,15 +274,15 @@ public partial class OmniDataGrid<TItem>
 
     private async Task<Exception?> ApplyServerSideAsync(int sequence)
     {
-        if (EffectivePaging) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(PageSize);
+        if (EffectivePaging) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ActivePageSize);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxUnpagedItems);
         var sorts = _sorts
             .Where(s => s.Dir != SortDirection.None)
             .Select(s => new SortDescriptor(s.Col.ResolvedPropertyName, s.Dir))
             .ToList();
 
-        var skip = EffectivePaging ? _page * PageSize : 0;
-        var top = EffectivePaging ? PageSize : MaxUnpagedItems;
+        var skip = EffectivePaging ? _page * ActivePageSize : 0;
+        var top = EffectivePaging ? ActivePageSize : MaxUnpagedItems;
 
         var state = new GridState<TItem>(
             Skip: skip,
@@ -264,7 +290,8 @@ public partial class OmniDataGrid<TItem>
             Search: string.IsNullOrWhiteSpace(_search) ? null : _search!.Trim(),
             Sort: sorts,
             Filters: _filters.Values.ToList(),
-            GroupBy: Array.Empty<string>());
+            GroupBy: GroupProperties())
+        { GroupLevels = QueryGroups(), AdvancedFilter = _lastAdvanced, ExpandedGroupPaths = ExpansionRequest(skip) };
 
         if (RemoteVirtualize) return await ApplyRemoteQueryAsync(state, sequence);
 
@@ -279,6 +306,7 @@ public partial class OmniDataGrid<TItem>
             var window = await LoadWindowAsync(DataProvider!, state, EffectivePaging, token);
             if (token.IsCancellationRequested || !IsCurrentLoad(sequence)) return null;
             result = window.Page;
+            _serverGroups = IsGroupMode && result?.Groups is { } groups ? ReadServerGroups(groups, top) : null;
             if (EffectivePaging) _page = window.Offset / top;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { return null; }
@@ -286,6 +314,7 @@ public partial class OmniDataGrid<TItem>
         {
             if (token.IsCancellationRequested || !IsCurrentLoad(sequence)) return null;
             _loadError = Texts.SearchFailed;
+            _serverGroups = null;
             _serverAggregates = null;
             _allGroups = null;
             _view = new();
@@ -314,8 +343,8 @@ public partial class OmniDataGrid<TItem>
         {
             // Don't reset _page here — server controls pagination.
             _page = Math.Min(_page, Math.Max(0, TotalPages - 1));
-            _pageStart = _totalCount == 0 ? 0 : _page * PageSize + 1;
-            _pageEnd = Math.Min(_totalCount, _page * PageSize + _view.Count);
+            _pageStart = _totalCount == 0 ? 0 : _page * ActivePageSize + 1;
+            _pageEnd = Math.Min(_totalCount, _page * ActivePageSize + _view.Count);
         }
         else
         {
@@ -619,10 +648,17 @@ public partial class OmniDataGrid<TItem>
                 filter.Key.ResolvedPropertyName,
                 filter.Value.Operator,
                 Convert.ToString(filter.Value.Value, System.Globalization.CultureInfo.InvariantCulture),
-                Convert.ToString(filter.Value.SecondValue, System.Globalization.CultureInfo.InvariantCulture)))];
+                Convert.ToString(filter.Value.SecondValue, System.Globalization.CultureInfo.InvariantCulture))
+            {
+                Values = filter.Value.Values?.Select(PersistKeyText).ToArray()
+            })];
         DataGridGroupViewState[] groups = [.. _groupLevels.Select(group =>
             new DataGridGroupViewState(group.Column.ResolvedPropertyName, group.Interval))];
-        return new DataGridViewState(columnStates, sorts, filters, groups, _search);
+        return new DataGridViewState(columnStates, sorts, filters, groups, _search)
+        {
+            PageIndex = PersistPaging && EffectivePaging ? _page : null,
+            PageSize = PersistPaging && EffectivePaging ? ActivePageSize : null
+        };
     }
 
     /// <summary>Applies a view state and raises <see cref="ViewStateChanged"/>.</summary>
@@ -667,7 +703,9 @@ public partial class OmniDataGrid<TItem>
             if (!seen.Add(columnState.Property))
                 throw new InvalidOperationException($"DataGrid view state contains duplicate column '{columnState.Property}'.");
             if (!columns.TryGetValue(columnState.Property, out OmniDataGridColumn<TItem>? column)) continue;
-            column.SetWidth(columnState.Width);
+            column.SetWidth(ParsePxWidth(columnState.Width) is int pixels &&
+                (column.MinResizeWidth != 48 || column.MaxResizeWidth != int.MaxValue)
+                ? $"{column.ResizeWidth(pixels)}px" : columnState.Width);
             column.SetFrozen(columnState.Frozen);
             column.VisibleInternal = !column.CanHide || columnState.Visible;
             requestedOrder[column] = columnState.Order;
@@ -696,19 +734,25 @@ public partial class OmniDataGrid<TItem>
             _sorts.Add((column, sort.Direction));
         }
 
+        _draftFilters.Clear();
         _filters.Clear();
         foreach (DataGridFilterViewState filter in state.Filters)
         {
             if (!columns.TryGetValue(filter.Property, out OmniDataGridColumn<TItem>? column)
-                || !column.Filterable
-                || (filter.Operator is not (FilterOperator.IsEmpty or FilterOperator.IsNotEmpty)
-                    && string.IsNullOrWhiteSpace(filter.Value)))
+                || !column.Filterable || !FilterOptions(column).Contains(filter.Operator))
                 continue;
-            _filters[column] = new FilterDescriptor(
-                filter.Property,
-                filter.Operator,
-                filter.Value,
-                filter.SecondValue);
+            if (filter.Values is { } values)
+            {
+                if (column.DistinctFilter && filter.Operator == FilterOperator.Equals &&
+                    RestoreKeys(column, values) is { Length: > 0 } keys)
+                    _filters[column] = new FilterDescriptor(filter.Property, filter.Operator, null) { Values = Array.AsReadOnly(keys) };
+                continue;
+            }
+            var first = Unary(filter.Operator) ? null : ParseBound(column, filter.Value);
+            var second = RangeOperator(filter.Operator) ? ParseBound(column, filter.SecondValue) : null;
+            if ((!Unary(filter.Operator) && Missing(first)) || (RangeOperator(filter.Operator) && Missing(second)))
+                continue;
+            _filters[column] = new FilterDescriptor(filter.Property, filter.Operator, first, second);
         }
 
         _groupLevels.Clear();
@@ -723,7 +767,10 @@ public partial class OmniDataGrid<TItem>
             }
         }
         _search = state.Search;
-        _page = 0;
+        _chosenSize = PersistPaging && state.PageSize is > 0 && PageSizeOptions?.Contains(state.PageSize.Value) == true
+            ? state.PageSize : null;
+        _page = PersistPaging && EffectivePaging && ActivePageSize > 0
+            ? Math.Clamp(state.PageIndex ?? 0, 0, int.MaxValue / ActivePageSize) : 0;
         _shapeMutation++;
         _hasShape = false;
         _collapsedGroups.Clear();
@@ -900,7 +947,7 @@ public partial class OmniDataGrid<TItem>
                 await _hierarchy.CollapseAsync(row.Item);
                 break;
             case " " when AllowMultiSelection:
-                await OnRowSelectChangedAsync(row.Item, !Selection.Contains(row.Item));
+                await OnRowSelectChangedAsync(row.Item, !IsSelectedRow(row.Item));
                 break;
             case "Enter":
             case " ":
@@ -919,7 +966,7 @@ public partial class OmniDataGrid<TItem>
 
     private string? HierarchySelectedAria(TItem item)
         => AllowMultiSelection
-            ? Selection.Contains(item) ? "true" : "false"
+            ? IsSelectedRow(item) ? "true" : "false"
             : null;
 
     private void EnsureHierarchyFocusKey()
@@ -956,7 +1003,7 @@ public partial class OmniDataGrid<TItem>
 
             var maxRows = Math.Clamp(MaxExportRows, 1, 1_000_000);
             var batchSize = Math.Clamp(ExportBatchSize, 1, Math.Min(maxRows, 10_000));
-            OmniDataGridColumn<TItem>[] columns = [.. VisibleColumns];
+            OmniDataGridColumn<TItem>[] columns = [.. _columns.Where(IsConfiguredColumn)];
             var state = CreateExportState(skip: 0, top: batchSize);
             var rows = CreateExportRows(columns, state, maxRows, batchSize, iteration, exportSource.Token);
 
@@ -1034,7 +1081,8 @@ public partial class OmniDataGrid<TItem>
             string.IsNullOrWhiteSpace(_search) ? null : _search.Trim(),
             sorts,
             filters,
-            []);
+            GroupProperties())
+        { GroupLevels = QueryGroups(), AdvancedFilter = _lastAdvanced };
     }
 
     private IAsyncEnumerable<TItem> CreateExportRows(

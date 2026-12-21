@@ -1,0 +1,47 @@
+using System.Globalization;
+using Omni.Blazor.Components;
+
+namespace Omni.Blazor.Spreadsheet;
+
+public static class GridWorkbookExtensions
+{
+    /// <summary>Write visible columns and the filtered result to XLSX. Strings are always literal, including numeric identifiers and formula-like input.</summary>
+    public static async Task ExportXlsxAsync<TItem>(this OmniDataGrid<TItem> grid, Stream destination,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(destination);
+        var table = await grid.GetExportTableAsync(cancellationToken: cancellationToken);
+        if (table[0].Length > 16_384) throw new InvalidOperationException("Too many XLSX columns.");
+        WorkbookExchange.WriteSheets([("Data", ReadCells())], destination);
+
+        IEnumerable<(CellAddress, object?)> ReadCells()
+        {
+            for (var row = 0; row < table.Count; row++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                for (var column = 0; column < table[row].Length; column++)
+                {
+                    yield return (new CellAddress(row, column), CellValue(table[row][column]));
+                }
+            }
+        }
+    }
+
+    internal static object? CellValue(object? value) =>
+        value is byte or sbyte or short or ushort or int or uint or long or ulong or float or double
+            ? Convert.ToDecimal(value, CultureInfo.InvariantCulture) : value;
+
+    /// <summary>Write styled headers, numeric formats, optional outlined groups, subtotals and grand totals.</summary>
+    public static async Task ExportFormattedXlsxAsync<TItem>(this OmniDataGrid<TItem> grid, Stream destination,
+        GridXlsxOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(options);
+        var table = await grid.GetExportTableAsync(cancellationToken: cancellationToken);
+        if (table[0].Length > 16_384) throw new InvalidOperationException("Too many XLSX columns.");
+        var report = new GridXlsxReport(options, table[0].Length);
+        WorkbookExchange.WriteSheets([("Data", report.Cells(table, cancellationToken))], destination, report);
+    }
+}

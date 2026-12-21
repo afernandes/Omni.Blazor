@@ -1,0 +1,93 @@
+using Microsoft.AspNetCore.Components;
+
+using Omni.Blazor.Models;
+
+namespace Omni.Blazor.Components;
+
+public partial class OmniDataGrid<TItem>
+{
+    /// <summary>Allow moving columns with the settings buttons or by dragging a header.</summary>
+    [Parameter] public bool AllowColumnReorder { get; set; }
+
+    /// <summary>Positive page sizes available in the pager. Empty hides the selector.</summary>
+    [Parameter] public IReadOnlyList<int>? PageSizeOptions { get; set; }
+
+    /// <summary>Include paging in the view state. Off by default.</summary>
+    [Parameter] public bool PersistPaging { get; set; }
+
+    private int? _chosenSize;
+    private OmniDataGridColumn<TItem>? _moving;
+    private int ActivePageSize => _chosenSize is int size && PageSizeOptions?.Contains(size) == true ? size : PageSize;
+    private IEnumerable<int> PageChoices => PageSizeOptions!.Append(PageSize).Where(size => size > 0).Distinct().Order();
+
+    private async Task ChangeSizeAsync(int size)
+    {
+        if (size <= 0 || size == ActivePageSize || !PageChoices.Contains(size)) return;
+        _chosenSize = size;
+        _page = 0;
+        await ApplyAndRenderAsync();
+        if (PersistPaging) await NotifyViewStateChangedAsync();
+    }
+
+    private Task DropColumnAsync(OmniDataGridColumn<TItem> target)
+    {
+        var column = _moving;
+        _moving = null;
+        return column is null ? Task.CompletedTask : MoveColumnAsync(column, _columns.IndexOf(target));
+    }
+
+    private async Task MoveColumnAsync(OmniDataGridColumn<TItem> column, int index)
+    {
+        if (!AllowColumnReorder || index < 0 || index >= _columns.Count ||
+            _columns[index] == column || !_columns.Remove(column)) return;
+        _columns.Insert(index, column);
+        RecomputeFrozenStyles();
+        StateHasChanged();
+        await NotifyViewStateChangedAsync();
+    }
+
+    /// <summary>Enable header actions by button, context click or Shift+F10.</summary>
+    [Parameter] public bool AllowColumnMenu { get; set; }
+
+    private OmniDataGridColumn<TItem>? _menuColumn;
+
+    private void SetMenu(OmniDataGridColumn<TItem> column, bool open)
+    {
+        if (open && AllowColumnMenu) _menuColumn = column;
+        else if (_menuColumn == column) _menuColumn = null;
+    }
+
+    private async Task SortColumnAsync(OmniDataGridColumn<TItem> column, SortDirection direction)
+    {
+        _sorts.Clear();
+        _sorts.Add((column, direction));
+        _page = 0;
+        _shapeMutation++;
+        await ApplyAndRenderAsync();
+        await NotifyViewStateChangedAsync();
+    }
+
+    private async Task PinAsync(OmniDataGridColumn<TItem> column, FrozenPosition? edge)
+    {
+        column.SetFrozen(edge);
+        RecomputeFrozenStyles();
+        await NotifyViewStateChangedAsync();
+    }
+
+    private Task RunMenuAsync(Func<Task> action)
+    {
+        _menuColumn = null;
+        return action();
+    }
+
+    /// <summary>Show the settings drawer for column visibility, grouping and active filters.</summary>
+    [Parameter] public bool AllowSettingsPanel { get; set; }
+
+    private bool _panelOpen;
+    private string? _panelSearch;
+
+    private IEnumerable<OmniDataGridColumn<TItem>> PanelColumns => _columns.Where(column =>
+        (AllowColumnVisibility && column.CanHide || AllowGrouping && column.Groupable || _filters.ContainsKey(column)) &&
+        (string.IsNullOrWhiteSpace(_panelSearch) || (column.Title ?? column.ResolvedPropertyName)
+            .Contains(_panelSearch.Trim(), StringComparison.CurrentCultureIgnoreCase)));
+}

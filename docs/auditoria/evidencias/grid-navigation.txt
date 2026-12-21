@@ -1,0 +1,15 @@
+10 {'documents': 2, 'nodes': 3438, 'jsEventListeners': 46} js_bytes 2997428 alive 0
+54,929,806  GC Heap bytes
+168,023  GC Heap objects
+25 {'documents': 2, 'nodes': 3438, 'jsEventListeners': 46} js_bytes 3038168 alive 0
+63,863,975  GC Heap bytes
+168,114  GC Heap objects
+50 {'documents': 2, 'nodes': 3438, 'jsEventListeners': 46} js_bytes 3090772 alive 0
+74,040,254  GC Heap bytes
+168,392  GC Heap objects
+100 {'documents': 2, 'nodes': 3438, 'jsEventListeners': 46} js_bytes 3136780 alive 0
+73,315,400  GC Heap bytes
+168,243  GC Heap objects
+150 {'documents': 2, 'nodes': 3438, 'jsEventListeners': 46} js_bytes 3182016 alive 0
+68,223,596  GC Heap bytes
+168,259  GC Heap objects

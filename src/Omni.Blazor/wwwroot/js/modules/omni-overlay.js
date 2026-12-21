@@ -814,6 +814,18 @@ ns.viewportHeight = function () {
     if (!pop) return;
 
     // Reset transform de chamada anterior (se houve)
+    // Sticky table cells can intercept pointer events across stacking contexts in WebKit.
+    // Keep the panel under its trigger in the DOM and reuse this registry for resize and scroll.
+    if (wrap.parentElement?.dataset.omniTopLayer && typeof pop.showPopover === 'function') {
+      if (!pop.hasAttribute('popover')) pop.setAttribute('popover', 'manual');
+      pop.style.position = 'fixed';
+      pop.style.transform = 'none';
+      if (!floatingPopoverIsOpen(pop)) pop.showPopover();
+      positionFloatingPopover({ anchor: wrap, floating: pop, gap: 4 });
+      pop.dataset.tvsPosInit = 'floating';
+      return;
+    }
+
     pop.style.transform = '';
 
     // Cacheia a intenção do dev na 1ª chamada

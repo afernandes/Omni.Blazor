@@ -5,6 +5,26 @@ namespace Omni.Blazor.Tests.Components.Data;
 
 public sealed class OmniSpreadsheetTests : TestContextBase
 {
+    [Fact]
+    public void WriteXlsx_SparseOutOfOrderCells_WritesOrderedRowsAndEscapedText()
+    {
+        var book = new Workbook();
+        var sheet = book.Add("Itens");
+        sheet.Set("C10", "9.50");
+        sheet.Set("B2", " B & <A> ");
+        sheet.Set("A2", "1");
+        using var stream = new MemoryStream();
+        WorkbookExchange.WriteXlsx(book, stream);
+        stream.Position = 0;
+        using var zip = new System.IO.Compression.ZipArchive(stream);
+        using var entry = zip.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        var document = System.Xml.Linq.XDocument.Load(entry);
+        var ns = document.Root!.Name.Namespace;
+        Assert.Equal(["2", "10"], document.Descendants(ns + "row").Select(x => x.Attribute("r")!.Value));
+        Assert.Equal(["A2", "B2", "C10"], document.Descendants(ns + "c").Select(x => x.Attribute("r")!.Value));
+        Assert.Equal(" B & <A> ", document.Descendants(ns + "t").Single().Value);
+    }
+
     [Theory]
     [InlineData("SUM(A1:B1)", "12")]
     [InlineData("AVERAGE(A1:B1)", "6")]

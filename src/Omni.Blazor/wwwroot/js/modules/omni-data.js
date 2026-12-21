@@ -391,9 +391,16 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
   if (!enabled) return;
   const lifetime = new AbortController();
   const options = { signal: lifetime.signal };
+  const remProbe = host.querySelector(':scope > [data-grid-rem]');
+  let rem = 16, previousRem = -1;
   let frame = 0, previousLeft = -1, previousWidth = -1;
   let selected = null, dragging = false, filling = false, pointerX = 0, pointerY = 0;
+  let editorNavigation = false;
   const editors = new MutationObserver(() => {
+    if (editorNavigation && !host.querySelector('.omni-grid-cell-editor')) {
+      editorNavigation = false;
+      host.focus({ preventScroll: true });
+    }
     const editor = host.querySelector('.omni-grid-cell-editor');
     if (editor && editor !== document.activeElement) {
       editor.focus({ preventScroll: true });
@@ -430,13 +437,15 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
     frame = 0;
     if (lifetime.signal.aborted || !host.dataset.windowColumns) return;
     const left = Math.round(Math.abs(host.scrollLeft)), width = host.clientWidth;
-    if (left === previousLeft && width === previousWidth) return;
+    if (left === previousLeft && width === previousWidth && rem === previousRem) return;
+    previousRem = rem;
     previousLeft = left;
     previousWidth = width;
     sending = true;
     changed = false;
     try {
-      await receiver.invokeMethodAsync('GridViewportChanged', generation, left, width);
+      if (remProbe) await receiver.invokeMethodAsync('GridViewportMeasured', generation, left, width, rem);
+      else await receiver.invokeMethodAsync('GridViewportChanged', generation, left, width);
     } catch (error) {
       if (lifetime.signal.aborted) return;
       previousLeft = previousWidth = -1;
@@ -523,7 +532,13 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
       else void measure();
     });
   };
-  const observer = new ResizeObserver(schedule);
+  const observer = new ResizeObserver(entries => {
+    for (const entry of entries) {
+      if (entry.target === remProbe && entry.contentRect.width > 0) rem = entry.contentRect.width;
+    }
+    schedule();
+  });
+  if (remProbe) observer.observe(remProbe);
   observer.observe(host);
   host.addEventListener('scroll', schedule, { passive: true, signal: lifetime.signal });
   const editor = 'input,textarea,select,button,a,[contenteditable=true],[role=combobox]';
@@ -580,8 +595,33 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
     host.addEventListener(type, () => { dragging = filling = false; }, options);
   }
   host.addEventListener('keydown', event => {
+    if (event.target === host && version() != null && !event.isComposing && !event.altKey && (event.ctrlKey || event.metaKey)) {
+      const key = event.key.toLowerCase();
+      const redo = key === 'y' || (key === 'z' && event.shiftKey);
+      if ((redo && host.dataset.batchRedo) || (!redo && key === 'z' && host.dataset.batchUndo)) {
+        event.preventDefault();
+        receiver.invokeMethodAsync('GridHistory', +version(), redo).catch(report);
+        return;
+      }
+    }
+    if (host.dataset.sheetNavigation && event.target.matches('.omni-grid-cell-editor')) {
+      editorNavigation = false;
+      if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === 'Enter' || event.key === 'Escape') editorNavigation = true;
+      if (event.key === 'Tab' && active()) {
+        const { row, column } = selected.range;
+        const next = column + (event.shiftKey ? -1 : 1);
+        const cell = host.querySelector('td[data-range-row="' + row + '"][data-range-column="' + next + '"]');
+        if (cell) {
+          event.preventDefault();
+          editorNavigation = true;
+          cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      }
+      return;
+    }
     if (event.target !== host || version() == null || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === 'F2' && active() && host.dataset.editCells) {
+    if ((event.key === 'F2' || (host.dataset.sheetNavigation && event.key === 'Enter')) && active() && host.dataset.editCells) {
       event.preventDefault();
       receiver.invokeMethodAsync('GridBeginEdit', +version(), selected.range.row, selected.range.column).catch(report);
       return;
