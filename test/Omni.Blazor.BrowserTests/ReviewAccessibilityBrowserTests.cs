@@ -67,6 +67,10 @@ public sealed class ReviewAccessibilityBrowserTests(BrowserFixture fixture)
     [InlineData("form-validation")]
     [InlineData("appearance-toggle")]
     [InlineData("fab")]
+    [InlineData("datagrid")]
+    [InlineData("tree-grid")]
+    [InlineData("pivot")]
+    [InlineData("spreadsheet")]
     public async Task Render_ApiTables_AlignsEveryRowWithColumnHeaders(string route)
     {
         await using var context = await fixture.CreateContextAsync();

@@ -1,3 +1,12 @@
+        <ShowcaseApiTable Title="Edição e análise">
+            <ShowcaseApiRow Name="SpreadsheetNavigation" Type="bool" Default="false" Description="Com a edição ativa, Tab avança na linha e Enter avança na coluna. Shift inverte a direção." />
+            <ShowcaseApiRow Name="FillSeries" Type="bool" Default="false" Description="Com AllowFillHandle, arraste duas sementes para continuar números, datas, meses ou códigos como A001 e A002." />
+            <ShowcaseApiRow Name="ShowSelectionSummary" Type="bool" Default="false" Description="Calcula contagem, soma, média e extremos sem repetir células nas interseções." />
+            <ShowcaseApiRow Name="RowTone / CellFormat" Type="Func" Description="Aplique realce semântico à linha ou indicador, barra e tom por célula da grade plana." />
+            <ShowcaseApiRow Name="ValidateCell / ValidateCellAsync / ValidateBatchAsync" Type="Func" Description="Ao confirmar o lote, a validação síncrona precede as células assíncronas e a validação do conjunto. Uma mensagem bloqueia a gravação sem perder o rascunho." />
+            <ShowcaseApiRow Name="UndoBatch / RedoBatch" Type="Métodos" Description="Desfazem ou refazem uma etapa do lote. Com foco no corpo da grade, use Ctrl+Z e Ctrl+Y." />
+            <ShowcaseApiRow Name="FilterCountsProvider" Type="Parâmetro da coluna" Description="Com DistinctFilter, retorna opções com chave e contagem. A consulta exclui o filtro da própria coluna." />
+        </ShowcaseApiTable>
         <ShowcaseApiTable Title="Colunas virtuais e intervalos">
             <ShowcaseApiRow Name="VirtualizeColumns" Type="bool" Default="false" Description="Renderiza colunas próximas da janela e mantém as congeladas. Aceita px, rem e percentuais da janela. Use VirtualizeEditor nas colunas cujo valor editado é mantido fora do editor." />
             <ShowcaseApiRow Name="AllowColumnReorder" Type="bool" Default="false" Description="Move colunas pelo menu ou arrastando o cabeçalho." />
