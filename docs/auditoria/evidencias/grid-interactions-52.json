@@ -1,0 +1,23 @@
+{
+  "scroll": {
+    "samples": 30,
+    "medianMs": 50.49,
+    "p95Ms": 74.84,
+    "serverCpuMs": 843.75,
+    "rendererTaskMs": 881.83
+  },
+  "edit": {
+    "samples": 30,
+    "medianMs": 67.27,
+    "p95Ms": 83.76,
+    "serverCpuMs": 1281.25,
+    "rendererTaskMs": 1188.45
+  },
+  "filter_rows": {
+    "samples": 30,
+    "medianMs": 31.92,
+    "p95Ms": 63.96,
+    "serverCpuMs": 531.25,
+    "rendererTaskMs": 731.87
+  }
+}

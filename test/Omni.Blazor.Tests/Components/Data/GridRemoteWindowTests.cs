@@ -519,4 +519,34 @@ public sealed class GridRemoteWindowTests : TestContextBase
         Assert.All(cut.FindAll(".omni-grid-pager button"), button =>
             Assert.False(string.IsNullOrWhiteSpace(button.GetAttribute("aria-label"))));
     }
+
+    [Theory]
+    [InlineData(100_000)]
+    [InlineData(1_000_000)]
+    public async Task ApplyViewStateAsync_LargeRemoteResult_RequestsOnlySelectedPageAndPartialTail(int total)
+    {
+        const int size = 73;
+        var requests = new List<(int Skip, int Top)>();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(c => c.Columns, Columns(2))
+            .Add(c => c.PageSize, size).Add(c => c.AllowPaging, true).Add(c => c.PersistPaging, true)
+            .Add(c => c.DataProvider, (state, token) =>
+            {
+                token.ThrowIfCancellationRequested();
+                requests.Add((state.Skip, state.Top));
+                int count = Math.Min(size, total - state.Skip);
+                return ValueTask.FromResult(new GridLoadResult<int>(Enumerable.Range(state.Skip, count).ToArray(), total));
+            }));
+        var initial = grid.Instance.CaptureViewState();
+        foreach (int page in new[] { total / size / 2, (total - 1) / size, 0 })
+        {
+            requests.Clear();
+            await grid.InvokeAsync(() => grid.Instance.ApplyViewStateAsync(initial with { PageIndex = page }));
+            int offset = page * size;
+            Assert.Equal((offset, size), Assert.Single(requests));
+            var rows = grid.FindAll("tbody tr");
+            Assert.Equal(Math.Min(size, total - offset), rows.Count);
+            Assert.Equal(offset.ToString(), rows.First().QuerySelector("td")!.TextContent.Trim());
+            Assert.Equal((offset + rows.Count - 1).ToString(), rows.Last().QuerySelector("td")!.TextContent.Trim());
+        }
+    }
 }
