@@ -29,19 +29,21 @@ public readonly partial record struct CellAddress(int Row, int Column)
 
     public override string ToString() => Letter(Column) + (Row + 1).ToString(CultureInfo.InvariantCulture);
 
+    [GeneratedRegex("""'([^']|'')*'|"([^"]|"")*"|(?<![\p{L}0-9_])(\$?)([A-Za-z]{1,3})(\$?)([1-9]\d{0,6})(?![\p{L}0-9_]|\s*!)""", RegexOptions.ExplicitCapture)]
+    private static partial Regex TranslationTokens();
+
     public static string Translate(string input, int rows, int columns)
     {
         if (!input.StartsWith('=')) return input;
-        var parts = input.Split('"');
-        for (int i = 0; i < parts.Length; i += 2)
-            parts[i] = Reference().Replace(parts[i], m =>
-            {
-                var a = Parse(m.Value);
-                var c = a.Column + (m.Groups[1].Length == 0 ? columns : 0);
-                var r = a.Row + (m.Groups[3].Length == 0 ? rows : 0);
-                if (r is < 0 or >= 1048576 || c is < 0 or >= 16384) return "#REF!";
-                return m.Groups[1].Value + Letter(c) + m.Groups[3].Value + (r + 1).ToString(CultureInfo.InvariantCulture);
-            });
-        return string.Join('"', parts);
+        return TranslationTokens().Replace(input, match =>
+        {
+            if (match.Value[0] is '\'' or '"') return match.Value;
+            var a = Parse(match.Value);
+            var parts = Reference().Match(match.Value).Groups;
+            var c = a.Column + (parts[1].Length == 0 ? columns : 0);
+            var r = a.Row + (parts[3].Length == 0 ? rows : 0);
+            if (r is < 0 or >= 1048576 || c is < 0 or >= 16384) return "#REF!";
+            return parts[1].Value + Letter(c) + parts[3].Value + (r + 1).ToString(CultureInfo.InvariantCulture);
+        });
     }
 }

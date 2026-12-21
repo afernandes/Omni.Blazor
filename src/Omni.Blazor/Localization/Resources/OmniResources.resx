@@ -322,13 +322,34 @@
     <value>Altura das linhas</value>
   </data>
   <data name="SheetCut" xml:space="preserve">
-    <value>Recortar na aba</value>
+    <value>Recortar na planilha</value>
   </data>
   <data name="SheetCopy" xml:space="preserve">
-    <value>Copiar na aba</value>
+    <value>Copiar na planilha</value>
   </data>
   <data name="SheetPaste" xml:space="preserve">
-    <value>Colar na aba</value>
+    <value>Colar na planilha</value>
+  </data>
+  <data name="SheetDate" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="SheetInterval" xml:space="preserve">
+    <value>Intervalo de linhas</value>
+  </data>
+  <data name="SheetContains" xml:space="preserve">
+    <value>Texto do filtro</value>
+  </data>
+  <data name="SheetAscending" xml:space="preserve">
+    <value>Ordem crescente</value>
+  </data>
+  <data name="SheetDescending" xml:space="preserve">
+    <value>Ordem decrescente</value>
+  </data>
+  <data name="SheetEmpty" xml:space="preserve">
+    <value>Nenhuma linha corresponde ao filtro.</value>
+  </data>
+  <data name="SheetViewHint" xml:space="preserve">
+    <value>Use a coluna da célula selecionada para ordenar e filtrar.</value>
   </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Preencher</value>

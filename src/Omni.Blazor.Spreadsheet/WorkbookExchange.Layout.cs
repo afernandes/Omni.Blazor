@@ -5,8 +5,8 @@ namespace Omni.Blazor.Spreadsheet;
 
 public static partial class WorkbookExchange
 {
-    private static readonly string[] Formats = ["G", "N2", "C2", "P2"];
-    private static readonly int[] FormatIds = [0, 4, 7, 10];
+    private static readonly string[] Formats = ["G", "N2", "C2", "P2", "N0", "P0", "F2", "D"];
+    private static readonly int[] FormatIds = [0, 4, 7, 10, 3, 9, 2, 14];
 
     private static XElement SheetStyles() => new(Main + "styleSheet",
         new XElement(Main + "fonts", new XElement(Main + "font")),
@@ -65,7 +65,8 @@ public static partial class WorkbookExchange
 
         if (rows > 1048576 || columns > 16384) throw new InvalidDataException();
         var sheet = book.Add(name, rows, columns);
-        sheet.Apply(cells.Select(p => (p.Key, p.Value)));
+        foreach (var batch in cells.Chunk(Worksheet.MaxBatchCells))
+            sheet.Apply(batch.Select(p => (p.Key, p.Value)));
         foreach (var (address, format) in formats) sheet.Format(address, format);
         foreach (var (start, width) in merges) sheet.Merge(start, width);
         if ((decimal?)document.Element(Main + "sheetFormatPr")?.Attribute("defaultRowHeight") is > 0 and var height)
@@ -78,5 +79,6 @@ public static partial class WorkbookExchange
             if ((decimal?)col.Attribute("width") is > 0 and var width)
                 sheet.ResizeColumn(index - 1, (int)Math.Round(Math.Clamp(Math.Min(width, 103m) * 7m + 5m, 48m, 720m)));
         }
+        sheet.AcceptImport();
     }
 }

@@ -7962,6 +7962,14 @@
       "source": "src/Omni.Blazor.Spreadsheet/Components/Data/OmniSpreadsheet.razor",
       "parameters": [
         {
+          "name": "AllowRangeView",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Offer filtering and stable sorting of a row interval by the selected column."
+        },
+        {
           "name": "AllowResizing",
           "kind": "parameter",
           "type": "bool",

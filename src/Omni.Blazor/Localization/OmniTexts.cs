@@ -366,12 +366,26 @@ public class OmniTexts
     public string SheetFit { get => Resolve(nameof(SheetFit), _valueForSheetFit); set => _valueForSheetFit = value; }
     private string _valueForSheetHeight = "Altura das linhas";
     public string SheetHeight { get => Resolve(nameof(SheetHeight), _valueForSheetHeight); set => _valueForSheetHeight = value; }
-    private string _valueForSheetCut = "Recortar na aba";
+    private string _valueForSheetCut = "Recortar na planilha";
     public string SheetCut { get => Resolve(nameof(SheetCut), _valueForSheetCut); set => _valueForSheetCut = value; }
-    private string _valueForSheetCopy = "Copiar na aba";
+    private string _valueForSheetCopy = "Copiar na planilha";
     public string SheetCopy { get => Resolve(nameof(SheetCopy), _valueForSheetCopy); set => _valueForSheetCopy = value; }
-    private string _valueForSheetPaste = "Colar na aba";
+    private string _valueForSheetPaste = "Colar na planilha";
     public string SheetPaste { get => Resolve(nameof(SheetPaste), _valueForSheetPaste); set => _valueForSheetPaste = value; }
+    private string _valueForSheetDate = "Data";
+    public string SheetDate { get => Resolve(nameof(SheetDate), _valueForSheetDate); set => _valueForSheetDate = value; }
+    private string _valueForSheetInterval = "Intervalo de linhas";
+    public string SheetInterval { get => Resolve(nameof(SheetInterval), _valueForSheetInterval); set => _valueForSheetInterval = value; }
+    private string _valueForSheetContains = "Texto do filtro";
+    public string SheetContains { get => Resolve(nameof(SheetContains), _valueForSheetContains); set => _valueForSheetContains = value; }
+    private string _valueForSheetAscending = "Ordem crescente";
+    public string SheetAscending { get => Resolve(nameof(SheetAscending), _valueForSheetAscending); set => _valueForSheetAscending = value; }
+    private string _valueForSheetDescending = "Ordem decrescente";
+    public string SheetDescending { get => Resolve(nameof(SheetDescending), _valueForSheetDescending); set => _valueForSheetDescending = value; }
+    private string _valueForSheetEmpty = "Nenhuma linha corresponde ao filtro.";
+    public string SheetEmpty { get => Resolve(nameof(SheetEmpty), _valueForSheetEmpty); set => _valueForSheetEmpty = value; }
+    private string _valueForSheetViewHint = "Use a coluna da célula selecionada para ordenar e filtrar.";
+    public string SheetViewHint { get => Resolve(nameof(SheetViewHint), _valueForSheetViewHint); set => _valueForSheetViewHint = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
     private string _valueForSheetMerge = "Mesclar ou separar";
@@ -1666,9 +1680,16 @@ public class OmniTexts
         SheetFormula = "Formula",
         SheetFit = "Fit to contents",
         SheetHeight = "Row height",
-        SheetCut = "Cut within sheet",
-        SheetCopy = "Copy within sheet",
-        SheetPaste = "Paste within sheet",
+        SheetCut = "Cut within workbook",
+        SheetCopy = "Copy within workbook",
+        SheetPaste = "Paste within workbook",
+        SheetDate = "Date",
+        SheetInterval = "Row interval",
+        SheetContains = "Filter text",
+        SheetAscending = "Ascending",
+        SheetDescending = "Descending",
+        SheetEmpty = "No rows match the filter.",
+        SheetViewHint = "Sort and filter by the selected cell’s column.",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

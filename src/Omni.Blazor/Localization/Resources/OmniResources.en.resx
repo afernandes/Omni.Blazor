@@ -322,13 +322,34 @@
     <value>Row height</value>
   </data>
   <data name="SheetCut" xml:space="preserve">
-    <value>Cut within sheet</value>
+    <value>Cut within workbook</value>
   </data>
   <data name="SheetCopy" xml:space="preserve">
-    <value>Copy within sheet</value>
+    <value>Copy within workbook</value>
   </data>
   <data name="SheetPaste" xml:space="preserve">
-    <value>Paste within sheet</value>
+    <value>Paste within workbook</value>
+  </data>
+  <data name="SheetDate" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="SheetInterval" xml:space="preserve">
+    <value>Row interval</value>
+  </data>
+  <data name="SheetContains" xml:space="preserve">
+    <value>Filter text</value>
+  </data>
+  <data name="SheetAscending" xml:space="preserve">
+    <value>Ascending</value>
+  </data>
+  <data name="SheetDescending" xml:space="preserve">
+    <value>Descending</value>
+  </data>
+  <data name="SheetEmpty" xml:space="preserve">
+    <value>No rows match the filter.</value>
+  </data>
+  <data name="SheetViewHint" xml:space="preserve">
+    <value>Sort and filter by the selected cell’s column.</value>
   </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Fill</value>

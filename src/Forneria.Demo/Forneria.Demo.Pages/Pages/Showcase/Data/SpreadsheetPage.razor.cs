@@ -10,6 +10,7 @@ public partial class SpreadsheetPage
     private bool _tools = true;
     private bool _formulas = true;
     private bool _resize;
+    private bool _rangeView;
 
     protected override void OnInitialized()
     {
@@ -24,6 +25,6 @@ public partial class SpreadsheetPage
             (_, value) => value is decimal total && total > 0 ? "budget-total" : null);
         sheet.Format(new(1, 3), "C2");
         sheet.Format(new(5, 3), "C2");
-        _book.Add("Simulação");
+        _book.Add("Simulação").Set("A1", "=Orçamento!D6");
     }
 }

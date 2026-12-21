@@ -1,3 +1,4 @@
+using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -182,11 +183,11 @@ public sealed class BusinessEvolutionBrowserTests(BrowserFixture fixture)
         await BrowserFixture.PositionControlAsync(source);
         await source.ClickAsync();
         await Expect(formula).ToHaveValueAsync("=ROUND(B2*C2,2)");
-        await sheet.GetByText("Copiar na aba", new() { Exact = true }).ClickAsync();
+        await sheet.GetByText("Copiar na planilha", new() { Exact = true }).ClickAsync();
         await BrowserFixture.PositionControlAsync(target);
         await target.ClickAsync();
         await Expect(formula).ToHaveValueAsync("");
-        await sheet.GetByText("Colar na aba", new() { Exact = true }).ClickAsync();
+        await sheet.GetByText("Colar na planilha", new() { Exact = true }).ClickAsync();
         await Expect(formula).ToHaveValueAsync("=ROUND(B3*C3,2)");
         await page.GetByText("Redimensionar", new() { Exact = true }).First.ClickAsync();
         var width = await target.EvaluateAsync<double>("e => e.getBoundingClientRect().width");
@@ -203,5 +204,91 @@ public sealed class BusinessEvolutionBrowserTests(BrowserFixture fixture)
         await formula.FillAsync("1001");
         await sheet.Locator(".sheet-bar button").ClickAsync();
         await Expect(sheet.Locator("output")).ToHaveTextAsync("Informe uma quantidade entre 0 e 1000.");
+    }
+
+    [Fact]
+    public async Task Spreadsheet_RangeView_MapsEditsToTheOriginalRow()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "spreadsheet");
+        var sheet = page.Locator(".omni-spreadsheet");
+        var cell = sheet.Locator("td[data-range-row='1'][data-range-column='2']");
+        await BrowserFixture.PositionControlAsync(cell);
+        await cell.ClickAsync();
+        var formula = sheet.GetByLabel("Fórmula", new() { Exact = true });
+        await Expect(formula).ToHaveValueAsync("12");
+        await page.GetByText("Intervalo", new() { Exact = true }).First.ClickAsync();
+        await sheet.GetByLabel("Intervalo de linhas").FillAsync("A2:D5");
+        await sheet.GetByLabel("Texto do filtro").FillAsync("12");
+        await sheet.GetByText("Ordem crescente", new() { Exact = true }).ClickAsync();
+        await Expect(sheet.Locator("td[data-range-column='2']")).ToHaveCountAsync(1);
+        await Expect(sheet.Locator(".sheet-bar label")).ToHaveTextAsync("B2");
+        await formula.FillAsync("15");
+        await sheet.Locator(".sheet-bar button").ClickAsync();
+        await Expect(sheet.Locator("td[data-range-column='2']")).ToHaveTextAsync("15");
+        await sheet.Locator(".sheet-view").GetByText("Limpar", new() { Exact = true }).ClickAsync();
+        await Expect(cell).ToHaveTextAsync("15");
+    }
+
+    [Fact]
+    public async Task Spreadsheet_Keyboard_NavigatesVirtualEdgesAndExtendsSelection()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "spreadsheet");
+        var sheet = page.Locator(".omni-spreadsheet");
+        var host = sheet.Locator(".omni-grid-scroller");
+        var cell = sheet.Locator("td[data-range-row='1'][data-range-column='2']");
+        await BrowserFixture.PositionControlAsync(cell);
+        await cell.ClickAsync();
+        await Expect(cell).ToHaveAttributeAsync("aria-selected", "true");
+        await host.PressAsync("Shift+Home");
+        await Expect(sheet.Locator("td[aria-selected=true]")).ToHaveCountAsync(2);
+        await host.PressAsync("Control+End");
+        await Expect(sheet.Locator(".sheet-bar label")).ToHaveTextAsync("CV1000");
+        await Expect(sheet.Locator("td[data-range-row='999'][data-range-column='100']")).ToBeVisibleAsync();
+        await host.PressAsync("Control+Home");
+        await Expect(sheet.Locator(".sheet-bar label")).ToHaveTextAsync("A1");
+        await Expect(sheet.Locator("td[data-range-row='0'][data-range-column='1']")).ToBeVisibleAsync();
+        await host.PressAsync("PageDown");
+        await Expect(sheet.Locator(".sheet-bar label")).Not.ToHaveTextAsync("A1");
+        await host.PressAsync("PageUp");
+        await Expect(sheet.Locator(".sheet-bar label")).ToHaveTextAsync("A1");
+    }
+
+    [Fact]
+    public async Task Spreadsheet_TransferAcrossSheets_PreservesReferencesAndUndo()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "spreadsheet");
+        var sheet = page.Locator(".omni-spreadsheet");
+        var source = sheet.Locator("td[data-range-row='1'][data-range-column='2']");
+        await BrowserFixture.PositionControlAsync(source);
+        await source.ClickAsync();
+        var formula = sheet.GetByLabel("Fórmula", new() { Exact = true });
+        await Expect(formula).ToHaveValueAsync("12");
+        await sheet.GetByText("Copiar na planilha", new() { Exact = true }).ClickAsync();
+        await sheet.Locator(".sheet-tools .omni-select-trigger").First.ClickAsync();
+        await page.GetByRole(AriaRole.Option, new() { Name = "Simulação" }).ClickAsync();
+        await Expect(formula).ToHaveValueAsync("=Orçamento!D6");
+        await sheet.GetByText("Colar na planilha", new() { Exact = true }).ClickAsync();
+        await Expect(formula).ToHaveValueAsync("12");
+        await sheet.GetByText("Desfazer", new() { Exact = true }).ClickAsync();
+        await Expect(formula).ToHaveValueAsync("=Orçamento!D6");
+    }
+
+    [Fact]
+    public async Task Spreadsheet_DesktopContrast_CompletesWithoutGridBoundsError()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.SetViewportSizeAsync(1366, 900);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/spreadsheet");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(page.Locator(".omni-spreadsheet")).ToBeVisibleAsync();
+        await page.EvaluateAsync("document.fonts.ready.then(() => true)");
+        var report = await page.RunAxe();
+        Assert.DoesNotContain(report.Violations, rule => rule.Id == "color-contrast");
+        Assert.DoesNotContain(report.Incomplete, rule => rule.Id == "color-contrast" && !rule.Nodes.Any());
+        Assert.Contains(report.Passes, rule => rule.Id == "color-contrast");
     }
 }

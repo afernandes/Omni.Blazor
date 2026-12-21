@@ -24,6 +24,8 @@ public partial class OmniSpreadsheet
     [Parameter] public bool ShowFormulaBar { get; set; } = true;
     /// <summary>Enable column dragging, content sizing and a uniform adjustable row height per sheet.</summary>
     [Parameter] public bool AllowResizing { get; set; }
+    /// <summary>Offer filtering and stable sorting of a row interval by the selected column.</summary>
+    [Parameter] public bool AllowRangeView { get; set; }
     /// <summary>Raised after a successful edit.</summary>
     [Parameter] public EventCallback<Worksheet> Changed { get; set; }
 
@@ -33,7 +35,7 @@ public partial class OmniSpreadsheet
     private Worksheet? _bound;
     private IEnumerable<int> _rows = [];
     private DataGridCellRange _range = new(0, 1, 0, 1);
-    private CellAddress Address => new(_range.Top, _range.Left - 1);
+    private CellAddress Address => new(_projection?[_range.Top] ?? _range.Top, _range.Left - 1);
     private string _message = "";
     private string _formula = "";
 
@@ -45,6 +47,13 @@ public partial class OmniSpreadsheet
 
     protected override void OnInitialized()
     {
+        RegisterParameter<bool>(nameof(AllowRangeView))
+            .WithParameter(() => AllowRangeView)
+            .WithChangeHandler(() =>
+            {
+                if (!AllowRangeView && _projection is not null && Book.Sheets.Count > _index) ResetView();
+            })
+            .Attach();
         RegisterParameter<bool>(nameof(ReadOnly))
             .WithParameter(() => ReadOnly)
             .WithChangeHandler(() =>
@@ -70,10 +79,12 @@ public partial class OmniSpreadsheet
         if (_bound != Sheet) BindSheet();
     }
 
-    private static readonly string[] Formats = ["G", "C2", "N2", "P2"];
+    private static readonly string[] Formats = ["G", "C2", "N2", "P2", "D", "N0", "P0", "F2"];
 
     private string FormatLabel(string format) => format switch
     {
+        "D" => Texts.SheetDate,
+        "N0" or "P0" or "F2" => 1234.5m.ToString(format, System.Globalization.CultureInfo.CurrentCulture),
         "C2" => Texts.SheetCurrency,
         "N2" => Texts.SheetNumber,
         "P2" => Texts.SheetPercent,
@@ -91,15 +102,17 @@ public partial class OmniSpreadsheet
 
     private void BindSheet()
     {
-        _transfer = null;
+        if (_bound?.Owner != Sheet.Owner) _transfer = null;
         _bound = Sheet;
+        _projection = null;
+        _interval = _filter = "";
         _rows = Enumerable.Range(0, Sheet.Rows);
         Select(new(0, 1, 0, 1));
     }
 
     private void Select(DataGridCellRange? selection)
     {
-        if (selection is not { Left: > 0 } range) return;
+        if (selection is not { Left: > 0 } range || range.Bottom >= (_projection?.Count ?? Sheet.Rows)) return;
         _range = range;
         _formula = Sheet.Raw(Address);
         _message = Sheet.Display(Address);
@@ -111,16 +124,24 @@ public partial class OmniSpreadsheet
         Sheet.GetCellClass(new(row, col - 1));
 
     private string? Validate(IReadOnlyList<DataGridCellChange<int>> cells) =>
-        cells.Select(c => Sheet.Validate(new(c.Row, c.Column - 1), c.Text)).FirstOrDefault(error => error != null);
+        cells.Select(c => Sheet.Validate(new(c.Item, c.Column - 1), c.Text)).FirstOrDefault(error => error != null);
 
     private Task ApplyAsync(IReadOnlyList<DataGridCellChange<int>> cells) =>
-        UpdateAsync(() => Sheet.Apply(cells.Select(c => (new CellAddress(c.Row, c.Column - 1), c.Text))));
+        UpdateAsync(() => Sheet.Apply(cells.Select(c => (new CellAddress(c.Item, c.Column - 1), c.Text))));
 
     private Task AcceptAsync() => UpdateAsync(() => Sheet.Apply([(Address, _formula)]));
     private Task KeyAsync(KeyboardEventArgs e) => e.Key == "Enter" ? AcceptAsync() : Task.CompletedTask;
-    private Task Fill() => UpdateAsync(() => Sheet.Fill(Address, new(_range.Bottom, _range.Right - 1)));
-    private Task Undo() => UpdateAsync(Sheet.Undo);
-    private Task Redo() => UpdateAsync(Sheet.Redo);
+    private Task Fill() => UpdateAsync(() => Sheet.Fill(Address, SelectionEnd()));
+    private int _viewVersion;
+    private Task Undo() => HistoryAsync(false);
+    private Task Redo() => HistoryAsync(true);
+
+    private Task HistoryAsync(bool redo) => UpdateAsync(() =>
+    {
+        if (redo) Sheet.Redo();
+        else Sheet.Undo();
+        _viewVersion++;
+    });
     private Task SetFormat(string format) => UpdateAsync(() => Sheet.Format(Address, format));
     private Task Merge() => UpdateAsync(() =>
     {
@@ -172,7 +193,7 @@ public partial class OmniSpreadsheet
         _transfer = null;
         try
         {
-            _transfer = Sheet.Copy(new(Address, new(_range.Bottom, _range.Right - 1)), cut);
+            _transfer = Sheet.Copy(new(Address, SelectionEnd()), cut);
             _message = cut ? Texts.SheetCut : Texts.SheetCopy;
         }
         catch (InvalidOperationException error)
@@ -183,7 +204,50 @@ public partial class OmniSpreadsheet
 
     private Task PasteAsync() => _transfer is not { } transfer ? Task.CompletedTask : UpdateAsync(() =>
     {
-        transfer.Paste(Address);
+        if (_projection is not null && transfer.RowCount > 1) throw new InvalidOperationException("#REF!");
+        transfer.PasteInto(Sheet, Address);
         if (transfer.IsCut) _transfer = null;
     });
+
+    private IReadOnlyList<int>? _projection;
+    private string _interval = "";
+    private string _filter = "";
+
+    private CellAddress SelectionEnd()
+    {
+        if (_projection is not null && _range.Bottom != _range.Top)
+            throw new InvalidOperationException("#REF!");
+        return new(_projection?[_range.Bottom] ?? _range.Bottom, _range.Right - 1);
+    }
+
+    private void ResetView()
+    {
+        _viewVersion++;
+        BindSheet();
+    }
+
+    private void Project(bool descending)
+    {
+        try
+        {
+            var parts = _interval.Split(':', StringSplitOptions.TrimEntries);
+            if (parts.Length != 2) throw new FormatException();
+            SheetRegion region = new(CellAddress.Parse(parts[0]), CellAddress.Parse(parts[1]));
+            int column = Math.Clamp(Address.Column, region.Start.Column, region.End.Column);
+            var indexes = Sheet.ViewRows(region, column, _filter, descending);
+            if (indexes.Count == 0)
+            {
+                _message = Texts.SheetEmpty;
+                return;
+            }
+            _projection = indexes;
+            _rows = indexes;
+            _viewVersion++;
+            Select(new(0, column + 1, 0, column + 1));
+        }
+        catch (Exception ex) when (ex is ArgumentException or FormatException)
+        {
+            _message = "#REF!";
+        }
+    }
 }
