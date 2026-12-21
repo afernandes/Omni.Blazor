@@ -1082,10 +1082,14 @@ A sparse multi-sheet workbook with a formula bar, a virtualized grid and bounded
 _base: OmniComponent · source: src/Omni.Blazor.Spreadsheet/Components/Data/OmniSpreadsheet.razor · role: component · showcase: /showcase/spreadsheet_
 
 Parameters:
+- `AllowResizing`: bool = false — Enable column dragging, content sizing and a uniform adjustable row height per sheet.
 - `Book`: Workbook *required* — Workbook owned by the caller.
 - `FrozenColumns`: int = 0 — Leading data columns to pin.
 - `FrozenRows`: int = 0 — Leading rows to pin. Use with small sheets as this disables row virtualization.
 - `Height`: string = 480px — Height of the scrollable viewport.
+- `ReadOnly`: bool = false — Prevent changes through the component, including paste and history. The owner can still update Book.
+- `ShowFormulaBar`: bool = true — Display the address and formula editor.
+- `ShowToolbar`: bool = true — Display the sheet picker and editing commands.
 Events:
 - `Changed`: EventCallback<Worksheet> — Raised after a successful edit.
 

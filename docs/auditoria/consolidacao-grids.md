@@ -63,3 +63,5 @@ A mediana foi menor nas quatro configurações, inclusive nas duas do Radzen sem
 - O empacotamento local detectou READMEs ausentes em Reporting e Spreadsheet. Os dois pacotes passaram a incluir documentação própria. O teste de consumo agora confere se o pacote declara e contém a documentação correspondente. O verificador do pacote base confirmou identidade, integridade, DLL, CSS e módulos JavaScript obrigatórios.
 - `scripts/smoke_packages.py` passou com os nove pacotes de desenvolvimento 0.13.1-alpha.0.39. O ensaio restaurou e compilou consumidores temporários, executou o exemplo de localização e verificou a instalação e versão do MCP. A saída do MCP foi isolada porque o executável padrão estava em uso.
 - A versão de desenvolvimento é calculada pelo MinVer. Para uma publicação futura, refaça os pacotes a partir do commit integrado e execute o CI nesse commit. Os resultados acima cobrem a branch local e não constituem publicação.
+
+A [evolução do OmniSpreadsheet nos lotes 59 a 68](planilha-59-68.md) detalha o escopo implementado e os limites de interoperabilidade.
