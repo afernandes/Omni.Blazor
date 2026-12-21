@@ -205,6 +205,10 @@ public static class OmniTranslationKeys
     public const string SheetFormat = nameof(OmniTexts.SheetFormat);
     /// <summary>Translation key for <see cref="OmniTexts.SheetFormula"/>.</summary>
     public const string SheetFormula = nameof(OmniTexts.SheetFormula);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetFit"/>.</summary>
+    public const string SheetFit = nameof(OmniTexts.SheetFit);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetHeight"/>.</summary>
+    public const string SheetHeight = nameof(OmniTexts.SheetHeight);
     /// <summary>Translation key for <see cref="OmniTexts.SheetFill"/>.</summary>
     public const string SheetFill = nameof(OmniTexts.SheetFill);
     /// <summary>Translation key for <see cref="OmniTexts.SheetMerge"/>.</summary>
@@ -1146,6 +1150,8 @@ public static class OmniTranslationKeys
         SheetName,
         SheetFormat,
         SheetFormula,
+        SheetFit,
+        SheetHeight,
         SheetFill,
         SheetMerge,
         SheetGeneral,
@@ -1670,6 +1676,8 @@ public static class OmniTranslationKeys
         "SheetName",
         "SheetFormat",
         "SheetFormula",
+        "SheetFit",
+        "SheetHeight",
         "SheetFill",
         "SheetMerge",
         "SheetGeneral",

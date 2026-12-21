@@ -16,6 +16,14 @@ public partial class OmniSpreadsheet
     [Parameter] public int FrozenColumns { get; set; }
     /// <summary>Leading rows to pin. Use with small sheets as this disables row virtualization.</summary>
     [Parameter] public int FrozenRows { get; set; }
+    /// <summary>Prevent changes through the component, including paste and history. The owner can still update Book.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+    /// <summary>Display the sheet picker and editing commands.</summary>
+    [Parameter] public bool ShowToolbar { get; set; } = true;
+    /// <summary>Display the address and formula editor.</summary>
+    [Parameter] public bool ShowFormulaBar { get; set; } = true;
+    /// <summary>Enable column dragging, content sizing and a uniform adjustable row height per sheet.</summary>
+    [Parameter] public bool AllowResizing { get; set; }
     /// <summary>Raised after a successful edit.</summary>
     [Parameter] public EventCallback<Worksheet> Changed { get; set; }
 
@@ -27,6 +35,22 @@ public partial class OmniSpreadsheet
     private DataGridCellRange _range = new(0, 1, 0, 1);
     private CellAddress Address => new(_range.Top, _range.Left - 1);
     private string _formula = "";
+    private string FormulaText
+    {
+        get => ReadOnly ? Sheet.Raw(Address) : _formula;
+        set { if (!ReadOnly) _formula = value; }
+    }
+
+    protected override void OnInitialized()
+    {
+        RegisterParameter<bool>(nameof(ReadOnly))
+            .WithParameter(() => ReadOnly)
+            .WithChangeHandler(() =>
+            {
+                if (_bound is not null) _formula = _bound.Raw(Address);
+            })
+            .Attach();
+    }
     private string _message = "";
 
     protected override void OnParametersSet()
@@ -73,7 +97,7 @@ public partial class OmniSpreadsheet
     private int Span(int row, int col) => col == 0 ? 1 : Sheet.Span(new(row, col - 1));
     private string Raw(int row, int col) => col == 0 ? "" : Sheet.Raw(new(row, col - 1));
     private string? CellCss(int row, int col) => col == 0 ? null :
-        Sheet.ConditionalClass?.Invoke(new(row, col - 1), Sheet.Value(new(row, col - 1)));
+        Sheet.GetCellClass(new(row, col - 1));
 
     private string? Validate(IReadOnlyList<DataGridCellChange<int>> cells) =>
         cells.Select(c => Sheet.Validate(new(c.Row, c.Column - 1), c.Text)).FirstOrDefault(error => error != null);
@@ -95,6 +119,7 @@ public partial class OmniSpreadsheet
 
     private async Task UpdateAsync(Action action)
     {
+        if (ReadOnly) return;
         try { action(); }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
@@ -103,5 +128,28 @@ public partial class OmniSpreadsheet
         }
         Select(_range);
         await Changed.InvokeAsync(Sheet);
+    }
+
+    private OmniDataGrid<int>? _grid;
+    private static readonly int[] RowSizes = [36, 44, 60, 80, 120, 180, 240];
+    private string RowLabel(int size) => $"{Texts.SheetHeight} · {size}px";
+    private string ColumnWidth(int column) => $"{Sheet.ColumnWidth(column)}px";
+    private string RowStyle => $"--omni-sheet-row-height:{Sheet.RowHeight}px";
+
+    private Task ResizeRowsAsync(int size) => AllowResizing
+        ? UpdateAsync(() => Sheet.ResizeRows(size)) : Task.CompletedTask;
+
+    private Task ResizeColumnAsync(DataGridColumnResizedEventArgs args)
+    {
+        if (!AllowResizing || args.PropertyName is null or "#") return Task.CompletedTask;
+        var column = CellAddress.Parse(args.PropertyName + "1").Column;
+        return UpdateAsync(() => Sheet.ResizeColumn(column, (int)Math.Round(args.Width)));
+    }
+
+    private async Task FitAsync()
+    {
+        if (ReadOnly || !AllowResizing || _grid is null) return;
+        Sheet.FitContents(Address.Column);
+        await _grid.OnColumnResized(Address.Column + 1, Sheet.ColumnWidth(Address.Column));
     }
 }

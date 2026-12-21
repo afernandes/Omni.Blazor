@@ -2,40 +2,57 @@
 @inherits OmniComponent
 @* A sparse multi-sheet workbook with a formula bar, a virtualized grid and bounded history. *@
 
-<div class="@RootCss" style="@Style" @attributes="Attributes">
+<div data-sizing="@(AllowResizing || Sheet.RowHeight != 44 ? "true" : null)" class="@RootCss" style="@Style" @attributes="Attributes">
     @if (Book.Sheets.Count > 0)
     {
-        <div class="sheet-tools">
-            <div class="sheet-picker">
-                <OmniSelect TValue="int" Items="@Enumerable.Range(0, Book.Sheets.Count)" TextSelector="@(i => Book.Sheets[i].Name)"
-                            AriaLabel="@Texts.SheetName" Value="@_index" ValueChanged="Switch" Clearable="false" />
+        @if (ShowToolbar)
+        {
+            <div class="sheet-tools">
+                <div class="sheet-picker">
+                    <OmniSelect TValue="int" Items="@Enumerable.Range(0, Book.Sheets.Count)" TextSelector="@(i => Book.Sheets[i].Name)"
+                                AriaLabel="@Texts.SheetName" Value="@_index" ValueChanged="Switch" Clearable="false" />
+                </div>
+                <OmniButton Text="@Texts.UndoAction" Variant="ButtonVariant.Ghost" OnClick="@(_ => Undo())" Disabled="@(ReadOnly || !Sheet.CanUndo)" />
+                <OmniButton Text="@Texts.RedoAction" Variant="ButtonVariant.Ghost" OnClick="@(_ => Redo())" Disabled="@(ReadOnly || !Sheet.CanRedo)" />
+                <OmniButton Disabled="@ReadOnly" Text="@Texts.SheetFill" Variant="ButtonVariant.Ghost" OnClick="@(_ => Fill())" />
+                <OmniButton Disabled="@ReadOnly" Text="@Texts.SheetMerge" Variant="ButtonVariant.Ghost" OnClick="@(_ => Merge())" />
+                <div class="sheet-picker">
+                    <OmniSelect TValue="string" Disabled="@ReadOnly" Items="@Formats" AriaLabel="@Texts.SheetFormat" TextSelector="FormatLabel"
+                                Value="@Sheet.GetFormat(Address)" ValueChanged="SetFormat" Clearable="false" />
+                </div>
+                @if (AllowResizing)
+                {
+                    <OmniButton Text="@Texts.SheetFit" Disabled="@ReadOnly" OnClick="@(_ => FitAsync())" />
+                    <div class="sheet-picker">
+                        <OmniSelect TValue="int" Items="@RowSizes.Append(Sheet.RowHeight).Distinct().Order()" AriaLabel="@Texts.SheetHeight"
+                                    TextSelector="RowLabel"
+                                    Value="@Sheet.RowHeight" ValueChanged="ResizeRowsAsync" Disabled="@ReadOnly" Clearable="false" />
+                    </div>
+                }
             </div>
-            <OmniButton Text="@Texts.UndoAction" Variant="ButtonVariant.Ghost" OnClick="@(_ => Undo())" Disabled="@(!Sheet.CanUndo)" />
-            <OmniButton Text="@Texts.RedoAction" Variant="ButtonVariant.Ghost" OnClick="@(_ => Redo())" Disabled="@(!Sheet.CanRedo)" />
-            <OmniButton Text="@Texts.SheetFill" Variant="ButtonVariant.Ghost" OnClick="@(_ => Fill())" />
-            <OmniButton Text="@Texts.SheetMerge" Variant="ButtonVariant.Ghost" OnClick="@(_ => Merge())" />
-            <div class="sheet-picker">
-                <OmniSelect TValue="string" Items="@Formats" AriaLabel="@Texts.SheetFormat" TextSelector="FormatLabel"
-                            Value="@Sheet.GetFormat(Address)" ValueChanged="SetFormat" Clearable="false" />
+        }
+        @if (ShowFormulaBar)
+        {
+            <div class="sheet-bar">
+                <label for="@(Id + "-formula")">@Address</label>
+                <OmniTextBox InputId="@(Id + "-formula")" aria-label="@Texts.SheetFormula" ReadOnly="@ReadOnly" @bind-Value="FormulaText"
+                             OnKeyDown="KeyAsync" Class="sheet-formula" />
+                <OmniButton Disabled="@ReadOnly" Text="@Texts.Apply" OnClick="@(_ => AcceptAsync())" />
             </div>
-        </div>
-        <div class="sheet-bar">
-            <label for="@(Id + "-formula")">@Address</label>
-            <OmniTextBox InputId="@(Id + "-formula")" aria-label="@Texts.SheetFormula" @bind-Value="_formula"
-                         OnKeyDown="KeyAsync" Class="sheet-formula" />
-            <OmniButton Text="@Texts.Apply" OnClick="@(_ => AcceptAsync())" />
-        </div>
-        <OmniDataGrid @key="Sheet" TItem="int" Data="@_rows" Height="@Height" AllowSorting="false" AllowPaging="false"
+        }
+        <OmniDataGrid @ref="_grid" @key="Sheet" AllowColumnResize="@(AllowResizing && !ReadOnly)"
+                      ColumnResized="ResizeColumnAsync" RowHeight="@Sheet.RowHeight" Style="@RowStyle" TItem="int" Data="@_rows" Height="@Height" AllowSorting="false" AllowPaging="false"
                       Virtualize="@(FrozenRows == 0)" FrozenRows="@FrozenRows" VirtualizeColumns="@(!Sheet.HasMerges)"
-                      AllowCellRange AllowCellEditing CellRangeChanged="Select" AriaLabel="@Sheet.Name"
-                      CellSpan="Span" EditText="Raw" ValidatePaste="Validate" CellsPasted="ApplyAsync"
+                      AllowCellRange AllowCellEditing="@(!ReadOnly)" CellRangeChanged="Select" AriaLabel="@Sheet.Name"
+                      CellSpan="Span" EditText="Raw" ValidatePaste="@(ReadOnly ? null : Validate)" CellsPasted="ApplyAsync"
                       PasteRejected="@(error => _message = error)" CellClass="CellCss">
             <Columns>
-                <OmniDataGridColumn TItem="int" Title="#" Width="64px" Frozen="FrozenPosition.Left" Property="@(r => r + 1)" />
+                <OmniDataGridColumn TItem="int" Title="#" Resizable="false" Width="64px" Frozen="FrozenPosition.Left" Property="@(r => r + 1)" />
                 @for (int col = 0; col < Sheet.Columns; col++)
                 {
                     int c = col;
-                    <OmniDataGridColumn TItem="int" @key="c" Title="@CellAddress.Letter(c)" Width="120px"
+                    <OmniDataGridColumn TItem="int" @key="c" Title="@CellAddress.Letter(c)" PropertyName="@CellAddress.Letter(c)"
+                                        Width="@ColumnWidth(c)" MaxResizeWidth="720"
                                         Frozen="@(c < FrozenColumns ? FrozenPosition.Left : null)"
                                         TextSelector="@(r => Sheet.Display(new(r, c)))" />
                 }

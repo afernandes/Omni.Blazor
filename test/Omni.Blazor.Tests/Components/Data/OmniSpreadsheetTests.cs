@@ -173,4 +173,140 @@ public sealed class OmniSpreadsheetTests : TestContextBase
         Assert.Equal("G", formats.Instance.Value);
         Assert.Equal("next", cut.Find("output").TextContent);
     }
+
+    [Fact]
+    public async Task ReadOnly_EnabledAfterEdit_BlocksCommandsAndPasteWithoutDiscardingHistory()
+    {
+        var book = new Workbook();
+        var sheet = book.Add("Budget", 4, 4);
+        sheet.Set("A1", "7");
+        var calls = 0;
+        var cut = Render<OmniSpreadsheet>(p => p.Add(c => c.Book, book).Add(c => c.Changed, _ => calls++));
+        var format = cut.FindComponent<OmniSelect<string>>().Instance.ValueChanged;
+        cut.Find(".sheet-bar input").Input("stale");
+        cut.Render(p => p.Add(c => c.ReadOnly, true));
+        Assert.True(cut.Find(".sheet-bar input").HasAttribute("readonly"));
+        Assert.All(cut.FindAll(".sheet-bar button,.sheet-tools > button"), b => Assert.True(b.HasAttribute("disabled")));
+        var grid = cut.FindComponent<OmniDataGrid<int>>().Instance;
+        Assert.False(grid.AllowCellEditing);
+        Assert.Null(grid.ValidatePaste);
+        await cut.InvokeAsync(() => format.InvokeAsync("P2"));
+        await cut.InvokeAsync(() => grid.SelectRangeAsync(new(0, 1, 0, 1)));
+        await cut.InvokeAsync(() => grid.PasteRangeAsync("42"));
+        Assert.Equal("7", sheet.Display(new(0, 0)));
+        Assert.True(sheet.CanUndo);
+        Assert.Equal(0, calls);
+        cut.Render(p => p.Add(c => c.ReadOnly, false));
+        Assert.Equal("7", cut.Find(".sheet-bar input").GetAttribute("value"));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void Render_IndependentBars_PreservesGrid(bool tools, bool formula)
+    {
+        var book = new Workbook();
+        book.Add("A", 2, 2);
+        var cut = Render<OmniSpreadsheet>(p => p.Add(c => c.Book, book)
+            .Add(c => c.ShowToolbar, tools).Add(c => c.ShowFormulaBar, formula));
+        Assert.Equal(tools, cut.FindAll(".sheet-tools").Count == 1);
+        Assert.Equal(formula, cut.FindAll(".sheet-bar").Count == 1);
+        Assert.True(cut.FindComponent<OmniDataGrid<int>>().Instance.AllowCellEditing);
+    }
+
+    [Fact]
+    public void ProtectRange_OverlappingRules_RejectsWholeChangeAndPreservesOtherLocks()
+    {
+        var sheet = new Worksheet("Stock", 5, 5);
+        sheet.Set("A1", "old");
+        sheet.ProtectRow(1);
+        sheet.ProtectColumn(2);
+        SheetRegion region = new(new(1, 1), new(3, 3));
+        sheet.ProtectRange(region);
+        sheet.ProtectRow(1, false);
+        Assert.True(sheet.CanEdit(new(1, 0)));
+        Assert.False(sheet.CanEdit(new(1, 1)));
+        Assert.Throws<InvalidOperationException>(() => sheet.Apply([(new(0, 0), "new"), (new(3, 3), "x")]));
+        Assert.Equal("old", sheet.Raw(new(0, 0)));
+        Assert.Throws<InvalidOperationException>(() => sheet.Format(new(3, 3), "N2"));
+        sheet.ProtectRange(region, false);
+        Assert.False(sheet.CanEdit(new(1, 2)));
+        Assert.False(sheet.CanUndo);
+        sheet.Merge(new(0, 0), 2);
+        sheet.ProtectColumn(1);
+        Assert.Throws<InvalidOperationException>(() => sheet.Merge(new(0, 0), 1));
+        Assert.Equal(2, sheet.Span(new(0, 0)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.ProtectRow(5));
+    }
+
+    [Fact]
+    public void SetValidation_ListsNumbersAndDates_ValidatesBeforeCommittingAnyCell()
+    {
+        var sheet = new Worksheet("Stock");
+        sheet.SetValidation(new(new(0, 0), new(2, 0)), CellValidation.List(["A", "B"], "List", false));
+        sheet.SetValidation(new(new(0, 1), new(2, 1)), CellValidation.Number(0, 12.5m, "Limit"));
+        sheet.SetValidation(new(new(0, 2), new(2, 2)), CellValidation.Date(new(2024, 1, 1), new(2024, 12, 31), "Date"));
+        sheet.Apply([(new(0, 0), "a"), (new(0, 1), "12.5"), (new(0, 2), "2024-02-29")]);
+        Assert.Equal("List", sheet.Validate(new(1, 0), ""));
+        Assert.Equal("List", sheet.Validate(new(1, 0), "X"));
+        Assert.Null(sheet.Validate(new(1, 1), ""));
+        Assert.Equal("Limit", sheet.Validate(new(1, 1), "=1+2"));
+        Assert.Equal("Limit", sheet.Validate(new(1, 1), "12.51"));
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            sheet.Apply([(new(0, 0), "B"), (new(0, 2), "2024-02-30")]));
+        Assert.Equal("Date", error.Message);
+        Assert.Equal("a", sheet.Raw(new(0, 0)));
+    }
+
+    [Fact]
+    public void GetCellClass_FormulaChanges_ReevaluatesOverlappingStylesAfterUndo()
+    {
+        var sheet = new Worksheet("Budget") { ConditionalClass = (_, _) => "base" };
+        SheetRegion range = new(new(0, 1), new(2, 1));
+        sheet.SetConditionalClass(range, (_, value) => value is decimal n && n < 0 ? "negative" : null);
+        sheet.Set("A1", "-2");
+        sheet.Set("B1", "=A1*2");
+        Assert.Equal("base", sheet.GetCellClass(new(0, 0)));
+        Assert.Equal("base negative", sheet.GetCellClass(new(0, 1)));
+        sheet.Set("A1", "2");
+        Assert.Equal("base", sheet.GetCellClass(new(0, 1)));
+        sheet.Undo();
+        Assert.Equal("base negative", sheet.GetCellClass(new(0, 1)));
+        sheet.SetConditionalClass(range, null);
+        Assert.Equal("base", sheet.GetCellClass(new(0, 1)));
+    }
+
+    [Fact]
+    public void FitContents_SparseMultilineAndLongValues_ClampsWidthAndSizesRows()
+    {
+        var sheet = new Worksheet("Plan");
+        sheet.Set("B700", "one\ntwo");
+        sheet.Set("C1", new string('x', 180));
+        sheet.FitContents(2);
+        Assert.Equal(720, sheet.ColumnWidth(2));
+        Assert.Equal(120, sheet.ColumnWidth(1));
+        Assert.Equal(62, sheet.RowHeight);
+        sheet.ResizeRows(60);
+        sheet.ResizeColumn(2, 140);
+        Assert.Equal(60, sheet.RowHeight);
+        Assert.Equal(140, sheet.ColumnWidth(2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.ResizeColumn(100, 60));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.ResizeRows(0));
+    }
+
+    [Fact]
+    public async Task ResizeColumnAsync_Enabled_UpdatesOnlyTheResizedDataColumn()
+    {
+        var book = new Workbook();
+        var sheet = book.Add("Test", 5, 4);
+        var cut = Render<OmniSpreadsheet>(p => p.Add(x => x.Book, book).Add(x => x.AllowResizing, true));
+        var grid = cut.FindComponent<OmniDataGrid<int>>().Instance;
+        await cut.InvokeAsync(() => grid.OnColumnResized(2, 178));
+        Assert.Equal(178, sheet.ColumnWidth(1));
+        Assert.Equal(120, sheet.ColumnWidth(0));
+        cut.Render(p => p.Add(x => x.ReadOnly, true));
+        Assert.False(grid.AllowColumnResize);
+    }
 }

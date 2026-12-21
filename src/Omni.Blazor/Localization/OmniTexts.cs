@@ -362,6 +362,10 @@ public class OmniTexts
     public string SheetFormat { get => Resolve(nameof(SheetFormat), _valueForSheetFormat); set => _valueForSheetFormat = value; }
     private string _valueForSheetFormula = "Fórmula";
     public string SheetFormula { get => Resolve(nameof(SheetFormula), _valueForSheetFormula); set => _valueForSheetFormula = value; }
+    private string _valueForSheetFit = "Ajustar ao conteúdo";
+    public string SheetFit { get => Resolve(nameof(SheetFit), _valueForSheetFit); set => _valueForSheetFit = value; }
+    private string _valueForSheetHeight = "Altura das linhas";
+    public string SheetHeight { get => Resolve(nameof(SheetHeight), _valueForSheetHeight); set => _valueForSheetHeight = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
     private string _valueForSheetMerge = "Mesclar ou separar";
@@ -1654,6 +1658,8 @@ public class OmniTexts
         SheetName = "Worksheet",
         SheetFormat = "Cell format",
         SheetFormula = "Formula",
+        SheetFit = "Fit to contents",
+        SheetHeight = "Row height",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

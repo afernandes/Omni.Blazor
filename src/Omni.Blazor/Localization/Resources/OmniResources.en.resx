@@ -315,6 +315,12 @@
   <data name="SheetFormula" xml:space="preserve">
     <value>Formula</value>
   </data>
+  <data name="SheetFit" xml:space="preserve">
+    <value>Fit to contents</value>
+  </data>
+  <data name="SheetHeight" xml:space="preserve">
+    <value>Row height</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Fill</value>
   </data>
