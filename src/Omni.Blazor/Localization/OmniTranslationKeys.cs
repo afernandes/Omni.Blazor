@@ -199,6 +199,24 @@ public static class OmniTranslationKeys
     public const string GridSummary = nameof(OmniTexts.GridSummary);
     /// <summary>Translation key for <see cref="OmniTexts.PivotChart"/>.</summary>
     public const string PivotChart = nameof(OmniTexts.PivotChart);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetName"/>.</summary>
+    public const string SheetName = nameof(OmniTexts.SheetName);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetFormat"/>.</summary>
+    public const string SheetFormat = nameof(OmniTexts.SheetFormat);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetFormula"/>.</summary>
+    public const string SheetFormula = nameof(OmniTexts.SheetFormula);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetFill"/>.</summary>
+    public const string SheetFill = nameof(OmniTexts.SheetFill);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetMerge"/>.</summary>
+    public const string SheetMerge = nameof(OmniTexts.SheetMerge);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetGeneral"/>.</summary>
+    public const string SheetGeneral = nameof(OmniTexts.SheetGeneral);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetCurrency"/>.</summary>
+    public const string SheetCurrency = nameof(OmniTexts.SheetCurrency);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetNumber"/>.</summary>
+    public const string SheetNumber = nameof(OmniTexts.SheetNumber);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetPercent"/>.</summary>
+    public const string SheetPercent = nameof(OmniTexts.SheetPercent);
     /// <summary>Translation key for <see cref="OmniTexts.PivotRows"/>.</summary>
     public const string PivotRows = nameof(OmniTexts.PivotRows);
     /// <summary>Translation key for <see cref="OmniTexts.PivotOrder"/>.</summary>
@@ -1125,6 +1143,15 @@ public static class OmniTranslationKeys
         PivotMax,
         GridSummary,
         PivotChart,
+        SheetName,
+        SheetFormat,
+        SheetFormula,
+        SheetFill,
+        SheetMerge,
+        SheetGeneral,
+        SheetCurrency,
+        SheetNumber,
+        SheetPercent,
         PivotRows,
         PivotOrder,
         GridPageSize,
@@ -1640,6 +1667,15 @@ public static class OmniTranslationKeys
         "PivotMax",
         "GridSummary",
         "PivotChart",
+        "SheetName",
+        "SheetFormat",
+        "SheetFormula",
+        "SheetFill",
+        "SheetMerge",
+        "SheetGeneral",
+        "SheetCurrency",
+        "SheetNumber",
+        "SheetPercent",
         "PivotRows",
         "PivotOrder",
         "GridPageSize",

@@ -18,6 +18,35 @@ ns.mountTreeKeys = function (root) {
   return { dispose: () => root.removeEventListener('keydown', onKey) };
 };
 
+// Keep focus changes synchronous with the key. Expansion and selection remain owned by Blazor.
+ns.mountTreeGridKeys = function (root) {
+  const onKey = event => {
+    const row = event.target;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
+        !row.matches('tr.omni-tree-grid-row') || row.closest('.omni-tree-grid') !== root) return;
+    const key = event.key;
+    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', ' ', 'Enter'].includes(key)) return;
+    event.preventDefault();
+    if (key === ' ' || key === 'Enter') return;
+    const level = Number(row.getAttribute('aria-level'));
+    const expanded = row.getAttribute('aria-expanded') === 'true';
+    if ((key === 'ArrowRight' && !expanded) || (key === 'ArrowLeft' && expanded)) return;
+    event.stopPropagation();
+    const next = key === 'ArrowDown' || key === 'ArrowRight';
+    let target = key === 'Home' ? row.parentElement.firstElementChild :
+      key === 'End' ? row.parentElement.lastElementChild : next ? row.nextElementSibling : row.previousElementSibling;
+    while (target) {
+      if (target.matches('tr.omni-tree-grid-row') &&
+          (key !== 'ArrowLeft' || Number(target.getAttribute('aria-level')) < level)) break;
+      target = next || key === 'Home' ? target.nextElementSibling : target.previousElementSibling;
+    }
+    if (!target || (key === 'ArrowRight' && Number(target.getAttribute('aria-level')) !== level + 1)) return;
+    target.focus();
+  };
+  root.addEventListener('keydown', onKey);
+  return { dispose: () => root.removeEventListener('keydown', onKey) };
+};
+
 function notifyReceiver(receiver, method, ...args) {
   try {
     Promise.resolve(receiver.invokeMethodAsync(method, ...args)).catch(error => console.error('Omni data callback failed:', method, error));

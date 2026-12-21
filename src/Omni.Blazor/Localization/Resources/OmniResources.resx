@@ -306,6 +306,33 @@
   <data name="PivotChart" xml:space="preserve">
     <value>Gráfico dos totais por grupo</value>
   </data>
+  <data name="SheetName" xml:space="preserve">
+    <value>Planilha</value>
+  </data>
+  <data name="SheetFormat" xml:space="preserve">
+    <value>Formato da célula</value>
+  </data>
+  <data name="SheetFormula" xml:space="preserve">
+    <value>Fórmula</value>
+  </data>
+  <data name="SheetFill" xml:space="preserve">
+    <value>Preencher</value>
+  </data>
+  <data name="SheetMerge" xml:space="preserve">
+    <value>Mesclar ou separar</value>
+  </data>
+  <data name="SheetGeneral" xml:space="preserve">
+    <value>Geral</value>
+  </data>
+  <data name="SheetCurrency" xml:space="preserve">
+    <value>Moeda</value>
+  </data>
+  <data name="SheetNumber" xml:space="preserve">
+    <value>Número</value>
+  </data>
+  <data name="SheetPercent" xml:space="preserve">
+    <value>Percentual</value>
+  </data>
   <data name="PivotRows" xml:space="preserve">
     <value>Linhas</value>
   </data>

@@ -1,0 +1,78 @@
+{
+  "radzenVersion": "13.8.1",
+  "features": {
+    "DataGrid": {
+      "RadzenDataGrid`1": [
+        "AllowColumnVirtualization",
+        "AllowVirtualization",
+        "Settings",
+        "AllowColumnPicking"
+      ],
+      "OmniDataGrid": [
+        "VirtualizeColumns",
+        "Virtualize",
+        "RemoteVirtualize",
+        "ViewState",
+        "PersonalViews",
+        "AllowColumnVisibility",
+        "DataProvider"
+      ]
+    },
+    "ColumnFilters": {
+      "RadzenDataGrid`1": [
+        "LoadColumnFilterData"
+      ],
+      "OmniDataGridColumn": [
+        "DistinctFilter",
+        "FilterOptionsProvider",
+        "FilterCountsProvider",
+        "ShowFilterCounts"
+      ]
+    },
+    "Hierarchy": {
+      "RadzenDataGrid`1": [
+        "LoadChildData",
+        "ShowExpandColumn"
+      ],
+      "OmniTreeGrid": [
+        "ChildrenProvider",
+        "ExpandedKeys",
+        "MaxConcurrentLoads",
+        "MaxCachedNodes"
+      ]
+    },
+    "Pivot": {
+      "RadzenPivotDataGrid`1": [
+        "AllowDrillDown",
+        "AllowFieldsPicking",
+        "ShowRowsTotals",
+        "ShowColumnsTotals"
+      ],
+      "OmniPivotGrid": [
+        "AllowDrillDown",
+        "AllowConfiguration",
+        "ShowRowTotals",
+        "ShowColumnTotals",
+        "AggregateProvider",
+        "ShowChart"
+      ]
+    },
+    "Spreadsheet": {
+      "RadzenSpreadsheet": [
+        "ShowToolbar",
+        "ShowFormulaBar",
+        "AllowEditing",
+        "AllowCellFormatting",
+        "AllowCharts",
+        "AllowDataValidation"
+      ],
+      "OmniSpreadsheet": [
+        "Book",
+        "FrozenColumns",
+        "FrozenRows",
+        "Height",
+        "Changed"
+      ]
+    }
+  }
+}

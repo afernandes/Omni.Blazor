@@ -122,6 +122,11 @@
     </ChildContent>
 
     <Api>
+        <ShowcaseApiTable Title="Análise e detalhe">
+            <ShowcaseApiRow Name="ShowChart" Type="bool" Default="false" Description="Mostra os totais por linha ou a medida da página remota em até 12 grupos por vez." />
+            <ShowcaseApiRow Name="AggregateProvider" Type="Func" Description="Recebe página, chave do grupo pai, limites e cancelamento. Forneça identificadores únicos e uma posição por coluna em cada linha." />
+            <ShowcaseApiRow Name="DrillThrough" Type="EventCallback" Description="Recebe os registros locais da interseção ou as chaves remotas para a aplicação consultar o detalhe." />
+        </ShowcaseApiTable>
         <ShowcaseApiTable Title="Parâmetros — OmniPivotGrid">
             <ShowcaseApiRow Name="Data" Type="IReadOnlyList<TItem>?" Default="null" Description="Lista plana a ser cruzada." />
             <ShowcaseApiRow Name="Rows / Columns / Values" Type="RenderFragment" Default="—" Description="Dimensões de linha/coluna e medidas." />

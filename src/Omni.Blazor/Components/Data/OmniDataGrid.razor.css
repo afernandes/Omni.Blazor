@@ -70,10 +70,12 @@
     font-family: var(--omni-font-ui, inherit);
 }
 
-[data-density="compact"] .omni-grid-heading-actions ::deep .omni-popover-trigger button {
-    min-block-size: 24px;
-    max-block-size: 26px;
-    padding-block: 0;
+@media (pointer: fine) {
+    [data-density="compact"] .omni-grid-heading-actions ::deep .omni-popover-trigger button {
+        min-block-size: 24px;
+        max-block-size: 26px;
+        padding-block: 0;
+    }
 }
 
 /* Wait for popoverAutoFlip to position the panel inside the scroller before hit testing. */
@@ -148,4 +150,16 @@
 
 .omni-grid-summary strong {
     margin-inline-start: 0.25rem;
+}
+@media (pointer: coarse) {
+    .omni-grid-table thead th:has(.omni-grid-heading-actions) {
+        height: 42px;
+        padding-inline-end: 2.75rem;
+    }
+
+    .omni-grid-heading-actions ::deep .omni-popover-trigger button {
+        min-inline-size: 36px;
+        min-block-size: 36px;
+        flex-shrink: 0;
+    }
 }

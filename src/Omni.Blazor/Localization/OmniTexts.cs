@@ -356,6 +356,24 @@ public class OmniTexts
     public string GridSummary { get => Resolve(nameof(GridSummary), _valueForGridSummary); set => _valueForGridSummary = value; }
     private string _valueForPivotChart = "Gráfico dos totais por grupo";
     public string PivotChart { get => Resolve(nameof(PivotChart), _valueForPivotChart); set => _valueForPivotChart = value; }
+    private string _valueForSheetName = "Planilha";
+    public string SheetName { get => Resolve(nameof(SheetName), _valueForSheetName); set => _valueForSheetName = value; }
+    private string _valueForSheetFormat = "Formato da célula";
+    public string SheetFormat { get => Resolve(nameof(SheetFormat), _valueForSheetFormat); set => _valueForSheetFormat = value; }
+    private string _valueForSheetFormula = "Fórmula";
+    public string SheetFormula { get => Resolve(nameof(SheetFormula), _valueForSheetFormula); set => _valueForSheetFormula = value; }
+    private string _valueForSheetFill = "Preencher";
+    public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
+    private string _valueForSheetMerge = "Mesclar ou separar";
+    public string SheetMerge { get => Resolve(nameof(SheetMerge), _valueForSheetMerge); set => _valueForSheetMerge = value; }
+    private string _valueForSheetGeneral = "Geral";
+    public string SheetGeneral { get => Resolve(nameof(SheetGeneral), _valueForSheetGeneral); set => _valueForSheetGeneral = value; }
+    private string _valueForSheetCurrency = "Moeda";
+    public string SheetCurrency { get => Resolve(nameof(SheetCurrency), _valueForSheetCurrency); set => _valueForSheetCurrency = value; }
+    private string _valueForSheetNumber = "Número";
+    public string SheetNumber { get => Resolve(nameof(SheetNumber), _valueForSheetNumber); set => _valueForSheetNumber = value; }
+    private string _valueForSheetPercent = "Percentual";
+    public string SheetPercent { get => Resolve(nameof(SheetPercent), _valueForSheetPercent); set => _valueForSheetPercent = value; }
     private string _valueForPivotRows = "Linhas";
     public string PivotRows { get => Resolve(nameof(PivotRows), _valueForPivotRows); set => _valueForPivotRows = value; }
     private string _valueForPivotOrder = "Ordenar linhas por";
@@ -1633,6 +1651,15 @@ public class OmniTexts
         PivotMax = "Maximum",
         GridSummary = "Selection summary",
         PivotChart = "Group totals chart",
+        SheetName = "Worksheet",
+        SheetFormat = "Cell format",
+        SheetFormula = "Formula",
+        SheetFill = "Fill",
+        SheetMerge = "Merge or split",
+        SheetGeneral = "General",
+        SheetCurrency = "Currency",
+        SheetNumber = "Number",
+        SheetPercent = "Percentage",
         PivotRows = "Rows",
         PivotOrder = "Sort rows by",
         GridPageSize = "Rows per page",

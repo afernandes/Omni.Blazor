@@ -153,7 +153,7 @@ public sealed class OmniSpreadsheetTests : TestContextBase
     }
 
     [Fact]
-    public void Render_FormulaBarAndSheetSwitch_UpdatesCurrentSheet()
+    public async Task Render_FormulaBarAndSheetSwitch_UpdatesCurrentSheet()
     {
         var book = new Workbook();
         var sheet = book.Add("One", 12, 6);
@@ -164,7 +164,13 @@ public sealed class OmniSpreadsheetTests : TestContextBase
         cut.Find(".sheet-bar input").Input("=1+1");
         cut.Find(".sheet-bar button").Click();
         Assert.Equal(2m, sheet.Value(new(0, 0)));
-        cut.Find(".sheet-tools select").Change("1");
+        Assert.Empty(cut.FindAll(".sheet-tools select"));
+        var formats = cut.FindComponent<OmniSelect<string>>();
+        await cut.InvokeAsync(() => formats.Instance.ValueChanged.InvokeAsync("P2"));
+        Assert.Equal("P2", formats.Instance.Value);
+        var sheets = cut.FindComponent<OmniSelect<int>>();
+        await cut.InvokeAsync(() => sheets.Instance.ValueChanged.InvokeAsync(1));
+        Assert.Equal("G", formats.Instance.Value);
         Assert.Equal("next", cut.Find("output").TextContent);
     }
 }

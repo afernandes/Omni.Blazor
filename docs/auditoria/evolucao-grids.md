@@ -203,3 +203,5 @@ As medianas do Omni aumentaram 0,95 ms e 0,35 ms entre rodadas. O P95 diminuiu 0
 - 3.199 testes .NET e 49 testes Python aprovados. Builds Release Server e WebAssembly sem avisos ou erros. Verificações de segurança assíncrona, localização, tokens e diferenças de arquivos passaram.
 - 11 cenários focados em cada combinação de Chromium, Firefox e WebKit com Server e WebAssembly. Todos passaram considerando reexecuções. WebKit e Firefox passaram em cada host na rodada sequencial. No Firefox WebAssembly, as dez transições RTL com 500 colunas ficaram entre 113 e 149 ms.
 - No Chromium, a inspeção mediu um botão de 30 px em cabeçalho de 28,94 px na densidade compacta. Após limitar o botão a 26 px, a nova medição confirmou 26 px na mesma célula e o cenário visual passou nos dois hosts sem ampliar a tolerância. Apenas esse cenário foi reexecutado após o ajuste de CSS. As verificações de geometria e axe não substituem a avaliação com leitores de tela ou dispositivos físicos.
+
+A [consolidação dos lotes 49 a 58](consolidacao-grids.md) cobre arquitetura, compatibilidade, interação, acessibilidade e preparação de pacotes.

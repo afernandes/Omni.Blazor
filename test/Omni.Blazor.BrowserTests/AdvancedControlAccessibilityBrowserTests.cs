@@ -185,4 +185,67 @@ public sealed class AdvancedControlAccessibilityBrowserTests(BrowserFixture fixt
                 $"{route}/{mode} " + string.Join(", ", report.Violations.Select(v => v.Id)));
         }
     }
+
+    [Fact]
+    public async Task TreeGrid_Keyboard_MovesFocusAcrossVisibleRowsAndBackToParent()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/tree-grid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var rows = page.Locator("table[role=treegrid]").First.Locator("tbody tr[aria-level]");
+        var root = rows.First;
+        await BrowserFixture.PositionControlAsync(root);
+        await root.FocusAsync();
+        if (await root.GetAttributeAsync("aria-expanded") == "false") await root.PressAsync("ArrowRight");
+        await Expect(root).ToHaveAttributeAsync("aria-expanded", "true");
+        await root.PressAsync("ArrowRight");
+        await Expect(rows.Nth(1)).ToBeFocusedAsync();
+        await rows.Nth(1).PressAsync("ArrowLeft");
+        if (await rows.Nth(1).GetAttributeAsync("aria-expanded") == "false" &&
+            await rows.Nth(1).EvaluateAsync<bool>("r => document.activeElement === r"))
+            await rows.Nth(1).PressAsync("ArrowLeft");
+        await Expect(root).ToBeFocusedAsync();
+        await root.PressAsync("End");
+        await Expect(rows.Last).ToBeFocusedAsync();
+        await rows.Last.PressAsync("Home");
+        await Expect(root).ToBeFocusedAsync();
+        await root.PressAsync("Tab");
+        await Expect(root).Not.ToBeFocusedAsync();
+    }
+
+    [Theory]
+    [InlineData("datagrid", "[data-testid=grid-forecast]", "th .omni-popover-trigger button")]
+    [InlineData("tree-grid", ".omni-tree-grid", ".omni-tree-grid-toggle")]
+    [InlineData("pivot", ".omni-pivot-config", "summary")]
+    [InlineData("spreadsheet", ".omni-spreadsheet", ".sheet-bar button")]
+    public async Task GridTools_TouchViewport_ContainsScrollingAndAcceptsTap(string route, string selector, string action)
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true, width: 360, height: 800);
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/{route}");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(page.Locator(".omni-split[data-mobile]").First).ToBeAttachedAsync();
+        var root = page.Locator(selector).First;
+        var target = root.Locator(action).First;
+        await BrowserFixture.PositionControlAsync(target);
+        Assert.True(await root.EvaluateAsync<bool>("e => e.clientWidth >= 260 && e.scrollWidth <= e.clientWidth + 1"));
+        Assert.True(await target.EvaluateAsync<bool>("e => e.offsetHeight >= 36 && e.offsetWidth >= 36"));
+        string? previous = await target.GetAttributeAsync("aria-expanded");
+        if (route == "spreadsheet") await root.GetByLabel("Fórmula").FillAsync("=1+2");
+        await target.TapAsync();
+        if (route == "spreadsheet")
+        {
+            await Expect(root.Locator("output")).ToHaveTextAsync("#REF!");
+            var quantity = root.Locator("td[data-range-row='1'][data-range-column='2']");
+            await quantity.TapAsync();
+            await Expect(root.GetByLabel("Fórmula")).ToHaveValueAsync("12");
+            await root.GetByLabel("Fórmula").FillAsync("=1+2");
+            await target.TapAsync();
+            await Expect(quantity).ToHaveTextAsync("3");
+            await Expect(root.Locator("output")).ToHaveTextAsync("3");
+        }
+        else if (route == "pivot") await Expect(root).ToHaveAttributeAsync("open", "");
+        else await Expect(target).Not.ToHaveAttributeAsync("aria-expanded", previous!);
+    }
 }
