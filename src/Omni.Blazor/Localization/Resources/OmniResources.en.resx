@@ -306,6 +306,33 @@
   <data name="PivotChart" xml:space="preserve">
     <value>Group totals chart</value>
   </data>
+  <data name="SheetName" xml:space="preserve">
+    <value>Worksheet</value>
+  </data>
+  <data name="SheetFormat" xml:space="preserve">
+    <value>Cell format</value>
+  </data>
+  <data name="SheetFormula" xml:space="preserve">
+    <value>Formula</value>
+  </data>
+  <data name="SheetFill" xml:space="preserve">
+    <value>Fill</value>
+  </data>
+  <data name="SheetMerge" xml:space="preserve">
+    <value>Merge or split</value>
+  </data>
+  <data name="SheetGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="SheetCurrency" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="SheetNumber" xml:space="preserve">
+    <value>Number</value>
+  </data>
+  <data name="SheetPercent" xml:space="preserve">
+    <value>Percentage</value>
+  </data>
   <data name="PivotRows" xml:space="preserve">
     <value>Rows</value>
   </data>

@@ -411,4 +411,14 @@ public class OmniTreeGridTests : TestContextBase
             observed = original;
         }
     }
+
+    [Fact]
+    public void ResolveTabStop_HiddenSelection_LeavesOneFocusableRoot()
+    {
+        var roots = CreateTree();
+        var grid = RenderGrid(roots, p => p.Add(g => g.Children, node => node.Children)
+            .Add(g => g.SelectedItem, roots[0].Children[0]));
+        Assert.Equal("0", grid.Find("tbody tr").GetAttribute("tabindex"));
+        Assert.Single(grid.FindAll("tbody tr[tabindex='0']"));
+    }
 }

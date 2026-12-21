@@ -1,14 +1,19 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Omni.Blazor.Models;
+using Omni.Blazor.Services;
 using Omni.Blazor.State;
 using Omni.Blazor.Utilities;
 
 namespace Omni.Blazor.Components;
 
 /// <summary>Accessible hierarchical data table with bounded lazy loading and selection.</summary>
-public partial class OmniTreeGrid<TItem>
+public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 {
+    [Inject] private IOmniDataJsModule DataModule { get; set; } = default!;
+    private readonly ElementRegistration _keys = new();
+    private object? _focusedRow;
+
     private readonly HierarchyState<TItem> _hierarchy;
     private readonly List<OmniTreeGridColumn<TItem>> _columns = [];
     private ParameterState<(IEnumerable<TItem>? Items,
@@ -193,7 +198,7 @@ public partial class OmniTreeGrid<TItem>
     {
         if (ChildrenProvider is not null && !IsDisposed)
             ObserveNodeLoad(_hierarchy.LoadPendingExpandedAsync());
-        return Task.CompletedTask;
+        return firstRender && !IsDisposed ? _keys.AttachAsync(DataModule, "mountTreeGridKeys", Element) : Task.CompletedTask;
     }
 
     internal void Register(OmniTreeGridColumn<TItem> column)
@@ -284,6 +289,7 @@ public partial class OmniTreeGrid<TItem>
 
     private async Task RowKeyDownAsync(HierarchyRow<TItem> row, KeyboardEventArgs args)
     {
+        if (args.IsComposing || args.CtrlKey || args.MetaKey || args.AltKey) return;
         switch (args.Key)
         {
             case "ArrowRight" when row.HasChildren && !IsExpanded(row.Key):
@@ -308,8 +314,20 @@ public partial class OmniTreeGrid<TItem>
     private bool IsSelected(TItem item) =>
         SelectedItem is not null && EqualityComparer<TItem>.Default.Equals(SelectedItem, item);
 
-    private int RowTabIndex(HierarchyRow<TItem> row) =>
-        IsSelected(row.Item) || (SelectedItem is null && row.Index == 0) ? 0 : -1;
+    private object? ResolveTabStop()
+    {
+        if (_focusedRow is not null && Rows.Any(row => Equals(row.Key, _focusedRow))) return _focusedRow;
+        if (SelectedItem is not null)
+            foreach (var row in Rows)
+                if (IsSelected(row.Item)) return row.Key;
+        return Rows.Count == 0 ? null : Rows[0].Key;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        await _keys.DisposeAsync();
+    }
 
     private string? ExpandedAria(HierarchyRow<TItem> row) =>
         row.HasChildren ? IsExpanded(row.Key) ? "true" : "false" : null;

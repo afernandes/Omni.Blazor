@@ -44,6 +44,8 @@ public sealed class Worksheet
         _formats[address] = format;
     }
 
+    internal string GetFormat(CellAddress address) => _formats.GetValueOrDefault(address, "G");
+
     public bool HasMerges => _merges.Count != 0;
     public int Span(CellAddress address) => _merges.GetValueOrDefault(address, 1);
 

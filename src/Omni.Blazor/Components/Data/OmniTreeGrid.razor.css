@@ -1,0 +1,8 @@
+
+@media (pointer: coarse) {
+    .omni-tree-grid-toggle {
+        min-inline-size: 36px;
+        min-block-size: 36px;
+        flex-shrink: 0;
+    }
+}

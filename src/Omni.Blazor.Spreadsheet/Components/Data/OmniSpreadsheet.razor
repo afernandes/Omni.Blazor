@@ -6,26 +6,24 @@
     @if (Book.Sheets.Count > 0)
     {
         <div class="sheet-tools">
-            <select aria-label="Planilha" value="@_index" @onchange="Switch">
-                @for (int i = 0; i < Book.Sheets.Count; i++)
-                {
-                    <option @key="Book.Sheets[i]" value="@i">@Book.Sheets[i].Name</option>
-                }
-            </select>
-            <button type="button" class="omni-btn" @onclick="Undo" disabled="@(!Sheet.CanUndo)">Desfazer</button>
-            <button type="button" class="omni-btn" @onclick="Redo" disabled="@(!Sheet.CanRedo)">Refazer</button>
-            <button type="button" class="omni-btn" @onclick="Fill">Preencher</button>
-            <button type="button" class="omni-btn" @onclick="Merge">Mesclar ou separar</button>
-            <select aria-label="Formato da célula" @onchange="SetFormat">
-                <option value="G">Geral</option>
-                <option value="C2">Moeda</option>
-                <option value="N2">Número</option>
-                <option value="P2">Percentual</option>
-            </select>
+            <div class="sheet-picker">
+                <OmniSelect TValue="int" Items="@Enumerable.Range(0, Book.Sheets.Count)" TextSelector="@(i => Book.Sheets[i].Name)"
+                            AriaLabel="@Texts.SheetName" Value="@_index" ValueChanged="Switch" Clearable="false" />
+            </div>
+            <OmniButton Text="@Texts.UndoAction" Variant="ButtonVariant.Ghost" OnClick="@(_ => Undo())" Disabled="@(!Sheet.CanUndo)" />
+            <OmniButton Text="@Texts.RedoAction" Variant="ButtonVariant.Ghost" OnClick="@(_ => Redo())" Disabled="@(!Sheet.CanRedo)" />
+            <OmniButton Text="@Texts.SheetFill" Variant="ButtonVariant.Ghost" OnClick="@(_ => Fill())" />
+            <OmniButton Text="@Texts.SheetMerge" Variant="ButtonVariant.Ghost" OnClick="@(_ => Merge())" />
+            <div class="sheet-picker">
+                <OmniSelect TValue="string" Items="@Formats" AriaLabel="@Texts.SheetFormat" TextSelector="FormatLabel"
+                            Value="@Sheet.GetFormat(Address)" ValueChanged="SetFormat" Clearable="false" />
+            </div>
         </div>
         <div class="sheet-bar">
-            <label>@Address <input aria-label="Fórmula" @bind="_formula" @bind:event="oninput" @onkeydown="KeyAsync" /></label>
-            <button type="button" class="omni-btn" @onclick="AcceptAsync">Aplicar</button>
+            <label for="@(Id + "-formula")">@Address</label>
+            <OmniTextBox InputId="@(Id + "-formula")" aria-label="@Texts.SheetFormula" @bind-Value="_formula"
+                         OnKeyDown="KeyAsync" Class="sheet-formula" />
+            <OmniButton Text="@Texts.Apply" OnClick="@(_ => AcceptAsync())" />
         </div>
         <OmniDataGrid @key="Sheet" TItem="int" Data="@_rows" Height="@Height" AllowSorting="false" AllowPaging="false"
                       Virtualize="@(FrozenRows == 0)" FrozenRows="@FrozenRows" VirtualizeColumns="@(!Sheet.HasMerges)"

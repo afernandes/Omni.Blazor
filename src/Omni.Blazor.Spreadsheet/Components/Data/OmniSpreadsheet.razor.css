@@ -1,5 +1,44 @@
-.omni-spreadsheet { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
-.sheet-tools, .sheet-bar, label { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-input, label { flex: 1; min-width: 0; }
-input, select { background: var(--omni-bg); color: inherit; border: 1px solid var(--omni-line); border-radius: .4rem; padding: .6rem; }
-output { font-family: monospace; }
+.omni-spreadsheet {
+    display: grid;
+    gap: .75rem;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+}
+
+.sheet-tools,
+.sheet-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+}
+
+.sheet-tools {
+    padding: .5rem;
+    background: var(--omni-bg-sunken);
+    border: 1px solid var(--omni-line);
+    border-radius: var(--omni-radius);
+}
+
+.sheet-picker {
+    flex: 1 1 10rem;
+    min-inline-size: 0;
+}
+
+.sheet-bar ::deep .sheet-formula {
+    flex: 1 1 7rem;
+    min-inline-size: 0;
+}
+
+.sheet-bar label,
+output {
+    font-family: var(--omni-font-mono);
+    overflow-wrap: anywhere;
+}
+
+@media (pointer: coarse) {
+    .sheet-tools ::deep button,
+    .sheet-bar ::deep button {
+        min-block-size: 44px;
+    }
+}

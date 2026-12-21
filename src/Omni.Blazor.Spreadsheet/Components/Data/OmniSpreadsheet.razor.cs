@@ -36,9 +36,19 @@ public partial class OmniSpreadsheet
         if (Book.Sheets.Count > 0 && _bound != Sheet) BindSheet();
     }
 
-    private void Switch(ChangeEventArgs args)
+    private static readonly string[] Formats = ["G", "C2", "N2", "P2"];
+
+    private string FormatLabel(string format) => format switch
     {
-        if (int.TryParse(args.Value?.ToString(), out int index) && (uint)index < Book.Sheets.Count)
+        "C2" => Texts.SheetCurrency,
+        "N2" => Texts.SheetNumber,
+        "P2" => Texts.SheetPercent,
+        _ => Texts.SheetGeneral
+    };
+
+    private void Switch(int index)
+    {
+        if ((uint)index < Book.Sheets.Count)
         {
             _index = index;
             BindSheet();
@@ -76,7 +86,7 @@ public partial class OmniSpreadsheet
     private Task Fill() => UpdateAsync(() => Sheet.Fill(Address, new(_range.Bottom, _range.Right - 1)));
     private Task Undo() => UpdateAsync(Sheet.Undo);
     private Task Redo() => UpdateAsync(Sheet.Redo);
-    private Task SetFormat(ChangeEventArgs args) => UpdateAsync(() => Sheet.Format(Address, args.Value?.ToString() ?? "G"));
+    private Task SetFormat(string format) => UpdateAsync(() => Sheet.Format(Address, format));
     private Task Merge() => UpdateAsync(() =>
     {
         if (_range.Top != _range.Bottom) throw new InvalidOperationException("#REF!");

@@ -56,3 +56,11 @@
     border-color: var(--omni-accent);
     border-style: solid;
 }
+@media (pointer: coarse) {
+    .omni-pivot-config summary,
+    .omni-pivot-toggle {
+        min-inline-size: 36px;
+        min-block-size: 36px;
+        flex-shrink: 0;
+    }
+}

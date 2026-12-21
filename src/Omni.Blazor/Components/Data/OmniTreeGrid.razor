@@ -54,6 +54,7 @@
                     }
                     else
                     {
+                        var tabStop = ResolveTabStop();
                         @foreach (var row in Rows)
                         {
                             <tr @key="row.Key"
@@ -62,14 +63,15 @@
                                 aria-level="@(row.Level + 1)"
                                 aria-expanded="@ExpandedAria(row)"
                                 aria-selected="@(IsSelected(row.Item) ? "true" : "false")"
-                                tabindex="@RowTabIndex(row)"
+                                tabindex="@(Equals(tabStop, row.Key) ? 0 : -1)"
+                                @onfocus="@(() => _focusedRow = row.Key)"
                                 @onclick="@(() => SelectAsync(row.Item))"
                                 @ondblclick="@(() => RowDoubleClickAsync(row))"
                                 @onkeydown="@(args => RowKeyDownAsync(row, args))">
                                 @foreach (var column in _columns)
                                 {
                                     var isAnchor = ReferenceEquals(column, HierarchyColumn);
-                                    <td @key="column"
+                                    <td @key="column" @onkeydown:stopPropagation
                                         role="gridcell"
                                         class="@column.AlignmentClass">
                                         @if (isAnchor)
