@@ -366,6 +366,7 @@ Parameters:
 - `AutoCollapseGroupsThreshold`: int — Acima de quantos grupos de primeiro nível o agrupamento nasce COLAPSADO. Default 100. Sem isso, o primeiro render depois de arrastar uma coluna é sempre o conjunto inteiro aberto — agrupar 200 mil linhas por dia significa achatar as 200 mil de uma vez só para o usuário fechar tudo em seguida. Valores <= 0 desligam o auto-colapso.
 - `AutoFocusSearch`: bool — Puts focus in the search box on first render. Meant for a grid that opens inside a dialog, where the user's first act is to type.
 - `CellClass`: Func<TItem, int, string> — Returns additional CSS classes for a row and logical column.
+- `CellFormat`: Func<TItem, int, GridCellFormat> — Decorate flat cells using their logical index. Provide indicator text to explain color cues.
 - `CellSpan`: Func<TItem, int, int> — Horizontal span for a flat data cell. Zero skips covered cells. Disable column virtualization while merging.
 - `Children`: Func<TItem, IEnumerable<TItem>> — Synchronous child selector that enables hierarchy mode for in-memory trees.
 - `ChildrenProvider`: HierarchyChildrenProvider<TItem> — Asynchronous, cancellable child source that enables lazy hierarchy mode.
@@ -387,6 +388,7 @@ Parameters:
 - `ExportFilename`: string — Nome do arquivo gerado pelo export CSV. Default "export.csv".
 - `ExportProvider`: GridExportProvider<TItem> — Optional streaming source used only by CSV export. When omitted, the grid pages through DataProvider or exports its in-memory source.
 - `ExportTextPolicy`: CsvTextPolicy {SpreadsheetSafe | PreserveText} — SpreadsheetSafe neutralizes formula-like text in CSV. PreserveText exports exact text for trusted machine consumers.
+- `FillSeries`: bool — Extend two numeric seed cells as an arithmetic series in a single row or column.
 - `FilterSchema`: DataFilterSchema<TItem> — Schema used to validate and evaluate AdvancedFilter.
 - `FrozenRows`: int — Number of leading fixed-height rows pinned below the header for flat, nonvirtual pages.
 - `GroupLimitReachedText`: string — Aviso exibido quando MaxGroups é atingido; {0} é o teto.
@@ -424,6 +426,7 @@ Parameters:
 - `RowClass`: Func<TItem, string> — Função opcional que retorna classes CSS extras por linha — útil para destacar linhas específicas (ex: "linha atual", "registro com pendência"). Aplicado em conjunto com as classes internas (selecionado, edição, etc.).
 - `RowHeight`: float — Altura fixa (px) por linha quando virtualize ativo. Default 44.
 - `RowSelectable`: Func<TItem, bool> — Optional predicate for single selection. Keyboard navigation skips rows that return false and exposes them as aria-disabled; row clicks still raise OnRowClick.
+- `RowTone`: Func<TItem, GridTone> — Select a semantic tone for each data row.
 - `Schema`: DataGridSchema<TItem> — Optional immutable typed schema. Schema columns are rendered before declarative Columns and its structural feature defaults take precedence while supplied.
 - `SearchCursorNavigation`: bool — Lets the search box drive a row cursor: arrows move it, Enter activates the row, and focus never leaves the input — so typing keeps filtering no matter where the cursor is. This is the WAI-ARIA combobox pattern, and it is what a lookup dialog needs: AllowKeyboardNavigation moves DOM focus onto the rows instead, which is right for a standalone grid but would swallow the next keystroke here.
 - `SearchPlaceholder`: string — Placeholder do campo de busca. Default "Buscar...".
@@ -433,6 +436,8 @@ Parameters:
 - `ShowAggregateRow`: bool — Renderiza uma linha de agregação (<tfoot>) somando/contando/etc. colunas que definam Aggregate. Em modo server-side, valores vêm de Aggregates; client-side, calculados sobre o dataset filtrado completo (não só a página atual).
 - `ShowFilterBuilder`: bool — Show the visual query editor when FilterSchema is provided.
 - `ShowGroupFooters`: bool — Renders a per-group aggregate footer row (reuses each column's Aggregate). Requires aggregated columns.
+- `ShowSelectionSummary`: bool — Display count, sum, average and extrema for selected numbers, including valid staged values.
+- `SpreadsheetNavigation`: bool — Enable spreadsheet navigation within mounted cells. Tab advances horizontally, Enter vertically. Shift reverses direction.
 - `ValidateBatchAsync`: Func<IReadOnlyList<DataGridCellChange<TItem>>, CancellationToken, ValueTask<IReadOnlyDictionary<ValueTuple<int, int>, string>>> — Validate the complete draft before saving. Return errors by zero-based cell address. Cancelled when the draft expires.
 - `ValidateCell`: Func<DataGridCellChange<TItem>, string> — Validate each staged cell. Return a message to block commit while retaining the editable draft.
 - `ValidatePaste`: Func<IReadOnlyList<DataGridCellChange<TItem>>, string> — Validate the complete proposed rectangle without mutating rows. Return null to accept or an explanation to reject. Required for paste.
@@ -478,6 +483,7 @@ Parameters:
 - `AggregateProperty`: Func<TItem, decimal> — Selector específico p/ agregação (default: usa Property).
 - `CanHide`: bool — Whether the user can hide this column via the visibility menu. Default true.
 - `DistinctFilter`: bool — Search and select multiple distinct non-null keys. Requires Equals. For remote data supply FilterOptionsProvider or FilterSelectOptions.
+- `FilterCountsProvider`: Func<GridState<TItem>, OmniItemsRequest, CancellationToken, ValueTask<OmniItemsPage<GridFilterOption>>> — Searchable paged counts for DistinctFilter. The query excludes this column. Use ParseFilterKey for non-string keys.
 - `FilterOperators`: FilterOperator[] — Override dos operadores oferecidos (default depende de FilterType).
 - `FilterOptionsProvider`: OmniItemsProvider<object> — Cancellable paged distinct values for a Select filter. Mutually exclusive with FilterSelectOptions.
 - `FilterSelectOptions`: IEnumerable<object> — Opções para FilterType=Select.
@@ -952,6 +958,7 @@ Parameters:
 - `MaxCells`: int — Maximum materialized cells including measures. Default 100,000.
 - `MaxDataItems`: int — Maximum input records aggregated locally. Default 50,000.
 - `MaxDimensions`: int — Maximum dimension depth across both axes. Default 8.
+- `ShowChart`: bool — Show a paged chart of local row totals with a measure selector. Missing values are omitted.
 - `ShowColumnTotals`: bool — Shows a bottom totals row (per measure, per column group) + grand total.
 - `ShowRowTotals`: bool — Shows a right-hand totals column (per measure, per row group).
 - `TotalsText`: string — Label of the totals column/row headers.

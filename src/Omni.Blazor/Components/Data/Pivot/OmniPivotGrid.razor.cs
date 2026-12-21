@@ -34,6 +34,9 @@ public partial class OmniPivotGrid<TItem>
     /// <summary>Value/measure declarations (<c>OmniPivotValue</c>).</summary>
     [Parameter] public RenderFragment? Values { get; set; }
 
+    /// <summary>Show a paged chart of local row totals with a measure selector. Missing values are omitted.</summary>
+    [Parameter] public bool ShowChart { get; set; }
+
     /// <summary>Shows a right-hand totals column (per measure, per row group).</summary>
     [Parameter] public bool ShowRowTotals { get; set; }
 
@@ -287,7 +290,13 @@ public partial class OmniPivotGrid<TItem>
             var rowTotals = new object?[V];
             for (int vi = 0; vi < V; vi++) rowTotals[vi] = rowTotal[ri][vi].Finalize(Function(_values[vi]));
 
-            _bodyRows.Add(new PivotBodyRow { Headers = headers, Values = values, RowTotals = rowTotals });
+            _bodyRows.Add(new PivotBodyRow
+            {
+                Headers = headers,
+                Values = values,
+                RowTotals = rowTotals,
+                ChartCategory = ShowChart ? string.Join(" / ", path.Select(n => n.Field.KeyText(n.Key))) : ""
+            });
         }
     }
 
@@ -371,4 +380,23 @@ public partial class OmniPivotGrid<TItem>
 
     // Orders group keys: nulls last, then natural (IComparable) or string.
 
+
+    private const int ChartPageSize = 12;
+    private int _chartPage;
+    private int _chartMeasure;
+    private int ChartOffset => Math.Min(_chartPage, Math.Max(0, _bodyRows.Count - 1) / ChartPageSize) * ChartPageSize;
+    private int ChartMeasure => Math.Clamp(_chartMeasure, 0, _values.Count - 1);
+
+    private ChartSeries BuildChartSeries(int offset, int measure) => new()
+    {
+        Type = ChartSeriesType.Column,
+        Title = _values[measure].GetTitle(),
+        Points = _bodyRows.Skip(offset).Take(ChartPageSize)
+            .Where(row => row.RowTotals[measure] is not null)
+            .Select(row => new ChartDataPoint
+            {
+                Category = row.ChartCategory,
+                Value = Convert.ToDouble(row.RowTotals[measure], CultureInfo.InvariantCulture)
+            }).ToArray()
+    };
 }

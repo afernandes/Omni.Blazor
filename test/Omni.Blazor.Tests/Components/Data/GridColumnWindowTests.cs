@@ -474,4 +474,23 @@ public sealed class GridColumnWindowTests : TestContextBase
         Assert.True(token.IsCancellationRequested);
         Assert.False(saved);
     }
+
+    [Fact]
+    public async Task GridFill_TwoSeeds_ExtendsSeriesAndSummarizesUniqueDraftValues()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.Columns, Columns()).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowMultipleRanges, true).Add(g => g.AllowBatchEditing, true)
+            .Add(g => g.AllowFillHandle, true).Add(g => g.FillSeries, true).Add(g => g.ShowSelectionSummary, true)
+            .Add(g => g.ValidatePaste, _ => null).Add(g => g.CellsPasted, _ => { }));
+        var version = int.Parse(grid.Find(".omni-grid-scroller").GetAttribute("data-range-version")!);
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 2)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("2\t5"));
+        await grid.InvokeAsync(() => grid.Instance.GridFill(version, 0, 4));
+        await grid.InvokeAsync(() => grid.Instance.GridSelectCells(version, 0, 2, 0, 4, true));
+        var summary = grid.Instance.GetSelectionSummary()!;
+        Assert.Equal(new GridRangeSummary(4, 26, 2, 11), summary);
+        Assert.Equal(6.5m, summary.Average);
+        Assert.Contains("26", grid.Find(".omni-grid-summary").TextContent);
+    }
 }

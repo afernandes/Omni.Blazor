@@ -187,11 +187,26 @@ public partial class OmniDataGrid<TItem>
         await SelectRangeAsync(new(row, column, row, column));
     }
 
+    /// <summary>Enable spreadsheet navigation within mounted cells. Tab advances horizontally, Enter vertically. Shift reverses direction.</summary>
+    [Parameter] public bool SpreadsheetNavigation { get; set; }
+
+    /// <summary>Extend two numeric seed cells as an arithmetic series in a single row or column.</summary>
+    [Parameter] public bool FillSeries { get; set; }
+
     private async Task EditKeyAsync(KeyboardEventArgs args)
     {
         if (_pasting || args.IsComposing) return;
         if (args.Key == "Escape") _editor = _invalidCell = null;
-        if (args.Key == "Enter") await FinishEditAsync();
+        if (_editor is not { } current || args.AltKey || args.CtrlKey || args.MetaKey ||
+            (args.Key != "Enter" && (args.Key != "Tab" || !SpreadsheetNavigation))) return;
+        var version = _rangeVersion;
+        await FinishEditAsync();
+        if (_editor.HasValue || !SpreadsheetNavigation || version != _rangeVersion || _disposeState != 0) return;
+        int delta = args.ShiftKey ? -1 : 1;
+        int row = current.Row + (args.Key == "Enter" ? delta : 0);
+        int column = current.Column + (args.Key == "Tab" ? delta : 0);
+        if ((uint)row < _view.Count && (uint)column < _logicalColumns.Length)
+            await SelectRangeAsync(new(row, column, row, column));
     }
 
     private async Task FinishEditAsync()
@@ -212,6 +227,13 @@ public partial class OmniDataGrid<TItem>
         }
 
         var version = _rangeVersion;
+        if (AllowBatchEditing && ValidateCell?.Invoke(new(_view[address.Row], address.Row, address.Column,
+            _logicalColumns[address.Column].ResolvedPropertyName, _inputText)) is { Length: > 0 } message)
+        {
+            _invalidCell = address;
+            await PasteRejected.InvokeAsync(message);
+            return;
+        }
         var applied = await PasteAtAsync(_inputText, new(address.Row, address.Column, address.Row, address.Column));
         if (version == _rangeVersion && applied) _editor = null;
     }
@@ -228,6 +250,12 @@ public partial class OmniDataGrid<TItem>
             await PasteRejected.InvokeAsync("size");
             return;
         }
+        bool horizontal = source.Bottom == source.Top && row == source.Top && source.Right == source.Left + 1;
+        bool vertical = source.Left == source.Right && column == source.Left && source.Bottom == source.Top + 1;
+        decimal first = 0, second = 0;
+        bool sequence = FillSeries && (horizontal || vertical) &&
+            decimal.TryParse(ReadCell(source.Top, source.Left), System.Globalization.NumberStyles.Number, FormattingCulture, out first) &&
+            decimal.TryParse(ReadCell(source.Bottom, source.Right), System.Globalization.NumberStyles.Number, FormattingCulture, out second);
         var text = new System.Text.StringBuilder();
         for (int r = area.Top; r <= row; r++)
         {
@@ -237,6 +265,19 @@ public partial class OmniDataGrid<TItem>
                 if (c > area.Left) text.Append('\t');
                 var value = ReadCell(area.Top + (r - area.Top) % (source.Bottom - area.Top + 1),
                     area.Left + (c - area.Left) % (source.Right - area.Left + 1));
+                if (sequence && (r > source.Bottom || c > source.Right))
+                {
+                    try
+                    {
+                        var step = horizontal ? c - source.Left : r - source.Top;
+                        value = (first + step * (second - first)).ToString(FormattingCulture);
+                    }
+                    catch (OverflowException)
+                    {
+                        await PasteRejected.InvokeAsync("overflow");
+                        return;
+                    }
+                }
                 if (value.Length > MaxCharacters - text.Length)
                 {
                     await PasteRejected.InvokeAsync("size");
@@ -324,4 +365,21 @@ public partial class OmniDataGrid<TItem>
             if (_disposeState == 0) StateHasChanged();
         }
     }
+
+    /// <summary>Select a semantic tone for each data row.</summary>
+    [Parameter] public Func<TItem, GridTone>? RowTone { get; set; }
+
+    /// <summary>Decorate flat cells using their logical index. Provide indicator text to explain color cues.</summary>
+    [Parameter] public Func<TItem, int, GridCellFormat?>? CellFormat { get; set; }
+
+    private static string? ToneName(GridTone? tone) => tone switch
+    {
+        GridTone.Positive => "positive",
+        GridTone.Attention => "attention",
+        GridTone.Negative => "negative",
+        _ => null
+    };
+
+    private static string BarWidth(decimal value) =>
+        FormattableString.Invariant($"inline-size:{Math.Clamp(value, 0m, 100m)}%");
 }

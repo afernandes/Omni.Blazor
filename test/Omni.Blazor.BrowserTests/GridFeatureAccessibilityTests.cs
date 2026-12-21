@@ -35,9 +35,11 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
                 new System.Text.RegularExpressions.Regex(@"width:\s*100px"));
             await AuditAsync(grid);
             var menu = grid.Locator("th .omni-popover-trigger button").First;
+            await BrowserFixture.PositionControlAsync(menu);
             await menu.PressAsync("Enter");
             var descending = grid.GetByRole(AriaRole.Menuitem).Nth(1);
             await Expect(descending).ToBeVisibleAsync();
+            Assert.True(await descending.EvaluateAsync<bool>("item => !!item.closest('[data-tvs-pos-init]')"));
             await descending.ClickAsync(new() { Timeout = 5000 });
             await Expect(grid.Locator("tbody tr").First).ToContainTextAsync("Leite");
             await Expect(descending).ToHaveCountAsync(0);
@@ -125,5 +127,25 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
         await Expect(panel).ToHaveCountAsync(0);
         await catalog.Locator(".omni-grid-builder summary").ClickAsync();
         await AuditAsync(catalog.Locator(".omni-grid-builder"));
+    }
+
+    [Fact]
+    public async Task ExportPdfAsync_PagedReport_DownloadsNamedDocument()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var report = page.GetByTestId("grid-report");
+        await Expect(report.Locator("tbody tr")).ToHaveCountAsync(5);
+        var download = await page.RunAndWaitForDownloadAsync(() =>
+            report.GetByRole(AriaRole.Button, new() { Name = "Baixar relatório PDF" }).ClickAsync());
+        Assert.Equal("vendas.pdf", download.SuggestedFilename);
+        await using var stream = await download.CreateReadStreamAsync();
+        using var reader = new StreamReader(stream);
+        var pdf = await reader.ReadToEndAsync(Xunit.TestContext.Current.CancellationToken);
+        Assert.StartsWith("%PDF-", pdf);
+        Assert.Contains(Convert.ToHexString("505,00"u8), pdf);
+        Assert.EndsWith("%%EOF", pdf.TrimEnd());
     }
 }

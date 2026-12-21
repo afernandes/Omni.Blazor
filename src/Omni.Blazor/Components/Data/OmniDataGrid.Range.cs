@@ -199,4 +199,45 @@ public partial class OmniDataGrid<TItem>
             _pasting = false;
         }
     }
+
+    /// <summary>Display count, sum, average and extrema for selected numbers, including valid staged values.</summary>
+    [Parameter] public bool ShowSelectionSummary { get; set; }
+
+    /// <summary>Summarize unique numeric cells. Return null when no range is selected or the sum overflows.</summary>
+    public GridRangeSummary? GetSelectionSummary()
+    {
+        if (!RangeEnabled || _range is null) return null;
+        var seen = new HashSet<(int, int)>();
+        decimal sum = 0;
+        decimal? min = null, max = null;
+        int count = 0;
+        foreach (var range in SelectedRanges)
+        {
+            for (var row = range.Top; row <= range.Bottom; row++)
+            {
+                for (var column = range.Left; column <= range.Right; column++)
+                {
+                    if (!seen.Add((row, column)) || GetCellError(row, column) is not null) continue;
+                    decimal number;
+                    if (_draft[row, column] is { } text)
+                    {
+                        if (!decimal.TryParse(text, System.Globalization.NumberStyles.Number, FormattingCulture, out number)) continue;
+                    }
+                    else
+                    {
+                        var value = _logicalColumns[column].Property?.Invoke(_view[row]);
+                        if (value is not (byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal)) continue;
+                        try { number = Convert.ToDecimal(value, FormattingCulture); }
+                        catch (OverflowException) { continue; }
+                    }
+                    try { sum += number; }
+                    catch (OverflowException) { return null; }
+                    min = min.HasValue ? Math.Min(min.Value, number) : number;
+                    max = max.HasValue ? Math.Max(max.Value, number) : number;
+                    count++;
+                }
+            }
+        }
+        return new(count, sum, min, max);
+    }
 }

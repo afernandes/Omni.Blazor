@@ -300,6 +300,12 @@
   <data name="PivotMax" xml:space="preserve">
     <value>Máximo</value>
   </data>
+  <data name="GridSummary" xml:space="preserve">
+    <value>Resumo da seleção</value>
+  </data>
+  <data name="PivotChart" xml:space="preserve">
+    <value>Gráfico dos totais por grupo</value>
+  </data>
   <data name="PivotRows" xml:space="preserve">
     <value>Linhas</value>
   </data>

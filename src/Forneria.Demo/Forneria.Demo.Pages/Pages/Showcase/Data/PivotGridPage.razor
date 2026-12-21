@@ -45,14 +45,14 @@
         </ShowcaseSection>
         <ShowcaseSection Title="BÁSICO — CATEGORIA × ANO"
                          Description="Abra o painel de dados e mova Categoria e Ano entre os eixos por arraste ou pelos botões. Confira a soma e os totais."
-                         Code="@(@"<OmniPivotGrid Data=""@_sales"" TItem=""Sale"" ShowRowTotals ShowColumnTotals AllowConfiguration>
+                         Code="@(@"<OmniPivotGrid Data=""@_sales"" TItem=""Sale"" ShowRowTotals ShowColumnTotals AllowConfiguration ShowChart>
     <Rows>    <OmniPivotRow TItem=""Sale"" Value=""@(x => x.Category)"" Title=""Categoria"" /> </Rows>
     <Columns> <OmniPivotColumn TItem=""Sale"" Value=""@(x => x.Year)"" Title=""Ano"" />        </Columns>
     <Values>  <OmniPivotValue TItem=""Sale"" Value=""@(x => x.Amount)"" Title=""Total""
                                Aggregate=""AggregateFunction.Sum"" FormatString=""{0:C0}"" /> </Values>
 </OmniPivotGrid>")">
             <div>
-                <OmniPivotGrid Data="@_sales" TItem="Sale" ShowRowTotals ShowColumnTotals AllowConfiguration LayoutKey="sales-demo">
+                <OmniPivotGrid Data="@_sales" TItem="Sale" ShowRowTotals ShowColumnTotals AllowConfiguration ShowChart LayoutKey="sales-demo">
                     <Rows>
                         <OmniPivotRow TItem="Sale" Value="@(x => x.Category)" Title="Categoria" />
                     </Rows>

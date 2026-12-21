@@ -149,4 +149,11 @@ public partial class DataGridWindow
         "busy" => "Já existe uma colagem em andamento.",
         _ => error
     };
+
+    private static GridCellFormat? StockFormat(StockPlanRow row, int column)
+    {
+        if (column < 1 || column > StockPlanRow.Stores) return null;
+        int units = row[column - 1];
+        return units == 0 ? new(GridTone.Negative, 0, "Falta") : new(BarPercent: units * 2m);
+    }
 }

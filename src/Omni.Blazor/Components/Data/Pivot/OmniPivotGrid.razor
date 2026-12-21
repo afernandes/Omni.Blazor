@@ -157,6 +157,33 @@
     }
     else
     {
+        @if (ShowChart && _values.Count > 0 && _bodyRows.Count > 0)
+        {
+            var offset = ChartOffset;
+            var series = BuildChartSeries(offset, ChartMeasure);
+            <section class="omni-pivot-chart" aria-label="@Texts.PivotChart">
+                @if (_values.Count > 1)
+                {
+                    <OmniSelect TValue="int" Items="@Enumerable.Range(0, _values.Count)" Value="@ChartMeasure"
+                                TextSelector="@(i => _values[i].GetTitle())" Clearable="false" AriaLabel="@Texts.PivotChart"
+                                ValueChanged="@(i => _chartMeasure = i)" />
+                }
+                @if (series.Points.Any())
+                {
+                    <OmniChart Series="@(new[] { series })" Height="260px" AriaLabel="@($"{Texts.PivotChart} · {series.Title}")" />
+                }
+                else
+                {
+                    <div>@(EmptyText ?? Texts.NoRecords)</div>
+                }
+                @if (_bodyRows.Count > ChartPageSize)
+                {
+                    <OmniButton Disabled="@(offset == 0)" OnClick="@(_ => _chartPage = offset / ChartPageSize - 1)">@Texts.Previous</OmniButton>
+                    <span role="status">@(offset + 1)–@Math.Min(offset + ChartPageSize, _bodyRows.Count) / @_bodyRows.Count</span>
+                    <OmniButton Disabled="@(offset + ChartPageSize >= _bodyRows.Count)" OnClick="@(_ => _chartPage = offset / ChartPageSize + 1)">@Texts.Next</OmniButton>
+                }
+            </section>
+        }
         <div class="omni-pivot-scroll">
             <table class="omni-pivot-table">
                 <thead class="omni-pivot-head">

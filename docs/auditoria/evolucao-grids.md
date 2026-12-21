@@ -110,3 +110,47 @@ dotnet run --file docs/auditoria/evidencias/grid-compare.cs -c Release -p:RunAna
 | 4 × 500 | Sim | 13 / 23 | 4,34 / 27,14 | 1.350.064 / 2.550.616 |
 
 O ensaio usa Radzen.Blazor 13.8.1 e o projeto Omni local, com duas montagens de aquecimento e mediana de sete amostras por cenário. Cada montagem usa um contexto novo, a mesma lista em memória, um inteiro repetido em colunas de 100 px, sem paginação. A medição inclui bUnit e as alocações do processo via `GC.GetTotalAllocatedBytes(true)`. O resultado descreve a montagem inicial com interop simulado. A virtualização monta janelas de tamanhos diferentes. Não é uma medição de memória retida, fluidez durante rolagem ou pintura no navegador.
+
+### Lotes 27 a 29 — janela, montagem e retenção no navegador
+
+O teste de 500 colunas em RTL a 125% instala o observador antes de iniciar a rolagem e registra dez transições por execução. O limite continua em cinco segundos. A intermitência anterior do Firefox não teve causa isolada. A instrumentação mede o aparecimento da coluna no DOM, sem alterar o cálculo da janela.
+
+Para repetir o ensaio local, instale o Chromium do Python Playwright e execute na raiz do repositório.
+
+```powershell
+dotnet build benchmarks/GridBrowser -c Release
+python benchmarks/GridBrowser/measure.py
+```
+
+O [registro bruto](evidencias/grid-browser.json) usa Chromium, Blazor Server local, 50 linhas, 20 colunas de 100 px e área de 1.000 px. Em cada configuração, cinco montagens de aquecimento antecedem cem medições. O cronômetro inclui o transporte até o servidor, a exibição das 50 linhas e dois quadros do navegador. A janela horizontal ainda pode se ajustar depois da amostra.
+
+| Grade | Janela horizontal | Colunas montadas | Mediana (ms) | P95 (ms) |
+|---|---|---|---|---|
+| Omni | Desligada | 20 | 52,50 | 58,50 |
+| Radzen 13.8.1 | Desligada | 20 | 77,70 | 90,50 |
+| Omni | Ligada | 15 | 48,55 | 58,90 |
+| Radzen 13.8.1 | Ligada | 14 ou 20 | 61,10 | 78,50 |
+
+Após desmontagem e coleta nos ciclos 5, 25, 55 e 105, uma instância removida permanecia viva em cada amostra. Nós do DOM e ouvintes permaneceram estáveis. O heap JS cresceu modestamente. A memória gerenciada inclui o processo inteiro. O ensaio cobre montagem e desmontagem na mesma rota e não descarta vazamentos em sessões mais longas ou navegação entre páginas.
+
+### Lotes 30 a 36 — uso no Showcase
+
+| Lote | Como conferir | Comportamento esperado |
+|---|---|---|
+| 30 | Em Projeção por período, abra o menu do cabeçalho por teclado e ordene. | Ações alinhadas à extremidade, filtro ativo destacado e foco visível. |
+| 31 | Em Relatório por categoria, abra o filtro de categoria. | Café (60) e Chá (40). `FilterCountsProvider` recebe busca, página, cancelamento e os demais filtros. A chave original é preservada. |
+| 32 | Em Planejamento de estoque, examine as quantidades. | `RowTone` e `CellFormat` permitem realce semântico, indicador textual e barra limitada a 0–100%. |
+| 33 | Ative a edição e use F2, Tab, Enter, Shift ou Escape. Arraste duas sementes numéricas. | `SpreadsheetNavigation` e `FillSeries` são opcionais. A série aritmética avança em uma linha ou coluna. |
+| 34 | Selecione blocos sobrepostos. | `ShowSelectionSummary` exibe quantidade, soma, média, mínimo e máximo. Cada célula numérica válida conta uma vez, inclusive alterações em lote. |
+| 35 | Baixe o PDF em Relatório por categoria. | As 100 linhas geram cinco páginas com cabeçalhos repetidos, subtotais 183,00 e 322,00 e total 505,00. |
+| 36 | Em PivotGrid, altere a medida, agregação, filtro ou hierarquia. | `ShowChart` usa os totais locais por linha em páginas de até 12 grupos. Valores ausentes são omitidos. O provedor remoto de agregados permanece tabular. |
+
+O pacote opcional Omni.Blazor.Reporting disponibiliza `await grid.ExportPdfAsync(stream, new GridPdfOptions("Vendas") { GroupColumn = 0, SumColumns = [2] })`. Posições começam em zero e seguem a ordem exportada. O relatório A4 paisagem usa Courier com WinAnsi, soma em decimal e mantém o fluxo aberto. Rejeita texto sem representação em Windows-1252, linhas maiores que a página, mais de 12 colunas, tabelas acima do orçamento da grade (até 100 mil células) e conteúdo de páginas acima de 32 MiB.
+
+### Regressão dos lotes 27 a 36
+
+- Compilação Release dos hosts Server e WebAssembly sem avisos ou erros. Suíte .NET com 3.186 aprovações e 49 testes Python de verificação do repositório.
+- Matriz acumulada por cenário em Chromium, Firefox e WebKit nos dois hosts. As 12 verificações de janela e entrega de viewport e as cinco de ferramentas interativas, catálogo e download passaram nas seis combinações, incluindo reexecuções. Foram usadas execuções parciais durante os ajustes, sem uma rodada única da matriz completa após a última mudança.
+- No WebKit, o menu chegou a se deslocar cerca de 33 px na abertura. A grade passou a ocultá-lo até o posicionamento. O clique ainda falhou em ambos os hosts antes de estabilizar a rolagem inicial no teste. Após posicionar o botão antes de Enter, os cinco cenários de ferramentas passaram nos dois hosts. O teste mantém o clique real e exige Leite na primeira linha.
+- No Firefox WebAssembly, o primeiro clique no agrupamento do catálogo estreito excedeu 15 segundos em execução concorrente. O cenário isolado passou com o mesmo limite. Causa em aberto. As dez transições de 500 colunas em RTL nessa execução levaram de 102 a 230 ms.
+- No Chromium Server, o PyMuPDF leu o download sem reparo e confirmou cinco páginas, acentos, cabeçalhos, subtotais e total. Os demais navegadores verificam o nome, a assinatura, o total codificado e o encerramento do PDF.

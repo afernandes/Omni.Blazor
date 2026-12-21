@@ -37,9 +37,9 @@
                 <OmniButton OnClick="RedoDraft">Refazer rascunho</OmniButton>
             }
         </div>
-        <p>F2 ou clique duplo edita uma célula. Enter aceita e Escape cancela. Ctrl adiciona intervalos. Arraste o canto da seleção para preencher. Os totais usam os valores confirmados.</p>
-        <OmniDataGrid @ref="_grid" AllowCellEditing AllowBatchEditing="@_batch" AllowFillHandle AllowMultipleRanges
-                      ColumnGroup="Region" FrozenRows="1" CellClass="StockClass"
+        <p>F2 ou clique duplo edita uma célula. Tab avança, Enter desce e Escape cancela. Shift inverte a direção. Ctrl adiciona intervalos. Arraste o canto da seleção para preencher. Os totais usam os valores confirmados.</p>
+        <OmniDataGrid @ref="_grid" AllowCellEditing SpreadsheetNavigation FillSeries ShowSelectionSummary AllowBatchEditing="@_batch" AllowFillHandle AllowMultipleRanges
+                      ColumnGroup="Region" FrozenRows="1" CellClass="StockClass" CellFormat="StockFormat"
                       TItem="StockPlanRow" Data="@_rows" AllowSorting="false" AllowPaging="false" Height="360px"
                       Virtualize="@_vertical" VirtualizeColumns="@_horizontal" ColumnOverscan="180"
                       AllowColumnResize AllowCellRange AriaLabel="Quantidades por loja"

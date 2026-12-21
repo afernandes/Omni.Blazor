@@ -118,10 +118,15 @@ public partial class OmniDataGrid<TItem>
         column.FilterSelector is not null ? column.FilterSelector(item) :
         column.Property is not null ? column.Property(item) : column.GetCellText(item);
 
+    internal GridState<TItem> FacetQuery(OmniDataGridColumn<TItem> column) =>
+        CreateExportState(0, 0) with { Filters = _filters.Where(pair => pair.Key != column).Select(pair => pair.Value).ToArray() };
+
+    private static object? FacetValue(object? option) => option is GridFilterOption facet ? facet.Key : option;
+
     private Dictionary<object, int>? Facets(OmniDataGridColumn<TItem> column)
     {
         if (!column.ShowFilterCounts || DataProvider is not null || Data is null ||
-            column.FilterOptionsProvider is not null || column.FilterSelectOptions is not null) return null;
+            column.DistinctProvider is not null || column.FilterSelectOptions is not null) return null;
         var counts = new Dictionary<object, int>();
         foreach (var item in FilterLocalRows(Data, column))
         {
@@ -135,6 +140,8 @@ public partial class OmniDataGrid<TItem>
 
     private string FacetText(object? key, Dictionary<object, int>? counts)
     {
+        if (key is GridFilterOption option)
+            return $"{option.Label ?? FilterOptionText(option.Key)} ({option.Count})";
         if (key is null || counts is null) return FilterOptionText(key);
         var text = key is "" ? Texts.FilterIsEmpty : FilterOptionText(key);
         return $"{text} ({counts.GetValueOrDefault(key)})";
@@ -142,7 +149,7 @@ public partial class OmniDataGrid<TItem>
 
     private IEnumerable<object>? DistinctKeys(OmniDataGridColumn<TItem> column)
     {
-        if (column.FilterOptionsProvider is not null) return null;
+        if (column.DistinctProvider is not null) return null;
         return (column.FilterSelectOptions ?? Data?.Select(item => FilterKey(column, item) ?? (column.ShowFilterCounts ? "" : null)).OfType<object>()
             ?? throw new InvalidOperationException("Remote distinct filters require an options source.")).Distinct().ToArray();
     }
@@ -191,7 +198,7 @@ public partial class OmniDataGrid<TItem>
             ColumnFilterType.Number => decimal.TryParse(text, NumberStyles.Float, culture, out var number) ? number : null,
             ColumnFilterType.Date => DateTime.TryParse(text, culture, DateTimeStyles.None, out var date) ? date.Date : null,
             ColumnFilterType.Boolean => bool.TryParse(text, out var flag) ? flag : null,
-            ColumnFilterType.Select when column.FilterOptionsProvider is not null =>
+            ColumnFilterType.Select when column.DistinctProvider is not null =>
                 column.ParseFilterKey is null ? text : column.ParseFilterKey(text),
             ColumnFilterType.Select => column.FilterSelectOptions?.FirstOrDefault(option => Convert.ToString(option, culture) == text),
             _ => text

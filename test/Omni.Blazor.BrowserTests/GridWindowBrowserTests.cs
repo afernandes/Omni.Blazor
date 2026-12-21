@@ -4,7 +4,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Omni.Blazor.BrowserTests;
 
 [Collection(BrowserCollection.Name)]
-public sealed class GridWindowBrowserTests(BrowserFixture fixture)
+public sealed class GridWindowBrowserTests(BrowserFixture fixture, ITestOutputHelper output)
 {
     [Theory]
     [InlineData(100, 1366, false)]
@@ -34,13 +34,14 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture)
         await actions.First.EvaluateAsync("e => e.click()");
         await editor.FillAsync("Alterado");
         await editor.BlurAsync();
-        await host.EvaluateAsync("e => e.scrollLeft = (e.dir === 'rtl' ? -1 : 1) * e.scrollWidth");
-        await Expect(host.Locator($"th[aria-colindex='{columns}']")).ToBeAttachedAsync();
-        Assert.InRange(await row.Locator("td[aria-colindex]").CountAsync(), 2, 34);
-        await Expect(editor).ToHaveValueAsync("Alterado");
-        await host.EvaluateAsync("e => e.scrollLeft = 0");
-        await Expect(host.Locator("th[aria-colindex='1']")).ToBeAttachedAsync();
-        await Expect(editor).ToHaveValueAsync("Alterado");
+        for (var cycle = 0; cycle < (rtl ? 5 : 1); cycle++)
+        {
+            await ScrollToEdgeAsync(host, columns, true);
+            Assert.InRange(await row.Locator("td[aria-colindex]").CountAsync(), 2, 34);
+            await Expect(editor).ToHaveValueAsync("Alterado");
+            await ScrollToEdgeAsync(host, 1, false);
+            await Expect(editor).ToHaveValueAsync("Alterado");
+        }
         await actions.Nth(1).EvaluateAsync("e => e.click()");
         await Expect(row).ToContainTextAsync("Café");
         await actions.First.EvaluateAsync("e => e.click()");
@@ -238,4 +239,54 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture)
                 return event.clipboardData.getData('text/plain');
             }
             """, content);
+
+    private async Task ScrollToEdgeAsync(ILocator host, int column, bool end)
+    {
+        // Observe the actual DOM commit before scrolling, independently of Playwright polling.
+        var elapsed = await host.EvaluateAsync<double>("""
+            (host, [column, end]) => new Promise((resolve, reject) => {
+                const start = performance.now();
+                const selector = 'th[aria-colindex="' + column + '"]';
+                const stop = () => { observer.disconnect(); clearTimeout(timeout); };
+                const check = () => {
+                    if (!host.querySelector(selector)) return;
+                    stop();
+                    resolve(performance.now() - start);
+                };
+                const observer = new MutationObserver(check);
+                observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-colindex'] });
+                const timeout = setTimeout(() => {
+                    stop();
+                    reject(new Error(JSON.stringify({ left: host.scrollLeft, width: host.clientWidth,
+                        total: host.scrollWidth, headers: [...host.querySelectorAll('th[aria-colindex]')].map(e => e.ariaColIndex) })));
+                }, 5000);
+                host.scrollLeft = end ? (host.dir === 'rtl' ? -1 : 1) * host.scrollWidth : 0;
+                check();
+            })
+            """, new object[] { column, end });
+        output.WriteLine($"column={column} elapsedMs={elapsed:F1}");
+        Assert.InRange(elapsed, 0, 5000);
+    }
+
+    [Fact]
+    public async Task Edit_TabAndEnter_MoveSelectionAndKeepFocus()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var plan = page.GetByTestId("stock-plan");
+        var host = plan.Locator(".omni-grid-scroller");
+        await host.Locator("td[data-range-row='0'][data-range-column='1']").ClickAsync();
+        await host.PressAsync("F2");
+        var input = host.Locator(".omni-grid-cell-editor");
+        await input.PressAsync("Tab");
+        await Expect(host).ToBeFocusedAsync();
+        await Expect(host).ToHaveAttributeAsync("data-range-end-column", "2");
+        await host.PressAsync("Enter");
+        await input.PressAsync("Enter");
+        await Expect(host).ToHaveAttributeAsync("data-range-end-row", "1");
+        await Expect(host).ToBeFocusedAsync();
+        await Expect(plan.Locator(".omni-grid-summary")).ToBeVisibleAsync();
+    }
 }

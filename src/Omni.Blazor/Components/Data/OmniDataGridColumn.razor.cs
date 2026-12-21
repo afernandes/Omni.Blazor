@@ -55,4 +55,25 @@ public partial class OmniDataGridColumn<TItem>
 
     /// <summary>For local distinct filters, count matching rows under other filters and combine null and empty strings.</summary>
     [Parameter] public bool ShowFilterCounts { get; set; }
+
+    /// <summary>Searchable paged counts for DistinctFilter. The query excludes this column. Use ParseFilterKey for non-string keys.</summary>
+    [Parameter]
+    public Func<GridState<TItem>, OmniItemsRequest, CancellationToken,
+        ValueTask<OmniItemsPage<GridFilterOption>>>? FilterCountsProvider
+    { get; set; }
+
+    internal OmniItemsProvider<object>? DistinctProvider => FilterCountsProvider is null ? FilterOptionsProvider : LoadCountsAsync;
+
+    private async ValueTask<OmniItemsPage<object>> LoadCountsAsync(OmniItemsRequest request, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (Parent is null || FilterCountsProvider is null || FilterOptionsProvider is not null || FilterSelectOptions is not null)
+            throw new InvalidOperationException("Counted filters require exactly one option source.");
+        var page = await FilterCountsProvider(Parent.FacetQuery(this), request, token);
+        token.ThrowIfCancellationRequested();
+        if (page.TotalCount < 0 || page.Items.Count > request.Take || page.Items.Any(x => x.Key is null || x.Count < 0) ||
+            page.Items.Select(x => x.Key).Distinct().Count() != page.Items.Count)
+            throw new InvalidOperationException("Invalid distinct counts page.");
+        return new OmniItemsPage<object>(page.Items, page.TotalCount);
+    }
 }

@@ -257,6 +257,7 @@
 
         @{ PrepareColumns(); IndexSelection(); }
         <div @ref="_scroller" tabindex="0" class="omni-grid-scroller"
+             data-sheet-navigation="@(CanEditCells && SpreadsheetNavigation ? "yes" : null)"
              data-edit-cells="@(CanEditCells ? "yes" : null)"
              data-pinned-rows="@(FrozenRows > 0 && !Virtualize ? FrozenRows : null)"
              data-virtual-rows="@(Virtualize ? "yes" : null)"
@@ -351,6 +352,7 @@
                             var hi = slot.Index;
                             <th @key="c" id="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
                                 aria-sort="@PrimarySortDirection(c)"
+                                data-filtered="@(_filters.ContainsKey(c) ? "true" : null)"
                                 @oncontextmenu:preventDefault="AllowColumnMenu"
                                 @oncontextmenu="@(() => SetMenu(c, true))"
                                 draggable="@(AllowColumnReorder ? "true" : null)"
@@ -394,10 +396,10 @@
                                 }
                                 @if (AllowColumnMenu)
                                 {
-                                    <span @onclick:stopPropagation="true">
+                                    <span class="omni-grid-heading-actions" @onclick:stopPropagation="true">
                                         <OmniPopover Open="@(_menuColumn == c)" OpenChanged="@(open => SetMenu(c, open))">
                                             <Trigger>
-                                                <OmniButton IconOnly Icon="more-horizontal" Size="ComponentSize.Sm"
+                                                <OmniButton IconOnly Icon="more-horizontal" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
                                                             aria-label="@($"{Texts.GridColumnMenu} {c.Title ?? c.ResolvedPropertyName}")"
                                                             aria-expanded="@(_menuColumn == c ? "true" : "false")" />
                                             </Trigger>
@@ -476,7 +478,8 @@
                                     {
                                         @c.FilterTemplate
                                         var counts = Facets(c);
-                                        <OmniMultiSelect TValue="object" Items="@(counts?.Keys ?? DistinctKeys(c))" ItemsProvider="@c.FilterOptionsProvider"
+                                        <OmniMultiSelect TValue="object" Items="@(counts?.Keys ?? DistinctKeys(c))" ItemsProvider="@c.DistinctProvider"
+                                                         ValueSelector="FacetValue" ItemsProviderFailed="@DataLoadFailed"
                                                          Searchable TextSelector="@(key => FacetText(key, counts))" Placeholder="@Texts.FilterPlaceholder"
                                                          aria-label="@($"{Texts.FilterPlaceholder} {c.Title ?? c.ResolvedPropertyName}")"
                                                          Value="@(_filters.GetValueOrDefault(c)?.Values)"
@@ -687,6 +690,19 @@
             </div>
         }
 
+        @if (ShowSelectionSummary && GetSelectionSummary() is { } summary)
+        {
+            <div class="omni-grid-summary" role="status" aria-label="@Texts.GridSummary">
+                <span>@Texts.PivotCount <strong>@summary.Count</strong></span>
+                <span>@Texts.PivotSum <strong>@summary.Sum.ToString(FormattingCulture)</strong></span>
+                @if (summary.Count > 0)
+                {
+                    <span>@Texts.PivotAverage <strong>@summary.Average?.ToString("0.####", FormattingCulture)</strong></span>
+                    <span>@Texts.PivotMin <strong>@summary.Minimum?.ToString(FormattingCulture)</strong></span>
+                    <span>@Texts.PivotMax <strong>@summary.Maximum?.ToString(FormattingCulture)</strong></span>
+                }
+            </div>
+        }
         @if (EffectivePaging && (_totalCount > ActivePageSize || PageSizeOptions is { Count: > 0 }))
         {
             <div class="omni-grid-footer">
@@ -2304,7 +2320,7 @@
         var isDetailExpanded = DetailTemplate is not null && _expanded.Contains(row);
         var anchorCol = HierarchyAnchorColumn;
         <tr @key="tr.Key"
-            class="@RowCss(row, isEditing, isSelected)"
+            class="@RowCss(row, isEditing, isSelected)" data-tone="@ToneName(RowTone?.Invoke(row))"
             data-skeleton-sizing="@ReserveSkeletonHeight"
             role="row"
             aria-level="@(level + 1)"
@@ -2434,7 +2450,7 @@
         var isExpanded = DetailTemplate is not null && _expanded.Contains(row);
         <tr @key="@(RemoteVirtualize ? KeySelector?.Invoke(row) ?? rowIndex : null)"
             data-remote-index="@(RemoteVirtualize ? rowIndex : null)"
-            class="@RowCss(row, isEditing, isSelected)"
+            class="@RowCss(row, isEditing, isSelected)" data-tone="@ToneName(RowTone?.Invoke(row))"
             data-skeleton-sizing="@ReserveSkeletonHeight"
             style="@(!Virtualize && rowIndex >= 0 && rowIndex < FrozenRows ? FormattableString.Invariant($"position:sticky;top:calc(var(--omni-grid-head-size, 44px) + {rowIndex * RowHeight}px);z-index:2;background:var(--omni-bg-elev)") : null)"
             role="@(FlatKeyboardNavigationEnabled ? "row" : null)"
@@ -2476,6 +2492,7 @@
                 }
                 var span = HasWindow || CellSpan is null ? 1 : CellSpan(row, slot.Index);
                 if (span <= 0) continue;
+                var format = CellFormat?.Invoke(row, slot.Index);
                 var error = GetCellError(rowIndex, slot.Index);
                 var errorId = error is null ? null : $"{Id}-error-{rowIndex}-{slot.Index}";
                 <td @key="c" colspan="@(span > 1 ? span : null)" role="@(FlatKeyboardNavigationEnabled || HasWindow || RangeEnabled ? "gridcell" : null)"
@@ -2484,9 +2501,18 @@
                     aria-selected="@(RangeEnabled ? (Selected(rowIndex, slot.Index) ? "true" : "false") : null)"
                     @onkeydown:stopPropagation="@(c.Template is not null || (isEditing && c.EditTemplate is not null))"
                     @onfocusin="@EditorFocus(c, isEditing)"
+                    data-tone="@ToneName(format?.Tone)"
                     data-draft="@(_draft[rowIndex, slot.Index] is null ? null : "true")"
                     aria-describedby="@errorId" aria-invalid="@(error is not null || _invalidCell == (rowIndex, slot.Index) ? "true" : null)"
                     class="@(CellClass is null ? CellCss(c) : CssBuilder.Default(CellCss(c)).AddClass(CellClass(row, slot.Index)).Build())" style="@CellStyle(c)">
+                    @if (format?.BarPercent is decimal percent)
+                    {
+                        <span class="omni-grid-bar" style="@BarWidth(percent)" aria-hidden="true"></span>
+                    }
+                    @if (format?.Indicator is { Length: > 0 } indicator)
+                    {
+                        <span class="omni-grid-indicator">@indicator</span>
+                    }
                     @if (CanEditCells && _editor == (rowIndex, slot.Index))
                     {
                         <input class="omni-grid-cell-editor" aria-label="@(c.Title ?? Texts.Edit)" @bind="_inputText" @bind:event="oninput"

@@ -1,0 +1,15 @@
+<section data-testid="grid-report">
+    <h3>Relatório por categoria</h3>
+    <p>Filtre as categorias pela quantidade de itens. O PDF inclui todas as páginas do resultado com subtotais e total geral.</p>
+    <OmniButton Text="Baixar relatório PDF" OnClick="@(_ => DownloadAsync())" />
+    <OmniDataGrid @ref="_grid" TItem="int" Data="@Rows" AllowPaging PageSize="5" AllowColumnFilter>
+        <Columns>
+            <OmniDataGridColumn TItem="int" Title="Categoria" PropertyName="Category" Property="@(x => Category(x))"
+                                Filterable DistinctFilter FilterCountsProvider="LoadCounts" />
+            <OmniDataGridColumn TItem="int" Title="Código" PropertyName="Code" Property="@(x => x)" />
+            <OmniDataGridColumn TItem="int" Title="Valor (R$)" PropertyName="Amount" Property="@(x => x / 10m)">
+                <Template Context="id">@((id / 10m).ToString("N2"))</Template>
+            </OmniDataGridColumn>
+        </Columns>
+    </OmniDataGrid>
+</section>

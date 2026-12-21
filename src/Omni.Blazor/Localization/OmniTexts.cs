@@ -352,6 +352,10 @@ public class OmniTexts
     public string PivotMin { get => Resolve(nameof(PivotMin), _valueForPivotMin); set => _valueForPivotMin = value; }
     private string _valueForPivotMax = "Máximo";
     public string PivotMax { get => Resolve(nameof(PivotMax), _valueForPivotMax); set => _valueForPivotMax = value; }
+    private string _valueForGridSummary = "Resumo da seleção";
+    public string GridSummary { get => Resolve(nameof(GridSummary), _valueForGridSummary); set => _valueForGridSummary = value; }
+    private string _valueForPivotChart = "Gráfico dos totais por grupo";
+    public string PivotChart { get => Resolve(nameof(PivotChart), _valueForPivotChart); set => _valueForPivotChart = value; }
     private string _valueForPivotRows = "Linhas";
     public string PivotRows { get => Resolve(nameof(PivotRows), _valueForPivotRows); set => _valueForPivotRows = value; }
     private string _valueForPivotOrder = "Ordenar linhas por";
@@ -1627,6 +1631,8 @@ public class OmniTexts
         PivotCount = "Count",
         PivotMin = "Minimum",
         PivotMax = "Maximum",
+        GridSummary = "Selection summary",
+        PivotChart = "Group totals chart",
         PivotRows = "Rows",
         PivotOrder = "Sort rows by",
         GridPageSize = "Rows per page",

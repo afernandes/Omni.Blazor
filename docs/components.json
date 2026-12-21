@@ -2993,6 +2993,13 @@
           "summary": "Returns additional CSS classes for a row and logical column."
         },
         {
+          "name": "CellFormat",
+          "kind": "parameter",
+          "type": "Func<TItem, int, GridCellFormat>",
+          "required": false,
+          "summary": "Decorate flat cells using their logical index. Provide indicator text to explain color cues."
+        },
+        {
           "name": "CellRangeChanged",
           "kind": "event",
           "type": "EventCallback<DataGridCellRange>",
@@ -3243,6 +3250,13 @@
           "type": "EventCallback<int>",
           "required": false,
           "summary": "Raised when an export reaches MaxExportRows."
+        },
+        {
+          "name": "FillSeries",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Extend two numeric seed cells as an arithmetic series in a single row or column."
         },
         {
           "name": "FilterSchema",
@@ -3567,6 +3581,13 @@
           "summary": "Optional predicate for single selection. Keyboard navigation skips rows that return false and exposes them as aria-disabled; row clicks still raise OnRowClick."
         },
         {
+          "name": "RowTone",
+          "kind": "parameter",
+          "type": "Func<TItem, GridTone>",
+          "required": false,
+          "summary": "Select a semantic tone for each data row."
+        },
+        {
           "name": "RowUpdated",
           "kind": "event",
           "type": "EventCallback<TItem>",
@@ -3649,6 +3670,20 @@
           "type": "bool",
           "required": false,
           "summary": "Renders a per-group aggregate footer row (reuses each column's Aggregate). Requires aggregated columns."
+        },
+        {
+          "name": "ShowSelectionSummary",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Display count, sum, average and extrema for selected numbers, including valid staged values."
+        },
+        {
+          "name": "SpreadsheetNavigation",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Enable spreadsheet navigation within mounted cells. Tab advances horizontally, Enter vertically. Shift reverses direction."
         },
         {
           "name": "ToolbarContent",
@@ -3814,6 +3849,13 @@
           "contextType": "TItem",
           "required": false,
           "summary": "Editor render fragment used when the row/cell is in edit mode. If null, the column is treated as read-only even when EditMode is active."
+        },
+        {
+          "name": "FilterCountsProvider",
+          "kind": "parameter",
+          "type": "Func<GridState<TItem>, OmniItemsRequest, CancellationToken, ValueTask<OmniItemsPage<GridFilterOption>>>",
+          "required": false,
+          "summary": "Searchable paged counts for DistinctFilter. The query excludes this column. Use ParseFilterKey for non-string keys."
         },
         {
           "name": "FilterOperators",
@@ -7145,6 +7187,13 @@
           "type": "RenderFragment",
           "required": false,
           "summary": "Row dimension declarations (OmniPivotRow)."
+        },
+        {
+          "name": "ShowChart",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Show a paged chart of local row totals with a measure selector. Missing values are omitted."
         },
         {
           "name": "ShowColumnTotals",

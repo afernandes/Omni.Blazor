@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
 using Omni.Blazor.Spreadsheet;
+using Omni.Blazor.Reporting;
 
 namespace Omni.Blazor.Tests.Components.Data;
 
@@ -526,5 +527,92 @@ public sealed class GridEvolutionTests : TestContextBase
         var styleXml = System.Xml.Linq.XElement.Load(styles);
         Assert.Contains("FF104070", styleXml.ToString());
         Assert.Contains("0.000", styleXml.ToString());
+    }
+
+    [Fact]
+    public async Task FilterCountsProvider_PagedKeys_ExcludesOwnFilterAndRestoresTypedKey()
+    {
+        var seen = new List<GridState<int>>();
+        ValueTask<OmniItemsPage<GridFilterOption>> Load(GridState<int> state, OmniItemsRequest request, CancellationToken token)
+        {
+            seen.Add(state);
+            return new(new OmniItemsPage<GridFilterOption>([new(request.Skip + 1, 35, "Unit")], 20));
+        }
+        RenderFragment columns = b =>
+        {
+            b.OpenComponent<OmniDataGridColumn<int>>(0);
+            b.AddAttribute(1, "PropertyName", "N");
+            b.AddAttribute(2, "Property", (Func<int, object>)(x => x));
+            b.AddAttribute(3, "Filterable", true);
+            b.AddAttribute(4, "DistinctFilter", true);
+            b.AddAttribute(5, "FilterCountsProvider", (Func<GridState<int>, OmniItemsRequest, CancellationToken,
+                ValueTask<OmniItemsPage<GridFilterOption>>>)Load);
+            b.AddAttribute(6, "ParseFilterKey", (Func<string, object>)(value => int.Parse(value)));
+            b.CloseComponent();
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.AllowColumnFilter, true).Add(g => g.Columns, columns));
+        var filter = grid.FindComponent<OmniMultiSelect<object>>();
+        await grid.InvokeAsync(() => filter.Instance.ValueChanged.InvokeAsync(new object[] { 2 }));
+        var layout = grid.Instance.CaptureViewState();
+        await grid.InvokeAsync(() => grid.Instance.ApplyViewStateAsync(layout));
+        Assert.Equal(2, Assert.Single(filter.Instance.Value!));
+        Assert.NotNull(grid.Find("th[data-filtered]"));
+        var option = Assert.Single((await filter.Instance.ItemsProvider!(new(null, 1, 1), CancellationToken.None)).Items);
+        Assert.Equal(2, filter.Instance.ValueSelector!(option));
+        Assert.Equal("Unit (35)", filter.Instance.TextSelector!(option));
+        Assert.Empty(seen.Last().Filters);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await filter.Instance.ItemsProvider!(new(null, 0, 1), new CancellationToken(true)));
+    }
+
+    [Fact]
+    public void CellFormat_ExtremePercent_ClampsBarsAndEscapesIndicators()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { -1, 200 })
+            .Add(g => g.Columns, Column(ColumnFilterType.Number))
+            .Add(g => g.RowTone, _ => GridTone.Positive)
+            .Add(g => g.CellFormat, (x, _) => new GridCellFormat(GridTone.Negative, x, "<em>low</em>")));
+        Assert.Equal(2, grid.FindAll("tr[data-tone=positive] td[data-tone=negative]").Count);
+        Assert.Equal(new[] { "inline-size:0%", "inline-size:100%" },
+            grid.FindAll(".omni-grid-bar").Select(bar => bar.GetAttribute("style")));
+        Assert.Empty(grid.FindAll(".omni-grid-indicator em"));
+        Assert.Equal("<em>low</em>", grid.Find(".omni-grid-indicator").TextContent);
+    }
+
+    [Fact]
+    public async Task ExportPdfAsync_GroupedPages_RepeatsHeadersAndSumsAllRows()
+    {
+        RenderFragment columns = b =>
+        {
+            b.OpenComponent<OmniDataGridColumn<int>>(0);
+            b.AddAttribute(1, "Title", "Categoria");
+            b.AddAttribute(2, "Property", (Func<int, object>)(x => x <= 60 ? "Café (A)" : "Chá"));
+            b.CloseComponent();
+            b.OpenComponent<OmniDataGridColumn<int>>(3);
+            b.AddAttribute(4, "Title", "Valor");
+            b.AddAttribute(5, "Property", (Func<int, object>)(x => x / 10m));
+            b.CloseComponent();
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, Enumerable.Range(1, 100).ToArray())
+            .Add(g => g.AllowPaging, true).Add(g => g.PageSize, 5).Add(g => g.Columns, columns));
+        using var stream = new MemoryStream();
+        var options = new GridPdfOptions("Vendas")
+        {
+            GroupColumn = 0,
+            SumColumns = [1],
+            Culture = System.Globalization.CultureInfo.InvariantCulture,
+            Formats = new Dictionary<int, string> { [1] = "N2" }
+        };
+        await grid.InvokeAsync(() => grid.Instance.ExportPdfAsync(stream, options));
+        string pdf = System.Text.Encoding.ASCII.GetString(stream.ToArray());
+        static string Hex(string value) => Convert.ToHexString(System.Text.Encoding.Latin1.GetBytes(value));
+        Assert.True(pdf.Split(Hex("Categoria")).Length > 3);
+        foreach (var expected in new[] { "Café (A)", "Chá", "183.00", "322.00", "505.00" })
+            Assert.Contains(Hex(expected), pdf);
+        stream.SetLength(0);
+        await Assert.ThrowsAsync<ArgumentException>(() => grid.Instance.ExportPdfAsync(stream, options with { GroupColumn = 1 }, Xunit.TestContext.Current.CancellationToken));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => grid.Instance.ExportPdfAsync(stream, options, new CancellationToken(true)));
+        Assert.Equal(0, stream.Length);
     }
 }

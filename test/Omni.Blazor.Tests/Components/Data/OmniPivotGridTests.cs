@@ -361,4 +361,34 @@ public class OmniPivotGridTests : TestContextBase
         Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(original)));
         Assert.Contains("380", grid.Find("table").TextContent);
     }
+
+    [Fact]
+    public async Task ShowChart_MeasureAndAggregationChange_UsesCurrentRowTotals()
+    {
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Sum), ("Amount", AggregateFunction.Count)),
+            p => p.Add(g => g.ShowChart, true).Add(g => g.AllowConfiguration, true));
+        double Sum() => grid.FindComponent<OmniChart>().Instance.Series.Single().Points.Sum(p => p.Value);
+        Assert.Equal(380d, Sum());
+        var selector = grid.FindComponents<OmniSelect<int>>().Single(x => x.Instance.Items!.SequenceEqual(new[] { 0, 1 }));
+        await grid.InvokeAsync(() => selector.Instance.ValueChanged.InvokeAsync(1));
+        Assert.Equal(4d, Sum());
+        await grid.InvokeAsync(() => selector.Instance.ValueChanged.InvokeAsync(0));
+        Assert.Equal(380d, Sum());
+        await grid.InvokeAsync(() => grid.FindComponents<OmniSelect<AggregateFunction>>()[0]
+            .Instance.ValueChanged.InvokeAsync(AggregateFunction.Count));
+        Assert.Equal(4d, Sum());
+    }
+
+    [Fact]
+    public void ShowChart_ManyGroups_PagesWithoutChangingTable()
+    {
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"), PivotVals(("Amount", AggregateFunction.Sum)),
+            p => p.Add(g => g.ShowChart, true),
+            Enumerable.Range(1, 13).Select(i => new Sale($"Group {i}", "North", 2025, 5m, 1)).ToArray());
+        Assert.Equal(12, grid.FindComponent<OmniChart>().Instance.Series.Single().Points.Count());
+        grid.FindAll(".omni-pivot-chart button").Last().Click();
+        Assert.Single(grid.FindComponent<OmniChart>().Instance.Series.Single().Points);
+        Assert.Equal(13, grid.FindAll(".omni-pivot-row").Count);
+    }
 }

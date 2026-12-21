@@ -395,7 +395,12 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
   let rem = 16, previousRem = -1;
   let frame = 0, previousLeft = -1, previousWidth = -1;
   let selected = null, dragging = false, filling = false, pointerX = 0, pointerY = 0;
+  let editorNavigation = false;
   const editors = new MutationObserver(() => {
+    if (editorNavigation && !host.querySelector('.omni-grid-cell-editor')) {
+      editorNavigation = false;
+      host.focus({ preventScroll: true });
+    }
     const editor = host.querySelector('.omni-grid-cell-editor');
     if (editor && editor !== document.activeElement) {
       editor.focus({ preventScroll: true });
@@ -590,8 +595,24 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
     host.addEventListener(type, () => { dragging = filling = false; }, options);
   }
   host.addEventListener('keydown', event => {
+    if (host.dataset.sheetNavigation && event.target.matches('.omni-grid-cell-editor')) {
+      editorNavigation = false;
+      if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === 'Enter' || event.key === 'Escape') editorNavigation = true;
+      if (event.key === 'Tab' && active()) {
+        const { row, column } = selected.range;
+        const next = column + (event.shiftKey ? -1 : 1);
+        const cell = host.querySelector('td[data-range-row="' + row + '"][data-range-column="' + next + '"]');
+        if (cell) {
+          event.preventDefault();
+          editorNavigation = true;
+          cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      }
+      return;
+    }
     if (event.target !== host || version() == null || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === 'F2' && active() && host.dataset.editCells) {
+    if ((event.key === 'F2' || (host.dataset.sheetNavigation && event.key === 'Enter')) && active() && host.dataset.editCells) {
       event.preventDefault();
       receiver.invokeMethodAsync('GridBeginEdit', +version(), selected.range.row, selected.range.column).catch(report);
       return;

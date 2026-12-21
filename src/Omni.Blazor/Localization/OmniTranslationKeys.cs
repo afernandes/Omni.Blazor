@@ -195,6 +195,10 @@ public static class OmniTranslationKeys
     public const string PivotMin = nameof(OmniTexts.PivotMin);
     /// <summary>Translation key for <see cref="OmniTexts.PivotMax"/>.</summary>
     public const string PivotMax = nameof(OmniTexts.PivotMax);
+    /// <summary>Translation key for <see cref="OmniTexts.GridSummary"/>.</summary>
+    public const string GridSummary = nameof(OmniTexts.GridSummary);
+    /// <summary>Translation key for <see cref="OmniTexts.PivotChart"/>.</summary>
+    public const string PivotChart = nameof(OmniTexts.PivotChart);
     /// <summary>Translation key for <see cref="OmniTexts.PivotRows"/>.</summary>
     public const string PivotRows = nameof(OmniTexts.PivotRows);
     /// <summary>Translation key for <see cref="OmniTexts.PivotOrder"/>.</summary>
@@ -1119,6 +1123,8 @@ public static class OmniTranslationKeys
         PivotCount,
         PivotMin,
         PivotMax,
+        GridSummary,
+        PivotChart,
         PivotRows,
         PivotOrder,
         GridPageSize,
@@ -1632,6 +1638,8 @@ public static class OmniTranslationKeys
         "PivotCount",
         "PivotMin",
         "PivotMax",
+        "GridSummary",
+        "PivotChart",
         "PivotRows",
         "PivotOrder",
         "GridPageSize",
