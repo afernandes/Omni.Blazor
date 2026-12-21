@@ -235,6 +235,8 @@ public static class OmniTranslationKeys
     public const string PivotFilters = nameof(OmniTexts.PivotFilters);
     /// <summary>Translation key for <see cref="OmniTexts.PivotSubtotals"/>.</summary>
     public const string PivotSubtotals = nameof(OmniTexts.PivotSubtotals);
+    /// <summary>Translation key for <see cref="OmniTexts.HierarchyChildLimit"/>.</summary>
+    public const string HierarchyChildLimit = nameof(OmniTexts.HierarchyChildLimit);
     /// <summary>Translation key for <see cref="OmniTexts.SheetFill"/>.</summary>
     public const string SheetFill = nameof(OmniTexts.SheetFill);
     /// <summary>Translation key for <see cref="OmniTexts.SheetMerge"/>.</summary>
@@ -1191,6 +1193,7 @@ public static class OmniTranslationKeys
         PivotReset,
         PivotFilters,
         PivotSubtotals,
+        HierarchyChildLimit,
         SheetFill,
         SheetMerge,
         SheetGeneral,
@@ -1730,6 +1733,7 @@ public static class OmniTranslationKeys
         "PivotReset",
         "PivotFilters",
         "PivotSubtotals",
+        "HierarchyChildLimit",
         "SheetFill",
         "SheetMerge",
         "SheetGeneral",

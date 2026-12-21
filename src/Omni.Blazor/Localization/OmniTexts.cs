@@ -392,6 +392,8 @@ public class OmniTexts
     public string PivotFilters { get => Resolve(nameof(PivotFilters), _valueForPivotFilters); set => _valueForPivotFilters = value; }
     private string _valueForPivotSubtotals = "Subtotais por grupo";
     public string PivotSubtotals { get => Resolve(nameof(PivotSubtotals), _valueForPivotSubtotals); set => _valueForPivotSubtotals = value; }
+    private string _valueForHierarchyChildLimit = "Alguns grupos foram limitados a {0} itens por grupo.";
+    public string HierarchyChildLimit { get => Resolve(nameof(HierarchyChildLimit), _valueForHierarchyChildLimit); set => _valueForHierarchyChildLimit = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
     private string _valueForSheetMerge = "Mesclar ou separar";
@@ -1699,6 +1701,7 @@ public class OmniTexts
         PivotReset = "Reset configuration",
         PivotFilters = "Filters",
         PivotSubtotals = "Group subtotals",
+        HierarchyChildLimit = "Some groups were limited to {0} items per group.",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

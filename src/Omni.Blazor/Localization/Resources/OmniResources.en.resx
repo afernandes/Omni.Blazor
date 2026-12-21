@@ -360,6 +360,9 @@
   <data name="PivotSubtotals" xml:space="preserve">
     <value>Group subtotals</value>
   </data>
+  <data name="HierarchyChildLimit" xml:space="preserve">
+    <value>Some groups were limited to {0} items per group.</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Fill</value>
   </data>

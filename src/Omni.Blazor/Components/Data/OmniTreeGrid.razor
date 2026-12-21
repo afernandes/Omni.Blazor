@@ -151,7 +151,9 @@
             <footer class="omni-tree-grid-limit" role="status">
                 @(LimitReachedText is not null
                     ? string.Format(FormattingCulture, LimitReachedText, MaxVisibleRows)
-                    : Texts.Plural(OmniTranslationKeys.HierarchyLimitReached, MaxVisibleRows, Texts.HierarchyLimitReached, MaxVisibleRows))
+                    : _hierarchy.ChildLimitReached
+                        ? string.Format(FormattingCulture, Texts.HierarchyChildLimit, _hierarchy.ChildLimit)
+                        : Texts.Plural(OmniTranslationKeys.HierarchyLimitReached, MaxVisibleRows, Texts.HierarchyLimitReached, MaxVisibleRows))
             </footer>
         }
     </section>
