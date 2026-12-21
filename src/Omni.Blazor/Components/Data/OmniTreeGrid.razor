@@ -13,7 +13,8 @@
              @attributes="Attributes">
         <div class="omni-tree-grid-column-registration" aria-hidden="true">@Columns</div>
 
-        <div class="omni-tree-grid-scroller">
+        <div class="omni-tree-grid-scroller" data-row-height="@(Windowed ? RowHeight : null)"
+             style="@(Windowed ? $"max-height:{Capacity * RowHeight + 42}px" : null)">
             <table class="omni-tree-grid-table"
                    role="treegrid"
                    aria-label="@EffectiveAriaLabel"
@@ -55,9 +56,14 @@
                     else
                     {
                         var tabStop = ResolveTabStop();
-                        @foreach (var row in Rows)
+                        @if (Start > 0)
                         {
-                            <tr @key="row.Key"
+                            <tr class="tree-spacer" aria-hidden="true"><td colspan="@ColumnSpan" style="@($"height:{Start * RowHeight}px")"></td></tr>
+                        }
+                        @for (int i = Start; i < End; i++)
+                        {
+                            var row = Rows[i];
+                            <tr @key="row.Key" data-tree-index="@row.Index" aria-rowindex="@(Windowed ? row.Index + 2 : null)"
                                 class="@RowCss(row)"
                                 role="row"
                                 aria-level="@(row.Level + 1)"
@@ -140,6 +146,10 @@
                                     </td>
                                 </tr>
                             }
+                        }
+                        @if (End < Rows.Count)
+                        {
+                            <tr class="tree-spacer" aria-hidden="true"><td colspan="@ColumnSpan" style="@($"height:{(Rows.Count - End) * RowHeight}px")"></td></tr>
                         }
                     }
                 </tbody>

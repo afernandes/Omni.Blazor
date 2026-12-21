@@ -15,11 +15,33 @@ ns.mountTreeKeys = function (root) {
       event.preventDefault();
   };
   root.addEventListener('keydown', onKey);
-  return { dispose: () => root.removeEventListener('keydown', onKey) };
+  return { dispose: () => {
+    root.removeEventListener('keydown', onKey);
+    viewport?.removeEventListener('scroll', onScroll);
+    cancelAnimationFrame(frame);
+  } };
 };
 
 // Keep focus changes synchronous with the key. Expansion and selection remain owned by Blazor.
-ns.mountTreeGridKeys = function (root) {
+ns.focusTreeRow = function (root, index) {
+  const row = root.querySelector(`tr[data-tree-index="${index}"]`);
+  if (!row) return;
+  row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  row.focus({ preventScroll: true });
+};
+
+ns.mountTreeGridKeys = function (root, receiver) {
+  const viewport = root.querySelector('.omni-tree-grid-scroller');
+  let frame = 0;
+  const onScroll = () => {
+    if (frame || !viewport.dataset.rowHeight) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const height = Number(viewport.dataset.rowHeight);
+      if (height) notifyReceiver(receiver, 'SetTreeViewport', Math.floor(viewport.scrollTop / height));
+    });
+  };
+  viewport?.addEventListener('scroll', onScroll, { passive: true });
   const onKey = event => {
     const row = event.target;
     if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing ||
@@ -27,7 +49,7 @@ ns.mountTreeGridKeys = function (root) {
     const key = event.key;
     if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', ' ', 'Enter'].includes(key)) return;
     event.preventDefault();
-    if (key === ' ' || key === 'Enter') return;
+    if (viewport?.dataset.rowHeight || key === ' ' || key === 'Enter') return;
     const level = Number(row.getAttribute('aria-level'));
     const expanded = row.getAttribute('aria-expanded') === 'true';
     if ((key === 'ArrowRight' && !expanded) || (key === 'ArrowLeft' && expanded)) return;

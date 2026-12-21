@@ -449,4 +449,21 @@ public class OmniTreeGridTests : TestContextBase
         Assert.Equal("0", grid.Find("tbody tr").GetAttribute("tabindex"));
         Assert.Single(grid.FindAll("tbody tr[tabindex='0']"));
     }
+
+    [Fact]
+    public async Task SetTreeViewport_LargeTree_RestrictsRowsAndPreservesKeyboardSelection()
+    {
+        var roots = Enumerable.Range(0, 500).Select(i => new Node(i.ToString(), $"Item {i}")).ToArray();
+        var grid = RenderGrid(roots, p => p.Add(g => g.Virtualize, true).Add(g => g.ViewportRows, 10));
+        Assert.Equal(14, grid.FindAll(".omni-tree-grid-row").Count);
+        await grid.InvokeAsync(() => grid.Instance.SetTreeViewport(200));
+        Assert.Equal(18, grid.FindAll(".omni-tree-grid-row").Count);
+        grid.Find("tr[tabindex='0']").KeyDown("End");
+        var last = grid.Find("tr[tabindex='0']");
+        Assert.Equal("501", last.GetAttribute("aria-rowindex"));
+        last.KeyDown("Enter");
+        Assert.Equal(roots[^1], grid.Instance.SelectedItem);
+        grid.Find("tr[tabindex='0']").KeyDown("Home");
+        Assert.Equal("2", grid.Find("tr[tabindex='0']").GetAttribute("aria-rowindex"));
+    }
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 using Omni.Blazor.Services;
 using Omni.Blazor.State;
@@ -194,11 +195,21 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             .Attach();
     }
 
-    protected override Task OnAfterRenderAsync(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (ChildrenProvider is not null && !IsDisposed)
             ObserveNodeLoad(_hierarchy.LoadPendingExpandedAsync());
-        return firstRender && !IsDisposed ? _keys.AttachAsync(DataModule, "mountTreeGridKeys", Element) : Task.CompletedTask;
+        if (firstRender && !IsDisposed)
+        {
+            _receiver = DotNetObjectReference.Create(this);
+            await _keys.AttachAsync(DataModule, "mountTreeGridKeys", Element, _receiver);
+        }
+        if (!IsDisposed && _pendingFocus is int index)
+        {
+            _pendingFocus = null;
+            try { await DataModule.InvokeVoidAsync("focusTreeRow", Element, index); }
+            catch (JSDisconnectedException) { }
+        }
     }
 
     internal void Register(OmniTreeGridColumn<TItem> column)
@@ -240,6 +251,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     private void ResetData()
     {
+        _first = 0;
         ConfigureHierarchy();
         _hierarchy.ResetData(Items, ExpandedKeys, InitiallyExpanded);
     }
@@ -298,6 +310,9 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             case "ArrowLeft" when row.HasChildren && IsExpanded(row.Key):
                 await CollapseAsync(row.Item);
                 break;
+            case "ArrowDown" or "ArrowUp" or "ArrowRight" or "ArrowLeft" or "Home" or "End" when Windowed:
+                MoveWindowFocus(row.Index, args.Key);
+                break;
             case "Enter":
             case " ":
                 await SelectAsync(row.Item);
@@ -316,6 +331,12 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     private object? ResolveTabStop()
     {
+        if (Windowed && Rows.Count > 0)
+        {
+            for (int i = First; i < Math.Min(First + Capacity, Rows.Count); i++)
+                if (Equals(_focusedRow, Rows[i].Key)) return Rows[i].Key;
+            return Rows[First].Key;
+        }
         if (_focusedRow is not null && Rows.Any(row => Equals(row.Key, _focusedRow))) return _focusedRow;
         if (SelectedItem is not null)
             foreach (var row in Rows)
@@ -402,6 +423,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposeState, 1) != 0) return;
+        _receiver?.Dispose();
         _hierarchy.Dispose();
         _columns.Clear();
         GC.SuppressFinalize(this);

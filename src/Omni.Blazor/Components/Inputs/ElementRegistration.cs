@@ -10,11 +10,13 @@ internal sealed class ElementRegistration : IAsyncDisposable
     private IJSObjectReference? _handle;
     private bool _disposed;
 
-    internal async Task AttachAsync(IOmniFeatureJsModule module, string operation, ElementReference element)
+    internal async Task AttachAsync(IOmniFeatureJsModule module, string operation, ElementReference element, object? receiver = null)
     {
         try
         {
-            var handle = await module.InvokeAsync<IJSObjectReference?>(operation, element);
+            var handle = receiver is null
+                ? await module.InvokeAsync<IJSObjectReference?>(operation, element)
+                : await module.InvokeAsync<IJSObjectReference?>(operation, element, receiver);
             if (handle is null) return;
             if (_disposed) await ReleaseAsync(handle);
             else _handle = handle;
