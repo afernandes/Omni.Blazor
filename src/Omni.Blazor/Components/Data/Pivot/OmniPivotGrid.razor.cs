@@ -34,7 +34,7 @@ public partial class OmniPivotGrid<TItem>
     /// <summary>Value/measure declarations (<c>OmniPivotValue</c>).</summary>
     [Parameter] public RenderFragment? Values { get; set; }
 
-    /// <summary>Show a paged chart of local row totals with a measure selector. Missing values are omitted.</summary>
+    /// <summary>Show local row totals or a selected column of the remote page. Missing values are omitted.</summary>
     [Parameter] public bool ShowChart { get; set; }
 
     /// <summary>Shows a right-hand totals column (per measure, per row group).</summary>
@@ -113,6 +113,7 @@ public partial class OmniPivotGrid<TItem>
 
     private void ClearModel()
     {
+        _sources = [];
         _bodyRows.Clear();
         _visibleColLeaves.Clear();
         _colHeaderRows.Clear();
@@ -123,6 +124,7 @@ public partial class OmniPivotGrid<TItem>
 
     private void BuildModel()
     {
+        _sources = [];
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDataItems);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDimensions);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxCells);
@@ -254,6 +256,8 @@ public partial class OmniPivotGrid<TItem>
         }
 
         // ── Body rows (row headers with rowspan merging) ──
+        if (DrillThrough.HasDelegate)
+            _sources = data.Select((item, index) => (positions[index].Row, positions[index].Column, item)).ToArray();
         _bodyRows = new();
         var active = new int[Math.Max(1, _rows.Count)];
         for (int ri = 0; ri < R; ri++)
@@ -295,7 +299,7 @@ public partial class OmniPivotGrid<TItem>
                 Headers = headers,
                 Values = values,
                 RowTotals = rowTotals,
-                ChartCategory = ShowChart ? string.Join(" / ", path.Select(n => n.Field.KeyText(n.Key))) : ""
+                ChartCategory = ShowChart || DrillThrough.HasDelegate ? string.Join(" / ", path.Select(n => n.Field.KeyText(n.Key))) : ""
             });
         }
     }

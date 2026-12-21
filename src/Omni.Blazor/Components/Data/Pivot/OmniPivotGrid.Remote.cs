@@ -65,6 +65,7 @@ public partial class OmniPivotGrid<TItem>
                 || page.Rows.Any(x => string.IsNullOrWhiteSpace(x.Id) || x.Values.Count != page.Columns.Count)
                 || page.Rows.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != page.Rows.Count)
                 throw new InvalidOperationException("The aggregate provider returned an invalid or oversized matrix.");
+            _remoteChartPage = 0;
             _aggregatePage = new(Array.AsReadOnly(page.Columns.ToArray()), Array.AsReadOnly(page.Rows.Select(x => x with { Values = Array.AsReadOnly(x.Values.ToArray()) }).ToArray()), page.TotalCount);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || version != _aggregateVersion || _aggregateDisposed) { }

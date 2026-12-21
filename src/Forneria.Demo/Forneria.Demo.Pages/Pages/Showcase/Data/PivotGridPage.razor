@@ -41,7 +41,7 @@
 
     <ChildContent>
         <ShowcaseSection Title="AGREGADOS POR PROVIDER" Description="O provider deste exemplo usa totais locais já calculados. Em produção, a API calcula a matriz e respeita os limites, a paginação e o CancellationToken da requisição.">
-            <OmniPivotGrid TItem="object" AggregateProvider="LoadAggregatePageAsync" AggregatePageSize="2" MaxCells="100" />
+            <OmniPivotGrid TItem="object" ShowChart AggregateProvider="LoadAggregatePageAsync" AggregatePageSize="2" MaxCells="100" />
         </ShowcaseSection>
         <ShowcaseSection Title="BÁSICO — CATEGORIA × ANO"
                          Description="Abra o painel de dados e mova Categoria e Ano entre os eixos por arraste ou pelos botões. Confira a soma e os totais."
@@ -52,7 +52,7 @@
                                Aggregate=""AggregateFunction.Sum"" FormatString=""{0:C0}"" /> </Values>
 </OmniPivotGrid>")">
             <div>
-                <OmniPivotGrid Data="@_sales" TItem="Sale" ShowRowTotals ShowColumnTotals AllowConfiguration ShowChart LayoutKey="sales-demo">
+                <OmniPivotGrid Data="@_sales" TItem="Sale" ShowRowTotals ShowColumnTotals AllowConfiguration ShowChart DrillThrough="ShowDetails" LayoutKey="sales-demo">
                     <Rows>
                         <OmniPivotRow TItem="Sale" Value="@(x => x.Category)" Title="Categoria" />
                     </Rows>
@@ -64,6 +64,23 @@
                                         Aggregate="AggregateFunction.Sum" FormatString="{0:C0}" />
                     </Values>
                 </OmniPivotGrid>
+                @if (_details is { } details)
+                {
+                    <section aria-label="Registros de origem">
+                        <h3 role="status">@details.Row · @details.Column · @details.Records.Count registros</h3>
+                        <OmniButton Text="Fechar detalhes" OnClick="@(_ => _details = null)" />
+                        <OmniDataGrid TItem="Sale" Data="@details.Records" AllowPaging PageSize="5">
+                            <Columns>
+                                <OmniDataGridColumn TItem="Sale" Title="Produto" Property="@(item => item.Product)" />
+                                <OmniDataGridColumn TItem="Sale" Title="Região" Property="@(item => item.Region)" />
+                                <OmniDataGridColumn TItem="Sale" Title="Quantidade" Property="@(item => item.Qty)" />
+                                <OmniDataGridColumn TItem="Sale" Title="Valor" Property="@(item => item.Amount)">
+                                    <Template Context="sale">@sale.Amount.ToString("C2")</Template>
+                                </OmniDataGridColumn>
+                            </Columns>
+                        </OmniDataGrid>
+                    </section>
+                }
             </div>
         </ShowcaseSection>
 

@@ -16,4 +16,7 @@ public partial class PivotGridPage
         };
         return ValueTask.FromResult(new PivotAggregatePage([new("ago", "Agosto"), new("set", "Setembro")], rows.Skip(request.Skip).Take(request.Take).ToArray(), rows.Length));
     }
+
+    private PivotDrillThrough<Sale>? _details;
+    private void ShowDetails(PivotDrillThrough<Sale> details) => _details = details;
 }

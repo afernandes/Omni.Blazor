@@ -125,6 +125,35 @@
         else if (_aggregatePage is null || _aggregatePage.Rows.Count == 0) { <div>@(EmptyText ?? Texts.NoRecords)</div> }
         else
         {
+            @if (ShowChart && _aggregatePage.Columns.Count > 0)
+            {
+                var page = _aggregatePage;
+                var index = Math.Clamp(_remoteMeasure, 0, page.Columns.Count - 1);
+                var first = _remoteChartPage * ChartPageSize;
+                var remoteSeries = RemoteSeries(page, index, first);
+                <section class="omni-pivot-chart" aria-label="@Texts.PivotChart">
+                    @if (page.Columns.Count > 1)
+                    {
+                        <OmniSelect TValue="int" Items="@Enumerable.Range(0, page.Columns.Count)" Value="@index"
+                                    TextSelector="@(i => page.Columns[i].Title)" Clearable="false" AriaLabel="@Texts.PivotChart"
+                                    ValueChanged="@(i => _remoteMeasure = i)" />
+                    }
+                    @if (remoteSeries.Points.Any())
+                    {
+                        <OmniChart Series="@(new[] { remoteSeries })" Height="260px" AriaLabel="@($"{Texts.PivotChart} · {remoteSeries.Title}")" />
+                    }
+                    else
+                    {
+                        <div>@(EmptyText ?? Texts.NoRecords)</div>
+                    }
+                    @if (page.Rows.Count > ChartPageSize)
+                    {
+                        <OmniButton Disabled="@(first == 0)" OnClick="@(_ => _remoteChartPage--)">@Texts.Previous</OmniButton>
+                        <span role="status">@(first + 1)–@Math.Min(first + ChartPageSize, page.Rows.Count) / @(page.Rows.Count)</span>
+                        <OmniButton Disabled="@(first + ChartPageSize >= page.Rows.Count)" OnClick="@(_ => _remoteChartPage++)">@Texts.Next</OmniButton>
+                    }
+                </section>
+            }
             <div class="omni-pivot-scroll">
                 <table class="omni-pivot-table">
                     <thead><tr><th scope="col">@Texts.ChartCategory</th>@foreach (var column in _aggregatePage.Columns) { <th @key="column.Id" scope="col">@column.Title</th> }</tr></thead>
@@ -134,7 +163,21 @@
                             <tr @key="row.Id"><th scope="row">
                                 @if (row.HasChildren && AllowDrillDown && _aggregateParents.Count < MaxDimensions) { <OmniButton OnClick="@(_ => DrillAggregateAsync(row))">@row.Label</OmniButton> }
                                 else { @row.Label }
-                            </th>@foreach (var value in row.Values) { <td class="omni-pivot-value">@value?.ToString(FormattingCulture)</td> }</tr>
+                            </th>
+                            @for (int i = 0; i < row.Values.Count; i++)
+                            {
+                                var column = _aggregatePage.Columns[i];
+                                var number = row.Values[i];
+                                <td class="omni-pivot-value">
+                                    @if (DrillThrough.HasDelegate && number is decimal amount)
+                                    {
+                                        <OmniButton Class="omni-pivot-detail" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+                                                    OnClick="@(_ => OpenRemoteDetailsAsync(row, column, amount))">@amount.ToString(FormattingCulture)</OmniButton>
+                                    }
+                                    else { @number?.ToString(FormattingCulture) }
+                                </td>
+                            }
+                            </tr>
                         }
                     </tbody>
                 </table>
@@ -284,6 +327,12 @@
                                     var val = row.Values[ci * _values.Count + vi];
                                     <td class="omni-pivot-value" style="@($"text-align:{v.Align}")">
                                         @if (v.Template is not null) { @v.Template(val) }
+                                        else if (DrillThrough.HasDelegate && val is not null)
+                                        {
+                                            var columnIndex = ci;
+                                            <OmniButton Class="omni-pivot-detail" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+                                                        OnClick="@(_ => OpenDetailsAsync(ri, columnIndex, v.GetTitle(), val))">@v.Format(val, FormattingCulture)</OmniButton>
+                                        }
                                         else { @v.Format(val, FormattingCulture) }
                                     </td>
                                 }
