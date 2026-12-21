@@ -1,3 +1,4 @@
+using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -273,5 +274,21 @@ public sealed class BusinessEvolutionBrowserTests(BrowserFixture fixture)
         await Expect(formula).ToHaveValueAsync("12");
         await sheet.GetByText("Desfazer", new() { Exact = true }).ClickAsync();
         await Expect(formula).ToHaveValueAsync("=Orçamento!D6");
+    }
+
+    [Fact]
+    public async Task Spreadsheet_DesktopContrast_CompletesWithoutGridBoundsError()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.SetViewportSizeAsync(1366, 900);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/spreadsheet");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(page.Locator(".omni-spreadsheet")).ToBeVisibleAsync();
+        await page.EvaluateAsync("document.fonts.ready.then(() => true)");
+        var report = await page.RunAxe();
+        Assert.DoesNotContain(report.Violations, rule => rule.Id == "color-contrast");
+        Assert.DoesNotContain(report.Incomplete, rule => rule.Id == "color-contrast" && !rule.Nodes.Any());
+        Assert.Contains(report.Passes, rule => rule.Id == "color-contrast");
     }
 }
