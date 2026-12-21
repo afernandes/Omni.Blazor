@@ -59,6 +59,22 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     /// <summary>Asynchronous, cancellable lazy child source.</summary>
     [Parameter] public HierarchyChildrenProvider<TItem>? ChildrenProvider { get; set; }
 
+    /// <summary>Optional paged child source, mutually exclusive with Children and ChildrenProvider.</summary>
+    [Parameter] public TreeChildrenPageProvider<TItem>? ChildrenPageProvider { get; set; }
+
+    /// <summary>Children per page, clamped to 1–1000 and remaining cache capacity.</summary>
+    [Parameter] public int ChildrenPageSize { get; set; } = 50;
+
+    /// <summary>Append the next child page of an expanded parent.</summary>
+    public Task LoadMoreAsync(TItem parent, CancellationToken cancellationToken = default)
+        => _hierarchy.LoadMoreAsync(parent, cancellationToken);
+
+    /// <summary>Match local or already cached items. Retain their ancestors without changing expanded keys.</summary>
+    [Parameter] public Func<TItem, bool>? Filter { get; set; }
+
+    /// <summary>Optional stable sibling ordering by depth. Zero means root level.</summary>
+    [Parameter] public Func<int, IComparer<TItem>?>? LevelComparer { get; set; }
+
     /// <summary>Declarative <c>OmniTreeGridColumn</c> definitions.</summary>
     [Parameter] public RenderFragment? Columns { get; set; }
 
@@ -154,12 +170,9 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     private IReadOnlyList<HierarchyRow<TItem>> Rows => _hierarchy.Rows;
 
     private int AccessibleRowCount => 1 + Math.Max(1, Rows.Count)
-        + (ErrorCount == 0 ? 0 : Rows.Count(row => TryGetError(row.Key, out _)));
-    private int ColumnSpan => Math.Max(1, _columns.Count);
+        + (Windowed || ErrorCount == 0 ? 0 : Rows.Count(row => TryGetError(row.Key, out _)));
+    private int ColumnSpan => Math.Max(1, VisibleColumns.Count);
     private bool LimitReached => _hierarchy.LimitReached;
-    private OmniTreeGridColumn<TItem>? HierarchyColumn =>
-        _columns.FirstOrDefault(column => column.IsHierarchyAnchor) ?? _columns.FirstOrDefault();
-
     private string RootCss => CssBuilder.Default("omni-tree-grid")
         .AddClass("omni-tree-grid-loading", IsLoading)
         .AddClass(Class)
@@ -176,6 +189,21 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             .WithParameter(() => (Items, KeySelector, Children, HasChildren, ChildrenProvider, InitiallyExpanded))
             .WithChangeHandler(ResetData)
             .Attach();
+
+        RegisterParameter<(TreeChildrenPageProvider<TItem>?, int)>(nameof(ChildrenPageProvider))
+            .WithParameter(() => (ChildrenPageProvider, ChildrenPageSize))
+            .WithChangeHandler(ResetData)
+            .Attach();
+
+        RegisterParameter<(Func<TItem, bool>?, Func<int, IComparer<TItem>?>?)>("TreeView")
+            .WithParameter(() => (Filter, LevelComparer))
+            .WithChangeHandler(() =>
+            {
+                ResetViewport();
+                _hierarchy.Filter = Filter;
+                _hierarchy.SortLevel = LevelComparer;
+                _hierarchy.RefreshView();
+            }).Attach();
 
         _expandedState = RegisterParameter<IReadOnlyCollection<object>?>(nameof(ExpandedKeys))
             .WithParameter(() => ExpandedKeys)
@@ -197,12 +225,21 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (ChildrenProvider is not null && !IsDisposed)
+        if ((ChildrenProvider is not null || ChildrenPageProvider is not null) && !IsDisposed)
             ObserveNodeLoad(_hierarchy.LoadPendingExpandedAsync());
         if (firstRender && !IsDisposed)
         {
             _receiver = DotNetObjectReference.Create(this);
             await _keys.AttachAsync(DataModule, "mountTreeGridKeys", Element, _receiver);
+        }
+        if (_resetScroll && !IsDisposed)
+        {
+            _resetScroll = false;
+            if (!firstRender)
+            {
+                try { await DataModule.InvokeVoidAsync("resetTreeScroll", Element); }
+                catch (JSDisconnectedException) { }
+            }
         }
         if (!IsDisposed && _pendingFocus is int index)
         {
@@ -251,7 +288,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     private void ResetData()
     {
-        _first = 0;
+        ResetViewport();
         ConfigureHierarchy();
         _hierarchy.ResetData(Items, ExpandedKeys, InitiallyExpanded);
     }
@@ -273,7 +310,12 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     }
 
     private void ConfigureHierarchy()
-        => _hierarchy.Configure(
+    {
+        if (ChildrenPageProvider is not null && (Children is not null || ChildrenProvider is not null))
+            throw new InvalidOperationException("Use one child source.");
+        _hierarchy.PageProvider = ChildrenPageProvider;
+        _hierarchy.PageSize = ChildrenPageSize;
+        _hierarchy.Configure(
             KeySelector,
             Children,
             HasChildren,
@@ -284,6 +326,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             MaxVisibleRows,
             MaxDepth,
             MaxConcurrentLoads);
+    }
 
     private async Task SelectAsync(TItem item)
     {
@@ -295,7 +338,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     private async Task RowDoubleClickAsync(HierarchyRow<TItem> row)
     {
-        if (ExpandOnRowDoubleClick && row.HasChildren)
+        if (Filter is null && ExpandOnRowDoubleClick && row.HasChildren)
             await ToggleAsync(row.Item);
     }
 
@@ -307,7 +350,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             case "ArrowRight" when row.HasChildren && !IsExpanded(row.Key):
                 await ExpandAsync(row.Item);
                 break;
-            case "ArrowLeft" when row.HasChildren && IsExpanded(row.Key):
+            case "ArrowLeft" when Filter is null && row.HasChildren && IsExpanded(row.Key):
                 await CollapseAsync(row.Item);
                 break;
             case "ArrowDown" or "ArrowUp" or "ArrowRight" or "ArrowLeft" or "Home" or "End" when Windowed:
@@ -322,12 +365,14 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     private Task RetryAsync(TItem item) => _hierarchy.RetryAsync(item);
 
-    private bool IsExpanded(object key) => _hierarchy.IsExpanded(key);
+    private bool IsExpanded(object key) => Filter is not null || _hierarchy.IsExpanded(key);
     private bool IsNodeLoading(object key) => _hierarchy.IsNodeLoading(key);
     private bool TryGetError(object key, out string error) => _hierarchy.TryGetError(key, out error);
 
     private bool IsSelected(TItem item) =>
-        SelectedItem is not null && EqualityComparer<TItem>.Default.Equals(SelectedItem, item);
+        SelectedItem is not null && (KeySelector is null
+            ? EqualityComparer<TItem>.Default.Equals(SelectedItem, item)
+            : Equals(_hierarchy.GetKey(SelectedItem), _hierarchy.GetKey(item)));
 
     private object? ResolveTabStop()
     {

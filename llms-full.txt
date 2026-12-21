@@ -1123,17 +1123,21 @@ _base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniTreeGrid.raz
 Parameters:
 - `AriaLabel`: string — Accessible label for the tree grid.
 - `Children`: Func<TItem, IEnumerable<TItem>> — Synchronous child selector for fully in-memory trees.
+- `ChildrenPageProvider`: TreeChildrenPageProvider<TItem> — Optional paged child source, mutually exclusive with Children and ChildrenProvider.
+- `ChildrenPageSize`: int — Children per page, clamped to 1–1000 and remaining cache capacity.
 - `ChildrenProvider`: HierarchyChildrenProvider<TItem> — Asynchronous, cancellable lazy child source.
 - `CollapseText`: string — Accessible label for collapsing a row.
 - `EmptyText`: string — Empty-state text.
 - `ExpandOnRowDoubleClick`: bool — Whether a row double-click toggles its expansion state.
 - `ExpandText`: string — Accessible label for expanding a row.
 - `ExpandedKeys`: IReadOnlyCollection<object> — Externally controlled expanded key set. Replace the collection when updating it.
+- `Filter`: Func<TItem, bool> — Match local or already cached items. Retain their ancestors without changing expanded keys.
 - `HasChildren`: Func<TItem, bool> — Predicate indicating whether an item can be expanded.
 - `IndentSize`: int — Indentation per hierarchy level in CSS pixels.
 - `InitiallyExpanded`: Func<TItem, bool> — Optional predicate applied once when a data source is reset.
 - `Items`: IEnumerable<TItem> — Root items in the hierarchy.
 - `KeySelector`: Func<TItem, object> — Stable unique key selector. Keys identify expansion, cache and loading state; changing an item's key requires ReloadAsync.
+- `LevelComparer`: Func<int, IComparer<TItem>> — Optional stable sibling ordering by depth. Zero means root level.
 - `LimitReachedText`: string — Template shown when the visible-row limit is reached.
 - `LoadErrorText`: string — Message shown when lazy child loading fails.
 - `MaxCachedItems`: int — Maximum total lazy-loaded child items retained in the LRU cache.
@@ -1145,6 +1149,8 @@ Parameters:
 - `RetryText`: string — Label for retrying a failed lazy load.
 - `RowClass`: Func<TItem, string> — Optional row CSS class selector.
 - `SelectedItem`: TItem — Currently selected row item for two-way binding.
+- `ViewportRows`: int — Maximum number of full rows in the virtual viewport, between 1 and 100.
+- `Virtualize`: bool — Render a scrolling window of fixed-height rows. Use single-line templates.
 Events:
 - `ExpandedKeysChanged`: EventCallback<IReadOnlyCollection<object>> — Raised with an immutable snapshot after expansion changes.
 - `LoadFailed`: EventCallback<Exception> — Raised when an uncancelled lazy-load operation fails.

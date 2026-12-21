@@ -15,8 +15,17 @@ public partial class OmniTreeGrid<TItem>
     private const int Overscan = 4;
     private DotNetObjectReference<OmniTreeGrid<TItem>>? _receiver;
     private int _first;
+    private bool _resetScroll;
+
+    private void ResetViewport()
+    {
+        _resetScroll = Virtualize;
+        _first = 0;
+        _pendingFocus = null;
+    }
+
     private int? _pendingFocus;
-    private bool Windowed => Virtualize && ErrorCount == 0;
+    private bool Windowed => Virtualize;
     private int Capacity => Math.Clamp(ViewportRows, 1, 100);
     private int First => Math.Clamp(_first, 0, Math.Max(0, Rows.Count - Capacity));
     private int Start => Windowed ? Math.Max(0, First - Overscan) : 0;

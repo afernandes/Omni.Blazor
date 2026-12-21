@@ -15,14 +15,14 @@ ns.mountTreeKeys = function (root) {
       event.preventDefault();
   };
   root.addEventListener('keydown', onKey);
-  return { dispose: () => {
-    root.removeEventListener('keydown', onKey);
-    viewport?.removeEventListener('scroll', onScroll);
-    cancelAnimationFrame(frame);
-  } };
+  return { dispose: () => root.removeEventListener('keydown', onKey) };
 };
 
-// Keep focus changes synchronous with the key. Expansion and selection remain owned by Blazor.
+ns.resetTreeScroll = function (root) {
+  const viewport = root.querySelector('.omni-tree-grid-scroller');
+  if (viewport) viewport.scrollTop = 0;
+};
+
 ns.focusTreeRow = function (root, index) {
   const row = root.querySelector(`tr[data-tree-index="${index}"]`);
   if (!row) return;
@@ -66,7 +66,11 @@ ns.mountTreeGridKeys = function (root, receiver) {
     target.focus();
   };
   root.addEventListener('keydown', onKey);
-  return { dispose: () => root.removeEventListener('keydown', onKey) };
+  return { dispose: () => {
+    root.removeEventListener('keydown', onKey);
+    viewport?.removeEventListener('scroll', onScroll);
+    cancelAnimationFrame(frame);
+  } };
 };
 
 function notifyReceiver(receiver, method, ...args) {

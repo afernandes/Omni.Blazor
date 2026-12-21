@@ -58,13 +58,26 @@ internal sealed class HierarchyState<TItem> : IDisposable
 
     internal IReadOnlyList<HierarchyRow<TItem>> Rows => _rows;
     internal ICollection<HierarchyRow<TItem>> RowsCollection => _rows;
+    internal object[] ExpandedSnapshot() => [.. _expanded];
     internal bool LimitReached => _limitReached || ChildLimitReached;
     internal bool ChildLimitReached { get; private set; }
     internal int ChildLimit => Math.Min(_maxChildrenPerNode, _maxCachedItems);
     internal int CachedNodeCount => _childrenCache.Count;
     internal int CachedItemCount => _cachedItemCount;
     internal int ErrorCount => _nodeErrors.Count;
-    internal bool IsEnabled => _children is not null || _childrenProvider is not null;
+    internal TreeChildrenPageProvider<TItem>? PageProvider { get; set; }
+    internal int PageSize { get; set; }
+    private bool Remote => _childrenProvider is not null || PageProvider is not null;
+    internal bool IsEnabled => _children is not null || Remote;
+
+    internal bool CanLoadMore(object key) => _expanded.Contains(key) &&
+        _childrenCache.TryGetValue(key, out var entry) && entry.HasMore && entry.Children.Count < ChildLimit;
+
+    internal Task LoadMoreAsync(TItem item, CancellationToken token)
+    {
+        var key = GetKey(item);
+        return CanLoadMore(key) ? EnsureChildrenLoadedAsync(item, key, token, true) : Task.CompletedTask;
+    }
 
     internal bool IsLoading
     {
@@ -205,7 +218,7 @@ internal sealed class HierarchyState<TItem> : IDisposable
 
             changed |= _expanded.Add(key);
             _nodeErrors.Remove(key);
-            if (_childrenProvider is not null)
+            if (Remote)
                 await EnsureChildrenLoadedAsync(item, key, cancellationToken);
 
             if (IsDisposed || level + 1 >= _maxDepth) continue;
@@ -261,13 +274,18 @@ internal sealed class HierarchyState<TItem> : IDisposable
 
         var key = GetKey(item);
         _nodeErrors.Remove(key);
+        if (CanLoadMore(key))
+        {
+            await LoadMoreAsync(item, cancellationToken).ConfigureAwait(false);
+            return;
+        }
         RemoveCache(key);
         await EnsureChildrenLoadedAsync(item, key, cancellationToken).ConfigureAwait(false);
     }
 
     internal Task LoadPendingExpandedAsync()
     {
-        if (IsDisposed || _childrenProvider is null) return Task.CompletedTask;
+        if (IsDisposed || !Remote) return Task.CompletedTask;
 
         lock (_operationSync)
         {
@@ -352,11 +370,11 @@ internal sealed class HierarchyState<TItem> : IDisposable
     private async Task EnsureChildrenLoadedAsync(
         TItem item,
         object key,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool append = false)
     {
-        if (_childrenProvider is null
+        if (!Remote
             || _nodeErrors.ContainsKey(key)
-            || TryGetCachedChildren(key, out _))
+            || (!append && TryGetCachedChildren(key, out _)))
         {
             return;
         }
@@ -420,7 +438,22 @@ internal sealed class HierarchyState<TItem> : IDisposable
         Exception? callbackException = null;
         try
         {
-            var loaded = await _childrenProvider!(operation.Item, operation.Source.Token).ConfigureAwait(false);
+            IReadOnlyList<TItem>? loaded;
+            bool more = false;
+            if (PageProvider is { } provider)
+            {
+                var previous = _childrenCache.GetValueOrDefault(key);
+                int skip = previous?.Children.Count ?? 0;
+                int take = Math.Min(Math.Clamp(PageSize, 1, 1000), ChildLimit - skip);
+                if (take <= 0) return;
+                var page = await provider(operation.Item, new(null, skip, take), operation.Source.Token).ConfigureAwait(false);
+                if (page.Items.Count > take || skip + page.Items.Count > page.TotalCount ||
+                    (page.Items.Count == 0 && page.TotalCount > skip) || page.Items.Any(item => item is null))
+                    throw new InvalidOperationException("Invalid child page.");
+                loaded = [.. previous?.Children ?? [], .. page.Items];
+                more = loaded.Count < page.TotalCount;
+            }
+            else loaded = await _childrenProvider!(operation.Item, operation.Source.Token).ConfigureAwait(false);
             operation.Source.Token.ThrowIfCancellationRequested();
             if (!IsCurrentOperation(key, operation)) return;
 
@@ -439,7 +472,13 @@ internal sealed class HierarchyState<TItem> : IDisposable
                     }
                 }
 
-                var expansionChanged = AddCache(key, bounded, loaded?.Count > limit);
+                if (PageProvider is not null)
+                {
+                    var keys = new HashSet<object> { key };
+                    if (bounded.Any(child => !keys.Add(GetKey(child))))
+                        throw new InvalidOperationException("Child pages require unique keys.");
+                }
+                var expansionChanged = AddCache(key, bounded, loaded?.Count > limit || (more && bounded.Count >= limit), more);
                 _nodeErrors.Remove(key);
                 if (expansionChanged) await NotifyExpandedAsync();
             }).ConfigureAwait(false);
@@ -525,6 +564,17 @@ internal sealed class HierarchyState<TItem> : IDisposable
         }
     }
 
+    internal Func<TItem, bool>? Filter { get; set; }
+    internal Func<int, IComparer<TItem>?>? SortLevel { get; set; }
+
+    internal void RefreshView() => RebuildRows();
+
+    private IEnumerable<TItem> OrderLevel(IEnumerable<TItem> items, int level)
+    {
+        var comparer = SortLevel?.Invoke(level);
+        return comparer is null ? items : items.Take(_maxVisibleRows + 1).OrderBy(item => item, comparer);
+    }
+
     private void RebuildRows()
     {
         _rows.Clear();
@@ -532,11 +582,38 @@ internal sealed class HierarchyState<TItem> : IDisposable
         ChildLimitReached = false;
         var visibleKeys = new HashSet<object>();
         var ancestors = new HashSet<object>();
-        foreach (var item in _roots)
+        foreach (var item in OrderLevel(_roots, 0))
         {
             AppendRow(item, 0, ancestors, visibleKeys);
             if (_limitReached && _rows.Count >= _maxVisibleRows) break;
         }
+        if (Filter is { } filter) KeepMatchingPaths(filter);
+    }
+
+    private void KeepMatchingPaths(Func<TItem, bool> match)
+    {
+        int write = 0;
+        int childLevel = int.MaxValue;
+        var keep = new bool[_rows.Count];
+        for (int i = _rows.Count - 1; i >= 0; i--)
+        {
+            var row = _rows[i];
+            bool child = childLevel == row.Level + 1;
+            if (child || match(row.Item))
+            {
+                keep[i] = true;
+                _rows[i] = row with { HasChildren = child };
+                childLevel = row.Level;
+            }
+            else if (childLevel > row.Level) childLevel = int.MaxValue;
+        }
+        for (int i = 0; i < _rows.Count; i++)
+        {
+            if (!keep[i]) continue;
+            _rows[write] = _rows[i] with { Index = write };
+            write++;
+        }
+        _rows.RemoveRange(write, _rows.Count - write);
     }
 
     private void AppendRow(
@@ -559,11 +636,11 @@ internal sealed class HierarchyState<TItem> : IDisposable
 
         var hasChildren = ResolveHasChildren(item, key);
         _rows.Add(new(item, key, level, hasChildren, _rows.Count));
-        if (level + 1 < _maxDepth && hasChildren && _expanded.Contains(key))
+        if (level + 1 < _maxDepth && hasChildren && (_expanded.Contains(key) || Filter is not null))
         {
             if (_children is null && _childrenCache.TryGetValue(key, out var entry) && entry.Truncated)
                 ChildLimitReached = true;
-            foreach (var child in ResolveChildren(item, key))
+            foreach (var child in OrderLevel(ResolveChildren(item, key), level + 1))
             {
                 if (child is null) continue;
                 AppendRow(child, level + 1, ancestors, visibleKeys);
@@ -576,7 +653,7 @@ internal sealed class HierarchyState<TItem> : IDisposable
     private bool ResolveHasChildren(TItem item, object key)
     {
         if (_hasChildren is not null) return _hasChildren(item);
-        if (_childrenProvider is not null)
+        if (Remote)
             return !TryGetCachedChildren(key, out var loaded) || loaded.Count > 0;
         if (_children is null) return false;
 
@@ -620,10 +697,10 @@ internal sealed class HierarchyState<TItem> : IDisposable
         return false;
     }
 
-    private bool AddCache(object key, IReadOnlyList<TItem> children, bool truncated)
+    private bool AddCache(object key, IReadOnlyList<TItem> children, bool truncated, bool more)
     {
         RemoveCache(key);
-        _childrenCache[key] = new(children, truncated);
+        _childrenCache[key] = new(children, truncated, more);
         _cachedItemCount += children.Count;
         _cacheLruNodes[key] = _cacheLru.AddLast(key);
         return TrimCache();
@@ -808,7 +885,7 @@ internal sealed class HierarchyState<TItem> : IDisposable
         }
     }
 
-    private sealed record CacheEntry(IReadOnlyList<TItem> Children, bool Truncated);
+    private sealed record CacheEntry(IReadOnlyList<TItem> Children, bool Truncated, bool HasMore);
 
     private sealed class NodeLoadOperation
     {

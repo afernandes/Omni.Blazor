@@ -8229,6 +8229,20 @@
           "summary": "Synchronous child selector for fully in-memory trees."
         },
         {
+          "name": "ChildrenPageProvider",
+          "kind": "parameter",
+          "type": "TreeChildrenPageProvider<TItem>",
+          "required": false,
+          "summary": "Optional paged child source, mutually exclusive with Children and ChildrenProvider."
+        },
+        {
+          "name": "ChildrenPageSize",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Children per page, clamped to 1–1000 and remaining cache capacity."
+        },
+        {
           "name": "ChildrenProvider",
           "kind": "parameter",
           "type": "HierarchyChildrenProvider<TItem>",
@@ -8292,6 +8306,13 @@
           "summary": "Raised with an immutable snapshot after expansion changes."
         },
         {
+          "name": "Filter",
+          "kind": "parameter",
+          "type": "Func<TItem, bool>",
+          "required": false,
+          "summary": "Match local or already cached items. Retain their ancestors without changing expanded keys."
+        },
+        {
           "name": "HasChildren",
           "kind": "parameter",
           "type": "Func<TItem, bool>",
@@ -8325,6 +8346,13 @@
           "type": "Func<TItem, object>",
           "required": false,
           "summary": "Stable unique key selector. Keys identify expansion, cache and loading state; changing an item's key requires ReloadAsync."
+        },
+        {
+          "name": "LevelComparer",
+          "kind": "parameter",
+          "type": "Func<int, IComparer<TItem>>",
+          "required": false,
+          "summary": "Optional stable sibling ordering by depth. Zero means root level."
         },
         {
           "name": "LimitReachedText",
@@ -8423,6 +8451,20 @@
           "type": "EventCallback<TItem>",
           "required": false,
           "summary": "Raised when SelectedItem changes."
+        },
+        {
+          "name": "ViewportRows",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Maximum number of full rows in the virtual viewport, between 1 and 100."
+        },
+        {
+          "name": "Virtualize",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Render a scrolling window of fixed-height rows. Use single-line templates."
         },
         {
           "name": "Attributes",
