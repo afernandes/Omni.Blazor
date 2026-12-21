@@ -322,13 +322,13 @@
     <value>Altura das linhas</value>
   </data>
   <data name="SheetCut" xml:space="preserve">
-    <value>Recortar na aba</value>
+    <value>Recortar na planilha</value>
   </data>
   <data name="SheetCopy" xml:space="preserve">
-    <value>Copiar na aba</value>
+    <value>Copiar na planilha</value>
   </data>
   <data name="SheetPaste" xml:space="preserve">
-    <value>Colar na aba</value>
+    <value>Colar na planilha</value>
   </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Preencher</value>

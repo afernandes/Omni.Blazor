@@ -21,7 +21,7 @@ public sealed partial class Worksheet
     {
         CheckRegion(region);
         if (locked ? _protectedRegions.Add(region) : _protectedRegions.Remove(region))
-            _cells.ForgetHistory();
+            _history.ForgetHistory();
     }
 
     private bool IsLocked(CellAddress address) =>
@@ -38,7 +38,7 @@ public sealed partial class Worksheet
         CheckRegion(region);
         if (rule is null) _validations.Remove(region);
         else _validations[region] = rule;
-        _cells.ForgetHistory();
+        _history.ForgetHistory();
     }
 
     private string? ValidateRules(CellAddress address, string text)

@@ -322,13 +322,13 @@
     <value>Row height</value>
   </data>
   <data name="SheetCut" xml:space="preserve">
-    <value>Cut within sheet</value>
+    <value>Cut within workbook</value>
   </data>
   <data name="SheetCopy" xml:space="preserve">
-    <value>Copy within sheet</value>
+    <value>Copy within workbook</value>
   </data>
   <data name="SheetPaste" xml:space="preserve">
-    <value>Paste within sheet</value>
+    <value>Paste within workbook</value>
   </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Fill</value>

@@ -366,11 +366,11 @@ public class OmniTexts
     public string SheetFit { get => Resolve(nameof(SheetFit), _valueForSheetFit); set => _valueForSheetFit = value; }
     private string _valueForSheetHeight = "Altura das linhas";
     public string SheetHeight { get => Resolve(nameof(SheetHeight), _valueForSheetHeight); set => _valueForSheetHeight = value; }
-    private string _valueForSheetCut = "Recortar na aba";
+    private string _valueForSheetCut = "Recortar na planilha";
     public string SheetCut { get => Resolve(nameof(SheetCut), _valueForSheetCut); set => _valueForSheetCut = value; }
-    private string _valueForSheetCopy = "Copiar na aba";
+    private string _valueForSheetCopy = "Copiar na planilha";
     public string SheetCopy { get => Resolve(nameof(SheetCopy), _valueForSheetCopy); set => _valueForSheetCopy = value; }
-    private string _valueForSheetPaste = "Colar na aba";
+    private string _valueForSheetPaste = "Colar na planilha";
     public string SheetPaste { get => Resolve(nameof(SheetPaste), _valueForSheetPaste); set => _valueForSheetPaste = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
@@ -1666,9 +1666,9 @@ public class OmniTexts
         SheetFormula = "Formula",
         SheetFit = "Fit to contents",
         SheetHeight = "Row height",
-        SheetCut = "Cut within sheet",
-        SheetCopy = "Copy within sheet",
-        SheetPaste = "Paste within sheet",
+        SheetCut = "Cut within workbook",
+        SheetCopy = "Copy within workbook",
+        SheetPaste = "Paste within workbook",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

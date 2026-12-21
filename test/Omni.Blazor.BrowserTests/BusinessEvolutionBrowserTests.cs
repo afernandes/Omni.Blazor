@@ -182,11 +182,11 @@ public sealed class BusinessEvolutionBrowserTests(BrowserFixture fixture)
         await BrowserFixture.PositionControlAsync(source);
         await source.ClickAsync();
         await Expect(formula).ToHaveValueAsync("=ROUND(B2*C2,2)");
-        await sheet.GetByText("Copiar na aba", new() { Exact = true }).ClickAsync();
+        await sheet.GetByText("Copiar na planilha", new() { Exact = true }).ClickAsync();
         await BrowserFixture.PositionControlAsync(target);
         await target.ClickAsync();
         await Expect(formula).ToHaveValueAsync("");
-        await sheet.GetByText("Colar na aba", new() { Exact = true }).ClickAsync();
+        await sheet.GetByText("Colar na planilha", new() { Exact = true }).ClickAsync();
         await Expect(formula).ToHaveValueAsync("=ROUND(B3*C3,2)");
         await page.GetByText("Redimensionar", new() { Exact = true }).First.ClickAsync();
         var width = await target.EvaluateAsync<double>("e => e.getBoundingClientRect().width");

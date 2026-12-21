@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Omni.Blazor.Spreadsheet;
 
 // A small expression grammar with a fixed function set. No script execution, reflection or external links.
-internal sealed class Formula(string input, Func<CellAddress, object> read, Action consume)
+internal sealed class Formula(string input, Func<string?, CellAddress, object> read, Action consume)
 {
     private int _index = 1;
     private int _depth;
@@ -98,35 +98,46 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
             }
             throw new FormatException();
         }
-        var token = Word();
-        if (decimal.TryParse(token, NumberStyles.AllowDecimalPoint, Culture, out var n)) return n;
-        if (bool.TryParse(token, out bool flag)) return flag;
-        if (Take("("))
+        bool quoted = Take("'");
+        var token = quoted ? SheetName() : Word();
+        string? sheet = null;
+        if (Take("!"))
         {
-            if (token.Equals("IFERROR", StringComparison.OrdinalIgnoreCase))
-                return IfError(evaluate);
-
-            // Parse both branches under the same depth and work limits. Only the
-            // selected branch may read cells, create dependencies or perform arithmetic.
-            if (token.Equals("IF", StringComparison.OrdinalIgnoreCase))
+            sheet = token;
+            token = Word();
+        }
+        else if (quoted) throw new FormatException();
+        if (sheet is null)
+        {
+            if (decimal.TryParse(token, NumberStyles.AllowDecimalPoint, Culture, out var n)) return n;
+            if (bool.TryParse(token, out bool flag)) return flag;
+            if (Take("("))
             {
-                var condition = Expression(evaluate: evaluate);
-                var selected = evaluate && Convert.ToBoolean(condition, Culture);
-                if (!Take(",")) throw new FormatException();
-                var whenTrue = Expression(evaluate: selected);
-                if (!Take(",")) throw new FormatException();
-                var whenFalse = Expression(evaluate: evaluate && !selected);
-                if (!Take(")")) throw new FormatException();
-                return selected ? whenTrue : whenFalse;
-            }
+                if (token.Equals("IFERROR", StringComparison.OrdinalIgnoreCase))
+                    return IfError(evaluate);
 
-            List<object> args = [];
-            do { args.Add(Expression(evaluate: evaluate)); } while (Take(","));
-            if (!Take(")")) throw new FormatException();
-            return evaluate ? Apply(token.ToUpperInvariant(), args) : 0m;
+                // Parse both branches under the same depth and work limits. Only the
+                // selected branch may read cells, create dependencies or perform arithmetic.
+                if (token.Equals("IF", StringComparison.OrdinalIgnoreCase))
+                {
+                    var condition = Expression(evaluate: evaluate);
+                    var selected = evaluate && Convert.ToBoolean(condition, Culture);
+                    if (!Take(",")) throw new FormatException();
+                    var whenTrue = Expression(evaluate: selected);
+                    if (!Take(",")) throw new FormatException();
+                    var whenFalse = Expression(evaluate: evaluate && !selected);
+                    if (!Take(")")) throw new FormatException();
+                    return selected ? whenTrue : whenFalse;
+                }
+
+                List<object> args = [];
+                do { args.Add(Expression(evaluate: evaluate)); } while (Take(","));
+                if (!Take(")")) throw new FormatException();
+                return evaluate ? Apply(token.ToUpperInvariant(), args) : 0m;
+            }
         }
         var start = CellAddress.Parse(token);
-        if (!Take(":")) return evaluate ? read(start) : 0m;
+        if (!Take(":")) return evaluate ? read(sheet, start) : 0m;
         var endCell = CellAddress.Parse(Word());
         int rows = endCell.Row - start.Row + 1;
         int cols = endCell.Column - start.Column + 1;
@@ -135,7 +146,7 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
         var values = new object[rows, cols];
         for (int r = 0; r < rows; r++)
             for (int c = 0; c < cols; c++)
-                values[r, c] = read(new(start.Row + r, start.Column + c));
+                values[r, c] = read(sheet, new(start.Row + r, start.Column + c));
         return values;
     }
 
@@ -164,11 +175,27 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
         return failed ? alternative : value;
     }
 
+    private string SheetName()
+    {
+        var name = new System.Text.StringBuilder();
+        while (_index < input.Length)
+        {
+            char ch = input[_index++];
+            if (ch == '\'')
+            {
+                if (_index == input.Length || input[_index] != '\'') return name.ToString();
+                _index++;
+            }
+            name.Append(ch);
+        }
+        throw new FormatException();
+    }
+
     private string Word()
     {
         Skip();
         int start = _index;
-        while (_index < input.Length && (char.IsAsciiLetterOrDigit(input[_index]) || input[_index] is '$' or '.')) _index++;
+        while (_index < input.Length && (char.IsLetterOrDigit(input[_index]) || input[_index] is '$' or '.' or '_')) _index++;
         if (start == _index) throw new FormatException();
         return input[start.._index];
     }

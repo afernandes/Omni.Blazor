@@ -91,7 +91,7 @@ public partial class OmniSpreadsheet
 
     private void BindSheet()
     {
-        _transfer = null;
+        if (_bound?.Owner != Sheet.Owner) _transfer = null;
         _bound = Sheet;
         _rows = Enumerable.Range(0, Sheet.Rows);
         Select(new(0, 1, 0, 1));
@@ -183,7 +183,7 @@ public partial class OmniSpreadsheet
 
     private Task PasteAsync() => _transfer is not { } transfer ? Task.CompletedTask : UpdateAsync(() =>
     {
-        transfer.Paste(Address);
+        transfer.PasteInto(Sheet, Address);
         if (transfer.IsCut) _transfer = null;
     });
 }
