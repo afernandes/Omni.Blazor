@@ -72,6 +72,11 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
             if (!evaluate) return 0m;
             return negative ? -Number(operand) : Number(operand);
         }
+        if (Take("#REF!"))
+        {
+            if (evaluate) throw new InvalidOperationException("#REF!");
+            return 0m;
+        }
         if (Take("("))
         {
             var value = Expression(evaluate: evaluate);
@@ -80,17 +85,27 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
         }
         if (Take("\""))
         {
-            int end = input.IndexOf('"', _index);
-            if (end < 0) throw new FormatException();
-            string text = input[_index..end];
-            _index = end + 1;
-            return text;
+            var text = new System.Text.StringBuilder();
+            while (_index < input.Length)
+            {
+                char ch = input[_index++];
+                if (ch == '"')
+                {
+                    if (_index == input.Length || input[_index] != '"') return text.ToString();
+                    _index++;
+                }
+                text.Append(ch);
+            }
+            throw new FormatException();
         }
         var token = Word();
         if (decimal.TryParse(token, NumberStyles.AllowDecimalPoint, Culture, out var n)) return n;
         if (bool.TryParse(token, out bool flag)) return flag;
         if (Take("("))
         {
+            if (token.Equals("IFERROR", StringComparison.OrdinalIgnoreCase))
+                return IfError(evaluate);
+
             // Parse both branches under the same depth and work limits. Only the
             // selected branch may read cells, create dependencies or perform arithmetic.
             if (token.Equals("IF", StringComparison.OrdinalIgnoreCase))
@@ -124,6 +139,31 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
         return values;
     }
 
+    private object IfError(bool evaluate)
+    {
+        int start = _index;
+        int depth = _depth;
+        object value;
+        bool failed = false;
+        try
+        {
+            value = Expression(evaluate: evaluate);
+        }
+        catch (Exception ex) when (evaluate && (ex is ArithmeticException or FormatException or InvalidCastException ||
+            ex is InvalidOperationException { Message: "#REF!" or "#N/A" }))
+        {
+            // Consume the failed branch without reads. Malformed syntax still fails the whole formula.
+            _index = start;
+            _depth = depth;
+            value = Expression(evaluate: false);
+            failed = true;
+        }
+        if (!Take(",")) throw new FormatException();
+        var alternative = Expression(evaluate: failed);
+        if (!Take(")")) throw new FormatException();
+        return failed ? alternative : value;
+    }
+
     private string Word()
     {
         Skip();
@@ -155,7 +195,7 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
             if (result.Length != column.Length) throw new FormatException();
             if (name == "SUMIF") return match.Sum(i => Number(result[i]));
             foreach (var i in match) return result[i];
-            return Arg(3);
+            return a.Count > 3 ? Arg(3) : throw new InvalidOperationException("#N/A");
         }
         if (name == "VLOOKUP" && Arg(1) is object[,] table)
         {
@@ -163,13 +203,21 @@ internal sealed class Formula(string input, Func<CellAddress, object> read, Acti
             if (col < 0 || col >= table.GetLength(1)) throw new FormatException();
             for (int r = 0; r < table.GetLength(0); r++)
                 if (Same(table[r, 0], first)) return table[r, col];
-            throw new FormatException();
+            throw new InvalidOperationException("#N/A");
         }
         return name switch
         {
+            "COUNTA" => (decimal)values.Count(v => v is not ""),
+            "COUNTBLANK" when a.Count == 1 => (decimal)values.Count(v => v is ""),
+            "PRODUCT" => numbers.DefaultIfEmpty(0m).Aggregate(1m, (product, number) => product * number),
+            "INT" when a.Count == 1 => decimal.Floor(Number(first)),
+            "SIGN" when a.Count == 1 => (decimal)Math.Sign(Number(first)),
+            "LOWER" when a.Count == 1 => Text(first).ToLowerInvariant(),
+            "UPPER" when a.Count == 1 => Text(first).ToUpperInvariant(),
+            "TRIM" when a.Count == 1 => string.Join(" ", Text(first).Split(' ', StringSplitOptions.RemoveEmptyEntries)),
             "SUM" => numbers.Sum(),
             "COUNT" => (decimal)numbers.Count(),
-            "AVERAGE" => numbers.Average(),
+            "AVERAGE" => numbers.Any() ? numbers.Average() : throw new DivideByZeroException(),
             "MIN" => numbers.Min(),
             "MAX" => numbers.Max(),
             "ABS" => Math.Abs(Number(first)),

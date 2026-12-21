@@ -186,7 +186,8 @@ public sealed class OmniSpreadsheetTests : TestContextBase
         cut.Find(".sheet-bar input").Input("stale");
         cut.Render(p => p.Add(c => c.ReadOnly, true));
         Assert.True(cut.Find(".sheet-bar input").HasAttribute("readonly"));
-        Assert.All(cut.FindAll(".sheet-bar button,.sheet-tools > button"), b => Assert.True(b.HasAttribute("disabled")));
+        Assert.True(cut.Find(".sheet-bar button").HasAttribute("disabled"));
+        Assert.Single(cut.FindAll(".sheet-tools > button:not([disabled])"));
         var grid = cut.FindComponent<OmniDataGrid<int>>().Instance;
         Assert.False(grid.AllowCellEditing);
         Assert.Null(grid.ValidatePaste);
@@ -308,5 +309,88 @@ public sealed class OmniSpreadsheetTests : TestContextBase
         Assert.Equal(120, sheet.ColumnWidth(0));
         cut.Render(p => p.Add(x => x.ReadOnly, true));
         Assert.False(grid.AllowColumnResize);
+    }
+
+    [Fact]
+    public void Paste_OverlappingCut_ValidatesBeforeClearingAndUndoesInOneStep()
+    {
+        var sheet = new Worksheet("Move");
+        sheet.Set("A1", "1");
+        sheet.Set("B1", "2");
+        var cut = sheet.Copy(new(new(0, 0), new(0, 1)), cut: true);
+        sheet.Protect(new(0, 2));
+        Assert.Throws<InvalidOperationException>(() => cut.Paste(new(0, 1)));
+        Assert.Equal("1", sheet.Raw(new(0, 0)));
+        sheet.Protect(new(0, 2), false);
+        cut.Paste(new(0, 1));
+        Assert.Equal("", sheet.Raw(new(0, 0)));
+        Assert.Equal("1", sheet.Raw(new(0, 1)));
+        Assert.Equal("2", sheet.Raw(new(0, 2)));
+        Assert.Throws<InvalidOperationException>(() => cut.Paste(new(1, 0)));
+        sheet.Undo();
+        Assert.Equal("1", sheet.Raw(new(0, 0)));
+        Assert.Equal("2", sheet.Raw(new(0, 1)));
+        Assert.Equal("", sheet.Raw(new(0, 2)));
+    }
+
+    [Fact]
+    public void Copy_ProtectedSource_TranslatesMixedReferencesWithoutRewritingOrigin()
+    {
+        var sheet = new Worksheet("Copy");
+        sheet.Set("B1", "=A1+$A$1");
+        sheet.Protect(new(0, 1));
+        var copy = sheet.Copy(new(new(0, 1), new(0, 1)));
+        copy.Paste(new(1, 2));
+        Assert.Equal("=B2+$A$1", sheet.Raw(new(1, 2)));
+        sheet.Fill(new(0, 1), new(1, 1));
+        Assert.Equal("=A2+$A$1", sheet.Raw(new(1, 1)));
+        Assert.Throws<InvalidOperationException>(() => sheet.Copy(new(new(0, 1), new(0, 1)), cut: true));
+    }
+
+    [Fact]
+    public void Paste_ChangedCutSource_RejectsStaleSnapshot()
+    {
+        var sheet = new Worksheet("Stale");
+        sheet.Set("A1", "old");
+        var cut = sheet.Copy(new(new(0, 0), new(0, 0)), cut: true);
+        sheet.Set("A1", "new");
+        Assert.Throws<InvalidOperationException>(() => cut.Paste(new(0, 1)));
+        Assert.Equal("new", sheet.Raw(new(0, 0)));
+        Assert.Equal("", sheet.Raw(new(0, 1)));
+    }
+
+    [Theory]
+    [InlineData("=IFERROR(1/0,42)", "42")]
+    [InlineData("=IFERROR(42,1/0)", "42")]
+    [InlineData("=IFERROR(1+,42)", "#VALUE!")]
+    [InlineData("=IFERROR(D1,42)", "#CYCLE!")]
+    [InlineData("=IFERROR(#REF!,42)", "42")]
+    [InlineData("=XLOOKUP(9,A1:B1,B1:C1)", "#N/A")]
+    [InlineData("=PRODUCT(A1:C1)", "12")]
+    [InlineData("=COUNTA(A1:C1)", "2")]
+    [InlineData("=COUNTBLANK(A1:C1)", "1")]
+    [InlineData("=SIGN(-3)+INT(-1.1)", "-3")]
+    [InlineData("=UPPER(TRIM(LOWER(\" Ab  Cd \")))", "AB CD")]
+    [InlineData("=LEN(\"a\"\"b\")", "3")]
+    [InlineData("=AVERAGE(C1:C1)", "#DIV/0!")]
+    public void Value_ExtendedFunctions_PreservesShortCircuitAndErrors(string expression, string expected)
+    {
+        var sheet = new Worksheet("Functions");
+        sheet.Set("A1", "3");
+        sheet.Set("B1", "4");
+        sheet.Set("D1", expression);
+        Assert.Equal(expected, sheet.Display(new(0, 3)));
+    }
+
+    [Fact]
+    public void Value_RepeatedFailedReference_RecoversAfterDependencyChanges()
+    {
+        var sheet = new Worksheet("Functions");
+        sheet.Set("A1", "0");
+        sheet.Set("B1", "=10/A1");
+        sheet.Set("C1", "=IFERROR(B1,2)+IFERROR(B1,3)");
+        Assert.Equal(5m, sheet.Value(new(0, 2)));
+        sheet.Set("A1", "2");
+        Assert.Equal(10m, sheet.Value(new(0, 2)));
     }
 }

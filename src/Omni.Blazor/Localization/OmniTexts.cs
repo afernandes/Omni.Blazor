@@ -366,6 +366,12 @@ public class OmniTexts
     public string SheetFit { get => Resolve(nameof(SheetFit), _valueForSheetFit); set => _valueForSheetFit = value; }
     private string _valueForSheetHeight = "Altura das linhas";
     public string SheetHeight { get => Resolve(nameof(SheetHeight), _valueForSheetHeight); set => _valueForSheetHeight = value; }
+    private string _valueForSheetCut = "Recortar na aba";
+    public string SheetCut { get => Resolve(nameof(SheetCut), _valueForSheetCut); set => _valueForSheetCut = value; }
+    private string _valueForSheetCopy = "Copiar na aba";
+    public string SheetCopy { get => Resolve(nameof(SheetCopy), _valueForSheetCopy); set => _valueForSheetCopy = value; }
+    private string _valueForSheetPaste = "Colar na aba";
+    public string SheetPaste { get => Resolve(nameof(SheetPaste), _valueForSheetPaste); set => _valueForSheetPaste = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
     private string _valueForSheetMerge = "Mesclar ou separar";
@@ -1660,6 +1666,9 @@ public class OmniTexts
         SheetFormula = "Formula",
         SheetFit = "Fit to contents",
         SheetHeight = "Row height",
+        SheetCut = "Cut within sheet",
+        SheetCopy = "Copy within sheet",
+        SheetPaste = "Paste within sheet",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

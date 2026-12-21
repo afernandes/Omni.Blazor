@@ -321,6 +321,15 @@
   <data name="SheetHeight" xml:space="preserve">
     <value>Row height</value>
   </data>
+  <data name="SheetCut" xml:space="preserve">
+    <value>Cut within sheet</value>
+  </data>
+  <data name="SheetCopy" xml:space="preserve">
+    <value>Copy within sheet</value>
+  </data>
+  <data name="SheetPaste" xml:space="preserve">
+    <value>Paste within sheet</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Fill</value>
   </data>

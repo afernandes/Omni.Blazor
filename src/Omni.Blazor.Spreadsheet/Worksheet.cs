@@ -105,13 +105,22 @@ public sealed partial class Worksheet
     public void Redo() { _cells.Redo(); Reset(); }
     private void Reset() { _cache.Clear(); _dependencies.Clear(); }
 
+    public SheetTransfer Copy(SheetRegion region, bool cut = false)
+    {
+        CheckRegion(region);
+        return new(this, region, cut);
+    }
+
     public void Fill(CellAddress start, CellAddress end)
     {
         if (!Contains(start) || !Contains(end) || end.Row < start.Row || end.Column < start.Column)
             throw new ArgumentOutOfRangeException(nameof(end));
+        if ((end.Row - start.Row + 1L) * (end.Column - start.Column + 1) > 10000)
+            throw new InvalidOperationException("#SIZE!");
         var raw = Raw(start);
         Apply(from r in Enumerable.Range(0, end.Row - start.Row + 1)
               from c in Enumerable.Range(0, end.Column - start.Column + 1)
+              where r != 0 || c != 0
               select (new CellAddress(start.Row + r, start.Column + c), CellAddress.Translate(raw, r, c)));
     }
 
@@ -147,9 +156,14 @@ public sealed partial class Worksheet
                 set.Add(a);
                 return Resolve(target);
             }
-            var value = new Formula(raw, Read, Consume).Calculate();
-            visiting.Remove(a);
-            return _cache[a] = value;
+            try
+            {
+                return _cache[a] = new Formula(raw, Read, Consume).Calculate();
+            }
+            finally
+            {
+                visiting.Remove(a);
+            }
         }
         try { return Resolve(address); }
         catch (DivideByZeroException) { return "#DIV/0!"; }

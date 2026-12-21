@@ -47,6 +47,7 @@ public partial class OmniSpreadsheet
             .WithParameter(() => ReadOnly)
             .WithChangeHandler(() =>
             {
+                _transfer = null;
                 if (_bound is not null) _formula = _bound.Raw(Address);
             })
             .Attach();
@@ -81,6 +82,7 @@ public partial class OmniSpreadsheet
 
     private void BindSheet()
     {
+        _transfer = null;
         _bound = Sheet;
         _rows = Enumerable.Range(0, Sheet.Rows);
         Select(new(0, 1, 0, 1));
@@ -152,4 +154,27 @@ public partial class OmniSpreadsheet
         Sheet.FitContents(Address.Column);
         await _grid.OnColumnResized(Address.Column + 1, Sheet.ColumnWidth(Address.Column));
     }
+
+    private SheetTransfer? _transfer;
+
+    private void Capture(bool cut)
+    {
+        if (ReadOnly && cut) return;
+        _transfer = null;
+        try
+        {
+            _transfer = Sheet.Copy(new(Address, new(_range.Bottom, _range.Right - 1)), cut);
+            _message = cut ? Texts.SheetCut : Texts.SheetCopy;
+        }
+        catch (InvalidOperationException error)
+        {
+            _message = error.Message;
+        }
+    }
+
+    private Task PasteAsync() => _transfer is not { } transfer ? Task.CompletedTask : UpdateAsync(() =>
+    {
+        transfer.Paste(Address);
+        if (transfer.IsCut) _transfer = null;
+    });
 }

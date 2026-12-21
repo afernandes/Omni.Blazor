@@ -14,6 +14,9 @@
                 </div>
                 <OmniButton Text="@Texts.UndoAction" Variant="ButtonVariant.Ghost" OnClick="@(_ => Undo())" Disabled="@(ReadOnly || !Sheet.CanUndo)" />
                 <OmniButton Text="@Texts.RedoAction" Variant="ButtonVariant.Ghost" OnClick="@(_ => Redo())" Disabled="@(ReadOnly || !Sheet.CanRedo)" />
+                <OmniButton Text="@Texts.SheetCopy" Variant="ButtonVariant.Ghost" OnClick="@(_ => Capture(false))" />
+                <OmniButton Text="@Texts.SheetCut" Variant="ButtonVariant.Ghost" Disabled="@ReadOnly" OnClick="@(_ => Capture(true))" />
+                <OmniButton Text="@Texts.SheetPaste" Variant="ButtonVariant.Ghost" Disabled="@(ReadOnly || _transfer is null)" OnClick="@(_ => PasteAsync())" />
                 <OmniButton Disabled="@ReadOnly" Text="@Texts.SheetFill" Variant="ButtonVariant.Ghost" OnClick="@(_ => Fill())" />
                 <OmniButton Disabled="@ReadOnly" Text="@Texts.SheetMerge" Variant="ButtonVariant.Ghost" OnClick="@(_ => Merge())" />
                 <div class="sheet-picker">
