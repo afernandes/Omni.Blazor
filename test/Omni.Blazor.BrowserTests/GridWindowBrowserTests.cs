@@ -223,6 +223,11 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture, ITestOutputHe
         await input.FillAsync("123");
         await input.PressAsync("Enter");
         await Expect(cell).ToHaveAttributeAsync("data-draft", "true");
+        var host = plan.Locator(".omni-grid-scroller");
+        await host.PressAsync("Control+z");
+        await Expect(plan.Locator("td[data-draft]")).ToHaveCountAsync(0);
+        await host.PressAsync("Control+Shift+z");
+        await Expect(cell).ToHaveAttributeAsync("data-draft", "true");
         await plan.GetByText("Confirmar lote").ClickAsync();
         await Expect(plan.Locator("td[data-draft]")).ToHaveCountAsync(0);
         await Expect(cell).ToHaveTextAsync("123");
@@ -288,5 +293,61 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture, ITestOutputHe
         await Expect(host).ToHaveAttributeAsync("data-range-end-row", "1");
         await Expect(host).ToBeFocusedAsync();
         await Expect(plan.Locator(".omni-grid-summary")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task StockFormat_ChangeThresholdAndReset_UpdatesVisibleIndicators()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var plan = page.GetByTestId("stock-plan");
+        await plan.Locator("details summary").First.ClickAsync();
+        var input = plan.Locator("details input:not([type=hidden])").First;
+        await input.FillAsync("100");
+        await input.PressAsync("Tab");
+        var cell = plan.Locator("td[data-range-row='0'][data-range-column='1']");
+        await Expect(cell).ToContainTextAsync("Baixo");
+        await plan.GetByRole(AriaRole.Button, new() { Name = "Restaurar formatação" }).ClickAsync();
+        await Expect(cell).Not.ToContainTextAsync("Baixo");
+    }
+
+    [Fact]
+    public async Task GridAppearance_ThemesAndDensities_KeepHeadersAndDetailsAccessible()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        foreach (string route in new[] { "datagrid", "pivot" })
+        {
+            await page.GotoAsync($"{fixture.BaseUrl}/showcase/{route}");
+            await BrowserFixture.WaitForNavigationFocusAsync(page);
+            var target = route == "datagrid" ? page.GetByTestId("grid-forecast") : page.Locator(".omni-pivot-config").First.Locator("..");
+            await target.ScrollIntoViewIfNeededAsync();
+            foreach (string theme in new[] { "light", "dark" })
+            {
+                foreach (string density in new[] { "compact", "comfortable", "spacious" })
+                {
+                    var result = await target.EvaluateAsync<bool>("""
+                        async (root, settings) => {
+                            Object.assign(document.documentElement.dataset, settings);
+                            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                            const button = root.querySelector('th .omni-popover-trigger button, .omni-pivot-detail');
+                            if (!button) return false;
+                            const bounds = button.getBoundingClientRect();
+                            const cell = button.closest('th,td').getBoundingClientRect();
+                            return bounds.width > 0 && bounds.height > 0 && bounds.left >= cell.left - 1 &&
+                                bounds.right <= cell.right + 1 && bounds.top >= cell.top - 1 && bounds.bottom <= cell.bottom + 1;
+                        }
+                        """, new { theme, density });
+                    Assert.True(result, $"{route} {theme} {density}");
+                }
+            }
+            if (route == "pivot")
+            {
+                await target.Locator(".omni-pivot-detail").First.ClickAsync();
+                await Expect(page.GetByRole(AriaRole.Region, new() { Name = "Registros de origem" }).Locator("tbody tr").First).ToBeVisibleAsync();
+            }
+        }
     }
 }

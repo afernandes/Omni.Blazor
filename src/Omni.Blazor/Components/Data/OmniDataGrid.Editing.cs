@@ -111,6 +111,9 @@ public partial class OmniDataGrid<TItem>
     /// <summary>Validate each staged cell. Return a message to block commit while retaining the editable draft.</summary>
     [Parameter] public Func<DataGridCellChange<TItem>, string?>? ValidateCell { get; set; }
 
+    /// <summary>Validate each staged cell asynchronously before batch validation. Return a message to retain the draft and block the save.</summary>
+    [Parameter] public Func<DataGridCellChange<TItem>, CancellationToken, ValueTask<string?>>? ValidateCellAsync { get; set; }
+
     /// <summary>Validate the complete draft before saving. Return errors by zero-based cell address. Cancelled when the draft expires.</summary>
     [Parameter]
     public Func<IReadOnlyList<DataGridCellChange<TItem>>, CancellationToken,
@@ -190,7 +193,7 @@ public partial class OmniDataGrid<TItem>
     /// <summary>Enable spreadsheet navigation within mounted cells. Tab advances horizontally, Enter vertically. Shift reverses direction.</summary>
     [Parameter] public bool SpreadsheetNavigation { get; set; }
 
-    /// <summary>Extend two numeric seed cells as an arithmetic series in a single row or column.</summary>
+    /// <summary>Extend two numbers, dates, month names or matching numbered identifiers in a single row or column.</summary>
     [Parameter] public bool FillSeries { get; set; }
 
     private async Task EditKeyAsync(KeyboardEventArgs args)
@@ -252,10 +255,9 @@ public partial class OmniDataGrid<TItem>
         }
         bool horizontal = source.Bottom == source.Top && row == source.Top && source.Right == source.Left + 1;
         bool vertical = source.Left == source.Right && column == source.Left && source.Bottom == source.Top + 1;
-        decimal first = 0, second = 0;
-        bool sequence = FillSeries && (horizontal || vertical) &&
-            decimal.TryParse(ReadCell(source.Top, source.Left), System.Globalization.NumberStyles.Number, FormattingCulture, out first) &&
-            decimal.TryParse(ReadCell(source.Bottom, source.Right), System.Globalization.NumberStyles.Number, FormattingCulture, out second);
+        var sequence = FillSeries && (horizontal || vertical)
+            ? GridFillSeries.Create(ReadCell(source.Top, source.Left), ReadCell(source.Bottom, source.Right), FormattingCulture)
+            : null;
         var text = new System.Text.StringBuilder();
         for (int r = area.Top; r <= row; r++)
         {
@@ -265,14 +267,14 @@ public partial class OmniDataGrid<TItem>
                 if (c > area.Left) text.Append('\t');
                 var value = ReadCell(area.Top + (r - area.Top) % (source.Bottom - area.Top + 1),
                     area.Left + (c - area.Left) % (source.Right - area.Left + 1));
-                if (sequence && (r > source.Bottom || c > source.Right))
+                if (sequence is not null && (r > source.Bottom || c > source.Right))
                 {
                     try
                     {
                         var step = horizontal ? c - source.Left : r - source.Top;
-                        value = (first + step * (second - first)).ToString(FormattingCulture);
+                        value = sequence(step);
                     }
-                    catch (OverflowException)
+                    catch (Exception error) when (error is OverflowException or ArgumentOutOfRangeException)
                     {
                         await PasteRejected.InvokeAsync("overflow");
                         return;
@@ -288,6 +290,14 @@ public partial class OmniDataGrid<TItem>
         }
         text.Append('\n');
         await PasteAtAsync(text.ToString(), area);
+    }
+
+    [JSInvokable]
+    public void GridHistory(int version, bool redo)
+    {
+        if (!AllowBatchEditing || _editor.HasValue || version != _rangeVersion) return;
+        if (redo && CanRedoBatch) RedoBatch();
+        else if (!redo && CanUndoBatch) UndoBatch();
     }
 
     public void UndoBatch() => UpdateDraft(_draft.Undo);
@@ -322,24 +332,41 @@ public partial class OmniDataGrid<TItem>
                 await PasteRejected.InvokeAsync(error);
                 return;
             }
-            if (ValidateBatchAsync is { } validate)
+            if (ValidateCellAsync is not null || ValidateBatchAsync is not null)
             {
                 using var source = new CancellationTokenSource();
                 _batchValidation = source;
                 try
                 {
-                    var errors = await validate(batch, source.Token);
-                    if (source.IsCancellationRequested || version != _rangeVersion || _disposeState != 0) return;
-                    foreach (var (address, message) in errors)
+                    if (ValidateCellAsync is { } validateCell)
                     {
-                        if (_draft[address.Row, address.Column] is null || string.IsNullOrWhiteSpace(message))
-                            throw new InvalidOperationException("Expected an error for a pending cell.");
-                        _cellErrors[address] = message;
+                        foreach (var cell in batch)
+                        {
+                            var errorMessage = await validateCell(cell, source.Token);
+                            if (source.IsCancellationRequested || version != _rangeVersion || _disposeState != 0) return;
+                            if (!string.IsNullOrWhiteSpace(errorMessage)) _cellErrors[(cell.Row, cell.Column)] = errorMessage;
+                        }
+                        if (_cellErrors.Count > 0)
+                        {
+                            await PasteRejected.InvokeAsync(_cellErrors.Values.First());
+                            return;
+                        }
                     }
-                    if (_cellErrors.Count != 0)
+                    if (ValidateBatchAsync is { } validate)
                     {
-                        await PasteRejected.InvokeAsync(_cellErrors.Values.First());
-                        return;
+                        var errors = await validate(batch, source.Token);
+                        if (source.IsCancellationRequested || version != _rangeVersion || _disposeState != 0) return;
+                        foreach (var (address, message) in errors)
+                        {
+                            if (_draft[address.Row, address.Column] is null || string.IsNullOrWhiteSpace(message))
+                                throw new InvalidOperationException("Expected an error for a pending cell.");
+                            _cellErrors[address] = message;
+                        }
+                        if (_cellErrors.Count != 0)
+                        {
+                            await PasteRejected.InvokeAsync(_cellErrors.Values.First());
+                            return;
+                        }
                     }
                 }
                 catch (OperationCanceledException) when (source.IsCancellationRequested) { return; }

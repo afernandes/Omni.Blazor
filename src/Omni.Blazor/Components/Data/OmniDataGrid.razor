@@ -36,7 +36,13 @@
         @if (ShowFilterBuilder && FilterSchema is not null)
         {
             <details class="omni-grid-builder">
-                <summary>@Texts.GridAdvanced</summary>
+                @{ var conditionCount = ConditionCount(_lastAdvanced?.Root); }
+                <summary>@Texts.GridAdvanced@(conditionCount > 0 ? $" ({conditionCount})" : "")</summary>
+                @if (conditionCount > 0)
+                {
+                    <OmniButton Class="omni-grid-clear-advanced" Text="@Texts.GridClearFilter" Size="ComponentSize.Sm"
+                                OnClick="@(_ => EditAdvancedAsync(FilterSchema.Query(_ => { })))" />
+                }
                 <OmniDataFilter TItem="TItem" Schema="@FilterSchema" Query="@_lastAdvanced" QueryChanged="EditAdvancedAsync" />
             </details>
         }
@@ -257,6 +263,8 @@
 
         @{ PrepareColumns(); IndexSelection(); }
         <div @ref="_scroller" tabindex="0" class="omni-grid-scroller"
+             data-batch-undo="@(AllowBatchEditing && CanUndoBatch ? "yes" : null)"
+             data-batch-redo="@(AllowBatchEditing && CanRedoBatch ? "yes" : null)"
              data-sheet-navigation="@(CanEditCells && SpreadsheetNavigation ? "yes" : null)"
              data-edit-cells="@(CanEditCells ? "yes" : null)"
              data-pinned-rows="@(FrozenRows > 0 && !Virtualize ? FrozenRows : null)"
@@ -396,8 +404,8 @@
                                 }
                                 @if (AllowColumnMenu)
                                 {
-                                    <span class="omni-grid-heading-actions" @onclick:stopPropagation="true">
-                                        <OmniPopover Open="@(_menuColumn == c)" OpenChanged="@(open => SetMenu(c, open))">
+                                    <span class="omni-grid-heading-actions" data-omni-top-layer="true" @onclick:stopPropagation="true">
+                                        <OmniPopover ShowArrow="false" Open="@(_menuColumn == c)" OpenChanged="@(open => SetMenu(c, open))">
                                             <Trigger>
                                                 <OmniButton IconOnly Icon="more-horizontal" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
                                                             aria-label="@($"{Texts.GridColumnMenu} {c.Title ?? c.ResolvedPropertyName}")"

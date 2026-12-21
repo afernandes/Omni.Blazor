@@ -1,6 +1,18 @@
 <ShowcaseSection Title="Planejamento de estoque · 100 colunas"
                  Description="Selecione com o mouse ou use Shift e as setas. Copie ou cole uma tabela de quantidades inteiras. Produto e Total ficam fixos.">
     <section class="planning" aria-label="Planejamento de estoque" data-testid="stock-plan">
+        <details>
+            <summary>Formatação condicional</summary>
+            <div class="actions">
+                <label>Alertar abaixo de
+                    <OmniNumeric TValue="int" @bind-Value="_threshold" Min="0" Max="9999" />
+                </label>
+                <OmniSelect TValue="GridTone" Items="@Tones" TextSelector="ToneLabel" @bind-Value="_tone"
+                            AriaLabel="Cor do alerta" Clearable="false" />
+                <OmniCheckBox @bind-Value="_bars" Label="Barras de quantidade" />
+                <OmniButton Text="Restaurar formatação" OnClick="@(_ => ResetFormat())" />
+            </div>
+        </details>
         <div class="actions">
             <OmniCheckBox @bind-Value="_horizontal" Label="Virtualizar colunas" />
             <OmniCheckBox @bind-Value="_vertical" Label="Virtualizar linhas" />
@@ -37,7 +49,7 @@
                 <OmniButton OnClick="RedoDraft">Refazer rascunho</OmniButton>
             }
         </div>
-        <p>F2 ou clique duplo edita uma célula. Tab avança, Enter desce e Escape cancela. Shift inverte a direção. Ctrl adiciona intervalos. Arraste o canto da seleção para preencher. Os totais usam os valores confirmados.</p>
+        <p>F2 ou clique duplo edita uma célula. Tab avança, Enter desce e Escape cancela. Shift inverte a direção. Ctrl adiciona intervalos. Em lote, Ctrl+Z desfaz e Ctrl+Y refaz. Arraste o canto da seleção para preencher. Os totais usam os valores confirmados.</p>
         <OmniDataGrid @ref="_grid" AllowCellEditing SpreadsheetNavigation FillSeries ShowSelectionSummary AllowBatchEditing="@_batch" AllowFillHandle AllowMultipleRanges
                       ColumnGroup="Region" FrozenRows="1" CellClass="StockClass" CellFormat="StockFormat"
                       TItem="StockPlanRow" Data="@_rows" AllowSorting="false" AllowPaging="false" Height="360px"

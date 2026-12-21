@@ -150,10 +150,19 @@ public partial class DataGridWindow
         _ => error
     };
 
-    private static GridCellFormat? StockFormat(StockPlanRow row, int column)
+    private int _threshold = 1;
+    private GridTone _tone = GridTone.Negative;
+    private bool _bars = true;
+    private static readonly GridTone[] Tones = [GridTone.Negative, GridTone.Attention];
+    private static string ToneLabel(GridTone tone) => tone == GridTone.Negative ? "Crítico" : "Atenção";
+    private void ResetFormat() => (_threshold, _tone, _bars) = (1, GridTone.Negative, true);
+
+    private GridCellFormat? StockFormat(StockPlanRow row, int column)
     {
         if (column < 1 || column > StockPlanRow.Stores) return null;
         int units = row[column - 1];
-        return units == 0 ? new(GridTone.Negative, 0, "Falta") : new(BarPercent: units * 2m);
+        decimal? percent = _bars ? units * 2m : null;
+        if (units < _threshold) return new(_tone, percent, units == 0 ? "Falta" : "Baixo");
+        return _bars ? new(BarPercent: percent) : null;
     }
 }

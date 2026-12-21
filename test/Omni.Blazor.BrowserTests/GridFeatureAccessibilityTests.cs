@@ -40,6 +40,14 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
             var descending = grid.GetByRole(AriaRole.Menuitem).Nth(1);
             await Expect(descending).ToBeVisibleAsync();
             Assert.True(await descending.EvaluateAsync<bool>("item => !!item.closest('[data-tvs-pos-init]')"));
+            await Expect(grid.Locator("th .omni-popover:popover-open")).ToHaveCountAsync(1);
+            await descending.HoverAsync();
+            Assert.True(await descending.EvaluateAsync<bool>("""
+                item => {
+                    const rect = item.getBoundingClientRect();
+                    return item.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+                }
+                """));
             await descending.ClickAsync(new() { Timeout = 5000 });
             await Expect(grid.Locator("tbody tr").First).ToContainTextAsync("Leite");
             await Expect(descending).ToHaveCountAsync(0);
@@ -113,8 +121,10 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
         var catalog = page.GetByTestId("grid-catalog");
         var groups = catalog.Locator(".omni-grid-group-toggle");
         await Expect(groups).ToHaveCountAsync(2);
+        await BrowserFixture.PositionControlAsync(groups.First);
         await groups.First.ClickAsync();
         await Expect(groups).ToHaveCountAsync(4);
+        await BrowserFixture.PositionControlAsync(groups.Nth(1));
         await groups.Nth(1).ClickAsync();
         await Expect(catalog.Locator("tbody")).ToContainTextAsync("Café");
         await catalog.Locator(".omni-grid-settings-button").ClickAsync();

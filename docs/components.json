@@ -3256,7 +3256,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
-          "summary": "Extend two numeric seed cells as an arithmetic series in a single row or column."
+          "summary": "Extend two numbers, dates, month names or matching numbered identifiers in a single row or column."
         },
         {
           "name": "FilterSchema",
@@ -3705,6 +3705,13 @@
           "type": "Func<DataGridCellChange<TItem>, string>",
           "required": false,
           "summary": "Validate each staged cell. Return a message to block commit while retaining the editable draft."
+        },
+        {
+          "name": "ValidateCellAsync",
+          "kind": "parameter",
+          "type": "Func<DataGridCellChange<TItem>, CancellationToken, ValueTask<string>>",
+          "required": false,
+          "summary": "Validate each staged cell asynchronously before batch validation. Return a message to retain the draft and block the save."
         },
         {
           "name": "ValidatePaste",
@@ -7126,6 +7133,13 @@
           "summary": "Flat data source to pivot."
         },
         {
+          "name": "DrillThrough",
+          "kind": "event",
+          "type": "EventCallback<PivotDrillThrough<TItem>>",
+          "required": false,
+          "summary": "Enables detail actions for nonempty cells. Local results include the matching source records. Remote results provide row, column and parent identifiers for the consumer's detail query."
+        },
+        {
           "name": "EmptyText",
           "kind": "parameter",
           "type": "string",
@@ -7193,7 +7207,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
-          "summary": "Show a paged chart of local row totals with a measure selector. Missing values are omitted."
+          "summary": "Show local row totals or a selected column of the remote page. Missing values are omitted."
         },
         {
           "name": "ShowColumnTotals",

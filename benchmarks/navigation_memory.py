@@ -23,13 +23,18 @@ def sample(page, session, pid, cycle):
         capture_output=True, text=True, check=True, timeout=90,
     ).stdout.splitlines()
     for line in report:
-        if ("GC Heap" in line or "  Omni.Blazor.Components.OmniNumeric" in line
+        if ("GC Heap" in line or "  Omni.Blazor.Components.OmniDataGrid" in line
+                or "  Omni.Blazor.Components.OmniPivotGrid" in line
+                or "  Omni.Blazor.Components.OmniNumeric" in line
                 or "  Omni.Blazor.Components.OmniTextBox" in line
                 or "  Microsoft.JSInterop.DotNetObjectReference<" in line):
             print(line.strip(), flush=True)
 
 
-def measure(url, pid, cycles):
+def measure(url, pid, cycles, grids):
+    routes = (("datagrid", "[data-testid=grid-forecast] th[aria-colindex]"),
+              ("pivot", ".omni-pivot-chart"), ("textbox", "#text-v1")) if grids else (
+                  ("numeric", "[data-omni-numeric-ready=true]"), ("textbox", "#text-v1"))
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page()
@@ -39,10 +44,10 @@ def measure(url, pid, cycles):
         session = page.context.new_cdp_session(page)
         page.evaluate("() => { window.retired = [] }")
         for cycle in range(1, cycles + 1):
-            for route, selector in (("numeric", "[data-omni-numeric-ready=true]"), ("textbox", "#text-v1")):
+            for route, selector in routes:
                 page.evaluate("url => Blazor.navigateTo(url, false, false)", url + "/showcase/" + route)
                 page.wait_for_function("s => !!document.querySelector(s)", arg=selector).dispose()
-                if route == "numeric":
+                if route != "textbox":
                     page.evaluate("s => { retired.push(new WeakRef(document.querySelector(s))) }", selector)
             if cycle in (10, 25, cycles) or cycle % 50 == 0:
                 sample(page, session, pid, cycle)
@@ -52,6 +57,7 @@ def measure(url, pid, cycles):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cycles", type=int, default=300)
+    parser.add_argument("--grids", action="store_true")
     args = parser.parse_args()
     if args.cycles < 1:
         parser.error("cycles must be positive")
@@ -76,7 +82,7 @@ def main():
                 time.sleep(.2)
         else:
             raise TimeoutError("Demo host did not start")
-        measure(url, proc.pid, args.cycles)
+        measure(url, proc.pid, args.cycles, args.grids)
     finally:
         proc.terminate()
         proc.wait()

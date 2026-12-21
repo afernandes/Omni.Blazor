@@ -70,6 +70,12 @@
     font-family: var(--omni-font-ui, inherit);
 }
 
+[data-density="compact"] .omni-grid-heading-actions ::deep .omni-popover-trigger button {
+    min-block-size: 24px;
+    max-block-size: 26px;
+    padding-block: 0;
+}
+
 /* Wait for popoverAutoFlip to position the panel inside the scroller before hit testing. */
 .omni-grid-heading-actions ::deep .omni-popover:not([data-tvs-pos-init]) {
     visibility: hidden;

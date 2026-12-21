@@ -388,7 +388,7 @@ Parameters:
 - `ExportFilename`: string — Nome do arquivo gerado pelo export CSV. Default "export.csv".
 - `ExportProvider`: GridExportProvider<TItem> — Optional streaming source used only by CSV export. When omitted, the grid pages through DataProvider or exports its in-memory source.
 - `ExportTextPolicy`: CsvTextPolicy {SpreadsheetSafe | PreserveText} — SpreadsheetSafe neutralizes formula-like text in CSV. PreserveText exports exact text for trusted machine consumers.
-- `FillSeries`: bool — Extend two numeric seed cells as an arithmetic series in a single row or column.
+- `FillSeries`: bool — Extend two numbers, dates, month names or matching numbered identifiers in a single row or column.
 - `FilterSchema`: DataFilterSchema<TItem> — Schema used to validate and evaluate AdvancedFilter.
 - `FrozenRows`: int — Number of leading fixed-height rows pinned below the header for flat, nonvirtual pages.
 - `GroupLimitReachedText`: string — Aviso exibido quando MaxGroups é atingido; {0} é o teto.
@@ -440,6 +440,7 @@ Parameters:
 - `SpreadsheetNavigation`: bool — Enable spreadsheet navigation within mounted cells. Tab advances horizontally, Enter vertically. Shift reverses direction.
 - `ValidateBatchAsync`: Func<IReadOnlyList<DataGridCellChange<TItem>>, CancellationToken, ValueTask<IReadOnlyDictionary<ValueTuple<int, int>, string>>> — Validate the complete draft before saving. Return errors by zero-based cell address. Cancelled when the draft expires.
 - `ValidateCell`: Func<DataGridCellChange<TItem>, string> — Validate each staged cell. Return a message to block commit while retaining the editable draft.
+- `ValidateCellAsync`: Func<DataGridCellChange<TItem>, CancellationToken, ValueTask<string>> — Validate each staged cell asynchronously before batch validation. Return a message to retain the draft and block the save.
 - `ValidatePaste`: Func<IReadOnlyList<DataGridCellChange<TItem>>, string> — Validate the complete proposed rectangle without mutating rows. Return null to accept or an explanation to reject. Required for paste.
 - `ViewNames`: IReadOnlyList<string> — Named layout slots in browser storage, scoped by PersistKey. Requires stable column names.
 - `ViewState`: DataGridViewState — Controlled view preferences. Replace the record instance when changing it; row data, selection and hierarchy expansion are intentionally outside this state.
@@ -958,12 +959,13 @@ Parameters:
 - `MaxCells`: int — Maximum materialized cells including measures. Default 100,000.
 - `MaxDataItems`: int — Maximum input records aggregated locally. Default 50,000.
 - `MaxDimensions`: int — Maximum dimension depth across both axes. Default 8.
-- `ShowChart`: bool — Show a paged chart of local row totals with a measure selector. Missing values are omitted.
+- `ShowChart`: bool — Show local row totals or a selected column of the remote page. Missing values are omitted.
 - `ShowColumnTotals`: bool — Shows a bottom totals row (per measure, per column group) + grand total.
 - `ShowRowTotals`: bool — Shows a right-hand totals column (per measure, per row group).
 - `TotalsText`: string — Label of the totals column/row headers.
 Events:
 - `AggregationFailed`: EventCallback<Exception> — Diagnostic callback for failed remote aggregation or local numeric overflow. UI messages remain localized.
+- `DrillThrough`: EventCallback<PivotDrillThrough<TItem>> — Enables detail actions for nonempty cells. Local results include the matching source records. Remote results provide row, column and parent identifiers for the consumer's detail query.
 Slots:
 - `Columns`: RenderFragment — Column dimension declarations (OmniPivotColumn).
 - `Rows`: RenderFragment — Row dimension declarations (OmniPivotRow).

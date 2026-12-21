@@ -204,4 +204,7 @@ public partial class OmniDataGrid<TItem>
             _ => text
         };
     }
+
+    private static int ConditionCount(DataFilterQueryGroup? group) =>
+        group?.Rules.Sum(rule => rule.Group is null ? 1 : ConditionCount(rule.Group)) ?? 0;
 }

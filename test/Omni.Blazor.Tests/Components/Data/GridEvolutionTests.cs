@@ -615,4 +615,53 @@ public sealed class GridEvolutionTests : TestContextBase
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => grid.Instance.ExportPdfAsync(stream, options, new CancellationToken(true)));
         Assert.Equal(0, stream.Length);
     }
+
+    [Fact]
+    public async Task FilterBuilder_NestedLogic_CountsConditionsAndClearsOnlyAdvancedQuery()
+    {
+        var schema = DataFilterSchema<string>.Create(b => b.Field(x => x.Length));
+        var query = schema.Query(q => q.Group(FilterLogic.Or, group => group
+            .Condition(x => x.Length, FilterOperator.Equals, 1)
+            .Group(FilterLogic.And, nested => nested
+                .Condition(x => x.Length, FilterOperator.Equals, 3)
+                .Condition(x => x.Length, FilterOperator.Equals, 3))));
+        var grid = Render<OmniDataGrid<string>>(p => p.Add(g => g.Data, new[] { "a", "bb", "ccc" })
+            .Add(g => g.FilterSchema, schema).Add(g => g.ShowFilterBuilder, true).Add(g => g.AdvancedFilter, query));
+        Assert.Contains("(3)", grid.Find(".omni-grid-builder summary").TextContent);
+        Assert.Equal(2, grid.FindAll("tbody tr").Count);
+        await grid.Find(".omni-grid-clear-advanced").ClickAsync(new());
+        Assert.Empty(grid.FindAll(".omni-grid-clear-advanced"));
+        Assert.Equal(3, grid.FindAll("tbody tr").Count);
+    }
+
+    [Fact]
+    public async Task ExportPdfAsync_WideUnicodeReport_RepeatsKeyAndEmbedsFont()
+    {
+        RenderFragment columns = builder =>
+        {
+            for (int i = 0; i < 15; i++)
+            {
+                var index = i;
+                builder.OpenComponent<OmniDataGridColumn<int>>(0);
+                builder.AddAttribute(1, "Title", $"C{index}");
+                builder.AddAttribute(2, "Property", (Func<int, object>)(x => index == 0 ? "Δοκιμή" : x));
+                builder.CloseComponent();
+            }
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 }).Add(g => g.Columns, columns));
+        using var stream = new MemoryStream();
+        var options = new GridPdfOptions("Vendas") { GroupColumn = 0, SumColumns = [14] };
+        await Assert.ThrowsAsync<System.Text.EncoderFallbackException>(() =>
+            grid.Instance.ExportPdfAsync(stream, options, Xunit.TestContext.Current.CancellationToken));
+        Assert.Equal(0, stream.Length);
+        var path = new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "consola.ttf"),
+            "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", "/System/Library/Fonts/Monaco.ttf" }.FirstOrDefault(File.Exists);
+        Assert.SkipWhen(path is null, "Requires a local monospace TrueType font.");
+        var bytes = await File.ReadAllBytesAsync(path!, Xunit.TestContext.Current.CancellationToken);
+        await grid.InvokeAsync(() => grid.Instance.ExportPdfAsync(stream, options with { TrueTypeFont = bytes }));
+        var pdf = System.Text.Encoding.ASCII.GetString(stream.ToArray());
+        Assert.Contains("/Count 2", pdf);
+        Assert.Contains("/FontFile2", pdf);
+        Assert.Contains("<0394>", pdf);
+    }
 }

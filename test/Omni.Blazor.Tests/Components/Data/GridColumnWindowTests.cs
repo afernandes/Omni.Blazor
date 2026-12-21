@@ -454,8 +454,10 @@ public sealed class GridColumnWindowTests : TestContextBase
         Assert.Empty(grid.Instance.PendingCells);
     }
 
-    [Fact]
-    public async Task CommitBatchAsync_DisposedDuringValidation_CancelsAndSkipsSave()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CommitBatchAsync_DisposedDuringValidation_CancelsAndSkipsSave(bool perCell)
     {
         var pending = new TaskCompletionSource<IReadOnlyDictionary<(int, int), string>>(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationToken token = default;
@@ -463,6 +465,15 @@ public sealed class GridColumnWindowTests : TestContextBase
         var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns())
             .Add(g => g.Data, new[] { 1 }).Add(g => g.AllowCellRange, true).Add(g => g.AllowBatchEditing, true)
             .Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.ValidateCellAsync, async (_, ct) =>
+            {
+                if (perCell)
+                {
+                    token = ct;
+                    await pending.Task;
+                }
+                return null;
+            })
             .Add(g => g.ValidateBatchAsync, (_, ct) => { token = ct; return new(pending.Task); })
             .Add(g => g.CellsPasted, _ => { saved = true; }));
         await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
@@ -492,5 +503,58 @@ public sealed class GridColumnWindowTests : TestContextBase
         Assert.Equal(new GridRangeSummary(4, 26, 2, 11), summary);
         Assert.Equal(6.5m, summary.Average);
         Assert.Contains("26", grid.Find(".omni-grid-summary").TextContent);
+    }
+
+    [Theory]
+    [InlineData("2024-02-28", "2024-02-29", "2024-03-01")]
+    [InlineData("2024-01-31", "2024-02-29", "2024-03-31")]
+    [InlineData("2025-12", "2026-01", "2026-02")]
+    [InlineData("dezembro", "janeiro", "fevereiro")]
+    [InlineData("SKU-009", "SKU-011", "SKU-013")]
+    [InlineData("A1", "B2", null)]
+    public void Create_SeedPair_ExtendsRecognizedSeries(string first, string second, string? expected)
+    {
+        var sequence = GridFillSeries.Create(first, second, System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+        Assert.Equal(expected, sequence?.Invoke(2));
+    }
+
+    [Fact]
+    public async Task GridHistory_StaleVersion_IgnoresShortcutAndSupportsUndoRedo()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.Columns, Columns()).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.ValidatePaste, _ => null).Add(g => g.CellsPasted, _ => { }));
+        int version = int.Parse(grid.Find(".omni-grid-scroller").GetAttribute("data-range-version")!);
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42"));
+        await grid.InvokeAsync(() => grid.Instance.GridHistory(version - 1, false));
+        Assert.Equal(1, grid.Instance.PendingChanges);
+        await grid.InvokeAsync(() => grid.Instance.GridHistory(version, false));
+        Assert.Equal(0, grid.Instance.PendingChanges);
+        await grid.InvokeAsync(() => grid.Instance.GridHistory(version, true));
+        Assert.Equal(1, grid.Instance.PendingChanges);
+    }
+
+    [Fact]
+    public async Task CommitBatchAsync_CellRejected_PreservesDraftAndRetriesBeforeSaving()
+    {
+        int calls = 0, saves = 0;
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.Columns, Columns()).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.ValidateCellAsync, async (_, token) =>
+            {
+                await Task.Yield();
+                token.ThrowIfCancellationRequested();
+                return ++calls == 1 ? "conflict" : null;
+            }).Add(g => g.CellsPasted, _ => { saves++; }));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42"));
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal("conflict", grid.Instance.GetCellError(0, 1));
+        Assert.Equal(0, saves);
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal(1, saves);
+        Assert.Equal(0, grid.Instance.PendingChanges);
     }
 }

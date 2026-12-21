@@ -595,6 +595,15 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
     host.addEventListener(type, () => { dragging = filling = false; }, options);
   }
   host.addEventListener('keydown', event => {
+    if (event.target === host && version() != null && !event.isComposing && !event.altKey && (event.ctrlKey || event.metaKey)) {
+      const key = event.key.toLowerCase();
+      const redo = key === 'y' || (key === 'z' && event.shiftKey);
+      if ((redo && host.dataset.batchRedo) || (!redo && key === 'z' && host.dataset.batchUndo)) {
+        event.preventDefault();
+        receiver.invokeMethodAsync('GridHistory', +version(), redo).catch(report);
+        return;
+      }
+    }
     if (host.dataset.sheetNavigation && event.target.matches('.omni-grid-cell-editor')) {
       editorNavigation = false;
       if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
