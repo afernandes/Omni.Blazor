@@ -7,6 +7,7 @@
 
 @{
     var columns = VisibleColumns;
+    var sticky = StickyOffsets(columns);
     var anchor = columns.FirstOrDefault(column => column.IsHierarchyAnchor) ?? columns.FirstOrDefault();
 }
 
@@ -18,6 +19,32 @@
              @attributes="Attributes">
         <div class="omni-tree-grid-column-registration" aria-hidden="true">@Columns</div>
 
+        @if (AllowColumnSettings && columns.Count > 0 && ValidNames(columns.Select(x => x.Title ?? "").ToArray()))
+        {
+            <details class="tree-settings">
+                <summary>@Texts.TreeColumns</summary>
+                @for (int index = 0; index < columns.Count; index++)
+                {
+                    var position = index;
+                    var field = columns[position];
+                    var freeze = _frozen == position + 1 ? Texts.TreeUnfreeze : Texts.TreeFreeze;
+                    <div @key="field" class="tree-column-tools" role="group" aria-label="@field.Title">
+                        <strong>@field.Title</strong>
+                        <OmniButton Size="ComponentSize.Sm" IconOnly Icon="chevron-up" Disabled="@(position == 0)"
+                                    aria-label="@($"{Texts.MoveUp} {field.Title}")" OnClick="@(_ => MoveColumn(position, -1))" />
+                        <OmniButton Class="tree-down" Size="ComponentSize.Sm" IconOnly Icon="chevron-down" Disabled="@(position == columns.Count - 1)"
+                                    aria-label="@($"{Texts.MoveDown} {field.Title}")" OnClick="@(_ => MoveColumn(position, 1))" />
+                        <OmniButton Size="ComponentSize.Sm" Text="−" Disabled="@(Pixels(field) <= 96)"
+                                    aria-label="@($"{Texts.TreeNarrow} {field.Title}")" OnClick="@(_ => ResizeColumn(field, -24))" />
+                        <output>@(Pixels(field)) px</output>
+                        <OmniButton Class="tree-widen" Size="ComponentSize.Sm" Text="+" Disabled="@(Pixels(field) >= 1200)"
+                                    aria-label="@($"{Texts.TreeWiden} {field.Title}")" OnClick="@(_ => ResizeColumn(field, 24))" />
+                        <OmniButton Class="tree-freeze" Size="ComponentSize.Sm" Text="@freeze"
+                                    aria-label="@($"{freeze} · {field.Title}")" OnClick="@(_ => Freeze(position + 1))" />
+                    </div>
+                }
+            </details>
+        }
         @if (SearchProvider is not null)
         {
             <OmniTextBox Value="@_query" Placeholder="@Texts.SearchPlaceholder" aria-label="@Texts.SearchPlaceholder"
@@ -39,7 +66,7 @@
         }
         <div class="omni-tree-grid-scroller" data-row-height="@(Windowed ? RowHeight : null)"
              style="@(Windowed ? $"max-height:{Capacity * RowHeight + 42}px" : null)">
-            <table class="omni-tree-grid-table"
+            <table class="omni-tree-grid-table" style="@TableSize(columns)"
                    role="treegrid"
                    aria-label="@EffectiveAriaLabel"
                    aria-multiselectable="@(Multiple ? "true" : null)"
@@ -55,6 +82,8 @@
                         @foreach (var column in columns)
                         {
                             <th @key="column"
+                                data-pinned="@(sticky?.ContainsKey(column) == true ? "true" : null)"
+                                style="@sticky?.GetValueOrDefault(column)"
                                 scope="col"
                                 class="@column.AlignmentClass">
                                 @column.Title
@@ -103,6 +132,8 @@
                                 {
                                     var isAnchor = ReferenceEquals(column, anchor);
                                     <td @key="column" @onkeydown:stopPropagation
+                                        data-pinned="@(sticky?.ContainsKey(column) == true ? "true" : null)"
+                                        style="@sticky?.GetValueOrDefault(column)"
                                         role="gridcell"
                                         class="@column.AlignmentClass">
                                         @if (isAnchor)
@@ -166,7 +197,7 @@
                                                 <span class="omni-tree-grid-cell-content">
                                                     @if (Equals(_editKey, row.Key) && column.EditTemplate is not null)
                                                     {
-                                                        <span @onclick:stopPropagation @ondblclick:stopPropagation>@column.EditTemplate(_draft!)</span>
+                                                        <span inert="@(_validation is not null)" @onclick:stopPropagation @ondblclick:stopPropagation>@column.EditTemplate(_draft!)</span>
                                                     }
                                                     else if (column.Template is not null)
                                                     {
@@ -183,7 +214,7 @@
                                         {
                                             @if (Equals(_editKey, row.Key) && column.EditTemplate is not null)
                                             {
-                                                <span @onclick:stopPropagation @ondblclick:stopPropagation>@column.EditTemplate(_draft!)</span>
+                                                <span inert="@(_validation is not null)" @onclick:stopPropagation @ondblclick:stopPropagation>@column.EditTemplate(_draft!)</span>
                                             }
                                             else if (column.Template is not null)
                                             {

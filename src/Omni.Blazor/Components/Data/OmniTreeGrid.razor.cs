@@ -216,6 +216,11 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             .WithChangeHandler(ClearSearch)
             .Attach();
 
+        RegisterParameter<string?>(nameof(PreferenceKey))
+            .WithParameter(() => PreferenceKey)
+            .WithChangeHandler(ResetPreferences)
+            .Attach();
+
         _expandedState = RegisterParameter<IReadOnlyCollection<object>?>(nameof(ExpandedKeys))
             .WithParameter(() => ExpandedKeys)
             .WithEventCallback(() => ExpandedKeysChanged)
@@ -243,6 +248,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             _receiver = DotNetObjectReference.Create(this);
             await _keys.AttachAsync(DataModule, "mountTreeGridKeys", Element, _receiver);
         }
+        await SynchronizePreferencesAsync();
         if (_resetScroll && !IsDisposed)
         {
             _resetScroll = false;
@@ -385,8 +391,12 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     private Task RetryAsync(TItem item) => _hierarchy.RetryAsync(item);
 
     private bool IsExpanded(object key) => _searchRows is not null || Filter is not null || _hierarchy.IsExpanded(key);
-    private bool IsNodeLoading(object key) => _hierarchy.IsNodeLoading(key);
-    private bool TryGetError(object key, out string error) => _hierarchy.TryGetError(key, out error);
+    private bool IsNodeLoading(object key) => _searchRows is null && _hierarchy.IsNodeLoading(key);
+    private bool TryGetError(object key, out string error)
+    {
+        error = string.Empty;
+        return _searchRows is null && _hierarchy.TryGetError(key, out error);
+    }
 
     private bool IsSelected(TItem item) => Multiple ? _selectedKeys.Contains(_hierarchy.GetKey(item)) :
         SelectedItem is not null && (KeySelector is null
@@ -421,9 +431,6 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
         .AddClass("omni-tree-grid-row-selected", IsSelected(row.Item))
         .AddClass(RowClass?.Invoke(row.Item))
         .Build();
-
-    private static string? ColumnWidth(OmniTreeGridColumn<TItem> column) =>
-        string.IsNullOrWhiteSpace(column.Width) ? null : $"width:{column.Width}";
 
     private static object ErrorRowKey(object key) => new ErrorKey(key);
 

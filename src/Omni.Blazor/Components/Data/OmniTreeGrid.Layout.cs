@@ -26,7 +26,11 @@ public partial class OmniTreeGrid<TItem>
         if (!ValidNames(columns) || !ValidNames(keys))
             throw new InvalidOperationException("Unique column titles and stable keys are required.");
         var selected = SelectedItem is null ? null : encode(_hierarchy.GetKey(SelectedItem));
-        return new(keys, selected, columns);
+        return new(keys, selected, columns)
+        {
+            Widths = new(_widths, StringComparer.Ordinal),
+            FrozenColumns = _frozen
+        };
     }
 
     private static bool ValidNames(string[] names) =>
@@ -38,7 +42,7 @@ public partial class OmniTreeGrid<TItem>
     {
         if (IsDisposed || layout is not { Columns.Length: > 0, ExpandedKeys: not null } ||
             layout.ExpandedKeys.Length > MaxVisibleRows || !ValidNames(layout.Columns) || !ValidNames(layout.ExpandedKeys) ||
-            layout.Columns.Any(name => _columns.Count(column => column.Title == name) != 1))
+            !ValidColumns(layout))
             return false;
 
         decode ??= key => key;
@@ -48,7 +52,8 @@ public partial class OmniTreeGrid<TItem>
         if (layout.SelectedKey is not null && (selected is null ||
             !Equals(_hierarchy.GetKey(selected), decode(layout.SelectedKey)))) return false;
 
-        _columnOrder = [.. layout.Columns];
+        SetColumns(layout);
+        PreferencesChanged();
         SelectedItem = selected;
         ResetViewport();
         _focusedRow = null;

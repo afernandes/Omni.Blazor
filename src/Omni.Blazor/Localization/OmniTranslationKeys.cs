@@ -239,6 +239,16 @@ public static class OmniTranslationKeys
     public const string HierarchyChildLimit = nameof(OmniTexts.HierarchyChildLimit);
     /// <summary>Translation key for <see cref="OmniTexts.HierarchyLevel"/>.</summary>
     public const string HierarchyLevel = nameof(OmniTexts.HierarchyLevel);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeColumns"/>.</summary>
+    public const string TreeColumns = nameof(OmniTexts.TreeColumns);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeFreeze"/>.</summary>
+    public const string TreeFreeze = nameof(OmniTexts.TreeFreeze);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeUnfreeze"/>.</summary>
+    public const string TreeUnfreeze = nameof(OmniTexts.TreeUnfreeze);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeNarrow"/>.</summary>
+    public const string TreeNarrow = nameof(OmniTexts.TreeNarrow);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeWiden"/>.</summary>
+    public const string TreeWiden = nameof(OmniTexts.TreeWiden);
     /// <summary>Translation key for <see cref="OmniTexts.SheetFill"/>.</summary>
     public const string SheetFill = nameof(OmniTexts.SheetFill);
     /// <summary>Translation key for <see cref="OmniTexts.SheetMerge"/>.</summary>
@@ -1197,6 +1207,11 @@ public static class OmniTranslationKeys
         PivotSubtotals,
         HierarchyChildLimit,
         HierarchyLevel,
+        TreeColumns,
+        TreeFreeze,
+        TreeUnfreeze,
+        TreeNarrow,
+        TreeWiden,
         SheetFill,
         SheetMerge,
         SheetGeneral,
@@ -1738,6 +1753,11 @@ public static class OmniTranslationKeys
         "PivotSubtotals",
         "HierarchyChildLimit",
         "HierarchyLevel",
+        "TreeColumns",
+        "TreeFreeze",
+        "TreeUnfreeze",
+        "TreeNarrow",
+        "TreeWiden",
         "SheetFill",
         "SheetMerge",
         "SheetGeneral",

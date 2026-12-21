@@ -66,7 +66,7 @@ public partial class OmniTreeGrid<TItem>
     public async Task<bool> RequestChangeAsync(TreeGridChange<TItem> change)
     {
         if (IsDisposed || !ChangeRequested.HasDelegate || _changing || _editKey is not null ||
-            !Enum.IsDefined(change.Operation) || change.Item is null || _searchRows is not null) return false;
+            !Enum.IsDefined(change.Operation) || change.Item is null || _search is not null || _searchRows is not null) return false;
         var key = _hierarchy.GetKey(change.Item);
         int source = RowIndex(key);
         int parent = change.ParentKey is null ? -1 : RowIndex(change.ParentKey);

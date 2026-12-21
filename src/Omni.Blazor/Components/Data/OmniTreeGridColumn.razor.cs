@@ -52,4 +52,3 @@ public partial class OmniTreeGridColumn<TItem>
         _ => "omni-tree-grid-align-start"
     };
 }
-
