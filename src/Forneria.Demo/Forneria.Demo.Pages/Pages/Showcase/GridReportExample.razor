@@ -1,5 +1,5 @@
 <section data-testid="grid-report">
-    <h3>Relatório por categoria</h3>
+    <h2>Relatório por categoria</h2>
     <p>Filtre as categorias pela quantidade de itens. O PDF inclui todas as páginas do resultado com subtotais e total geral.</p>
     <OmniButton Text="Baixar relatório PDF" OnClick="@(_ => DownloadAsync())" />
     <OmniDataGrid @ref="_grid" TItem="int" Data="@Rows" AllowPaging PageSize="5" AllowColumnFilter>

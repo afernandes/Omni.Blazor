@@ -33,6 +33,8 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
             await page.EvaluateAsync("document.documentElement.style.fontSize = '16px'");
             await Expect(grid.Locator("col[id]").Nth(2)).ToHaveAttributeAsync("style",
                 new System.Text.RegularExpressions.Regex(@"width:\s*100px"));
+            await Expect(grid.Locator(".omni-select[aria-label]:not([role])")).ToHaveCountAsync(0);
+            await Expect(grid.Locator(".omni-grid-views .omni-select-trigger[aria-label]")).ToHaveCountAsync(2);
             await AuditAsync(grid);
             var menu = grid.Locator("th .omni-popover-trigger button").First;
             await BrowserFixture.PositionControlAsync(menu);

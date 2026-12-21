@@ -131,7 +131,7 @@
                 var index = Math.Clamp(_remoteMeasure, 0, page.Columns.Count - 1);
                 var first = _remoteChartPage * ChartPageSize;
                 var remoteSeries = RemoteSeries(page, index, first);
-                <section class="omni-pivot-chart" aria-label="@Texts.PivotChart">
+                <div class="omni-pivot-chart" role="group" aria-label="@Texts.PivotChart">
                     @if (page.Columns.Count > 1)
                     {
                         <OmniSelect TValue="int" Items="@Enumerable.Range(0, page.Columns.Count)" Value="@index"
@@ -152,7 +152,7 @@
                         <span role="status">@(first + 1)–@Math.Min(first + ChartPageSize, page.Rows.Count) / @(page.Rows.Count)</span>
                         <OmniButton Disabled="@(first + ChartPageSize >= page.Rows.Count)" OnClick="@(_ => _remoteChartPage++)">@Texts.Next</OmniButton>
                     }
-                </section>
+                </div>
             }
             <div class="omni-pivot-scroll">
                 <table class="omni-pivot-table">
@@ -204,7 +204,7 @@
         {
             var offset = ChartOffset;
             var series = BuildChartSeries(offset, ChartMeasure);
-            <section class="omni-pivot-chart" aria-label="@Texts.PivotChart">
+            <div class="omni-pivot-chart" role="group" aria-label="@Texts.PivotChart">
                 @if (_values.Count > 1)
                 {
                     <OmniSelect TValue="int" Items="@Enumerable.Range(0, _values.Count)" Value="@ChartMeasure"
@@ -225,7 +225,7 @@
                     <span role="status">@(offset + 1)–@Math.Min(offset + ChartPageSize, _bodyRows.Count) / @_bodyRows.Count</span>
                     <OmniButton Disabled="@(offset + ChartPageSize >= _bodyRows.Count)" OnClick="@(_ => _chartPage = offset / ChartPageSize + 1)">@Texts.Next</OmniButton>
                 }
-            </section>
+            </div>
         }
         <div class="omni-pivot-scroll">
             <table class="omni-pivot-table">

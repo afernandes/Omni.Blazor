@@ -16,7 +16,7 @@ public sealed class AuditEvolutionBrowserTests(BrowserFixture fixture)
         await page.GotoAsync(fixture.BaseUrl + "/showcase/pivot");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Sudeste", Exact = true }).ClickAsync();
-        await Assertions.Expect(page.Locator(".omni-pivot tbody th[scope=row]").Filter(new() { HasTextString = "São Paulo" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".omni-pivot-table > tbody > tr > th[scope=row]").Filter(new() { HasTextString = "São Paulo" })).ToBeVisibleAsync();
 
         await page.GotoAsync(fixture.BaseUrl + "/showcase/workflow-designer");
         await BrowserFixture.WaitForNavigationFocusAsync(page);

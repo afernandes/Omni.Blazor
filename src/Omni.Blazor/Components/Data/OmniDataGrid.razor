@@ -120,7 +120,7 @@
                         <summary>@Texts.GridPersonal</summary>
                         <div class="omni-grid-views">
                             <OmniSelect TValue="GridPersonalView" Items="@PersonalViews.OrderByDescending(v => v.Favorite).ThenBy(v => v.Name)"
-                                        Value="@Personal" ValueChanged="SelectPersonal" aria-label="@Texts.GridPersonal"
+                                        Value="@Personal" ValueChanged="SelectPersonal" AriaLabel="@Texts.GridPersonal"
                                         TextSelector="@(v => v is null ? "" : v.Favorite ? $"★ {v.Name}" : v.Name)" />
                             <OmniTextBox @bind-Value="_personalName" aria-label="@Texts.NewName" Placeholder="@Texts.NewName" />
                             <OmniButton Text="@Texts.Add" Disabled="@(_viewWrite is not null)"
@@ -142,7 +142,7 @@
                 {
                     <div class="omni-grid-views">
                         <OmniSelect TValue="string" Items="@ViewNames" Value="@CurrentView" ValueChanged="ChooseView"
-                                    Placeholder="@Texts.GridView" aria-label="@Texts.GridView" />
+                                    Placeholder="@Texts.GridView" AriaLabel="@Texts.GridView" />
                         <OmniButton Text="@Texts.Save" Disabled="@(CurrentView is null)" OnClick="@(_ => UseViewAsync(SaveViewAsync, Texts.GridViewSaved))" />
                         <OmniButton Text="@Texts.Apply" Disabled="@(CurrentView is null)" OnClick="@(_ => UseViewAsync(LoadViewAsync, Texts.GridViewApplied))" />
                         <OmniButton Text="@Texts.Delete" Disabled="@(CurrentView is null)" OnClick="@(_ => UseViewAsync(DeleteViewAsync, Texts.GridViewRemoved))" />
