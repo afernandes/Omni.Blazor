@@ -15,7 +15,7 @@ public partial class OmniPivotGrid<TItem>
     [Parameter] public EventCallback<Exception> AggregationFailed { get; set; }
 
     private readonly ItemsProviderCoordinator<PivotAggregatePage> _aggregateRequests = new();
-    private readonly List<string?> _aggregateParents = [];
+    private readonly List<(string? Parent, int Page)> _aggregateParents = [];
     private PivotAggregatePage? _aggregatePage;
     private string? _aggregateParent;
     private int _aggregatePageIndex;
@@ -79,7 +79,7 @@ public partial class OmniPivotGrid<TItem>
     private async Task DrillAggregateAsync(PivotAggregateRow row)
     {
         if (_aggregateLoading || !row.HasChildren || !AllowDrillDown || _aggregateParents.Count >= MaxDimensions) return;
-        _aggregateParents.Add(_aggregateParent);
+        _aggregateParents.Add((_aggregateParent, _aggregatePageIndex));
         _aggregateParent = row.Id;
         _aggregatePageIndex = 0;
         await RefreshAggregatesAsync();
@@ -88,9 +88,8 @@ public partial class OmniPivotGrid<TItem>
     private async Task BackAggregateAsync()
     {
         if (_aggregateLoading || _aggregateParents.Count == 0) return;
-        _aggregateParent = _aggregateParents[^1];
+        (_aggregateParent, _aggregatePageIndex) = _aggregateParents[^1];
         _aggregateParents.RemoveAt(_aggregateParents.Count - 1);
-        _aggregatePageIndex = 0;
         await RefreshAggregatesAsync();
     }
 

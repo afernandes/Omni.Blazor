@@ -12,6 +12,22 @@ public static class GridWorkbookExtensions
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(destination);
         var table = await grid.GetExportTableAsync(cancellationToken: cancellationToken);
+        WriteTable(table, destination, cancellationToken);
+    }
+
+    /// <summary>Export the current pivot matrix or remote page with numeric values and visible totals.</summary>
+    public static Task ExportXlsxAsync<TItem>(this OmniPivotGrid<TItem> grid, Stream destination,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(destination);
+        WriteTable(grid.GetExportTable(cancellationToken: cancellationToken), destination, cancellationToken);
+        return Task.CompletedTask;
+    }
+
+    private static void WriteTable(IReadOnlyList<object?[]> table, Stream destination,
+        CancellationToken cancellationToken)
+    {
         if (table[0].Length > 16_384) throw new InvalidOperationException("Too many XLSX columns.");
         WorkbookExchange.WriteSheets([("Data", ReadCells())], destination);
 

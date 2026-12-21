@@ -3,6 +3,8 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
+using Omni.Blazor.Reporting;
+using Omni.Blazor.Spreadsheet;
 
 namespace Omni.Blazor.Tests.Components.Data;
 
@@ -416,10 +418,11 @@ public class OmniPivotGridTests : TestContextBase
     {
         PivotDrillThrough<Sale>? detail = null;
         var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"), PivotVals(("Amount", AggregateFunction.Sum)),
-            p => p.Add(g => g.DrillThrough, value => { detail = value; }), [Sales[0], Sales[0], Sales[2], Sales[3]]);
+            p => p.Add(g => g.AllowConfiguration, true).Add(g => g.DrillThrough, value => { detail = value; }), [Sales[0], Sales[0], Sales[2], Sales[3]]);
         grid.FindAll(".omni-pivot-row").Single(row => row.TextContent.Contains("Food"))
             .QuerySelector(".omni-pivot-detail")!.Click();
         Assert.Equal("Food", detail!.Row);
+        Assert.Single(detail.Configuration!.Rows);
         Assert.Equal("2024", detail.Column);
         Assert.Equal(new[] { Sales[0], Sales[0] }, detail.Records);
         Assert.Equal(detail.Records.Sum(item => item.Amount), detail.Value);
@@ -481,5 +484,51 @@ public class OmniPivotGridTests : TestContextBase
         Assert.NotEmpty(grid.FindAll("tfoot"));
         grid.Find(".omni-pivot-reset").Click();
         Assert.Empty(grid.FindAll("tfoot, .omni-pivot-subtotal"));
+    }
+
+    [Fact]
+    public async Task ImportLayoutJsonAsync_SharedLayout_ValidatesBeforeChangingState()
+    {
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Sum)), p => p.Add(g => g.AllowConfiguration, true));
+        grid.Find(".omni-pivot-filter-axis").Click();
+        var json = grid.Instance.ExportLayoutJson();
+        Assert.DoesNotContain("Food", json);
+        grid.Find(".omni-pivot-reset").Click();
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ImportLayoutJsonAsync(json)));
+        Assert.Single(grid.Instance.CaptureLayout().Filters);
+        foreach (var invalid in new[] { "{", "{}", new string('a', 65537), json.Replace("\"filters\":", "\"filters\":null,\"other\":") })
+            Assert.False(await grid.InvokeAsync(() => grid.Instance.ImportLayoutJsonAsync(invalid)));
+        Assert.Equal(json, grid.Instance.ExportLayoutJson());
+    }
+
+    [Fact]
+    public async Task GetExportTable_DynamicAxes_WritesTypedTotalsToXlsxAndPdf()
+    {
+        var grid = RenderPivot(PivotRows("Category", "Region"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Sum)), p => p.Add(g => g.AllowConfiguration, true)
+                .Add(g => g.ShowRowTotals, true).Add(g => g.ShowColumnTotals, true));
+        var layout = grid.Instance.CaptureLayout() with { Subtotals = true };
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(layout)));
+        var token = Xunit.TestContext.Current.CancellationToken;
+        var table = grid.Instance.GetExportTable(cancellationToken: token);
+        Assert.Equal(380m, table[^1][^2]);
+        Assert.Equal(350m, table[2][^1]);
+        Assert.Equal("Food", table[3][0]);
+        Assert.Contains("2025", table[0][3]!.ToString());
+        Assert.Throws<InvalidOperationException>(() => grid.Instance.GetExportTable(3, token));
+        using var stream = new MemoryStream();
+        await grid.InvokeAsync(() => grid.Instance.ExportXlsxAsync(stream, token));
+        stream.Position = 0;
+        using var archive = new System.IO.Compression.ZipArchive(stream);
+        using var reader = new StreamReader(archive.GetEntry("xl/worksheets/sheet1.xml")!.Open());
+        var xml = await reader.ReadToEndAsync(Xunit.TestContext.Current.CancellationToken);
+        Assert.Contains("<v>380</v>", xml);
+        Assert.Contains("2025", xml);
+        using var pdf = new MemoryStream();
+        await grid.InvokeAsync(() => grid.Instance.ExportPdfAsync(pdf, new GridPdfOptions("Sales"), token));
+        var content = System.Text.Encoding.ASCII.GetString(pdf.ToArray());
+        Assert.StartsWith("%PDF", content);
+        Assert.Contains(Convert.ToHexString("380"u8), content);
     }
 }

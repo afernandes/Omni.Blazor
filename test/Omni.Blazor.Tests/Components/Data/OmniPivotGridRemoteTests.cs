@@ -44,4 +44,24 @@ public sealed class OmniPivotGridRemoteTests : TestContextBase
         view.WaitForAssertion(() => Assert.Contains("Novo", view.Find("tbody").TextContent));
         Assert.DoesNotContain("Antigo", view.Markup);
     }
+
+    [Fact]
+    public async Task BackAggregateAsync_DrillOnSecondPage_RestoresOffsetAndParent()
+    {
+        var requests = new List<PivotAggregateRequest>();
+        var view = Render<OmniPivotGrid<int>>(p => p.Add(x => x.AggregatePageSize, 1)
+            .Add(x => x.AggregateProvider, (request, _) =>
+            {
+                requests.Add(request);
+                return ValueTask.FromResult(new PivotAggregatePage([new("a", "A")],
+                    [new("row", "Row", [2m], request.ParentId is null)], 2));
+            }));
+        await view.FindAll("button").Last().ClickAsync(new());
+        Assert.Equal(1, requests[^1].Skip);
+        await view.Find("tbody button").ClickAsync(new());
+        Assert.Equal("row", requests[^1].ParentId);
+        await view.Find(".omni-pivot > button").ClickAsync(new());
+        Assert.Null(requests[^1].ParentId);
+        Assert.Equal(1, requests[^1].Skip);
+    }
 }

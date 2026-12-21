@@ -7147,6 +7147,13 @@
           "summary": "Text shown when there's nothing to pivot."
         },
         {
+          "name": "FilterOptions",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, string[]>",
+          "required": false,
+          "summary": "Member captions by unique dimension title for remote filtering."
+        },
+        {
           "name": "GrandTotalText",
           "kind": "parameter",
           "type": "string",

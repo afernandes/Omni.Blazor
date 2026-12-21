@@ -19,12 +19,14 @@ public partial class OmniPivotGrid<TItem>
             .Select(source => source.Item).ToArray();
         var label = _cols.Count == 0 ? Texts.Total : string.Join(" / ",
             PathTo(_visibleColLeaves[column]).Select(node => node.Field.KeyText(node.Key)));
-        return DrillThrough.InvokeAsync(new(_bodyRows[row].ChartCategory, label, measure, value, Array.AsReadOnly(records)));
+        return DrillThrough.InvokeAsync(new(_bodyRows[row].ChartCategory, label, measure, value, Array.AsReadOnly(records))
+        { Configuration = CurrentConfiguration() });
     }
 
     private Task OpenRemoteDetailsAsync(PivotAggregateRow row, PivotAggregateColumn column, decimal value)
     {
-        return DrillThrough.InvokeAsync(new(row.Label, column.Title, column.Title, value, [], row.Id, column.Id, _aggregateParent));
+        return DrillThrough.InvokeAsync(new(row.Label, column.Title, column.Title, value, [], row.Id, column.Id, _aggregateParent)
+        { Configuration = CurrentConfiguration() });
     }
 
     private static ChartSeries RemoteSeries(PivotAggregatePage page, int column, int offset) => new()

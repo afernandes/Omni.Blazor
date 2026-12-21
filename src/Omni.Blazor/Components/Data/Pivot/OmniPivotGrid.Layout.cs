@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Omni.Blazor.Serialization;
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Models;
 
@@ -136,5 +138,24 @@ public partial class OmniPivotGrid<TItem>
                 _layoutStatus = success ? save ? Texts.GridViewSaved : Texts.GridViewApplied : Texts.GridViewUnavailable;
         }
         finally { _layoutBusy = false; }
+    }
+
+    private const int MaxLayoutLength = 65_536;
+
+    /// <summary>Share field names, filters and presentation settings without source records.</summary>
+    public string ExportLayoutJson()
+    {
+        var json = JsonSerializer.Serialize(CaptureLayout(), OmniJsonSerializerContext.Default.PivotConfiguration);
+        return json.Length <= MaxLayoutLength ? json : throw new InvalidOperationException("Pivot layout exceeds 64 Ki characters.");
+    }
+
+    /// <summary>Apply a bounded JSON layout only after validating its fields against this grid.</summary>
+    public async Task<bool> ImportLayoutJsonAsync(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json) || json.Length > MaxLayoutLength) return false;
+        PivotConfiguration? layout;
+        try { layout = JsonSerializer.Deserialize(json, OmniJsonSerializerContext.Default.PivotConfiguration); }
+        catch (JsonException) { return false; }
+        return layout is not null && await ApplyLayoutAsync(layout);
     }
 }

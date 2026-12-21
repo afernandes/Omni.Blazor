@@ -136,7 +136,7 @@ public partial class OmniPivotGrid<TItem>
         var V = _values.Count;
 
         _empty = data.Count == 0 || _rows.Count == 0 || _values.Count == 0;
-        if (_empty) { _bodyRows = new(); _visibleColLeaves = new(); _colHeaderRows = new(); return; }
+        if (_empty) { ClearModel(); return; }
         if (data.Count > MaxDataItems || _rows.Count + _cols.Count + (AllowConfiguration ? _filterAxis.Count(x => !_hidden.Contains(x)) : 0) > MaxDimensions || _values.Count > MaxCells)
         {
             RejectModel();
@@ -286,8 +286,9 @@ public partial class OmniPivotGrid<TItem>
         }
 
         // ── Body rows (row headers with rowspan merging) ──
-        if (DrillThrough.HasDelegate)
-            _sources = data.Select((item, index) => (positions[index].Row, positions[index].Column, item)).ToArray();
+        _sources = DrillThrough.HasDelegate
+            ? data.Select((item, index) => (positions[index].Row, positions[index].Column, item)).ToArray()
+            : [];
         _bodyRows = new();
         var active = new int[Math.Max(1, _rows.Count)];
         for (int ri = 0; ri < R; ri++)
