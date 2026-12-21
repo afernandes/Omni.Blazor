@@ -34,7 +34,9 @@ public partial class OmniSpreadsheet
     private IEnumerable<int> _rows = [];
     private DataGridCellRange _range = new(0, 1, 0, 1);
     private CellAddress Address => new(_range.Top, _range.Left - 1);
+    private string _message = "";
     private string _formula = "";
+
     private string FormulaText
     {
         get => ReadOnly ? Sheet.Raw(Address) : _formula;
@@ -52,13 +54,20 @@ public partial class OmniSpreadsheet
             })
             .Attach();
     }
-    private string _message = "";
 
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
         if (_index >= Book.Sheets.Count) _index = 0;
-        if (Book.Sheets.Count > 0 && _bound != Sheet) BindSheet();
+        if (Book.Sheets.Count == 0)
+        {
+            _bound = null;
+            _grid = null;
+            _transfer = null;
+            _rows = [];
+            return;
+        }
+        if (_bound != Sheet) BindSheet();
     }
 
     private static readonly string[] Formats = ["G", "C2", "N2", "P2"];

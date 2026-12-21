@@ -18,7 +18,15 @@ public sealed partial class Worksheet
     public IEnumerable<CellAddress> Used => _cells.Addresses.Select(k => new CellAddress(k.Row, k.Column));
     public bool CanUndo => _cells.CanUndo;
     public bool CanRedo => _cells.CanRedo;
-    public Func<CellAddress, string, string?>? Validator { get; set; }
+    public Func<CellAddress, string, string?>? Validator
+    {
+        get;
+        set
+        {
+            if (field != value) _cells.ForgetHistory();
+            field = value;
+        }
+    }
     public Func<CellAddress, object, string?>? ConditionalClass { get; set; }
 
     public Worksheet(string name, int rows = 1000, int columns = 100)

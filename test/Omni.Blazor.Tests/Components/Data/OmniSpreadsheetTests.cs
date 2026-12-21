@@ -393,4 +393,76 @@ public sealed class OmniSpreadsheetTests : TestContextBase
         sheet.Set("A1", "2");
         Assert.Equal(10m, sheet.Value(new(0, 2)));
     }
+
+    [Fact]
+    public void ReadXlsx_SparseLayout_RestoresDimensionsStylesAndHorizontalMerges()
+    {
+        var book = new Workbook();
+        var sheet = book.Add("Layout", 50, 12);
+        sheet.Set("A1", "=1/4");
+        sheet.Format(new(0, 0), "P2");
+        sheet.ResizeRows(60);
+        sheet.ResizeColumn(2, 173);
+        sheet.Merge(new(1, 1), 3);
+        using var stream = new MemoryStream();
+        WorkbookExchange.WriteXlsx(book, stream);
+        stream.Position = 0;
+        var copy = WorkbookExchange.ReadXlsx(stream).Sheets.Single();
+        Assert.Equal((50, 12, 60, 173), (copy.Rows, copy.Columns, copy.RowHeight, copy.ColumnWidth(2)));
+        Assert.Equal(3, copy.Span(new(1, 1)));
+        Assert.Equal(0, copy.Span(new(1, 2)));
+        Assert.Equal(sheet.Display(new(0, 0)), copy.Display(new(0, 0)));
+        Assert.Equal("0.25", copy.Raw(new(0, 0)));
+    }
+
+    [Fact]
+    public void Undo_ValidatorReplaced_DoesNotRestoreDisallowedInput()
+    {
+        var sheet = new Worksheet("Policy");
+        sheet.Set("A1", "old");
+        sheet.Set("A1", "new");
+        sheet.Validator = (_, value) => value == "old" ? "blocked" : null;
+        sheet.Undo();
+        Assert.Equal("new", sheet.Raw(new(0, 0)));
+        Assert.False(sheet.CanUndo);
+    }
+
+    [Fact]
+    public void ReadXlsx_ExternalFormulaAndUntrustedLiteral_UsesOnlyCachedValueAndEscapesText()
+    {
+        var book = new Workbook();
+        book.Add("External").Set("A1", "1");
+        using var stream = new MemoryStream();
+        WorkbookExchange.WriteXlsx(book, stream);
+        stream.Position = 0;
+        using (var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Update, true))
+        {
+            const string path = "xl/worksheets/sheet1.xml";
+            zip.GetEntry(path)!.Delete();
+            using var writer = new StreamWriter(zip.CreateEntry(path).Open());
+            writer.Write("""
+                <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+                  <sheetData><row r="1">
+                    <c r="A1"><f>2+3</f><v>42</v></c>
+                    <c r="B1" t="inlineStr"><is><t>=A1+1</t></is></c>
+                  </row></sheetData>
+                </worksheet>
+                """);
+        }
+        stream.Position = 0;
+        var copy = WorkbookExchange.ReadXlsx(stream).Sheets.Single();
+        Assert.Equal("42", copy.Raw(new(0, 0)));
+        Assert.Equal("'=A1+1", copy.Raw(new(0, 1)));
+    }
+
+    [Fact]
+    public void Copy_MillionRowSheet_RejectsUnboundedRangeBeforeCollectingCells()
+    {
+        var sheet = new Worksheet("Sparse", 1000000, 100);
+        sheet.ProtectColumn(99);
+        Assert.False(sheet.CanEdit(new(999999, 99)));
+        Assert.Throws<InvalidOperationException>(() => sheet.Copy(new(new(0, 0), new(999999, 0))));
+        Assert.Throws<InvalidOperationException>(() => sheet.Fill(new(0, 0), new(999999, 0)));
+        Assert.Empty(sheet.Used);
+    }
 }

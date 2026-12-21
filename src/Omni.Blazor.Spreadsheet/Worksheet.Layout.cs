@@ -37,4 +37,7 @@ public sealed partial class Worksheet
         ResizeColumn(column, Math.Min(720, width));
         ResizeRows(Math.Min(240, height));
     }
+
+    internal IEnumerable<KeyValuePair<int, int>> Widths => _widths.OrderBy(pair => pair.Key);
+    internal IEnumerable<KeyValuePair<CellAddress, int>> Merges => _merges.Where(pair => pair.Value > 1);
 }
