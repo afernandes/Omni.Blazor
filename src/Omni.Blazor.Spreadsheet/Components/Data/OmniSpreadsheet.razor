@@ -2,7 +2,7 @@
 @inherits OmniComponent
 @* A sparse multi-sheet workbook with a formula bar, a virtualized grid and bounded history. *@
 
-<div data-sizing="@(AllowResizing || Sheet.RowHeight != 44 ? "true" : null)" class="@RootCss" style="@Style" @attributes="Attributes">
+<div data-sheet-first-column="1" data-sizing="@(AllowResizing || Sheet.RowHeight != 44 ? "true" : null)" class="@RootCss" style="@Style" @attributes="Attributes">
     @if (Book.Sheets.Count > 0)
     {
         @if (ShowToolbar)
@@ -34,6 +34,17 @@
                 }
             </div>
         }
+        @if (AllowRangeView && ShowToolbar)
+        {
+            <div class="sheet-view">
+                <OmniTextBox @bind-Value="_interval" Placeholder="A2:D5" aria-label="@Texts.SheetInterval" Class="sheet-formula" />
+                <OmniTextBox @bind-Value="_filter" Placeholder="@Texts.SheetContains" aria-label="@Texts.SheetContains" Class="sheet-formula" />
+                <OmniButton Text="@Texts.SheetAscending" Variant="ButtonVariant.Ghost" OnClick="@(_ => Project(false))" />
+                <OmniButton Text="@Texts.SheetDescending" Variant="ButtonVariant.Ghost" OnClick="@(_ => Project(true))" />
+                <OmniButton Text="@Texts.Clear" Variant="ButtonVariant.Ghost" OnClick="@(_ => ResetView())" />
+            </div>
+            <small>@Texts.SheetViewHint</small>
+        }
         @if (ShowFormulaBar)
         {
             <div class="sheet-bar">
@@ -43,10 +54,10 @@
                 <OmniButton Disabled="@ReadOnly" Text="@Texts.Apply" OnClick="@(_ => AcceptAsync())" />
             </div>
         }
-        <OmniDataGrid @ref="_grid" @key="Sheet" AllowColumnResize="@(AllowResizing && !ReadOnly)"
+        <OmniDataGrid @ref="_grid" @key="(Sheet, _viewVersion)" AllowColumnResize="@(AllowResizing && !ReadOnly)"
                       ColumnResized="ResizeColumnAsync" RowHeight="@Sheet.RowHeight" Style="@RowStyle" TItem="int" Data="@_rows" Height="@Height" AllowSorting="false" AllowPaging="false"
                       Virtualize="@(FrozenRows == 0)" FrozenRows="@FrozenRows" VirtualizeColumns="@(!Sheet.HasMerges)"
-                      AllowCellRange AllowCellEditing="@(!ReadOnly)" CellRangeChanged="Select" AriaLabel="@Sheet.Name"
+                      AllowCellRange SpreadsheetNavigation AllowCellEditing="@(!ReadOnly)" CellRangeChanged="Select" AriaLabel="@Sheet.Name"
                       CellSpan="Span" EditText="Raw" ValidatePaste="@(ReadOnly ? null : Validate)" CellsPasted="ApplyAsync"
                       PasteRejected="@(error => _message = error)" CellClass="CellCss">
             <Columns>

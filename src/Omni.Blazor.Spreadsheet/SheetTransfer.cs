@@ -8,6 +8,7 @@ public sealed class SheetTransfer
     private readonly List<(CellAddress Source, string Text)> _cells = [];
     private bool _consumed;
 
+    internal int RowCount => _cells[^1].Source.Row - _start.Row + 1;
     public bool IsCut { get; }
 
     internal SheetTransfer(Worksheet sheet, SheetRegion region, bool cut)

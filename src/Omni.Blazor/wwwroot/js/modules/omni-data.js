@@ -649,7 +649,37 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
       }
       return;
     }
-    if (event.target !== host || version() == null || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.isComposing || event.altKey || event.target !== host || version() == null) return;
+    const sheet = host.closest('[data-sheet-first-column]');
+    if (sheet && active() && ['Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) {
+      const range = selected.range;
+      const rows = +host.dataset.rangeRows;
+      const columns = +host.dataset.rangeColumns;
+      const first = +sheet.dataset.sheetFirstColumn;
+      const height = host.querySelector('td[data-range-row]')?.getBoundingClientRect().height || 44;
+      const page = Math.max(1, Math.floor((host.clientHeight - (heading?.offsetHeight || 0)) / height));
+      let row = range.row;
+      let column = range.column;
+      if (event.key === 'Home' || event.key === 'End') {
+        column = event.key === 'Home' ? first : columns - 1;
+        if (event.ctrlKey || event.metaKey) row = event.key === 'Home' ? 0 : rows - 1;
+      } else {
+        if (event.ctrlKey || event.metaKey) return;
+        row = Math.min(rows - 1, Math.max(0, row + (event.key === 'PageUp' ? -page : page)));
+      }
+      event.preventDefault();
+      if (event.shiftKey && (Math.abs(range.anchorRow - row) + 1) * (Math.abs(range.anchorColumn - column) + 1) > 10000) return;
+      choose(row, column, event.shiftKey);
+      const cell = host.querySelector('td[data-range-row="' + row + '"][data-range-column="' + column + '"]');
+      if (cell) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (event.key === 'Home') host.scrollLeft = 0;
+      if (event.key === 'End') host.scrollLeft = getComputedStyle(host).direction === 'rtl' ? -host.scrollWidth : host.scrollWidth;
+      if (row === 0) host.scrollTop = 0;
+      else if (row === rows - 1) host.scrollTop = host.scrollHeight;
+      else if (!cell) host.scrollTop += (row - range.row) * height;
+      return;
+    }
+    if (event.ctrlKey || event.metaKey) return;
     if ((event.key === 'F2' || (host.dataset.sheetNavigation && event.key === 'Enter')) && active() && host.dataset.editCells) {
       event.preventDefault();
       receiver.invokeMethodAsync('GridBeginEdit', +version(), selected.range.row, selected.range.column).catch(report);
@@ -664,7 +694,8 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
     if (!delta) return;
     event.preventDefault();
     const row = active() ? selected.range.row + delta[0] : 0;
-    const column = active() ? selected.range.column + delta[1] : 0;
+    const firstColumn = sheet ? +sheet.dataset.sheetFirstColumn : 0;
+    const column = active() ? Math.max(firstColumn, selected.range.column + delta[1]) : firstColumn;
     choose(row, column, event.shiftKey);
     const cell = host.querySelector('td[data-range-row="' + row + '"][data-range-column="' + column + '"]');
     if (cell) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });

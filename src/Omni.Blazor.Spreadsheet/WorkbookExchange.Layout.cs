@@ -79,5 +79,6 @@ public static partial class WorkbookExchange
             if ((decimal?)col.Attribute("width") is > 0 and var width)
                 sheet.ResizeColumn(index - 1, (int)Math.Round(Math.Clamp(Math.Min(width, 103m) * 7m + 5m, 48m, 720m)));
         }
+        sheet.AcceptImport();
     }
 }

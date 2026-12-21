@@ -57,8 +57,15 @@ public sealed partial class Worksheet
     {
         if (format is not ("N2" or "C2" or "P2" or "G" or "N0" or "P0" or "F2" or "D")) throw new ArgumentException(nameof(format));
         if (!CanEdit(address)) throw new InvalidOperationException("#REF!");
-        _formats[address] = format;
-        Invalidate([address]);
+        if (GetFormat(address) == format) return;
+        _history.Record(() =>
+        {
+            string previous = GetFormat(address);
+            if (format == "G") _formats.Remove(address);
+            else _formats[address] = format;
+            format = previous;
+            Invalidate([address]);
+        });
     }
 
     internal string GetFormat(CellAddress address) => _formats.GetValueOrDefault(address, "G");
@@ -74,7 +81,7 @@ public sealed partial class Worksheet
             int old = Span(start);
             for (int i = 0; i < old; i++)
                 if (IsLocked(new(start.Row, start.Column + i))) throw new InvalidOperationException("#REF!");
-            for (int i = 0; i < old; i++) _merges.Remove(new(start.Row, start.Column + i));
+            RecordMerge(start, old, false);
             return;
         }
         for (int i = 0; i < width; i++)
@@ -83,8 +90,21 @@ public sealed partial class Worksheet
             if (Span(cell) != 1 || IsLocked(cell) || (i > 0 && Raw(cell) != ""))
                 throw new InvalidOperationException("Occupied or protected range.");
         }
-        _history.ForgetHistory();
-        for (int i = 0; i < width; i++) _merges[new(start.Row, start.Column + i)] = i == 0 ? width : 0;
+        if (width > 1) RecordMerge(start, width, true);
+    }
+
+    private void RecordMerge(CellAddress start, int width, bool merge)
+    {
+        _history.Record(() =>
+        {
+            for (int i = 0; i < width; i++)
+            {
+                CellAddress address = new(start.Row, start.Column + i);
+                if (merge) _merges[address] = i == 0 ? width : 0;
+                else _merges.Remove(address);
+            }
+            merge = !merge;
+        });
     }
 
     private bool Contains(CellAddress a) => (uint)a.Row < Rows && (uint)a.Column < Columns;
@@ -184,6 +204,8 @@ public sealed partial class Worksheet
             source.Sheet._dependents[source.Address] = dependents = [];
         dependents.Add(formula);
     }
+
+    internal void AcceptImport() => _history.ForgetHistory();
 
     public void Undo() => _history.Move(false);
     public void Redo() => _history.Move(true);

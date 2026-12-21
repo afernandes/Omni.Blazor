@@ -217,6 +217,18 @@ public static class OmniTranslationKeys
     public const string SheetPaste = nameof(OmniTexts.SheetPaste);
     /// <summary>Translation key for <see cref="OmniTexts.SheetDate"/>.</summary>
     public const string SheetDate = nameof(OmniTexts.SheetDate);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetInterval"/>.</summary>
+    public const string SheetInterval = nameof(OmniTexts.SheetInterval);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetContains"/>.</summary>
+    public const string SheetContains = nameof(OmniTexts.SheetContains);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetAscending"/>.</summary>
+    public const string SheetAscending = nameof(OmniTexts.SheetAscending);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetDescending"/>.</summary>
+    public const string SheetDescending = nameof(OmniTexts.SheetDescending);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetEmpty"/>.</summary>
+    public const string SheetEmpty = nameof(OmniTexts.SheetEmpty);
+    /// <summary>Translation key for <see cref="OmniTexts.SheetViewHint"/>.</summary>
+    public const string SheetViewHint = nameof(OmniTexts.SheetViewHint);
     /// <summary>Translation key for <see cref="OmniTexts.SheetFill"/>.</summary>
     public const string SheetFill = nameof(OmniTexts.SheetFill);
     /// <summary>Translation key for <see cref="OmniTexts.SheetMerge"/>.</summary>
@@ -1164,6 +1176,12 @@ public static class OmniTranslationKeys
         SheetCopy,
         SheetPaste,
         SheetDate,
+        SheetInterval,
+        SheetContains,
+        SheetAscending,
+        SheetDescending,
+        SheetEmpty,
+        SheetViewHint,
         SheetFill,
         SheetMerge,
         SheetGeneral,
@@ -1694,6 +1712,12 @@ public static class OmniTranslationKeys
         "SheetCopy",
         "SheetPaste",
         "SheetDate",
+        "SheetInterval",
+        "SheetContains",
+        "SheetAscending",
+        "SheetDescending",
+        "SheetEmpty",
+        "SheetViewHint",
         "SheetFill",
         "SheetMerge",
         "SheetGeneral",

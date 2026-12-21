@@ -374,6 +374,18 @@ public class OmniTexts
     public string SheetPaste { get => Resolve(nameof(SheetPaste), _valueForSheetPaste); set => _valueForSheetPaste = value; }
     private string _valueForSheetDate = "Data";
     public string SheetDate { get => Resolve(nameof(SheetDate), _valueForSheetDate); set => _valueForSheetDate = value; }
+    private string _valueForSheetInterval = "Intervalo de linhas";
+    public string SheetInterval { get => Resolve(nameof(SheetInterval), _valueForSheetInterval); set => _valueForSheetInterval = value; }
+    private string _valueForSheetContains = "Texto do filtro";
+    public string SheetContains { get => Resolve(nameof(SheetContains), _valueForSheetContains); set => _valueForSheetContains = value; }
+    private string _valueForSheetAscending = "Ordem crescente";
+    public string SheetAscending { get => Resolve(nameof(SheetAscending), _valueForSheetAscending); set => _valueForSheetAscending = value; }
+    private string _valueForSheetDescending = "Ordem decrescente";
+    public string SheetDescending { get => Resolve(nameof(SheetDescending), _valueForSheetDescending); set => _valueForSheetDescending = value; }
+    private string _valueForSheetEmpty = "Nenhuma linha corresponde ao filtro.";
+    public string SheetEmpty { get => Resolve(nameof(SheetEmpty), _valueForSheetEmpty); set => _valueForSheetEmpty = value; }
+    private string _valueForSheetViewHint = "Use a coluna da célula selecionada para ordenar e filtrar.";
+    public string SheetViewHint { get => Resolve(nameof(SheetViewHint), _valueForSheetViewHint); set => _valueForSheetViewHint = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
     private string _valueForSheetMerge = "Mesclar ou separar";
@@ -1672,6 +1684,12 @@ public class OmniTexts
         SheetCopy = "Copy within workbook",
         SheetPaste = "Paste within workbook",
         SheetDate = "Date",
+        SheetInterval = "Row interval",
+        SheetContains = "Filter text",
+        SheetAscending = "Ascending",
+        SheetDescending = "Descending",
+        SheetEmpty = "No rows match the filter.",
+        SheetViewHint = "Sort and filter by the selected cell’s column.",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

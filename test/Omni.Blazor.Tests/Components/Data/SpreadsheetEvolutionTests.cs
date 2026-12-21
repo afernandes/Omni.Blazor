@@ -151,4 +151,115 @@ public sealed class SpreadsheetEvolutionTests
         for (int column = 0; column < 5; column++)
             Assert.Equal(sheet.Display(new(0, column)), restored.Display(new(0, column)));
     }
+
+    [Fact]
+    public void Undo_MixedLayoutAndValues_RestoresChronologicalStateAndClearsRedo()
+    {
+        var sheet = new Worksheet("History");
+        sheet.Set("A1", "0.5");
+        var original = sheet.Display(new(0, 0));
+        sheet.Format(new(0, 0), "P2");
+        sheet.Merge(new(0, 0), 2);
+        sheet.ResizeRows(80);
+        sheet.ResizeColumn(0, 200);
+        sheet.FitContents(0);
+        sheet.Undo();
+        Assert.Equal((80, 200), (sheet.RowHeight, sheet.ColumnWidth(0)));
+        sheet.Undo();
+        sheet.Undo();
+        Assert.Equal((44, 120), (sheet.RowHeight, sheet.ColumnWidth(0)));
+        sheet.Undo();
+        Assert.False(sheet.HasMerges);
+        sheet.Undo();
+        Assert.Equal(original, sheet.Display(new(0, 0)));
+        sheet.Redo();
+        sheet.Redo();
+        Assert.True(sheet.HasMerges);
+        sheet.Merge(new(0, 0), 1);
+        Assert.False(sheet.CanRedo);
+        sheet.Undo();
+        Assert.Equal(2, sheet.Span(new(0, 0)));
+    }
+
+    [Fact]
+    public void ViewRows_FilterAndNumericOrder_PreservesPhysicalCoordinatesAndStableTies()
+    {
+        var sheet = new Worksheet("Sort");
+        sheet.Set("B1", "10");
+        sheet.Set("B2", "2");
+        sheet.Set("B3", "=1+1");
+        SheetRegion region = new(new(0, 0), new(3, 2));
+        Assert.Equal([1, 2, 0, 3], sheet.ViewRows(region, 1));
+        Assert.Equal([0, 1, 2, 3], sheet.ViewRows(region, 1, descending: true));
+        Assert.Equal([1, 2], sheet.ViewRows(region, 1, "2"));
+        Assert.Equal("10", sheet.Raw(new(0, 1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.ViewRows(region, 4));
+    }
+
+    [Theory]
+    [InlineData(false, "61", "1900-03-01")]
+    [InlineData(true, "0", "1904-01-01")]
+    [InlineData(false, "60", "60")]
+    public void ReadXlsx_SerialDate_UsesWorkbookEpochAndDoesNotInventLeapDay(bool uses1904, string serial, string expected)
+    {
+        var book = new Workbook();
+        var sheet = book.Add("Serial");
+        sheet.Set("A1", serial);
+        sheet.Format(new(0, 0), "D");
+        using var stream = new MemoryStream();
+        WorkbookExchange.WriteXlsx(book, stream);
+        if (uses1904)
+        {
+            stream.Position = 0;
+            using var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Update, true);
+            using var entry = zip.GetEntry("xl/workbook.xml")!.Open();
+            var workbook = System.Xml.Linq.XElement.Load(entry);
+            workbook.AddFirst(new System.Xml.Linq.XElement(workbook.Name.Namespace + "workbookPr",
+                new System.Xml.Linq.XAttribute("date1904", true)));
+            entry.SetLength(0);
+            entry.Position = 0;
+            workbook.Save(entry);
+        }
+        stream.Position = 0;
+        Assert.Equal(expected, WorkbookExchange.ReadXlsx(stream).Sheets.Single().Raw(new(0, 0)));
+    }
+
+    [Fact]
+    public void ReadXlsx_UnsupportedFunctionInInactiveBranch_KeepsCachedValueEvenWithOptIn()
+    {
+        var book = new Workbook();
+        book.Add("External").Set("A1", "7");
+        using var stream = new MemoryStream();
+        WorkbookExchange.WriteXlsx(book, stream);
+        stream.Position = 0;
+        using (var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Update, true))
+        {
+            using var entry = zip.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+            var document = System.Xml.Linq.XElement.Load(entry);
+            var ns = document.Name.Namespace;
+            document.Descendants(ns + "c").Single().AddFirst(
+                new System.Xml.Linq.XElement(ns + "f", "IF(TRUE,7,WEBSERVICE(1))"));
+            entry.SetLength(0);
+            entry.Position = 0;
+            document.Save(entry);
+        }
+        stream.Position = 0;
+        Assert.Equal("7", WorkbookExchange.ReadXlsx(stream, true).Sheets.Single().Raw(new(0, 0)));
+    }
+
+    [Fact]
+    public void ReadXlsx_MultipleBatches_RestoresSparseDataWithoutImportHistory()
+    {
+        var book = new Workbook();
+        var sheet = book.Add("Large", 50000, 5);
+        sheet.Apply(Enumerable.Range(0, 10000).Select(i => (new CellAddress(i, 1), "1")));
+        sheet.Set("A50000", "tail");
+        using var stream = new MemoryStream();
+        WorkbookExchange.WriteXlsx(book, stream);
+        stream.Position = 0;
+        var copy = WorkbookExchange.ReadXlsx(stream).Sheets.Single();
+        Assert.Equal(10001, copy.Used.Count());
+        Assert.Equal("tail", copy.Raw(new(49999, 0)));
+        Assert.False(copy.CanUndo);
+    }
 }
