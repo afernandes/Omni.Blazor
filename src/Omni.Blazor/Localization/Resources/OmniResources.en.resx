@@ -271,7 +271,7 @@
     <value>Measures</value>
   </data>
   <data name="PivotDrag" xml:space="preserve">
-    <value>Drag dimensions between rows and columns or use the buttons below.</value>
+    <value>Drag dimensions between rows, columns and filters. Reorder measures by dragging or using the buttons.</value>
   </data>
   <data name="GridAdvanced" xml:space="preserve">
     <value>Advanced filters</value>
@@ -350,6 +350,18 @@
   </data>
   <data name="SheetViewHint" xml:space="preserve">
     <value>Sort and filter by the selected cell’s column.</value>
+  </data>
+  <data name="PivotReset" xml:space="preserve">
+    <value>Reset configuration</value>
+  </data>
+  <data name="PivotFilters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="PivotSubtotals" xml:space="preserve">
+    <value>Group subtotals</value>
+  </data>
+  <data name="HierarchyChildLimit" xml:space="preserve">
+    <value>Some groups were limited to {0} items per group.</value>
   </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Fill</value>

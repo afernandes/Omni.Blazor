@@ -685,7 +685,9 @@
             <div class="omni-tree-grid-limit" role="status">
                 @(HierarchyLimitReachedText is not null
                     ? string.Format(FormattingCulture, HierarchyLimitReachedText, MaxVisibleRows)
-                    : Texts.Plural(OmniTranslationKeys.HierarchyLimitReached, MaxVisibleRows, Texts.HierarchyLimitReached, MaxVisibleRows))
+                    : _hierarchy.ChildLimitReached
+                        ? string.Format(FormattingCulture, Texts.HierarchyChildLimit, _hierarchy.ChildLimit)
+                        : Texts.Plural(OmniTranslationKeys.HierarchyLimitReached, MaxVisibleRows, Texts.HierarchyLimitReached, MaxVisibleRows))
             </div>
         }
 

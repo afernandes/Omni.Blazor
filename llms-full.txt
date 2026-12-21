@@ -952,6 +952,7 @@ Parameters:
 - `AllowDrillDown`: bool — Lets the user expand/collapse row and column groups. Default true.
 - `Data`: IReadOnlyList<TItem> — Flat data source to pivot.
 - `EmptyText`: string — Text shown when there's nothing to pivot.
+- `FilterOptions`: IReadOnlyDictionary<string, string[]> — Member captions by unique dimension title for remote filtering.
 - `GrandTotalText`: string — Label of the grand-total footer cell.
 - `LayoutKey`: string — Enable explicit browser save and restore. Use unique stable titles and scope the key per user.
 - `LimitText`: string — Message displayed when local aggregation exceeds a configured limit.

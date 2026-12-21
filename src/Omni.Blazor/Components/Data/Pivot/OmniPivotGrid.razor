@@ -50,7 +50,7 @@
                          role="group" aria-label="@name" @ondragover:preventDefault="true" @ondrop:preventDefault="true"
                          @ondrop="@(() => DropDimensionAsync(rows))">
                         <strong>@name</strong>
-                        @foreach (var dimension in Dimensions.Where(x => !_hidden.Contains(x) && IsRowAxis(x) == rows))
+                        @foreach (var dimension in Dimensions.Where(x => !_hidden.Contains(x) && !_filterAxis.Contains(x) && IsRowAxis(x) == rows))
                         {
                             <span @key="dimension" draggable="@(IsLastRequired(dimension) ? "false" : "true")"
                                   @ondragstart="@(() => _dragged = dimension)" @ondragend="@(() => _dragged = null)">
@@ -59,11 +59,25 @@
                         }
                     </div>
                 }
-                <div class="omni-pivot-axis" role="group" aria-label="@Texts.PivotMeasures">
+                <div class="omni-pivot-axis" role="group" data-axis="filters" aria-label="@Texts.PivotFilters"
+                     @ondragover:preventDefault="true" @ondrop:preventDefault="true" @ondrop="@(() => DropDimensionAsync(null))">
+                    <strong>@Texts.PivotFilters</strong>
+                    @foreach (var field in Dimensions.Where(x => _filterAxis.Contains(x) && !_hidden.Contains(x)))
+                    {
+                        <span @key="field" draggable="true" @ondragstart="@(() => _dragged = field)"
+                              @ondragend="@(() => _dragged = null)">@FieldName(field)</span>
+                        <OmniMultiSelect TValue="string" Items="@Options(field)" Value="@SelectedMembers(field)"
+                                         Placeholder="@FieldName(field)" aria-label="@FieldName(field)"
+                                         ValueChanged="@(values => SelectMembersAsync(field, values))" />
+                    }
+                </div>
+                <div class="omni-pivot-axis" data-axis="values" role="group" aria-label="@Texts.PivotMeasures">
                     <strong>@Texts.PivotMeasures</strong>
                     @foreach (var measure in Measures.Where(x => !_hidden.Contains(x)))
                     {
-                        <span @key="measure">@FieldName(measure) · @FunctionName(Function(measure))</span>
+                        <span @key="measure" draggable="true" @ondragstart="@(() => _dragged = measure)"
+                              @ondragend="@(() => _dragged = null)" @ondragover:preventDefault="true"
+                              @ondrop:preventDefault="true" @ondrop="@(() => DropMeasureAsync(measure))">@FieldName(measure) · @FunctionName(Function(measure))</span>
                     }
                 </div>
             </div>
@@ -95,6 +109,13 @@
                         }
                         @if (field is not OmniPivotValue<TItem>)
                         {
+                            @if (!_hidden.Contains(field) && !IsLastRequired(field))
+                            {
+                                var filtered = _filterAxis.Contains(field);
+                                var destination = filtered ? Texts.PivotColumns : Texts.PivotFilters;
+                                <OmniButton Class="omni-pivot-filter-axis" Size="ComponentSize.Sm" Text="@destination"
+                                            aria-label="@($"{destination} · {label}")" OnClick="@(_ => PlaceAsync(field, filtered ? false : null))" />
+                            }
                             var target = IsRowAxis(field) ? Texts.PivotMoveToColumns : Texts.PivotMoveToRows;
                             <OmniButton Class="omni-pivot-move" Size="ComponentSize.Sm" Variant="ButtonVariant.Ghost"
                                         Text="@target" aria-label="@($"{target} · {label}")"
@@ -102,6 +123,19 @@
                         }
                     </div>
                 }
+                @if (AggregateProvider is null)
+                {
+                    <OmniCheckBox Value="@RowsTotalVisible" ValueChanged="@(enabled => { _rowTotals = enabled; return ConfigurationChangedAsync(); })">
+                        @Texts.Total · @Texts.PivotRows
+                    </OmniCheckBox>
+                    <OmniCheckBox Value="@ColumnsTotalVisible" ValueChanged="@(enabled => { _columnTotals = enabled; return ConfigurationChangedAsync(); })">
+                        @Texts.Total · @Texts.PivotColumns
+                    </OmniCheckBox>
+                    <OmniCheckBox Value="@_subtotals" ValueChanged="@(enabled => { _subtotals = enabled; return ConfigurationChangedAsync(); })">
+                        @Texts.PivotSubtotals
+                    </OmniCheckBox>
+                }
+                <OmniButton Class="omni-pivot-reset" Text="@Texts.PivotReset" OnClick="@(_ => ResetConfigurationAsync())" />
                 @if (!string.IsNullOrWhiteSpace(LayoutKey))
                 {
                     <OmniButton Class="omni-pivot-save" Disabled="@_layoutBusy" Text="@Texts.Save" OnClick="@(_ => PersistLayoutAsync(true))" />
@@ -257,7 +291,7 @@
                                     </span>
                                 </th>
                             }
-                            @if (hr == 0 && ShowRowTotals)
+                            @if (hr == 0 && RowsTotalVisible)
                             {
                                 @foreach (var v in _values)
                                 {
@@ -283,7 +317,7 @@
                                 <th class="omni-pivot-agg-head" style="@($"text-align:{v.Align}")">@v.GetTitle()</th>
                             }
                         }
-                        @if (_colLevels == 0 && ShowRowTotals)
+                        @if (_colLevels == 0 && RowsTotalVisible)
                         {
                             @foreach (var v in _values)
                             {
@@ -316,6 +350,10 @@
                                             </button>
                                         }
                                         <span>@h.Text</span>
+                                        @for (int i = 0; i < h.Subtotals.Length; i++)
+                                        {
+                                            <span class="omni-pivot-subtotal">@FieldName(_values[i]) · @_values[i].Format(h.Subtotals[i], FormattingCulture)</span>
+                                        }
                                     </span>
                                 </td>
                             }
@@ -337,7 +375,7 @@
                                     </td>
                                 }
                             }
-                            @if (ShowRowTotals)
+                            @if (RowsTotalVisible)
                             {
                                 @for (int vi = 0; vi < _values.Count; vi++)
                                 {
@@ -349,7 +387,7 @@
                         rowIdx++;
                     }
                 </tbody>
-                @if (ShowColumnTotals)
+                @if (ColumnsTotalVisible)
                 {
                     <tfoot class="omni-pivot-foot">
                         <tr>
@@ -362,7 +400,7 @@
                                     <td class="omni-pivot-foot-cell" style="@($"text-align:{v.Align}")">@v.Format(_colTotals[ci][vi], FormattingCulture)</td>
                                 }
                             }
-                            @if (ShowRowTotals)
+                            @if (RowsTotalVisible)
                             {
                                 @for (int vi = 0; vi < _values.Count; vi++)
                                 {

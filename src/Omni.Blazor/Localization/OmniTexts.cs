@@ -332,7 +332,7 @@ public class OmniTexts
     public string GridExclusions { get => Resolve(nameof(GridExclusions), _valueForGridExclusions); set => _valueForGridExclusions = value; }
     private string _valueForPivotMeasures = "Medidas";
     public string PivotMeasures { get => Resolve(nameof(PivotMeasures), _valueForPivotMeasures); set => _valueForPivotMeasures = value; }
-    private string _valueForPivotDrag = "Arraste dimensões entre linhas e colunas ou use os botões abaixo.";
+    private string _valueForPivotDrag = "Arraste dimensões entre linhas, colunas e filtros. Reordene medidas por arraste ou pelos botões.";
     public string PivotDrag { get => Resolve(nameof(PivotDrag), _valueForPivotDrag); set => _valueForPivotDrag = value; }
     private string _valueForGridAdvanced = "Filtros avançados";
     public string GridAdvanced { get => Resolve(nameof(GridAdvanced), _valueForGridAdvanced); set => _valueForGridAdvanced = value; }
@@ -386,6 +386,14 @@ public class OmniTexts
     public string SheetEmpty { get => Resolve(nameof(SheetEmpty), _valueForSheetEmpty); set => _valueForSheetEmpty = value; }
     private string _valueForSheetViewHint = "Use a coluna da célula selecionada para ordenar e filtrar.";
     public string SheetViewHint { get => Resolve(nameof(SheetViewHint), _valueForSheetViewHint); set => _valueForSheetViewHint = value; }
+    private string _valueForPivotReset = "Restaurar configuração inicial";
+    public string PivotReset { get => Resolve(nameof(PivotReset), _valueForPivotReset); set => _valueForPivotReset = value; }
+    private string _valueForPivotFilters = "Filtros";
+    public string PivotFilters { get => Resolve(nameof(PivotFilters), _valueForPivotFilters); set => _valueForPivotFilters = value; }
+    private string _valueForPivotSubtotals = "Subtotais por grupo";
+    public string PivotSubtotals { get => Resolve(nameof(PivotSubtotals), _valueForPivotSubtotals); set => _valueForPivotSubtotals = value; }
+    private string _valueForHierarchyChildLimit = "Alguns grupos foram limitados a {0} itens por grupo.";
+    public string HierarchyChildLimit { get => Resolve(nameof(HierarchyChildLimit), _valueForHierarchyChildLimit); set => _valueForHierarchyChildLimit = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
     private string _valueForSheetMerge = "Mesclar ou separar";
@@ -1663,7 +1671,7 @@ public class OmniTexts
         GridClearResults = "Clear result selection",
         GridExclusions = "Exclusions",
         PivotMeasures = "Measures",
-        PivotDrag = "Drag dimensions between rows and columns or use the buttons below.",
+        PivotDrag = "Drag dimensions between rows, columns and filters. Reorder measures by dragging or using the buttons.",
         GridAdvanced = "Advanced filters",
         GridFavorite = "Favorite",
         GridPanel = "Grid settings",
@@ -1690,6 +1698,10 @@ public class OmniTexts
         SheetDescending = "Descending",
         SheetEmpty = "No rows match the filter.",
         SheetViewHint = "Sort and filter by the selected cell’s column.",
+        PivotReset = "Reset configuration",
+        PivotFilters = "Filters",
+        PivotSubtotals = "Group subtotals",
+        HierarchyChildLimit = "Some groups were limited to {0} items per group.",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

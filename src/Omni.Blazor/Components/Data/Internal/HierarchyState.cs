@@ -58,7 +58,9 @@ internal sealed class HierarchyState<TItem> : IDisposable
 
     internal IReadOnlyList<HierarchyRow<TItem>> Rows => _rows;
     internal ICollection<HierarchyRow<TItem>> RowsCollection => _rows;
-    internal bool LimitReached => _limitReached;
+    internal bool LimitReached => _limitReached || ChildLimitReached;
+    internal bool ChildLimitReached { get; private set; }
+    internal int ChildLimit => Math.Min(_maxChildrenPerNode, _maxCachedItems);
     internal int CachedNodeCount => _childrenCache.Count;
     internal int CachedItemCount => _cachedItemCount;
     internal int ErrorCount => _nodeErrors.Count;
@@ -437,7 +439,7 @@ internal sealed class HierarchyState<TItem> : IDisposable
                     }
                 }
 
-                var expansionChanged = AddCache(key, bounded);
+                var expansionChanged = AddCache(key, bounded, loaded?.Count > limit);
                 _nodeErrors.Remove(key);
                 if (expansionChanged) await NotifyExpandedAsync();
             }).ConfigureAwait(false);
@@ -527,6 +529,7 @@ internal sealed class HierarchyState<TItem> : IDisposable
     {
         _rows.Clear();
         _limitReached = _sourceTruncated;
+        ChildLimitReached = false;
         var visibleKeys = new HashSet<object>();
         var ancestors = new HashSet<object>();
         foreach (var item in _roots)
@@ -558,11 +561,13 @@ internal sealed class HierarchyState<TItem> : IDisposable
         _rows.Add(new(item, key, level, hasChildren, _rows.Count));
         if (level + 1 < _maxDepth && hasChildren && _expanded.Contains(key))
         {
+            if (_children is null && _childrenCache.TryGetValue(key, out var entry) && entry.Truncated)
+                ChildLimitReached = true;
             foreach (var child in ResolveChildren(item, key))
             {
                 if (child is null) continue;
                 AppendRow(child, level + 1, ancestors, visibleKeys);
-                if (_limitReached) break;
+                if (_limitReached && _rows.Count >= _maxVisibleRows) break;
             }
         }
         ancestors.Remove(key);
@@ -615,10 +620,10 @@ internal sealed class HierarchyState<TItem> : IDisposable
         return false;
     }
 
-    private bool AddCache(object key, IReadOnlyList<TItem> children)
+    private bool AddCache(object key, IReadOnlyList<TItem> children, bool truncated)
     {
         RemoveCache(key);
-        _childrenCache[key] = new(children);
+        _childrenCache[key] = new(children, truncated);
         _cachedItemCount += children.Count;
         _cacheLruNodes[key] = _cacheLru.AddLast(key);
         return TrimCache();
@@ -803,7 +808,7 @@ internal sealed class HierarchyState<TItem> : IDisposable
         }
     }
 
-    private sealed record CacheEntry(IReadOnlyList<TItem> Children);
+    private sealed record CacheEntry(IReadOnlyList<TItem> Children, bool Truncated);
 
     private sealed class NodeLoadOperation
     {

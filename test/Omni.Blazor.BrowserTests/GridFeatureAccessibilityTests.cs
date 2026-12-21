@@ -100,6 +100,11 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
             await Expect(config.Locator("[data-axis=rows] span")).ToHaveCountAsync(1);
             await Expect(config.Locator("[data-axis=rows] span")).ToHaveTextAsync("Categoria");
             await Expect(config.Locator("[data-axis=columns] span")).ToHaveTextAsync("Ano");
+            await config.Locator(".omni-pivot-filter-axis").PressAsync("Enter");
+            await Expect(config.Locator("[data-axis=filters] span[draggable=true]")).ToHaveTextAsync("Ano");
+            await AuditAsync(pivot);
+            await config.Locator(".omni-pivot-reset").PressAsync("Enter");
+            await Expect(config.Locator("[data-axis=columns] span")).ToHaveTextAsync("Ano");
             await AuditAsync(pivot);
         }
     }

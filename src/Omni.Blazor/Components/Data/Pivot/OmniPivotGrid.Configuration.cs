@@ -39,7 +39,7 @@ public partial class OmniPivotGrid<TItem>
         _values.Clear();
         foreach (var field in Dimensions)
         {
-            if (AllowConfiguration && _hidden.Contains(field)) continue;
+            if (AllowConfiguration && (_hidden.Contains(field) || _filterAxis.Contains(field))) continue;
             (IsRowAxis(field) ? _rows : _cols).Add(field);
         }
         _values.AddRange(Measures.Where(x => !AllowConfiguration || !_hidden.Contains(x)));
@@ -51,13 +51,25 @@ public partial class OmniPivotGrid<TItem>
     private IEnumerable<OmniPivotValue<TItem>> Measures => _registeredValues.OrderBy(Position);
 
     private bool IsRowAxis(OmniPivotFieldBase<TItem> field) =>
-        (field is OmniPivotRow<TItem>) != (AllowConfiguration && _moved.Contains(field));
+        (!AllowConfiguration || !_filterAxis.Contains(field)) &&
+        ((field is OmniPivotRow<TItem>) != (AllowConfiguration && _moved.Contains(field)));
 
     private Task MoveAxisAsync(OmniPivotFieldBase<TItem> field)
     {
         if (!AllowConfiguration || _hidden.Contains(field) || IsLastRequired(field) || !Dimensions.Contains(field))
             return Task.CompletedTask;
-        if (!_moved.Remove(field)) _moved.Add(field);
+        return PlaceAsync(field, !IsRowAxis(field));
+    }
+
+    private Task PlaceAsync(OmniPivotFieldBase<TItem> field, bool? rows)
+    {
+        if (!AllowConfiguration || !Dimensions.Contains(field) || _hidden.Contains(field) || IsLastRequired(field))
+            return Task.CompletedTask;
+        _members.Remove(field);
+        if (rows is null) _filterAxis.Add(field);
+        else _filterAxis.Remove(field);
+        if (rows.HasValue && (field is OmniPivotRow<TItem>) != rows.Value) _moved.Add(field);
+        else _moved.Remove(field);
         return ConfigurationChangedAsync();
     }
 
@@ -113,20 +125,84 @@ public partial class OmniPivotGrid<TItem>
 
     private PivotConfiguration? CurrentConfiguration() => !AllowConfiguration ? null : new(
         Dimensions.Where(x => IsRowAxis(x) && !_hidden.Contains(x)).Select(FieldName).ToArray(),
-        Dimensions.Where(x => !IsRowAxis(x) && !_hidden.Contains(x)).Select(FieldName).ToArray(),
+        Dimensions.Where(x => !IsRowAxis(x) && !_filterAxis.Contains(x) && !_hidden.Contains(x)).Select(FieldName).ToArray(),
         Measures.Where(x => !_hidden.Contains(x)).Select(FieldName).ToArray(),
         _filter?.Trim(), SortIndex == 0 ? null : FieldName(_sortMeasure!), _descending)
     {
+        RowTotals = RowsTotalVisible,
+        ColumnTotals = ColumnsTotalVisible,
+        Subtotals = _subtotals,
+        Filters = Dimensions.Where(x => _filterAxis.Contains(x) && !_hidden.Contains(x))
+            .ToDictionary(FieldName, x => SelectedMembers(x).ToArray(), StringComparer.Ordinal),
         Aggregates = Measures.Where(x => !_hidden.Contains(x)).Select(Function).ToArray()
     };
 
     private static readonly bool[] AxisTargets = [true, false];
     private OmniPivotFieldBase<TItem>? _dragged;
 
-    private Task DropDimensionAsync(bool rows)
+    private readonly HashSet<OmniPivotFieldBase<TItem>> _filterAxis = [];
+
+    private Task DropDimensionAsync(bool? rows)
     {
         var field = _dragged;
         _dragged = null;
-        return field is null || IsRowAxis(field) == rows ? Task.CompletedTask : MoveAxisAsync(field);
+        if (field is null || (rows is null ? _filterAxis.Contains(field) :
+            !_filterAxis.Contains(field) && IsRowAxis(field) == rows)) return Task.CompletedTask;
+        return PlaceAsync(field, rows);
     }
+
+    private Task DropMeasureAsync(OmniPivotValue<TItem> target)
+    {
+        var source = _dragged;
+        _dragged = null;
+        if (source is not OmniPivotValue<TItem> measure || measure == target) return Task.CompletedTask;
+        var peers = Peers(target);
+        if (!peers.Contains(measure) || !peers.Contains(target)) return Task.CompletedTask;
+        return ShiftAsync(measure, peers.IndexOf(target) - peers.IndexOf(measure));
+    }
+
+    private Task ResetConfigurationAsync()
+    {
+        _rowTotals = _columnTotals = null;
+        _subtotals = false;
+        _members.Clear();
+        _filterAxis.Clear();
+        _positions.Clear();
+        _functions.Clear();
+        _hidden.Clear();
+        _moved.Clear();
+        _dragged = null;
+        _filter = null;
+        _sortMeasure = null;
+        _descending = false;
+        _layoutStatus = null;
+        return ConfigurationChangedAsync();
+    }
+
+    /// <summary>Member captions by unique dimension title for remote filtering.</summary>
+    [Parameter] public IReadOnlyDictionary<string, string[]>? FilterOptions { get; set; }
+
+    private readonly Dictionary<OmniPivotFieldBase<TItem>, HashSet<string>> _members = [];
+
+    private IEnumerable<string> SelectedMembers(OmniPivotFieldBase<TItem> field) =>
+        _members.TryGetValue(field, out var members) ? members : [];
+
+    private IEnumerable<string> Options(OmniPivotFieldBase<TItem> field)
+    {
+        if (AggregateProvider is not null) return FilterOptions?.GetValueOrDefault(FieldName(field)) ?? [];
+        if (Data is null || Data.Count > MaxDataItems || LimitExceeded) return [];
+        return Data.Select(item => field.KeyText(field.GetValue(item))).Distinct(StringComparer.Ordinal).Order().ToArray();
+    }
+
+    private Task SelectMembersAsync(OmniPivotFieldBase<TItem> field, IEnumerable<string>? values)
+    {
+        if (!AllowConfiguration || !_filterAxis.Contains(field)) return Task.CompletedTask;
+        _members[field] = new(values ?? [], StringComparer.Ordinal);
+        return ConfigurationChangedAsync();
+    }
+
+    private bool? _rowTotals, _columnTotals;
+    private bool _subtotals;
+    private bool RowsTotalVisible => AllowConfiguration ? _rowTotals ?? ShowRowTotals : ShowRowTotals;
+    private bool ColumnsTotalVisible => AllowConfiguration ? _columnTotals ?? ShowColumnTotals : ShowColumnTotals;
 }

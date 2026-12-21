@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Models;
+using Omni.Blazor.Serialization;
 
 namespace Omni.Blazor.Components;
 
@@ -18,6 +20,8 @@ public partial class OmniPivotGrid<TItem>
     private void Forget(OmniPivotFieldBase<TItem> field)
     {
         _configurationVersion++;
+        _members.Remove(field);
+        _filterAxis.Remove(field);
         _hidden.Remove(field);
         _moved.Remove(field);
         _positions.Remove(field);
@@ -52,7 +56,7 @@ public partial class OmniPivotGrid<TItem>
 
     private List<OmniPivotFieldBase<TItem>> Peers(OmniPivotFieldBase<TItem> field) =>
         (field is OmniPivotValue<TItem> ? Measures.Cast<OmniPivotFieldBase<TItem>>() :
-            Dimensions.Where(x => IsRowAxis(x) == IsRowAxis(field))).Where(x => !_hidden.Contains(x)).ToList();
+            Dimensions.Where(x => IsRowAxis(x) == IsRowAxis(field) && _filterAxis.Contains(x) == _filterAxis.Contains(field))).Where(x => !_hidden.Contains(x)).ToList();
 
     private Task ShiftAsync(OmniPivotFieldBase<TItem> field, int offset)
     {
@@ -74,17 +78,23 @@ public partial class OmniPivotGrid<TItem>
     {
         if (_aggregateDisposed || !AllowConfiguration ||
             layout is not { Rows.Count: > 0, Columns: not null, Measures.Count: > 0, Aggregates: not null } ||
-            layout.Rows.Count + layout.Columns.Count > MaxDimensions ||
+            layout.Filters is null || layout.Rows.Count + layout.Columns.Count + layout.Filters.Count > MaxDimensions ||
+            layout.Filters.Values.Any(values => values is null || values.Any(value => value is null)) ||
             (layout.Aggregates.Count != 0 && layout.Aggregates.Count != layout.Measures.Count) ||
             layout.Aggregates.Any(function => !Enum.IsDefined(function))) return false;
         var fields = new Dictionary<string, OmniPivotFieldBase<TItem>>(StringComparer.Ordinal);
         foreach (var field in AvailableFields)
             if (!fields.TryAdd(FieldName(field), field)) return false;
-        var names = layout.Rows.Concat(layout.Columns).Concat(layout.Measures).ToArray();
+        var names = layout.Rows.Concat(layout.Columns).Concat(layout.Measures).Concat(layout.Filters.Keys).ToArray();
         if (names.Distinct().Count() != names.Length || names.Any(name => name is null || !fields.ContainsKey(name)) ||
-            layout.Rows.Concat(layout.Columns).Any(name => fields[name] is OmniPivotValue<TItem>) ||
+            layout.Rows.Concat(layout.Columns).Concat(layout.Filters.Keys).Any(name => fields[name] is OmniPivotValue<TItem>) ||
             layout.Measures.Any(name => fields[name] is not OmniPivotValue<TItem>) ||
             (layout.OrderBy is not null && !layout.Measures.Contains(layout.OrderBy))) return false;
+        _rowTotals = layout.RowTotals;
+        _columnTotals = layout.ColumnTotals;
+        _subtotals = layout.Subtotals;
+        _members.Clear();
+        _filterAxis.Clear();
         _positions.Clear();
         _hidden.Clear();
         _moved.Clear();
@@ -98,6 +108,11 @@ public partial class OmniPivotGrid<TItem>
             {
                 if (layout.Aggregates.Count > 0)
                     _functions[measure] = layout.Aggregates[index - layout.Rows.Count - layout.Columns.Count];
+            }
+            else if (layout.Filters.TryGetValue(name, out var members))
+            {
+                _filterAxis.Add(field);
+                _members[field] = new(members, StringComparer.Ordinal);
             }
             else if ((field is OmniPivotRow<TItem>) != layout.Rows.Contains(name)) _moved.Add(field);
         }
@@ -123,5 +138,24 @@ public partial class OmniPivotGrid<TItem>
                 _layoutStatus = success ? save ? Texts.GridViewSaved : Texts.GridViewApplied : Texts.GridViewUnavailable;
         }
         finally { _layoutBusy = false; }
+    }
+
+    private const int MaxLayoutLength = 65_536;
+
+    /// <summary>Share field names, filters and presentation settings without source records.</summary>
+    public string ExportLayoutJson()
+    {
+        var json = JsonSerializer.Serialize(CaptureLayout(), OmniJsonSerializerContext.Default.PivotConfiguration);
+        return json.Length <= MaxLayoutLength ? json : throw new InvalidOperationException("Pivot layout exceeds 64 Ki characters.");
+    }
+
+    /// <summary>Apply a bounded JSON layout only after validating its fields against this grid.</summary>
+    public async Task<bool> ImportLayoutJsonAsync(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json) || json.Length > MaxLayoutLength) return false;
+        PivotConfiguration? layout;
+        try { layout = JsonSerializer.Deserialize(json, OmniJsonSerializerContext.Default.PivotConfiguration); }
+        catch (JsonException) { return false; }
+        return layout is not null && await ApplyLayoutAsync(layout);
     }
 }

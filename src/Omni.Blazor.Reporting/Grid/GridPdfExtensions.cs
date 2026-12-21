@@ -13,6 +13,23 @@ public static class GridPdfExtensions
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(options.Title);
         var data = await grid.GetExportTableAsync(cancellationToken: cancellationToken);
+        await WriteTableAsync(data, destination, options, cancellationToken);
+    }
+
+    /// <summary>Export the current pivot matrix or remote page with numeric values and visible totals.</summary>
+    public static Task ExportPdfAsync<TItem>(this OmniPivotGrid<TItem> grid, Stream destination,
+        GridPdfOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(options.Title);
+        return WriteTableAsync(grid.GetExportTable(cancellationToken: cancellationToken), destination, options, cancellationToken);
+    }
+
+    private static async Task WriteTableAsync(IReadOnlyList<object?[]> data, Stream destination,
+        GridPdfOptions options, CancellationToken cancellationToken)
+    {
         var font = options.TrueTypeFont.IsEmpty ? null : new GridPdfFont(options.TrueTypeFont);
         var pages = new List<string>();
         int size = 0;

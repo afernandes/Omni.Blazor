@@ -401,6 +401,34 @@ public class OmniTreeGridTests : TestContextBase
         public List<Node> Children { get; } = ChildNodes ?? [];
     }
 
+    [Fact]
+    public async Task ExpandAsync_RemoteChildrenExceedLimit_ReportsTruncationUntilCollapsed()
+    {
+        var root = new Node("root", "Root");
+        var grid = RenderGrid([root], p => p.Add(g => g.HasChildren, node => node == root)
+            .Add(g => g.MaxChildrenPerNode, 2)
+            .Add(g => g.ChildrenProvider, (_, _) => ValueTask.FromResult<IReadOnlyList<Node>>(
+                [new("1", "First"), new("2", "Second"), new("3", "Third")])));
+        await grid.InvokeAsync(() => grid.Instance.ExpandAsync(root));
+        Assert.Equal(3, grid.FindAll(".omni-tree-grid-row").Count);
+        Assert.Contains("2", grid.Find(".omni-tree-grid-limit").TextContent);
+        await grid.InvokeAsync(() => grid.Instance.CollapseAsync(root));
+        Assert.Empty(grid.FindAll(".omni-tree-grid-limit"));
+    }
+
+    [Fact]
+    public void Render_TruncatedRoots_FillsWindowWithVisibleChildren()
+    {
+        var root = new Node("root", "Root", [new("1", "First"), new("2", "Second")]);
+        var grid = RenderGrid([root, new("3", "Third"), new("4", "Fourth"), new("5", "Fifth")], p => p
+            .Add(g => g.Children, node => node.Children)
+            .Add(g => g.InitiallyExpanded, node => node == root)
+            .Add(g => g.MaxVisibleRows, 3));
+        Assert.Contains("Second", grid.Markup);
+        Assert.DoesNotContain("Third", grid.Markup);
+        Assert.Single(grid.FindAll(".omni-tree-grid-limit"));
+    }
+
     private static void UpdateMaximum(ref int maximum, int candidate)
     {
         var observed = Volatile.Read(ref maximum);

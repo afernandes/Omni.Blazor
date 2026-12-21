@@ -3,6 +3,8 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
+using Omni.Blazor.Reporting;
+using Omni.Blazor.Spreadsheet;
 
 namespace Omni.Blazor.Tests.Components.Data;
 
@@ -416,12 +418,117 @@ public class OmniPivotGridTests : TestContextBase
     {
         PivotDrillThrough<Sale>? detail = null;
         var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"), PivotVals(("Amount", AggregateFunction.Sum)),
-            p => p.Add(g => g.DrillThrough, value => { detail = value; }), [Sales[0], Sales[0], Sales[2], Sales[3]]);
+            p => p.Add(g => g.AllowConfiguration, true).Add(g => g.DrillThrough, value => { detail = value; }), [Sales[0], Sales[0], Sales[2], Sales[3]]);
         grid.FindAll(".omni-pivot-row").Single(row => row.TextContent.Contains("Food"))
             .QuerySelector(".omni-pivot-detail")!.Click();
         Assert.Equal("Food", detail!.Row);
+        Assert.Single(detail.Configuration!.Rows);
         Assert.Equal("2024", detail.Column);
         Assert.Equal(new[] { Sales[0], Sales[0] }, detail.Records);
         Assert.Equal(detail.Records.Sum(item => item.Amount), detail.Value);
+    }
+
+    [Fact]
+    public void ResetConfigurationAsync_AfterRotation_RestoresDeclaredAxes()
+    {
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Sum)), p => p.Add(g => g.AllowConfiguration, true));
+        var original = grid.Instance.CaptureLayout();
+        grid.Find("[data-axis=columns] span").DragStart();
+        grid.Find("[data-axis=rows]").Drop();
+        Assert.Empty(grid.Instance.CaptureLayout().Columns);
+        grid.Find(".omni-pivot-reset").Click();
+        Assert.Equal(original.Columns, grid.Instance.CaptureLayout().Columns);
+    }
+
+    [Fact]
+    public void DropMeasureAsync_SwapsMeasures_RejectsDimensionAsMeasure()
+    {
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Sum), ("Qty", AggregateFunction.Max)), p => p.Add(g => g.AllowConfiguration, true));
+        grid.Find("[data-axis=values] span").DragStart();
+        grid.FindAll("[data-axis=values] span")[1].Drop();
+        grid.Find("[data-axis=columns] span").DragStart();
+        grid.Find("[data-axis=values] span").Drop();
+        Assert.Single(grid.Instance.CaptureLayout().Columns);
+        Assert.Equal(AggregateFunction.Max, grid.Instance.CaptureLayout().Aggregates[0]);
+    }
+
+    [Fact]
+    public async Task SelectMembersAsync_FilterAxis_RecalculatesAndRestoresMultipleMembers()
+    {
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Sum)), p => p.Add(g => g.AllowConfiguration, true)
+                .Add(g => g.ShowColumnTotals, true));
+        grid.Find("[data-axis=columns] span").DragStart();
+        grid.Find("[data-axis=filters]").Drop();
+        var select = grid.FindComponent<OmniMultiSelect<string>>();
+        await grid.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(["2024"]));
+        var saved = grid.Instance.CaptureLayout();
+        Assert.Equal("180", grid.Find("tfoot td").TextContent);
+        await grid.InvokeAsync(() => select.Instance.ValueChanged.InvokeAsync(["2024", "2025"]));
+        Assert.Equal("380", grid.Find("tfoot td").TextContent);
+        grid.Find(".omni-pivot-reset").Click();
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(saved)));
+        Assert.Equal("180", grid.Find("tfoot td").TextContent);
+    }
+
+    [Fact]
+    public async Task ApplyLayoutAsync_GroupAverage_WeightsSourceRecordsAndTogglesTotals()
+    {
+        var grid = RenderPivot(PivotRows("Category", "Region"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Average)), p => p.Add(g => g.AllowConfiguration, true));
+        var layout = grid.Instance.CaptureLayout() with { Subtotals = true, RowTotals = true, ColumnTotals = true };
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(layout)));
+        Assert.Contains(grid.FindAll(".omni-pivot-subtotal"), x => x.TextContent.Contains("117"));
+        Assert.NotEmpty(grid.FindAll("tfoot"));
+        grid.Find(".omni-pivot-reset").Click();
+        Assert.Empty(grid.FindAll("tfoot, .omni-pivot-subtotal"));
+    }
+
+    [Fact]
+    public async Task ImportLayoutJsonAsync_SharedLayout_ValidatesBeforeChangingState()
+    {
+        var grid = RenderPivot(PivotRows("Category"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Sum)), p => p.Add(g => g.AllowConfiguration, true));
+        grid.Find(".omni-pivot-filter-axis").Click();
+        var json = grid.Instance.ExportLayoutJson();
+        Assert.DoesNotContain("Food", json);
+        grid.Find(".omni-pivot-reset").Click();
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ImportLayoutJsonAsync(json)));
+        Assert.Single(grid.Instance.CaptureLayout().Filters);
+        foreach (var invalid in new[] { "{", "{}", new string('a', 65537), json.Replace("\"filters\":", "\"filters\":null,\"other\":") })
+            Assert.False(await grid.InvokeAsync(() => grid.Instance.ImportLayoutJsonAsync(invalid)));
+        Assert.Equal(json, grid.Instance.ExportLayoutJson());
+    }
+
+    [Fact]
+    public async Task GetExportTable_DynamicAxes_WritesTypedTotalsToXlsxAndPdf()
+    {
+        var grid = RenderPivot(PivotRows("Category", "Region"), PivotCols("Year"),
+            PivotVals(("Amount", AggregateFunction.Sum)), p => p.Add(g => g.AllowConfiguration, true)
+                .Add(g => g.ShowRowTotals, true).Add(g => g.ShowColumnTotals, true));
+        var layout = grid.Instance.CaptureLayout() with { Subtotals = true };
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(layout)));
+        var token = Xunit.TestContext.Current.CancellationToken;
+        var table = grid.Instance.GetExportTable(cancellationToken: token);
+        Assert.Equal(380m, table[^1][^2]);
+        Assert.Equal(350m, table[2][^1]);
+        Assert.Equal("Food", table[3][0]);
+        Assert.Contains("2025", table[0][3]!.ToString());
+        Assert.Throws<InvalidOperationException>(() => grid.Instance.GetExportTable(3, token));
+        using var stream = new MemoryStream();
+        await grid.InvokeAsync(() => grid.Instance.ExportXlsxAsync(stream, token));
+        stream.Position = 0;
+        using var archive = new System.IO.Compression.ZipArchive(stream);
+        using var reader = new StreamReader(archive.GetEntry("xl/worksheets/sheet1.xml")!.Open());
+        var xml = await reader.ReadToEndAsync(Xunit.TestContext.Current.CancellationToken);
+        Assert.Contains("<v>380</v>", xml);
+        Assert.Contains("2025", xml);
+        using var pdf = new MemoryStream();
+        await grid.InvokeAsync(() => grid.Instance.ExportPdfAsync(pdf, new GridPdfOptions("Sales"), token));
+        var content = System.Text.Encoding.ASCII.GetString(pdf.ToArray());
+        Assert.StartsWith("%PDF", content);
+        Assert.Contains(Convert.ToHexString("380"u8), content);
     }
 }
