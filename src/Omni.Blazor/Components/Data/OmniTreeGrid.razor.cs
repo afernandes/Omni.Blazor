@@ -161,7 +161,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     public int VisibleRowCount => Rows.Count;
 
     /// <summary>Whether at least one lazy child request is active.</summary>
-    public bool IsLoading => _hierarchy.IsLoading;
+    public bool IsLoading => _rootPending || _rootRequest is not null || _hierarchy.IsLoading;
 
     internal int CachedNodeCount => _hierarchy.CachedNodeCount;
     internal int CachedItemCount => _hierarchy.CachedItemCount;
@@ -191,6 +191,11 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             .WithChangeHandler(ResetData)
             .Attach();
 
+        RegisterParameter<Delegate?>(nameof(QueryProvider))
+            .WithParameter(() => QueryProvider)
+            .WithChangeHandler(ResetData)
+            .Attach();
+
         RegisterParameter<(TreeChildrenPageProvider<TItem>?, int)>(nameof(ChildrenPageProvider))
             .WithParameter(() => (ChildrenPageProvider, ChildrenPageSize))
             .WithChangeHandler(ResetData)
@@ -206,8 +211,8 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             .WithChangeHandler(() => { _selectedKeys = new(SelectedKeys ?? []); })
             .Attach();
 
-        RegisterParameter<(Delegate?, long)>(nameof(SummaryProvider))
-            .WithParameter(() => (SummaryProvider, SummaryVersion))
+        RegisterParameter<(Delegate?, Delegate?, long)>(nameof(SummaryProvider))
+            .WithParameter(() => (SummaryProvider, SubtotalProvider, SummaryVersion))
             .WithChangeHandler(InvalidateSummary)
             .Attach();
 
@@ -246,7 +251,8 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if ((ChildrenProvider is not null || ChildrenPageProvider is not null) && !IsDisposed)
+        if (_rootPending) await LoadMoreRootsAsync();
+        if ((ChildrenProvider is not null || _hierarchy.PageProvider is not null) && !IsDisposed)
             ObserveNodeLoad(_hierarchy.LoadPendingExpandedAsync());
         if (firstRender && !IsDisposed)
         {
@@ -307,7 +313,9 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     public Task ReloadAsync()
     {
         InvalidateTransientState();
-        return _hierarchy.ReloadAsync();
+        if (QueryProvider is null) return _hierarchy.ReloadAsync();
+        ResetRoots();
+        return LoadMoreRootsAsync();
     }
 
     /// <summary>Evicts and reloads one expanded item's lazy children.</summary>
@@ -334,7 +342,9 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
         InvalidateTransientState();
         ResetViewport();
         ConfigureHierarchy();
-        _hierarchy.ResetData(Items, ExpandedKeys, InitiallyExpanded);
+        ResetRoots();
+        ApplyAnalysis();
+        if (QueryProvider is null) _hierarchy.ResetData(Items, ExpandedKeys, InitiallyExpanded);
     }
 
     private void SynchronizeExpandedKeys()
@@ -357,7 +367,10 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     {
         if (ChildrenPageProvider is not null && (Children is not null || ChildrenProvider is not null))
             throw new InvalidOperationException("Use one child source.");
-        _hierarchy.PageProvider = ChildrenPageProvider;
+        if (QueryProvider is not null && (Items is not null || Children is not null || ChildrenProvider is not null ||
+            ChildrenPageProvider is not null || SearchProvider is not null || Filter is not null || LevelComparer is not null))
+            throw new InvalidOperationException("QueryProvider owns the complete filtered, ordered hierarchy.");
+        _hierarchy.PageProvider = QueryProvider is null ? ChildrenPageProvider : FetchChildren;
         _hierarchy.PageSize = ChildrenPageSize;
         _hierarchy.Configure(
             KeySelector,
@@ -526,6 +539,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
         ClearSearch();
         DiscardEdit();
         ClearBatch();
+        ResetRoots();
         _exportLifetime.Cancel();
         _exportLifetime.Dispose();
         _receiver?.Dispose();

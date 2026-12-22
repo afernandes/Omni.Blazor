@@ -169,7 +169,7 @@
                 }
             </div>
         }
-        @if (SearchProvider is not null)
+        @if (SearchProvider is not null || QueryProvider is not null)
         {
             <OmniTextBox Value="@_query" Placeholder="@Texts.SearchPlaceholder" aria-label="@Texts.SearchPlaceholder"
                          Disabled="@(_changing || _committing || _pending.Count > 0 || _editKey is not null)" ValueChanged="@(value => SearchAsync(value))" Clearable />
@@ -296,6 +296,11 @@
                                                             <OmniButton @key="key" Class="tree-group-label" Size="ComponentSize.Sm" Disabled="@(!CanAnalyze)"
                                                                         Text="@($"{bucket.Label} ({bucket.Count})")" aria-expanded="true"
                                                                         aria-label="@($"{Texts.Collapse} {bucket.Label}")" OnClick="@(_ => ToggleBucket(key))" />
+                                                            @if (SubtotalProvider is not null && SubtotalTemplate is not null &&
+                                                                _subtotals.TryGetValue(new(row.Key, _groups[_groups.Length - starts.End + header]), out var groupTotal))
+                                                            {
+                                                                <span class="tree-group-total">@SubtotalTemplate(groupTotal)</span>
+                                                            }
                                                         }
                                                     </span>
                                                 }
@@ -380,7 +385,11 @@
                                                         @column.GetText(displayed)
                                                     }
                                                 </span>
-                                                @if (SubtotalTemplate is not null && summaries is not null && IsBranch(i) && summaries[i].Count > 0)
+                                                @if (SubtotalProvider is not null && SubtotalTemplate is not null && _subtotals.TryGetValue(new(row.Key), out var branchTotal))
+                                                {
+                                                    <span class="tree-subtotal">@SubtotalTemplate(branchTotal)</span>
+                                                }
+                                                else if (SubtotalProvider is null && SubtotalTemplate is not null && summaries is not null && IsBranch(i) && summaries[i].Count > 0)
                                                 {
                                                     <span class="tree-subtotal">@SubtotalTemplate(summaries[i])</span>
                                                 }
@@ -424,7 +433,13 @@
                 </tbody>
             </table>
         </div>
-        @if (SummaryProvider is not null && _summaryFailed)
+        @if (_rootFailed || MoreRoots)
+        {
+            @if (_rootFailed) { <span role="alert">@EffectiveLoadErrorText</span> }
+            <OmniButton Class="tree-more-roots" Text="@(_rootFailed ? EffectiveRetryText : Texts.LoadMore)"
+                        Disabled="@(_rootRequest is not null)" OnClick="@(_ => LoadMoreRootsAsync())" />
+        }
+        @if (_summaryFailed)
         {
             <span role="alert">@EffectiveLoadErrorText</span>
             <OmniButton Text="@EffectiveRetryText" OnClick="@(_ => InvalidateSummary())" />

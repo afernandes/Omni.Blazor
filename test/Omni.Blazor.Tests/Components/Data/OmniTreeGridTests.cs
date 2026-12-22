@@ -1489,4 +1489,78 @@ public class OmniTreeGridTests : TestContextBase
         Assert.InRange(calls, 500, 1100);
         Assert.Equal(500, grid.Instance.VisibleRowCount);
     }
+
+    [Fact]
+    public async Task QueryProvider_PagedRootsAndChildren_PreservesServerAncestorsAndExportSnapshot()
+    {
+        var requests = new List<TreeGridPageRequest>();
+        var grid = Render<OmniTreeGrid<Node>>(p => p.Add(g => g.Columns, Columns()).Add(g => g.KeySelector, x => x.Id)
+            .Add(g => g.ChildrenPageSize, 1).Add(g => g.HasChildren, x => x.Id == "r0")
+            .Add(g => g.QueryProvider, (request, token) =>
+            {
+                requests.Add(request);
+                string id = (request.ParentKey is null ? "r" : "c") + request.Skip;
+                return ValueTask.FromResult(new OmniItemsPage<Node>([new(id, id)], 2));
+            }));
+        await grid.InvokeAsync(() => grid.Instance.SearchAsync("child"));
+        await grid.InvokeAsync(() => grid.Instance.SetSorts(new SortDescriptor("Nome", SortDirection.Descending)));
+        await grid.InvokeAsync(() => grid.Instance.SetColumnFilters(new FilterDescriptor("Nome", FilterOperator.Contains, "c")));
+        grid.WaitForAssertion(() => Assert.Single(requests.Last().Query.Filters));
+        grid.Find(".omni-tree-grid-toggle").Click();
+        grid.WaitForAssertion(() => Assert.Single(grid.FindAll(".omni-tree-more")));
+        grid.Find(".omni-tree-more").Click();
+        grid.Find(".tree-more-roots").Click();
+        grid.WaitForAssertion(() => Assert.Equal(4, grid.Instance.VisibleRowCount));
+        Assert.Contains(requests, r => Equals(r.ParentKey, "r0") && r.Skip == 1 && r.Take == 1 && r.Query.Sorts.Count == 1);
+        var export = grid.Instance.BindExport((request, token) =>
+        {
+            requests.Add(request);
+            return ValueTask.FromResult(new OmniItemsPage<TreeGridExportRow<Node>>([], 0));
+        });
+        await grid.InvokeAsync(() => grid.Instance.SearchAsync("new"));
+        await export(new(null, 0, 10), default);
+        Assert.True(requests.Last().Export);
+        Assert.Equal("child", requests.Last().Query.Search);
+    }
+
+    [Fact]
+    public async Task QueryProvider_LatePageAndDuplicateRoot_RejectsStaleAndInvalidRows()
+    {
+        var gate = new TaskCompletionSource<OmniItemsPage<Node>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken stale = default;
+        var grid = Render<OmniTreeGrid<Node>>(p => p.Add(g => g.Columns, Columns()).Add(g => g.KeySelector, x => x.Id)
+            .Add(g => g.QueryProvider, (request, token) =>
+            {
+                if (request.Query.Search is null)
+                {
+                    stale = token;
+                    return new ValueTask<OmniItemsPage<Node>>(gate.Task);
+                }
+                return ValueTask.FromResult(new OmniItemsPage<Node>([new("1", "current")], 2));
+            }));
+        await grid.InvokeAsync(() => grid.Instance.SearchAsync("current"));
+        Assert.True(stale.IsCancellationRequested);
+        gate.SetResult(new([new("2", "stale")], 1));
+        await grid.InvokeAsync(() => grid.Instance.LoadMoreRootsAsync());
+        Assert.Single(grid.FindAll("[role=alert]"));
+        Assert.Equal(1, grid.Instance.VisibleRowCount);
+        Assert.Contains("current", grid.Find("tbody").TextContent);
+    }
+
+    [Fact]
+    public async Task SubtotalProvider_UnloadedRows_ShowsRemoteBranchAndGroupTotals()
+    {
+        var grid = RenderGrid(CreateTree(), p => p
+            .Add(g => g.SubtotalTemplate, total => builder => builder.AddContent(0, total.Count))
+            .Add(g => g.SubtotalProvider, (_, _) =>
+                ValueTask.FromResult<IReadOnlyDictionary<TreeGridSubtotalKey, TreeGridSummary>>(
+                    new Dictionary<TreeGridSubtotalKey, TreeGridSummary>
+                    {
+                        [new("root")] = new(50, 50, 1, 1),
+                        [new("root", "Nome")] = new(70, 70, 1, 1)
+                    })));
+        await grid.InvokeAsync(() => grid.Instance.GroupByColumn("Nome"));
+        grid.WaitForAssertion(() => Assert.Equal("70", grid.Find(".tree-group-total").TextContent));
+        Assert.Equal("50", grid.Find(".tree-subtotal").TextContent);
+    }
 }

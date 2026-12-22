@@ -29,6 +29,13 @@ public partial class OmniTreeGrid<TItem>
         var provider = SearchProvider;
         ClearSearch();
         ResetViewport();
+        if (QueryProvider is not null)
+        {
+            _query = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+            ResetRoots();
+            await LoadMoreRootsAsync(cancellationToken);
+            return;
+        }
         if (provider is null || string.IsNullOrWhiteSpace(text))
         {
             StateHasChanged();
