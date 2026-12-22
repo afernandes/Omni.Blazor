@@ -414,4 +414,58 @@ public sealed class AdvancedControlAccessibilityBrowserTests(BrowserFixture fixt
         await Expect(rows.Nth(2)).ToContainTextAsync("Aplicações");
         await Expect(grid.Locator("[data-tree-target]")).ToHaveCountAsync(0);
     }
+
+    [Fact]
+    public async Task TreeGrid_Analysis_FiltersGroupsAndRestoresSortOrder()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/tree-grid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var grid = page.GetByTestId("tree-hours");
+        var rows = grid.Locator("tbody tr");
+        await Expect(grid.Locator(".tree-total")).ToContainTextAsync("24 h");
+        await grid.Locator("summary").PressAsync("Enter");
+        var fields = grid.Locator(".tree-column-tools");
+        await fields.Nth(1).Locator(".tree-group").ClickAsync();
+        await Expect(grid.Locator(".tree-group-label").Nth(1)).ToContainTextAsync("Design (2)");
+        await fields.Nth(1).Locator(".tree-group").ClickAsync();
+        await fields.Last.Locator(".tree-sort").ClickAsync();
+        await Expect(rows.Nth(1)).ToContainTextAsync("Revisão");
+        await fields.Nth(1).GetByRole(AriaRole.Textbox).Last.FillAsync("Design");
+        await fields.Nth(1).Locator(".tree-filter").ClickAsync();
+        await Expect(rows).ToHaveCountAsync(3);
+        await Expect(grid.Locator(".tree-total")).ToContainTextAsync("12 h");
+        await fields.Nth(1).Locator(".tree-clear").ClickAsync();
+        await Expect(rows).ToHaveCountAsync(4);
+        await page.ReloadAsync();
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(rows.Nth(1)).ToContainTextAsync("Revisão");
+    }
+
+    [Fact]
+    public async Task TreeGrid_Batch_UpdatesSummaryAndSupportsUndoRedoAndCommit()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/tree-grid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var grid = page.GetByTestId("tree-hours");
+        var row = grid.Locator("tbody tr").Nth(1);
+        var total = grid.Locator(".tree-total");
+        await row.Locator(".tree-edit").PressAsync("Enter");
+        var input = row.Locator("td").Last.Locator("input").First;
+        await input.FillAsync("10");
+        await input.PressAsync("Tab");
+        await grid.Locator(".tree-save").PressAsync("Enter");
+        await Expect(total).ToContainTextAsync("26");
+        await grid.Locator(".tree-undo").PressAsync("Enter");
+        await Expect(total).ToContainTextAsync("24");
+        await grid.Locator(".tree-redo").PressAsync("Enter");
+        await Expect(total).ToContainTextAsync("26");
+        await grid.Locator(".tree-commit").PressAsync("Enter");
+        await Expect(grid.Locator(".tree-commit")).ToHaveCountAsync(0);
+        await Expect(total).ToContainTextAsync("26");
+        await Expect(grid.Locator(".tree-subtotal")).ToContainTextAsync("26");
+    }
 }

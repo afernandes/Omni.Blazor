@@ -126,10 +126,43 @@
                 </Columns>
             </OmniTreeGrid>
         </ShowcaseSection>
+        <ShowcaseSection Title="PLANEJAMENTO DE HORAS"
+                         Description="Agrupe por equipe ou filtre as atividades. Aplique a edição de cada linha e confira o total antes de salvar o lote. As alterações ficam nesta página.">
+            <OmniTreeGrid TItem="TreeGridActivity" Items="@_activityRoots" Children="ActivityChildren"
+                          KeySelector="@(item => item.Id)" InitiallyExpanded="@(item => item.ParentId is null)"
+                          Measure="@(item => item.ParentId.HasValue ? item.Hours : null)"
+                          EditCopy="CopyActivity" ValidateEditAsync="CheckActivity" BatchUpdated="ApplyActivities"
+                          AllowAnalysis PreferenceKey="showcase-activities" AriaLabel="Planejamento de horas" data-testid="tree-hours">
+                <Columns>
+                    <OmniTreeGridColumn TItem="TreeGridActivity" Title="Atividade" TextSelector="@(item => item.Name)" IsHierarchyAnchor>
+                        <EditTemplate Context="activity">
+                            <OmniTextBox @bind-Value="activity.Name" aria-label="Nome da atividade" />
+                        </EditTemplate>
+                    </OmniTreeGridColumn>
+                    <OmniTreeGridColumn TItem="TreeGridActivity" Title="Equipe" TextSelector="@(item => item.Team)" />
+                    <OmniTreeGridColumn TItem="TreeGridActivity" Title="Horas" Align="TreeGridColumnAlign.End"
+                                        Property="@(item => item.ParentId.HasValue ? (object)item.Hours : null)">
+                        <EditTemplate Context="activity">
+                            @if (activity.ParentId.HasValue)
+                            {
+                                <OmniNumeric TValue="decimal" @bind-Value="activity.Hours" Min="0" Max="999" Decimals="1"
+                                             ShowSpinButtons="false" aria-label="Horas planejadas" />
+                            }
+                        </EditTemplate>
+                    </OmniTreeGridColumn>
+                </Columns>
+                <SubtotalTemplate Context="subtotal">@subtotal.Sum h</SubtotalTemplate>
+                <GrandTotalTemplate Context="total">Total de horas <strong>@total.Sum h</strong></GrandTotalTemplate>
+            </OmniTreeGrid>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>
         <ShowcaseApiTable Title="OmniTreeGrid&lt;TItem&gt;">
+            <ShowcaseApiRow Name="Measure / SubtotalTemplate / GrandTotalTemplate" Type="delegate / templates" Default="null" Description="Medida decimal opcional e totais da árvore expandida e filtrada." />
+            <ShowcaseApiRow Name="AllowAnalysis" Type="bool" Default="false" Description="Filtros, ordenação múltipla e agrupamento entre irmãos." />
+            <ShowcaseApiRow Name="BatchUpdated" Type="EventCallback" Default="—" Description="Recebe as edições validadas em lote. Permite desfazer e refazer antes da confirmação." />
+            <ShowcaseApiRow Name="ExportStreamingXlsxAsync / ExportHierarchyPdfAsync" Type="métodos" Default="—" Description="XLSX progressivo de um provedor remoto e PDF da árvore com subtotais." />
             <ShowcaseApiRow Name="Items" Type="IEnumerable&lt;TItem&gt;?" Default="null" Description="Nós raiz." />
             <ShowcaseApiRow Name="KeySelector" Type="Func&lt;TItem,object&gt;?" Default="item" Description="Identidade estável e única por nó." />
             <ShowcaseApiRow Name="Children / HasChildren" Type="delegates" Default="null" Description="Hierarquia em memória e indicação de expansão." />

@@ -73,7 +73,11 @@ public partial class TreeGridPage
     private int _nextTeam = 5;
     private TreeGridTeam[] _departments = [];
 
-    protected override void OnInitialized() => RefreshDepartments();
+    protected override void OnInitialized()
+    {
+        RefreshDepartments();
+        _activityRoots = [_activities[0]];
+    }
 
     private void RefreshDepartments() => _departments = _teams.Where(team => team.ParentId is null).ToArray();
     private IEnumerable<TreeGridTeam> TeamChildren(TreeGridTeam parent) => _teams.Where(team => team.ParentId == parent.Id);
@@ -118,4 +122,32 @@ public partial class TreeGridPage
         }
         RefreshDepartments();
     }
+
+    private TreeGridActivity[] _activities =
+    [
+        new(1, null, "Produto") { Name = "Lançamento" },
+        new(2, 1, "Design") { Name = "Protótipo", Hours = 8 },
+        new(3, 1, "Engenharia") { Name = "Integração", Hours = 12 },
+        new(4, 1, "Design") { Name = "Revisão", Hours = 4 }
+    ];
+
+    private IEnumerable<TreeGridActivity> ActivityChildren(TreeGridActivity parent) =>
+        _activities.Where(item => item.ParentId == parent.Id);
+
+    private static TreeGridActivity CopyActivity(TreeGridActivity item) => item with { };
+
+    private static ValueTask<string?> CheckActivity(TreeGridActivity item, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(string.IsNullOrWhiteSpace(item.Name) ? "Informe a atividade." : null);
+    }
+
+    private void ApplyActivities(IReadOnlyList<TreeGridActivity> changes)
+    {
+        var updated = changes.ToDictionary(item => item.Id);
+        _activities = _activities.Select(item => updated.GetValueOrDefault(item.Id, item)).ToArray();
+        _activityRoots = [_activities[0]];
+    }
+
+    private TreeGridActivity[] _activityRoots = [];
 }
