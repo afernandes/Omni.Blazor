@@ -842,4 +842,17 @@ public class OmniTreeGridTests : TestContextBase
         await grid.InvokeAsync(() => grid.Instance.SearchAsync(null));
         Assert.Single(grid.FindAll(".omni-tree-grid-error-row"));
     }
+
+    [Fact]
+    public void Render_VirtualCycleAndDuplicateSiblings_KeepsFirstOccurrenceOnce()
+    {
+        var children = new List<Node>();
+        var root = new Node("r", "Root", children);
+        children.AddRange([root, new("a", "First"), new("a", "Duplicate")]);
+        var grid = RenderGrid([root], p => p.Add(g => g.Virtualize, true)
+            .Add(g => g.Children, node => node.Children).Add(g => g.InitiallyExpanded, _ => true));
+        Assert.Equal(2, grid.Instance.VisibleRowCount);
+        Assert.Contains("First", grid.Markup);
+        Assert.DoesNotContain("Duplicate", grid.Markup);
+    }
 }

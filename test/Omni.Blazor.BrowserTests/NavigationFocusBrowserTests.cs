@@ -45,4 +45,22 @@ public sealed class NavigationFocusBrowserTests(BrowserFixture fixture, ITestOut
         await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
         await Expect(trigger).ToBeFocusedAsync();
     }
+
+    [Fact]
+    public async Task Navigation_DeferredBootstrap_RequiresActualHeadingFocus()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("data:text/html,<div id='app'><div data-omni-boot></div></div>");
+        var ready = BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.EvaluateAsync("""
+            () => {
+                document.querySelector('#app').innerHTML = '<h1 tabindex="-1">Ready</h1>';
+            }
+            """);
+        Assert.False(await page.EvaluateAsync<bool>("window.__omniNavigationFocusLanded"));
+        await page.Locator("h1").FocusAsync();
+        await ready;
+        await Expect(page.Locator("h1")).ToBeFocusedAsync();
+    }
 }
