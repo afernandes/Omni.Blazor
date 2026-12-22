@@ -2,6 +2,8 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
+using Omni.Blazor.Reporting;
+using Omni.Blazor.Spreadsheet;
 
 namespace Omni.Blazor.Tests.Components.Data;
 
@@ -448,5 +450,175 @@ public class OmniTreeGridTests : TestContextBase
             .Add(g => g.SelectedItem, roots[0].Children[0]));
         Assert.Equal("0", grid.Find("tbody tr").GetAttribute("tabindex"));
         Assert.Single(grid.FindAll("tbody tr[tabindex='0']"));
+    }
+
+    [Fact]
+    public async Task SetTreeViewport_LargeTree_RestrictsRowsAndPreservesKeyboardSelection()
+    {
+        var roots = Enumerable.Range(0, 500).Select(i => new Node(i.ToString(), $"Item {i}")).ToArray();
+        var grid = RenderGrid(roots, p => p.Add(g => g.Virtualize, true).Add(g => g.ViewportRows, 10));
+        Assert.Equal(14, grid.FindAll(".omni-tree-grid-row").Count);
+        await grid.InvokeAsync(() => grid.Instance.SetTreeViewport(200));
+        Assert.Equal(18, grid.FindAll(".omni-tree-grid-row").Count);
+        grid.Find("tr[tabindex='0']").KeyDown("End");
+        var last = grid.Find("tr[tabindex='0']");
+        Assert.Equal("501", last.GetAttribute("aria-rowindex"));
+        last.KeyDown("Enter");
+        Assert.Equal(roots[^1], grid.Instance.SelectedItem);
+        grid.Find("tr[tabindex='0']").KeyDown("Home");
+        Assert.Equal("2", grid.Find("tr[tabindex='0']").GetAttribute("aria-rowindex"));
+    }
+
+    [Fact]
+    public async Task LoadMoreAsync_TwoPages_AppendsOnceAndStopsAtTotal()
+    {
+        var root = new Node("root", "Root");
+        var offsets = new List<int>();
+        var grid = RenderGrid([root], p => p.Add(g => g.HasChildren, node => node == root)
+            .Add(g => g.ChildrenPageSize, 1)
+            .Add(g => g.ChildrenPageProvider, (_, request, _) =>
+            {
+                offsets.Add(request.Skip);
+                Assert.Equal(1, request.Take);
+                return ValueTask.FromResult(new OmniItemsPage<Node>([new(request.Skip.ToString(), "Child")], 2));
+            }));
+        await grid.InvokeAsync(() => grid.Instance.ExpandAsync(root));
+        grid.Find(".omni-tree-more").Click();
+        await grid.InvokeAsync(() => grid.Instance.LoadMoreAsync(root));
+        Assert.Equal(new[] { 0, 1 }, offsets);
+        Assert.Equal(3, grid.Instance.VisibleRowCount);
+        Assert.Empty(grid.FindAll(".omni-tree-more"));
+    }
+
+    [Fact]
+    public async Task LoadMoreAsync_DuplicateKey_KeepsPreviousPage()
+    {
+        var root = new Node("root", "Root");
+        var grid = RenderGrid([root], p => p.Add(g => g.HasChildren, node => node == root)
+            .Add(g => g.ChildrenPageProvider, (_, _, _) =>
+                ValueTask.FromResult(new OmniItemsPage<Node>([new("1", "First")], 2))));
+        await grid.InvokeAsync(() => grid.Instance.ExpandAsync(root));
+        await grid.InvokeAsync(() => grid.Instance.LoadMoreAsync(root));
+        Assert.Equal(2, grid.Instance.VisibleRowCount);
+        Assert.Single(grid.FindAll(".omni-tree-grid-error-row"));
+    }
+
+    [Fact]
+    public void Filter_CollapsedAncestor_RevealsPathAndRestoresExpansion()
+    {
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.Children, node => node.Children)
+            .Add(g => g.Filter, node => node.Name.Contains("Segundo")));
+        Assert.Equal(2, grid.Instance.VisibleRowCount);
+        Assert.Contains("Raiz", grid.Markup);
+        Assert.Contains("Segundo", grid.Markup);
+        Assert.DoesNotContain("Primeiro", grid.Markup);
+        grid.Render(p => p.Add(g => g.Filter, (Func<Node, bool>?)null));
+        Assert.Equal(1, grid.Instance.VisibleRowCount);
+    }
+
+    [Fact]
+    public void LevelComparer_DescendingChildren_KeepsRootFirst()
+    {
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.Children, node => node.Children)
+            .Add(g => g.InitiallyExpanded, _ => true)
+            .Add(g => g.LevelComparer, level => level == 1
+                ? Comparer<Node>.Create((a, b) => string.CompareOrdinal(b.Name, a.Name)) : null));
+        var rows = grid.FindAll("tbody tr");
+        Assert.Contains("Raiz", rows[0].TextContent);
+        Assert.Contains("Segundo", rows[1].TextContent);
+        Assert.Contains("Primeiro", rows[2].TextContent);
+    }
+
+    [Fact]
+    public async Task ApplyLayoutAsync_SerializedState_RestoresKeysAndValidatesColumnsAtomically()
+    {
+        var roots = CreateTree();
+        var grid = RenderGrid(roots, p => p.Add(g => g.Children, node => node.Children)
+            .Add(g => g.InitiallyExpanded, node => node == roots[0])
+            .Add(g => g.SelectedItem, roots[0].Children[1]));
+        var saved = grid.Instance.CaptureLayout() with { Columns = ["Código"] };
+        var json = System.Text.Json.JsonSerializer.Serialize(saved);
+        var restored = System.Text.Json.JsonSerializer.Deserialize<TreeGridLayout>(json)!;
+        await grid.InvokeAsync(() => grid.Instance.CollapseAllAsync());
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(restored, id => roots[0].Children.Find(x => x.Id == id))));
+        Assert.Equal(3, grid.Instance.VisibleRowCount);
+        Assert.Equal("Código", Assert.Single(grid.FindAll("th")).TextContent);
+        Assert.Contains("two", grid.Find("tr[aria-selected=true]").TextContent);
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(saved with { Columns = ["bad"] }, _ => null)));
+        Assert.Single(grid.FindAll("th"));
+    }
+
+    [Fact]
+    public async Task GetExportTable_VirtualTree_ExportsOffscreenDepthToBothFormats()
+    {
+        var roots = Enumerable.Range(0, 20).Select(i => new Node($"r{i}", $"Root{i}",
+            [new($"c{i}", $"Child{i}")])).ToArray();
+        var grid = RenderGrid(roots, p => p.Add(g => g.Virtualize, true)
+            .Add(g => g.Children, node => node.Children).Add(g => g.InitiallyExpanded, _ => true));
+        var token = Xunit.TestContext.Current.CancellationToken;
+        Assert.DoesNotContain("Child19", grid.Markup);
+        var table = grid.Instance.GetExportTable(cancellationToken: token);
+        Assert.Equal(41, table.Count);
+        Assert.Equal(2, table[^1][0]);
+        Assert.Equal("Child19", table[^1][1]);
+        Assert.Throws<InvalidOperationException>(() => grid.Instance.GetExportTable(10, token));
+        using var xlsx = new MemoryStream();
+        await grid.InvokeAsync(() => grid.Instance.ExportXlsxAsync(xlsx, token));
+        xlsx.Position = 0;
+        using var archive = new System.IO.Compression.ZipArchive(xlsx);
+        using var reader = new StreamReader(archive.GetEntry("xl/worksheets/sheet1.xml")!.Open());
+        Assert.Contains("Child19", await reader.ReadToEndAsync(token));
+        using var pdf = new MemoryStream();
+        await grid.InvokeAsync(() => grid.Instance.ExportPdfAsync(pdf, new GridPdfOptions("Tree"), token));
+        Assert.Contains(Convert.ToHexString("Child19"u8), System.Text.Encoding.ASCII.GetString(pdf.ToArray()));
+    }
+
+    [Fact]
+    public async Task ExpandAsync_VirtualProviderFailure_KeepsBoundedWindowAndRetry()
+    {
+        var roots = Enumerable.Range(0, 100).Select(i => new Node(i.ToString(), "Root")).ToArray();
+        var grid = RenderGrid(roots, p => p.Add(g => g.Virtualize, true).Add(g => g.HasChildren, _ => true)
+            .Add(g => g.ChildrenPageProvider, (_, _, _) => throw new InvalidOperationException("Failed")));
+        await grid.InvokeAsync(() => grid.Instance.ExpandAsync(roots[0]));
+        Assert.Equal(16, grid.FindAll(".omni-tree-grid-row").Count);
+        Assert.Single(grid.FindAll(".omni-tree-retry"));
+        Assert.Equal("101", grid.Find("table").GetAttribute("aria-rowcount"));
+    }
+
+    [Fact]
+    public void Render_ReplacementRecordWithSameKey_RetainsSelection()
+    {
+        var previous = new Node("1", "First");
+        var current = new Node("1", "Updated");
+        var grid = RenderGrid([current], p => p.Add(g => g.SelectedItem, previous));
+        Assert.Contains("Updated", grid.Find("tr[aria-selected=true]").TextContent);
+    }
+
+    [Fact]
+    public async Task LoadMoreAsync_CollapseDuringSecondPage_DiscardsLateResponse()
+    {
+        var root = new Node("root", "Root");
+        var next = new TaskCompletionSource<OmniItemsPage<Node>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken observed = default;
+        var grid = RenderGrid([root], p => p.Add(g => g.HasChildren, node => node == root)
+            .Add(g => g.ChildrenPageSize, 1)
+            .Add(g => g.ChildrenPageProvider, (_, request, token) =>
+            {
+                if (request.Skip == 0)
+                    return ValueTask.FromResult(new OmniItemsPage<Node>([new("1", "First")], 2));
+                observed = token;
+                return new ValueTask<OmniItemsPage<Node>>(next.Task);
+            }));
+        await grid.InvokeAsync(() => grid.Instance.ExpandAsync(root));
+        Task pending = Task.CompletedTask;
+        await grid.InvokeAsync(() => { pending = grid.Instance.LoadMoreAsync(root); });
+        await grid.InvokeAsync(() => grid.Instance.CollapseAsync(root));
+        Assert.True(observed.IsCancellationRequested);
+        next.SetResult(new([new("2", "Late")], 2));
+        await pending.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await grid.InvokeAsync(() => grid.Instance.ExpandAsync(root));
+        Assert.Equal(2, grid.Instance.VisibleRowCount);
+        Assert.DoesNotContain("Late", grid.Markup);
+        Assert.Single(grid.FindAll(".omni-tree-more"));
     }
 }

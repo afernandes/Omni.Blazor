@@ -195,7 +195,8 @@ public sealed class BrowserFixture : IAsyncLifetime
         try
         {
             await using var signal = await page.WaitForFunctionAsync(
-                "() => window.__omniNavigationFocusLanded === true");
+                "() => window.__omniNavigationFocusLanded === true",
+                options: new() { PollingInterval = 50 });
         }
         catch (TimeoutException timeout) when (!page.IsClosed)
         {

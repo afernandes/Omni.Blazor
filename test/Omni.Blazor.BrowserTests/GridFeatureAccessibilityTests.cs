@@ -84,7 +84,9 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
             await Expect(config.Locator(".omni-pivot-fields")).ToBeVisibleAsync();
             var pivot = config.Locator("..");
             await AuditAsync(pivot);
-            await config.Locator(".omni-pivot-save").ClickAsync();
+            var save = config.Locator(".omni-pivot-save");
+            await BrowserFixture.PositionControlAsync(save);
+            await save.PressAsync("Enter");
             await Expect(config.Locator("[role=status]").Last).ToHaveTextAsync("Visualização salva");
             var axes = config.Locator(".omni-pivot-move");
             await Expect(axes.First).ToBeDisabledAsync();
@@ -95,7 +97,9 @@ public sealed class GridFeatureAccessibilityTests(BrowserFixture fixture)
             await Expect(pivot.Locator(".omni-pivot-corner").First).ToHaveTextAsync("Ano");
             await config.Locator("[data-axis=columns] span").DragToAsync(config.Locator("[data-axis=rows]"));
             await Expect(config.Locator("[data-axis=rows] span")).ToHaveCountAsync(2);
-            await config.Locator(".omni-pivot-load").ClickAsync();
+            var restore = config.Locator(".omni-pivot-load");
+            await BrowserFixture.PositionControlAsync(restore);
+            await restore.PressAsync("Enter");
             await Expect(config.Locator("[role=status]").Last).ToHaveTextAsync("Visualização aplicada");
             await Expect(config.Locator("[data-axis=rows] span")).ToHaveCountAsync(1);
             await Expect(config.Locator("[data-axis=rows] span")).ToHaveTextAsync("Categoria");

@@ -5,6 +5,11 @@
 
 @* Accessible hierarchical data table with bounded lazy loading and selection. *@
 
+@{
+    var columns = VisibleColumns;
+    var anchor = columns.FirstOrDefault(column => column.IsHierarchyAnchor) ?? columns.FirstOrDefault();
+}
+
 <CascadingValue Value="this" IsFixed="true">
     <section @ref="Element"
              class="@RootCss"
@@ -13,20 +18,21 @@
              @attributes="Attributes">
         <div class="omni-tree-grid-column-registration" aria-hidden="true">@Columns</div>
 
-        <div class="omni-tree-grid-scroller">
+        <div class="omni-tree-grid-scroller" data-row-height="@(Windowed ? RowHeight : null)"
+             style="@(Windowed ? $"max-height:{Capacity * RowHeight + 42}px" : null)">
             <table class="omni-tree-grid-table"
                    role="treegrid"
                    aria-label="@EffectiveAriaLabel"
                    aria-rowcount="@AccessibleRowCount">
                 <colgroup>
-                    @foreach (var column in _columns)
+                    @foreach (var column in columns)
                     {
                         <col @key="column" style="@ColumnWidth(column)" />
                     }
                 </colgroup>
                 <thead>
                     <tr>
-                        @foreach (var column in _columns)
+                        @foreach (var column in columns)
                         {
                             <th @key="column"
                                 scope="col"
@@ -55,9 +61,14 @@
                     else
                     {
                         var tabStop = ResolveTabStop();
-                        @foreach (var row in Rows)
+                        @if (Start > 0)
                         {
-                            <tr @key="row.Key"
+                            <tr class="tree-spacer" aria-hidden="true"><td colspan="@ColumnSpan" style="@($"height:{Start * RowHeight}px")"></td></tr>
+                        }
+                        @for (int i = Start; i < End; i++)
+                        {
+                            var row = Rows[i];
+                            <tr @key="row.Key" data-tree-index="@row.Index" aria-rowindex="@(Windowed ? row.Index + 2 : null)"
                                 class="@RowCss(row)"
                                 role="row"
                                 aria-level="@(row.Level + 1)"
@@ -68,9 +79,9 @@
                                 @onclick="@(() => SelectAsync(row.Item))"
                                 @ondblclick="@(() => RowDoubleClickAsync(row))"
                                 @onkeydown="@(args => RowKeyDownAsync(row, args))">
-                                @foreach (var column in _columns)
+                                @foreach (var column in columns)
                                 {
-                                    var isAnchor = ReferenceEquals(column, HierarchyColumn);
+                                    var isAnchor = ReferenceEquals(column, anchor);
                                     <td @key="column" @onkeydown:stopPropagation
                                         role="gridcell"
                                         class="@column.AlignmentClass">
@@ -85,7 +96,7 @@
                                                             class="omni-tree-grid-toggle"
                                                             aria-label="@(IsExpanded(row.Key) ? EffectiveCollapseText : EffectiveExpandText)"
                                                             aria-expanded="@(IsExpanded(row.Key) ? "true" : "false")"
-                                                            disabled="@IsNodeLoading(row.Key)"
+                                                            disabled="@(Filter is not null || IsNodeLoading(row.Key))"
                                                             @onclick:stopPropagation
                                                             @onclick="@(() => ToggleAsync(row.Item))">
                                                         @if (IsNodeLoading(row.Key))
@@ -102,6 +113,21 @@
                                                 else
                                                 {
                                                     <span class="omni-tree-grid-toggle-spacer"></span>
+                                                }
+                                                @if (Windowed && TryGetError(row.Key, out var message))
+                                                {
+                                                    <span @onclick:stopPropagation>
+                                                        <span role="alert" class="omni-visually-hidden">@EffectiveLoadErrorText @message</span>
+                                                        <OmniButton Class="omni-tree-retry" Size="ComponentSize.Sm" Text="@EffectiveRetryText"
+                                                                    Disabled="@IsNodeLoading(row.Key)" OnClick="@(_ => RetryAsync(row.Item))" />
+                                                    </span>
+                                                }
+                                                else if (_hierarchy.CanLoadMore(row.Key))
+                                                {
+                                                    <span @onclick:stopPropagation>
+                                                        <OmniButton Class="omni-tree-more" Size="ComponentSize.Sm" Text="@Texts.LoadMore"
+                                                                    Disabled="@IsNodeLoading(row.Key)" OnClick="@(_ => LoadMoreAsync(row.Item))" />
+                                                    </span>
                                                 }
                                                 <span class="omni-tree-grid-cell-content">
                                                     @if (column.Template is not null)
@@ -130,7 +156,7 @@
                                 }
                             </tr>
 
-                            @if (TryGetError(row.Key, out var error))
+                            @if (!Windowed && TryGetError(row.Key, out var error))
                             {
                                 <tr @key="ErrorRowKey(row.Key)" class="omni-tree-grid-error-row">
                                     <td colspan="@ColumnSpan">
@@ -140,6 +166,10 @@
                                     </td>
                                 </tr>
                             }
+                        }
+                        @if (End < Rows.Count)
+                        {
+                            <tr class="tree-spacer" aria-hidden="true"><td colspan="@ColumnSpan" style="@($"height:{(Rows.Count - End) * RowHeight}px")"></td></tr>
                         }
                     }
                 </tbody>

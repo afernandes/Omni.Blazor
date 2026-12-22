@@ -248,4 +248,53 @@ public sealed class AdvancedControlAccessibilityBrowserTests(BrowserFixture fixt
         else if (route == "pivot") await Expect(root).ToHaveAttributeAsync("open", "");
         else await Expect(target).Not.ToHaveAttributeAsync("aria-expanded", previous!);
     }
+
+    [Fact]
+    public async Task TreeGrid_VirtualWindow_NavigatesAcrossBoundariesAndRestoresSelection()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/tree-grid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var grid = page.GetByTestId("virtual-tree");
+        var rows = grid.Locator("tr[aria-rowindex]");
+        await Expect(grid.GetByRole(AriaRole.Treegrid)).ToHaveAttributeAsync("aria-rowcount", "5001");
+        await Expect(rows).ToHaveCountAsync(12);
+        await BrowserFixture.PositionControlAsync(rows.First);
+        await rows.First.PressAsync("End");
+        var last = grid.Locator("tr[aria-rowindex='5001']");
+        await Expect(last).ToBeFocusedAsync();
+        await last.PressAsync("Enter");
+        await Expect(last).ToHaveAttributeAsync("aria-selected", "true");
+        await last.PressAsync("ArrowLeft");
+        var parent = grid.Locator("tr[aria-rowindex='4992']");
+        await Expect(parent).ToBeFocusedAsync();
+        await parent.PressAsync("Home");
+        await Expect(grid.Locator("tr[aria-rowindex='2']")).ToBeFocusedAsync();
+        await grid.Locator(".omni-tree-grid-scroller").EvaluateAsync("el => el.scrollTop = el.scrollHeight");
+        await Expect(last).ToHaveAttributeAsync("aria-selected", "true");
+        Assert.InRange(await rows.CountAsync(), 8, 16);
+        var search = page.GetByLabel("Buscar por código");
+        await search.FillAsync("5009");
+        await search.PressAsync("Tab");
+        await Expect(rows).ToHaveCountAsync(2);
+        await Expect(rows.First).ToContainTextAsync("5000");
+        await Expect(rows.Last).ToContainTextAsync("5009");
+    }
+
+    [Fact]
+    public async Task WaitForNavigationFocusAsync_PausedAnimationFrames_ObservesHeadingFocus()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("data:text/html,<h1 tabindex='-1'>Title</h1>");
+        await page.EvaluateAsync("""
+            () => {
+                window.requestAnimationFrame = () => 0;
+                setTimeout(() => document.querySelector('h1').focus(), 150);
+            }
+            """);
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        Assert.True(await page.EvaluateAsync<bool>("document.activeElement.tagName === 'H1'"));
+    }
 }

@@ -15,6 +15,16 @@ public static class GridWorkbookExtensions
         WriteTable(table, destination, cancellationToken);
     }
 
+    /// <summary>Export the expanded tree with depth and loaded rows beyond the viewport.</summary>
+    public static Task ExportXlsxAsync<TItem>(this OmniTreeGrid<TItem> grid, Stream destination,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(destination);
+        WriteTable(grid.GetExportTable(cancellationToken: cancellationToken), destination, cancellationToken);
+        return Task.CompletedTask;
+    }
+
     /// <summary>Export the current pivot matrix or remote page with numeric values and visible totals.</summary>
     public static Task ExportXlsxAsync<TItem>(this OmniPivotGrid<TItem> grid, Stream destination,
         CancellationToken cancellationToken = default)

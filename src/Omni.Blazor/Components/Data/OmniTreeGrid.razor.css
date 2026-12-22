@@ -6,3 +6,25 @@
         flex-shrink: 0;
     }
 }
+
+[data-row-height] {
+    overflow-anchor: none;
+}
+
+[data-row-height] .omni-tree-grid-row td {
+    height: 48px;
+    box-sizing: border-box;
+    padding-block: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tree-spacer td {
+    padding: 0;
+    border: none;
+}
+
+[data-row-height] .omni-tree-grid-row {
+    scroll-margin-block-start: 42px;
+}

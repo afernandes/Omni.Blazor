@@ -19,3 +19,9 @@ public enum TreeGridColumnAlign
 public delegate ValueTask<IReadOnlyList<TItem>> HierarchyChildrenProvider<TItem>(
     TItem parent,
     CancellationToken cancellationToken);
+
+/// <summary>Loads a bounded page of immediate children for one parent.</summary>
+public delegate ValueTask<OmniItemsPage<TItem>> TreeChildrenPageProvider<TItem>(
+    TItem parent,
+    OmniItemsRequest request,
+    CancellationToken cancellationToken);
