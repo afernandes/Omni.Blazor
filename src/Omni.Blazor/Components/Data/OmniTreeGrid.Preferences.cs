@@ -20,6 +20,9 @@ public partial class OmniTreeGrid<TItem>
     {
         _preferenceVersion++;
         _columnOrder = null;
+        _hidden.Clear();
+        _columnSearch = null;
+        _menuColumn = null;
         if (_sorts.Length > 0 || _groups.Length > 0)
         {
             SetGroups([]);
@@ -37,9 +40,10 @@ public partial class OmniTreeGrid<TItem>
         _preferenceVersion++;
         _restorePending = false;
         if (string.IsNullOrWhiteSpace(PreferenceKey)) return;
-        _pendingColumns = new([], null, VisibleColumns.Select(column => column.Identity).ToArray())
+        _pendingColumns = new([], null, OrderedColumns.Select(column => column.Identity).ToArray())
         {
             Version = TreeGridLayout.CurrentVersion,
+            HiddenColumns = [.. _hidden],
             Sorts = [.. _sorts],
             Widths = new(_widths, StringComparer.Ordinal),
             FrozenColumns = _frozen

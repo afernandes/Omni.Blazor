@@ -1518,7 +1518,7 @@ public class OmniTreeGridTests : TestContextBase
             return ValueTask.FromResult(new OmniItemsPage<TreeGridExportRow<Node>>([], 0));
         });
         await grid.InvokeAsync(() => grid.Instance.SearchAsync("new"));
-        await export(new(null, 0, 10), default);
+        await export(new(null, 0, 10), Xunit.TestContext.Current.CancellationToken);
         Assert.True(requests.Last().Export);
         Assert.Equal("child", requests.Last().Query.Search);
     }
@@ -1595,6 +1595,7 @@ public class OmniTreeGridTests : TestContextBase
         Assert.True(await grid.InvokeAsync(() => grid.Instance.ResolveConflict("root", "Name")));
         Assert.True(await grid.InvokeAsync(() => grid.Instance.CommitBatchAsync()));
         Assert.Equal(2, writes);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.BeginEdit(CreateTree()[0])));
     }
 
     [Fact]
@@ -1636,5 +1637,48 @@ public class OmniTreeGridTests : TestContextBase
         var cell = grid.Find("td[aria-invalid=true]");
         Assert.Contains("Invalid name", grid.Find("#" + cell.GetAttribute("aria-describedby")).TextContent);
         Assert.Equal(1, grid.Instance.PendingCount);
+    }
+
+    [Fact]
+    public async Task RenameViewAsync_CopyDefaultAndReset_PreservesHiddenColumnsAndRejectsCollisions()
+    {
+        JSInterop.Setup<string?>("omniBlazor.storageGet", "omni.treeViews.columns").SetResult(null);
+        JSInterop.Setup<bool>("omniBlazor.storageSet", _ => true).SetResult(true);
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.AllowSavedViews, true)
+            .Add(g => g.AllowColumnSettings, true).Add(g => g.PreferenceKey, "columns"));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SetColumnVisible("Código", false)));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.SetColumnVisible("Nome", false)));
+        Assert.Single(grid.FindAll("th"));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SaveViewAsync("One")));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SetDefaultViewAsync("One")));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.RenameViewAsync("One", "Two", true)));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.RenameViewAsync("One", "TWO")));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.RenameViewAsync("One", "Three")));
+        Assert.Single(grid.FindAll(".tree-view-default[aria-pressed=true]"));
+        await grid.InvokeAsync(grid.Instance.ResetPresentation);
+        Assert.Equal(2, grid.FindAll("th").Count);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyView("Three")));
+        Assert.Single(grid.FindAll("th"));
+        grid.Find(".tree-show").Click();
+        Assert.Equal(2, grid.FindAll("th").Count);
+        grid.Find(".tree-widen").Click();
+        Assert.Single(grid.Instance.CaptureLayout().Widths);
+        grid.Find(".tree-reset-width").Click();
+        Assert.Empty(grid.Instance.CaptureLayout().Widths);
+    }
+
+    [Fact]
+    public async Task ViewStore_AccountSwitchAndRejectedWrite_LoadsDefaultWithoutLeakingViews()
+    {
+        var store = new TreeGridTestViewStore();
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.AllowSavedViews, true)
+            .Add(g => g.PreferenceKey, "First").Add(g => g.ViewStore, store));
+        grid.WaitForAssertion(() => Assert.Equal("Código", grid.Find("th").TextContent.Trim()));
+        store.Reject = true;
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.SaveViewAsync("Rejected")));
+        Assert.Single(grid.FindAll(".tree-view-apply"));
+        grid.Render(p => p.Add(g => g.PreferenceKey, "Second"));
+        grid.WaitForAssertion(() => Assert.Equal("Second", grid.Find(".tree-views strong").TextContent));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.ApplyView("First")));
     }
 }

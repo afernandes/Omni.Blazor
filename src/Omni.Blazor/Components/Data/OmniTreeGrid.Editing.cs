@@ -53,6 +53,11 @@ public partial class OmniTreeGrid<TItem>
 
     private void DiscardEdit()
     {
+        if (_editKey is not null && !_pending.ContainsKey(_editKey))
+        {
+            _originals.Remove(_editKey);
+            _ancestors.Remove(_editKey);
+        }
         _editKey = null;
         _draft = default;
         _editVersion = null;

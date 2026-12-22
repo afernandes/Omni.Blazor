@@ -18,6 +18,9 @@ public partial class OmniTreeGridColumn<TItem>
     /// <summary>Allowed values for a Select filter.</summary>
     [Parameter] public IReadOnlyList<object> FilterOptions { get; set; } = [];
 
+    /// <summary>Optional category for the searchable column picker.</summary>
+    [Parameter] public string? Category { get; set; }
+
     /// <summary>Column header text.</summary>
     [Parameter] public string? Title { get; set; }
 

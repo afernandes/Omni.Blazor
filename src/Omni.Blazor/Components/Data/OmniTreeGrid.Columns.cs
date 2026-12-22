@@ -19,13 +19,17 @@ public partial class OmniTreeGrid<TItem>
         layout.Columns is { Length: > 0 } && ValidNames(layout.Columns) &&
         ValidGroups(layout.GroupColumns) && layout.GroupColumns.All(layout.Columns.Contains) &&
         ValidSorts(layout.Sorts) && layout.Sorts.All(sort => layout.Columns.Contains(sort.Property)) &&
-        layout.FrozenColumns >= 0 && layout.FrozenColumns <= layout.Columns.Length &&
+        layout.FrozenColumns >= 0 && layout.FrozenColumns <= layout.Columns.Length - layout.HiddenColumns.Length &&
+        ValidNames(layout.HiddenColumns) && layout.HiddenColumns.Length < layout.Columns.Length &&
+        layout.HiddenColumns.All(layout.Columns.Contains) &&
         layout.Widths is not null && layout.Widths.All(pair => pair.Value is >= 96 and <= 1200 &&
             layout.Columns.Contains(pair.Key, StringComparer.Ordinal)) &&
         layout.Columns.All(name => _columns.Count(column => column.Identity == name) == 1);
 
     private void SetColumns(TreeGridLayout layout)
     {
+        _hidden = new(layout.HiddenColumns, StringComparer.Ordinal);
+        _menuColumn = null;
         _columnOrder = [.. layout.Columns];
         _widths = new(layout.Widths, StringComparer.Ordinal);
         _frozen = layout.FrozenColumns;
@@ -70,7 +74,7 @@ public partial class OmniTreeGrid<TItem>
         int target = index + delta;
         if ((uint)target >= names.Length || (uint)index >= names.Length) return;
         (names[index], names[target]) = (names[target], names[index]);
-        _columnOrder = names;
+        _columnOrder = [.. names, .. _hidden];
         PreferencesChanged();
     }
 
@@ -106,9 +110,52 @@ public partial class OmniTreeGrid<TItem>
             var ordered = names.ToList();
             ordered.RemoveAt(from);
             ordered.Insert(to, title);
-            _columnOrder = ordered.ToArray();
+            _columnOrder = [.. ordered, .. _hidden];
         }
         PreferencesChanged();
         StateHasChanged();
+    }
+
+    private HashSet<string> _hidden = new(StringComparer.Ordinal);
+    private string? _columnSearch;
+    private OmniTreeGridColumn<TItem>? _menuColumn;
+
+    private bool MatchesPicker(OmniTreeGridColumn<TItem> field) => string.IsNullOrWhiteSpace(_columnSearch) ||
+        $"{field.Category} {field.Title}".Contains(_columnSearch.Trim(), StringComparison.CurrentCultureIgnoreCase);
+
+    /// <summary>Hide or show a column by stable id. Keep at least one visible column.</summary>
+    public bool SetColumnVisible(string id, bool visible)
+    {
+        if (!AllowColumnSettings || !CanAnalyze || !_columns.Any(field => field.Identity == id)) return false;
+        if (visible) _hidden.Remove(id);
+        else if (VisibleColumns.Count <= 1 || !_hidden.Add(id)) return false;
+        _frozen = Math.Min(_frozen, VisibleColumns.Count);
+        _menuColumn = null;
+        PreferencesChanged();
+        StateHasChanged();
+        return true;
+    }
+
+    private void ResetWidth(OmniTreeGridColumn<TItem> field)
+    {
+        _widths.Remove(field.Identity);
+        PreferencesChanged();
+    }
+
+    private async Task FitWidthAsync(OmniTreeGridColumn<TItem> field)
+    {
+        long version = _preferenceVersion;
+        try
+        {
+            int width = await DataModule.InvokeAsync<int>("measureTreeColumn", Element, field.Identity);
+            if (!IsDisposed && version == _preferenceVersion && width > 0)
+                ApplyTreeColumnGesture(field.Identity, null, width);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private void OpenMenu(OmniTreeGridColumn<TItem> column)
+    {
+        if (AllowColumnSettings) _menuColumn = column;
     }
 }

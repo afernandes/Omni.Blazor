@@ -126,21 +126,32 @@
                 </Columns>
             </OmniTreeGrid>
         </ShowcaseSection>
+        <ShowcaseSection Title="CONSULTA PAGINADA"
+                         Description="Busque Plataforma para localizar o ramo de Engenharia. O provedor em memória simula páginas de um registro e preserva os ancestrais.">
+            <OmniTreeGrid TItem="TreeGridOrgNode" QueryProvider="ReadOrganizationAsync" ChildrenPageSize="1"
+                          KeySelector="@(item => item.Id)" HasChildren="@(item => item.Children.Count > 0)"
+                          AriaLabel="Organização paginada" data-testid="tree-query">
+                <Columns>
+                    <OmniTreeGridColumn TItem="TreeGridOrgNode" Title="Área" TextSelector="@(item => item.Name)" IsHierarchyAnchor />
+                    <OmniTreeGridColumn TItem="TreeGridOrgNode" Title="Responsável" TextSelector="@(item => item.Owner)" />
+                </Columns>
+            </OmniTreeGrid>
+        </ShowcaseSection>
         <ShowcaseSection Title="PLANEJAMENTO DE HORAS"
                          Description="Combine filtros e grupos ou salve uma visualização neste navegador. Aplique cada edição antes de salvar o lote. O planejamento tem limite de 40 horas e os dados ficam nesta página.">
             <OmniTreeGrid TItem="TreeGridActivity" Items="@_activityRoots" Children="ActivityChildren"
                           KeySelector="@(item => item.Id)" InitiallyExpanded="@(item => item.ParentId is null)"
                           Measure="@(item => item.ParentId.HasValue ? item.Hours : null)"
-                          EditCopy="CopyActivity" ValidateEditAsync="CheckActivity" BatchUpdated="ApplyActivities"
-                          AllowAnalysis AllowSavedViews ValidateBatchAsync="CheckPlanAsync" PreferenceKey="showcase-activities" AriaLabel="Planejamento de horas" data-testid="tree-hours">
+                          EditCopy="CopyActivity" ValidateEditAsync="CheckActivity" CommitProvider="CommitPlanAsync" VersionSelector="@(item => item.Revision)"
+                          AllowColumnSettings AllowAnalysis AllowSavedViews ValidateBatchAsync="CheckPlanAsync" PreferenceKey="showcase-activities" AriaLabel="Planejamento de horas" data-testid="tree-hours">
                 <Columns>
-                    <OmniTreeGridColumn TItem="TreeGridActivity" ColumnId="activity" Title="Atividade" TextSelector="@(item => item.Name)" IsHierarchyAnchor>
+                    <OmniTreeGridColumn TItem="TreeGridActivity" ColumnId="activity" MergeField="@((row, local) => row with { Name = local.Name })" Title="Atividade" TextSelector="@(item => item.Name)" IsHierarchyAnchor>
                         <EditTemplate Context="activity">
                             <OmniTextBox @bind-Value="activity.Name" aria-label="Nome da atividade" />
                         </EditTemplate>
                     </OmniTreeGridColumn>
-                    <OmniTreeGridColumn TItem="TreeGridActivity" ColumnId="team" Title="Equipe" TextSelector="@(item => item.Team)" />
-                    <OmniTreeGridColumn TItem="TreeGridActivity" ColumnId="hours" Title="Horas" FilterType="ColumnFilterType.Number" Align="TreeGridColumnAlign.End"
+                    <OmniTreeGridColumn TItem="TreeGridActivity" Category="Planejamento" ColumnId="team" Title="Equipe" TextSelector="@(item => item.Team)" />
+                    <OmniTreeGridColumn TItem="TreeGridActivity" Category="Planejamento" ColumnId="hours" MergeField="@((row, local) => row with { Hours = local.Hours })" Title="Horas" FilterType="ColumnFilterType.Number" Align="TreeGridColumnAlign.End"
                                         Property="@(item => item.ParentId.HasValue ? (object)item.Hours : null)">
                         <EditTemplate Context="activity">
                             @if (activity.ParentId.HasValue)
@@ -175,6 +186,11 @@
             <ShowcaseApiRow Name="ChildrenProvider" Type="HierarchyChildrenProvider&lt;TItem&gt;?" Default="null" Description="Lazy loading cancelável e deduplicado." />
             <ShowcaseApiRow Name="Virtualize / ViewportRows" Type="bool / int" Default="false / 12" Description="Janela de linhas de 48 px. Use conteúdo de uma linha." />
             <ShowcaseApiRow Name="Filter / LevelComparer" Type="delegates" Default="null" Description="Busca em dados carregados e ordenação por nível." />
+            <ShowcaseApiRow Name="QueryProvider / BindExport" Type="delegate / método" Default="—" Description="Consulte raízes e filhos com busca, filtros, grupos e ordem definidos pelo servidor. Vincule a exportação aos mesmos critérios." />
+            <ShowcaseApiRow Name="SubtotalProvider" Type="delegate" Default="null" Description="Forneça totais por chave do ramo ou pela primeira linha do grupo e seu campo." />
+            <ShowcaseApiRow Name="CommitProvider / ReconcileBatch" Type="delegate / método" Default="—" Description="Confirme uma transação por identificador. Se a resposta for incerta, consulte o servidor antes de habilitar nova tentativa." />
+            <ShowcaseApiRow Name="MergeField" Type="delegate" Default="null" Description="Na coluna, copie somente o campo escolhido para a revisão devolvida pelo servidor." />
+            <ShowcaseApiRow Name="ViewStore / SetDefaultViewAsync" Type="serviço / método" Default="—" Description="Use armazenamento próprio e selecione a apresentação inicial por usuário e tela." />
             <ShowcaseApiRow Name="ChildrenPageProvider / ChildrenPageSize" Type="delegate / int" Default="null / 50" Description="Carregamento incremental por ramo." />
             <ShowcaseApiRow Name="EditCopy / ValidateEditAsync / RowUpdated" Type="delegates" Default="null" Description="Edição de cópia com validação cancelável e confirmação única." />
             <ShowcaseApiRow Name="AllowRowDrop / CanReparent" Type="bool / delegate" Default="false / null" Description="Arraste um nó para um pai visível. Forneça também uma ação por teclado e valide a transferência no servidor." />

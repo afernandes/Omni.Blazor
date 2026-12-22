@@ -27,13 +27,26 @@
         {
             <details class="tree-settings">
                 <summary>@Texts.TreeColumns</summary>
+                <OmniTextBox @bind-Value="_columnSearch" aria-label="@Texts.SearchPlaceholder" Placeholder="@Texts.SearchPlaceholder" Clearable />
+                @foreach (var hidden in OrderedColumns.Where(item => _hidden.Contains(item.Identity) && MatchesPicker(item)))
+                {
+                    <OmniButton @key="hidden" Class="tree-show" Size="ComponentSize.Sm" Text="@($"{Texts.TreeShow} · {hidden.Title}")"
+                                OnClick="@(_ => SetColumnVisible(hidden.Identity, true))" />
+                }
                 @for (int index = 0; index < columns.Count; index++)
                 {
                     var position = index;
                     var field = columns[position];
+                    if (!MatchesPicker(field)) continue;
                     var freeze = _frozen == position + 1 ? Texts.TreeUnfreeze : Texts.TreeFreeze;
                     <div @key="field" class="tree-column-tools" role="group" aria-label="@field.Title">
                         <strong>@field.Title</strong>
+                        @if (!string.IsNullOrWhiteSpace(field.Category)) { <small>@field.Category</small> }
+                        <OmniButton Size="ComponentSize.Sm" Class="tree-hide" Text="@Texts.GridHide" Disabled="@(columns.Count == 1 || !CanAnalyze)"
+                                    OnClick="@(_ => SetColumnVisible(field.Identity, false))" />
+                        <OmniButton Size="ComponentSize.Sm" Class="tree-fit" Text="@Texts.TreeFit" OnClick="@(_ => FitWidthAsync(field))" />
+                        <OmniButton Size="ComponentSize.Sm" Class="tree-reset-width" Text="@Texts.PivotReset"
+                                    OnClick="@(_ => ResetWidth(field))" />
                         <OmniButton Size="ComponentSize.Sm" IconOnly Icon="chevron-up" Disabled="@(position == 0)"
                                     aria-label="@($"{Texts.MoveUp} {field.Title}")" OnClick="@(_ => MoveColumn(position, -1))" />
                         <OmniButton Class="tree-down" Size="ComponentSize.Sm" IconOnly Icon="chevron-down" Disabled="@(position == columns.Count - 1)"
@@ -49,6 +62,16 @@
                 }
             </details>
         }
+        @if (configurable && _menuColumn is { } menu && columns.Contains(menu))
+        {
+            var count = columns.TakeWhile(field => field != menu).Count() + 1;
+            <div class="tree-column-tools tree-context" role="group" aria-label="@Texts.GridColumnMenu">
+                <strong>@menu.Title</strong>
+                <OmniButton Size="ComponentSize.Sm" Text="@(_frozen == count ? Texts.TreeUnfreeze : Texts.TreeFreeze)"
+                            OnClick="@(_ => { Freeze(count); _menuColumn = null; })" />
+                <OmniButton Size="ComponentSize.Sm" Text="@Texts.Cancel" OnClick="@(_ => _menuColumn = null)" />
+            </div>
+        }
         @if (ViewsEnabled)
         {
             <details class="tree-settings tree-views">
@@ -58,10 +81,19 @@
                     <OmniButton Size="ComponentSize.Sm" Class="tree-view-save" Text="@Texts.Save"
                                 Disabled="@(!CanUseViews || !ValidViewName(_viewName))" OnClick="@(_ => SaveViewAsync(_viewName!))" />
                 </div>
+                <OmniButton Size="ComponentSize.Sm" Class="tree-reset" Text="@Texts.PivotReset"
+                            Disabled="@(!CanUseViews)" OnClick="@(_ => ResetPresentation())" />
                 @foreach (var name in _views.Keys.Order(StringComparer.OrdinalIgnoreCase))
                 {
                     <div @key="name" class="tree-column-tools" role="group" aria-label="@name">
                         <strong>@name</strong>
+                        <OmniButton Size="ComponentSize.Sm" Class="tree-view-rename" Text="@Texts.Rename"
+                                    Disabled="@(!CanUseViews || !ValidViewName(_viewName))" OnClick="@(_ => RenameViewAsync(name, _viewName!))" />
+                        <OmniButton Size="ComponentSize.Sm" Class="tree-view-copy" Text="@Texts.Copy"
+                                    Disabled="@(!CanUseViews || !ValidViewName(_viewName))" OnClick="@(_ => RenameViewAsync(name, _viewName!, true))" />
+                        <OmniButton Size="ComponentSize.Sm" Class="tree-view-default" Text="@Texts.TreeDefault" Disabled="@(!CanUseViews)"
+                                    aria-pressed="@(_views[name].IsDefault ? "true" : "false")"
+                                    OnClick="@(_ => SetDefaultViewAsync(_views[name].IsDefault ? null : name))" />
                         <OmniButton Size="ComponentSize.Sm" Class="tree-view-apply" Text="@Texts.Apply" Disabled="@(!CanUseViews)"
                                     OnClick="@(_ => ApplyView(name))" />
                         <OmniButton Size="ComponentSize.Sm" Class="tree-view-delete" Text="@Texts.Remove" Disabled="@(!CanUseViews)"
@@ -249,7 +281,9 @@
                     <tr>
                         @foreach (var column in columns)
                         {
-                            <th @key="column" data-tree-title="@(configurable ? column.Identity : null)"
+                            <th @key="column" tabindex="@(configurable ? 0 : (int?)null)"
+                                @oncontextmenu:preventDefault="configurable" @oncontextmenu="@(_ => OpenMenu(column))"
+                                @onkeydown="@(args => { if (args.ShiftKey && args.Key == "F10") OpenMenu(column); })" data-tree-title="@(configurable ? column.Identity : null)"
                                 data-pinned="@(sticky?.ContainsKey(column) == true ? "true" : null)"
                                 style="@sticky?.GetValueOrDefault(column)"
                                 scope="col"

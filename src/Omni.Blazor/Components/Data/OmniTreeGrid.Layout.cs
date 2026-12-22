@@ -6,7 +6,10 @@ public partial class OmniTreeGrid<TItem>
 {
     private string[]? _columnOrder;
 
-    private IReadOnlyList<OmniTreeGridColumn<TItem>> VisibleColumns
+    private IReadOnlyList<OmniTreeGridColumn<TItem>> VisibleColumns => _hidden.Count == 0
+        ? OrderedColumns : OrderedColumns.Where(column => !_hidden.Contains(column.Identity)).ToArray();
+
+    private IReadOnlyList<OmniTreeGridColumn<TItem>> OrderedColumns
     {
         get
         {
@@ -21,7 +24,7 @@ public partial class OmniTreeGrid<TItem>
     public TreeGridLayout CaptureLayout(Func<object, string>? encode = null)
     {
         encode ??= key => key as string ?? throw new InvalidOperationException("Supply a key encoder.");
-        var columns = VisibleColumns.Select(column => column.Identity).ToArray();
+        var columns = OrderedColumns.Select(column => column.Identity).ToArray();
         var keys = _hierarchy.ExpandedSnapshot().Select(encode).ToArray();
         if (!ValidNames(columns) || !ValidNames(keys))
             throw new InvalidOperationException("Unique column identifiers and stable keys are required.");
@@ -29,6 +32,7 @@ public partial class OmniTreeGrid<TItem>
         return new(keys, selected, columns)
         {
             Version = TreeGridLayout.CurrentVersion,
+            HiddenColumns = [.. _hidden],
             Sorts = [.. _sorts],
             GroupColumns = [.. _groups],
             Widths = new(_widths, StringComparer.Ordinal),

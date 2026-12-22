@@ -152,6 +152,7 @@ public partial class OmniTreeGrid<TItem>
                 throw new InvalidOperationException("Batch validation changed a record key.");
             _committing = true;
             if (!await PersistAsync(changes.AsReadOnly(), source.Token)) return false;
+            _batchValidation = null;
             ClearBatch();
             return true;
         }

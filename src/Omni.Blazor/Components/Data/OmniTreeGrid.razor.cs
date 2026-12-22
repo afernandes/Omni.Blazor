@@ -221,8 +221,8 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             .WithChangeHandler(ClearSearch)
             .Attach();
 
-        RegisterParameter<(string?, bool)>(nameof(AllowSavedViews))
-            .WithParameter(() => (PreferenceKey, AllowSavedViews))
+        RegisterParameter<(string?, bool, ITreeGridViewStore?)>(nameof(AllowSavedViews))
+            .WithParameter(() => (PreferenceKey, AllowSavedViews, ViewStore))
             .WithChangeHandler(ResetViews)
             .Attach();
 
@@ -322,6 +322,16 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     public Task ReloadAsync(TItem item, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (QueryProvider is not null)
+        {
+            if (!_committing && !UnconfirmedOperation.HasValue)
+            {
+                DiscardEdit();
+                ClearBatch();
+            }
+            InvalidateSummary();
+            return _hierarchy.ReloadAsync(item, cancellationToken);
+        }
         InvalidateTransientState();
         return _hierarchy.ReloadAsync(item, cancellationToken);
     }
@@ -540,6 +550,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
         DiscardEdit();
         ClearBatch();
         ResetRoots();
+        _viewRequest?.Cancel();
         _exportLifetime.Cancel();
         _exportLifetime.Dispose();
         _receiver?.Dispose();

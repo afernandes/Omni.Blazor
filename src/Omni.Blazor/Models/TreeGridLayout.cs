@@ -9,6 +9,12 @@ public sealed record TreeGridLayout(string[] ExpandedKeys, string? SelectedKey, 
     /// <summary>Serialized schema version. Unknown versions are rejected before applying any settings.</summary>
     public int Version { get; init; }
 
+    /// <summary>Apply this named presentation automatically on first load.</summary>
+    public bool IsDefault { get; init; }
+
+    /// <summary>Hidden fields retained in the column order.</summary>
+    public string[] HiddenColumns { get; init => field = value ?? []; } = [];
+
     /// <summary>Ordered sibling sort rules. Empty for legacy layouts.</summary>
     public SortDescriptor[] Sorts { get; init => field = value ?? []; } = [];
 

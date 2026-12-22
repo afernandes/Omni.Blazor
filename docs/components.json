@@ -8327,6 +8327,13 @@
           "summary": "Declarative OmniTreeGridColumn definitions."
         },
         {
+          "name": "CommitProvider",
+          "kind": "parameter",
+          "type": "Func<TreeGridCommit<TItem>, CancellationToken, ValueTask<TreeGridCommitResult<TItem>>>",
+          "required": false,
+          "summary": "Atomic alternative to BatchUpdated. Return Unknown when a write cannot be confirmed."
+        },
+        {
           "name": "EditCopy",
           "kind": "parameter",
           "type": "Func<TItem, TItem>",
@@ -8517,6 +8524,13 @@
           "summary": "Optional per-user browser key for column order, width and freezing. Does not store records or selection."
         },
         {
+          "name": "QueryProvider",
+          "kind": "parameter",
+          "type": "Func<TreeGridPageRequest, CancellationToken, ValueTask<OmniItemsPage<TItem>>>",
+          "required": false,
+          "summary": "Load roots and children in server order. Include matching ancestors and supply HasChildren for the filtered tree."
+        },
+        {
           "name": "RetryText",
           "kind": "parameter",
           "type": "string",
@@ -8580,6 +8594,13 @@
           "summary": "Receives the keys selected after a row or branch toggle."
         },
         {
+          "name": "SubtotalProvider",
+          "kind": "parameter",
+          "type": "Func<TreeGridQuery, CancellationToken, ValueTask<IReadOnlyDictionary<TreeGridSubtotalKey, TreeGridSummary>>>",
+          "required": false,
+          "summary": "Full-query branch and group totals. Use the first sibling in server order for a group."
+        },
+        {
           "name": "SubtotalTemplate",
           "kind": "slot",
           "type": "RenderFragment<TreeGridSummary>",
@@ -8621,6 +8642,13 @@
           "type": "Func<TItem, object>",
           "required": false,
           "summary": "Immutable revision token captured at the first edit of a row."
+        },
+        {
+          "name": "ViewStore",
+          "kind": "parameter",
+          "type": "ITreeGridViewStore",
+          "required": false,
+          "summary": "Override browser storage for named views. Supply a user-scoped PreferenceKey."
         },
         {
           "name": "ViewportRows",
@@ -8695,6 +8723,13 @@
           "summary": "Horizontal cell alignment."
         },
         {
+          "name": "Category",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Optional category for the searchable column picker."
+        },
+        {
           "name": "ColumnId",
           "kind": "parameter",
           "type": "string",
@@ -8751,6 +8786,13 @@
           "type": "bool",
           "required": false,
           "summary": "Marks this column as the hierarchy indentation/expansion anchor."
+        },
+        {
+          "name": "MergeField",
+          "kind": "parameter",
+          "type": "Func<TItem, TItem, TItem>",
+          "required": false,
+          "summary": "Copy this field from the second row into the first and return the merged row."
         },
         {
           "name": "Property",
