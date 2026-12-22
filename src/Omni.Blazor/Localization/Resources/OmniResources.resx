@@ -366,6 +366,21 @@
   <data name="HierarchyLevel" xml:space="preserve">
     <value>Nível</value>
   </data>
+  <data name="TreeColumns" xml:space="preserve">
+    <value>Configurar colunas</value>
+  </data>
+  <data name="TreeFreeze" xml:space="preserve">
+    <value>Fixar até esta coluna</value>
+  </data>
+  <data name="TreeUnfreeze" xml:space="preserve">
+    <value>Desafixar colunas</value>
+  </data>
+  <data name="TreeNarrow" xml:space="preserve">
+    <value>Diminuir largura</value>
+  </data>
+  <data name="TreeWiden" xml:space="preserve">
+    <value>Aumentar largura</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Preencher</value>
   </data>

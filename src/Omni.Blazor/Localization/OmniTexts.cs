@@ -396,6 +396,16 @@ public class OmniTexts
     public string HierarchyChildLimit { get => Resolve(nameof(HierarchyChildLimit), _valueForHierarchyChildLimit); set => _valueForHierarchyChildLimit = value; }
     private string _valueForHierarchyLevel = "Nível";
     public string HierarchyLevel { get => Resolve(nameof(HierarchyLevel), _valueForHierarchyLevel); set => _valueForHierarchyLevel = value; }
+    private string _valueForTreeColumns = "Configurar colunas";
+    public string TreeColumns { get => Resolve(nameof(TreeColumns), _valueForTreeColumns); set => _valueForTreeColumns = value; }
+    private string _valueForTreeFreeze = "Fixar até esta coluna";
+    public string TreeFreeze { get => Resolve(nameof(TreeFreeze), _valueForTreeFreeze); set => _valueForTreeFreeze = value; }
+    private string _valueForTreeUnfreeze = "Desafixar colunas";
+    public string TreeUnfreeze { get => Resolve(nameof(TreeUnfreeze), _valueForTreeUnfreeze); set => _valueForTreeUnfreeze = value; }
+    private string _valueForTreeNarrow = "Diminuir largura";
+    public string TreeNarrow { get => Resolve(nameof(TreeNarrow), _valueForTreeNarrow); set => _valueForTreeNarrow = value; }
+    private string _valueForTreeWiden = "Aumentar largura";
+    public string TreeWiden { get => Resolve(nameof(TreeWiden), _valueForTreeWiden); set => _valueForTreeWiden = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
     private string _valueForSheetMerge = "Mesclar ou separar";
@@ -1705,6 +1715,11 @@ public class OmniTexts
         PivotSubtotals = "Group subtotals",
         HierarchyChildLimit = "Some groups were limited to {0} items per group.",
         HierarchyLevel = "Level",
+        TreeColumns = "Configure columns",
+        TreeFreeze = "Freeze through this column",
+        TreeUnfreeze = "Unfreeze columns",
+        TreeNarrow = "Narrow column",
+        TreeWiden = "Widen column",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

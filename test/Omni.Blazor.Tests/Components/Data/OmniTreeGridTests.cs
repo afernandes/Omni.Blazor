@@ -380,6 +380,8 @@ public class OmniTreeGridTests : TestContextBase
         builder.AddAttribute(2, nameof(OmniTreeGridColumn<Node>.TextSelector),
             (Func<Node, string?>)(node => node.Name));
         builder.AddAttribute(3, nameof(OmniTreeGridColumn<Node>.IsHierarchyAnchor), true);
+        builder.AddAttribute(4, nameof(OmniTreeGridColumn<Node>.EditTemplate),
+            (RenderFragment<Node>)(node => content => content.AddContent(0, $"Editing {node.Name}")));
         builder.CloseComponent();
 
         builder.OpenComponent<OmniTreeGridColumn<Node>>(4);
@@ -620,5 +622,224 @@ public class OmniTreeGridTests : TestContextBase
         Assert.Equal(2, grid.Instance.VisibleRowCount);
         Assert.DoesNotContain("Late", grid.Markup);
         Assert.Single(grid.FindAll(".omni-tree-more"));
+    }
+
+    [Fact]
+    public async Task SaveEditAsync_IndependentDraft_ValidatesBeforeSingleCommit()
+    {
+        var roots = CreateTree();
+        var updates = new List<Node>();
+        var error = "Required";
+        var grid = RenderGrid(roots, p => p.Add(g => g.EditCopy, node => node with { })
+            .Add(g => g.RowUpdated, (Node node) => updates.Add(node))
+            .Add(g => g.ValidateEditAsync, (_, _) => ValueTask.FromResult<string?>(error)));
+        grid.Find(".tree-edit").Click();
+        Assert.Contains("Editing Raiz", grid.Markup);
+        grid.Find(".tree-save").Click();
+        Assert.Contains("Required", grid.Find("[role=alert]").TextContent);
+        Assert.Empty(grid.FindAll("tbody [inert]"));
+        Assert.Empty(updates);
+        error = string.Empty;
+        grid.Find(".tree-save").Click();
+        Assert.NotSame(roots[0], Assert.Single(updates));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.SaveEditAsync()));
+        Assert.Single(updates);
+    }
+
+    [Fact]
+    public async Task RequestChangeAsync_VisibleHierarchy_RejectsCycleAndAcceptsValidRequests()
+    {
+        var roots = CreateTree();
+        var changes = new List<TreeGridChange<Node>>();
+        var grid = RenderGrid(roots, p => p.Add(g => g.Children, node => node.Children)
+            .Add(g => g.InitiallyExpanded, _ => true)
+            .Add(g => g.ChangeRequested, (TreeGridChange<Node> change) => changes.Add(change)));
+        Task<bool> Apply(TreeGridOperation operation, Node item, string? parent = null) =>
+            grid.InvokeAsync(() => grid.Instance.RequestChangeAsync(new(operation, item, parent)));
+        Assert.False(await Apply(TreeGridOperation.Move, roots[0], "two"));
+        Assert.False(await Apply(TreeGridOperation.Insert, roots[0], "two"));
+        Assert.True(await Apply(TreeGridOperation.Insert, new("new", "Added"), "root"));
+        Assert.True(await Apply(TreeGridOperation.Move, roots[0].Children[0], "two"));
+        Assert.True(await Apply(TreeGridOperation.Delete, roots[0].Children[1]));
+        Assert.Equal(3, changes.Count);
+    }
+
+    [Fact]
+    public async Task CancelEdit_PendingValidation_DisallowsReentryAndIgnoresLateSuccess()
+    {
+        var pending = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        CancellationToken observed = default;
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.EditCopy, node => node with { })
+            .Add(g => g.RowUpdated, (Node _) => { calls++; })
+            .Add(g => g.ValidateEditAsync, (_, token) =>
+            {
+                observed = token;
+                return new ValueTask<string?>(pending.Task);
+            }));
+        grid.Find(".tree-edit").Click();
+        Task<bool> saving = Task.FromResult(false);
+        await grid.InvokeAsync(() => { saving = grid.Instance.SaveEditAsync(); });
+        Assert.NotEmpty(grid.FindAll("tbody [inert]"));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.SaveEditAsync()));
+        grid.Find(".tree-cancel").Click();
+        Assert.True(observed.IsCancellationRequested);
+        pending.SetResult(null);
+        Assert.False(await saving);
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public async Task SelectAsync_CollapsedBranch_PropagatesAndRecomputesParent()
+    {
+        var roots = CreateTree();
+        IReadOnlyCollection<object> keys = [];
+        var grid = RenderGrid(roots, p => p.Add(g => g.Children, node => node.Children)
+            .Add(g => g.Multiple, true).Add(g => g.CascadeSelection, true)
+            .Add(g => g.SelectedKeysChanged, values => { keys = values; }));
+        grid.Find("tbody tr").Click();
+        Assert.Equal(3, keys.Count);
+        await grid.InvokeAsync(() => grid.Instance.ExpandAsync(roots[0]));
+        grid.FindAll("tbody tr")[1].KeyDown(" ");
+        Assert.Equal("two", Assert.Single(keys));
+        grid.FindAll("tbody tr")[1].Click();
+        Assert.Contains("root", keys);
+        Assert.Equal(3, grid.FindAll("tr[aria-selected=true]").Count);
+    }
+
+    [Fact]
+    public async Task SearchAsync_LateResult_PreservesLatestPathsAndOriginalExpansion()
+    {
+        var roots = CreateTree();
+        var old = new TaskCompletionSource<IReadOnlyList<IReadOnlyList<Node>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var grid = RenderGrid(roots, p => p
+            .Add(g => g.ChangeRequested, (TreeGridChange<Node> _) => { Assert.Fail("Unexpected change"); })
+            .Add(g => g.SearchProvider, (term, _) => term == "old"
+            ? new ValueTask<IReadOnlyList<IReadOnlyList<Node>>>(old.Task)
+            : ValueTask.FromResult<IReadOnlyList<IReadOnlyList<Node>>>([[roots[0], roots[0].Children[1]]])));
+        Task first = Task.CompletedTask;
+        await grid.InvokeAsync(() => { first = grid.Instance.SearchAsync("old"); });
+        Assert.False(await grid.InvokeAsync(() =>
+            grid.Instance.RequestChangeAsync(new(TreeGridOperation.Delete, roots[0]))));
+        await grid.InvokeAsync(() => grid.Instance.SearchAsync("two"));
+        old.SetResult([[roots[0], roots[0].Children[0]]]);
+        await first;
+        Assert.Equal(2, grid.Instance.VisibleRowCount);
+        Assert.Contains("Segundo", grid.Markup);
+        Assert.DoesNotContain("Primeiro", grid.Markup);
+        await grid.InvokeAsync(() => grid.Instance.SearchAsync(null));
+        Assert.Equal(1, grid.Instance.VisibleRowCount);
+    }
+
+    [Fact]
+    public async Task SearchAsync_CyclicPath_RejectsEntireResponse()
+    {
+        var roots = CreateTree();
+        var grid = RenderGrid(roots, p => p.Add(g => g.SearchProvider, (_, _) =>
+            ValueTask.FromResult<IReadOnlyList<IReadOnlyList<Node>>>([[roots[0], roots[0]]])));
+        await grid.InvokeAsync(() => grid.Instance.SearchAsync("cycle"));
+        Assert.Equal(0, grid.Instance.VisibleRowCount);
+        Assert.Single(grid.FindAll("[role=alert]"));
+    }
+
+    [Fact]
+    public async Task GetRemoteExportTableAsync_PagedTree_ExportsCollapsedChildrenWithoutExpanding()
+    {
+        var roots = CreateTree();
+        var grid = RenderGrid(roots);
+        var token = Xunit.TestContext.Current.CancellationToken;
+        ValueTask<OmniItemsPage<TreeGridExportRow<Node>>> Page(OmniItemsRequest request, CancellationToken _) =>
+            ValueTask.FromResult(new OmniItemsPage<TreeGridExportRow<Node>>(
+                [request.Skip == 0 ? new(roots[0], 0) : new(roots[0].Children[request.Skip - 1], 1)], 3));
+        var table = await grid.Instance.GetRemoteExportTableAsync(Page, cancellationToken: token);
+        Assert.Equal(4, table.Count);
+        Assert.Equal(2, table[^1][0]);
+        Assert.Equal("Segundo", table[^1][1]);
+        Assert.Single(grid.FindAll("tbody tr"));
+        using var pdf = new MemoryStream();
+        await grid.Instance.ExportRemotePdfAsync(pdf, Page, new GridPdfOptions("Tree"), token);
+        Assert.Contains(Convert.ToHexString("Segundo"u8), System.Text.Encoding.ASCII.GetString(pdf.ToArray()));
+        using var xlsx = new MemoryStream();
+        await grid.Instance.ExportRemoteXlsxAsync(xlsx, Page, token);
+        xlsx.Position = 0;
+        using var archive = new System.IO.Compression.ZipArchive(xlsx);
+        using var reader = new StreamReader(archive.GetEntry("xl/worksheets/sheet1.xml")!.Open());
+        Assert.Contains("Segundo", await reader.ReadToEndAsync(token));
+    }
+
+    [Fact]
+    public async Task ExportRemoteXlsxAsync_DuplicateAcrossPages_WritesNothing()
+    {
+        var roots = CreateTree();
+        var grid = RenderGrid(roots);
+        using var stream = new MemoryStream();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => grid.Instance.ExportRemoteXlsxAsync(stream,
+            (_, _) => ValueTask.FromResult(new OmniItemsPage<TreeGridExportRow<Node>>([new(roots[0], 0)], 2)),
+            Xunit.TestContext.Current.CancellationToken));
+        Assert.Equal(0, stream.Length);
+    }
+
+    [Fact]
+    public async Task CaptureLayout_ResizeMoveFreeze_RestoresGeometryAndRejectsUnsupportedWidth()
+    {
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.AllowColumnSettings, true));
+        grid.Find(".tree-down").Click();
+        grid.Find(".tree-widen").Click();
+        grid.Find(".tree-freeze").Click();
+        var layout = grid.Instance.CaptureLayout();
+        Assert.Equal("Código", layout.Columns[0]);
+        Assert.Equal(224, layout.Widths["Código"]);
+        Assert.Equal(1, layout.FrozenColumns);
+        Assert.Single(grid.FindAll("th[data-pinned]"));
+        Assert.Contains("224px", grid.Find("col").GetAttribute("style"));
+        var invalid = layout with { Widths = new() { ["Código"] = -1 } };
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(invalid, _ => null)));
+        grid.Find(".tree-freeze").Click();
+        Assert.Empty(grid.FindAll("th[data-pinned]"));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyLayoutAsync(layout, _ => null)));
+        Assert.Single(grid.FindAll("td[data-pinned]"));
+    }
+
+    [Fact]
+    public void PreferenceKey_ValidColumns_RestoresAndPersistsOnlyPresentation()
+    {
+        JSInterop.Setup<string?>("omniBlazor.storageGet", "omni.tree.teams")
+            .SetResult("""{"columns":["Código","Nome"],"widths":{"Código":220},"frozenColumns":1}""");
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.AllowColumnSettings, true)
+            .Add(g => g.PreferenceKey, "teams"));
+        grid.WaitForAssertion(() => Assert.Equal("Código", grid.Find("th").TextContent));
+        Assert.Single(grid.FindAll("th[data-pinned]"));
+        grid.Find(".tree-widen").Click();
+        var call = JSInterop.VerifyInvoke("omniBlazor.storageSet");
+        Assert.Equal("omni.tree.teams", call.Arguments[0]);
+        var json = Assert.IsType<string>(call.Arguments[1]);
+        Assert.Contains("244", json);
+        Assert.DoesNotContain("Raiz", json);
+    }
+
+    [Fact]
+    public void PreferenceKey_NotProvided_AvoidsStorage()
+    {
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.AllowColumnSettings, true));
+        grid.Find(".tree-widen").Click();
+        JSInterop.VerifyNotInvoke("omniBlazor.storageGet");
+        JSInterop.VerifyNotInvoke("omniBlazor.storageSet");
+    }
+
+    [Fact]
+    public async Task SearchAsync_FailedBranch_ShowsRetryOnlyInOriginalTree()
+    {
+        var root = new Node("root", "Root");
+        var grid = RenderGrid([root], p => p.Add(g => g.HasChildren, _ => true)
+            .Add(g => g.ChildrenProvider, (_, _) => throw new InvalidOperationException("Offline"))
+            .Add(g => g.SearchProvider, (_, _) =>
+                ValueTask.FromResult<IReadOnlyList<IReadOnlyList<Node>>>([[root, new("child", "Found")]])));
+        await grid.InvokeAsync(() => grid.Instance.ExpandAsync(root));
+        Assert.Single(grid.FindAll(".omni-tree-grid-error-row"));
+        await grid.InvokeAsync(() => grid.Instance.SearchAsync("Found"));
+        Assert.Empty(grid.FindAll(".omni-tree-grid-error-row"));
+        Assert.Contains("Found", grid.Markup);
+        await grid.InvokeAsync(() => grid.Instance.SearchAsync(null));
+        Assert.Single(grid.FindAll(".omni-tree-grid-error-row"));
     }
 }

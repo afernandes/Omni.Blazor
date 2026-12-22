@@ -1,4 +1,11 @@
 namespace Omni.Blazor.Models;
 
 /// <summary>Serializable view of stable keys and ordered visible column titles. No row data is stored.</summary>
-public sealed record TreeGridLayout(string[] ExpandedKeys, string? SelectedKey, string[] Columns);
+public sealed record TreeGridLayout(string[] ExpandedKeys, string? SelectedKey, string[] Columns)
+{
+    /// <summary>Explicit column widths in pixels by stable title.</summary>
+    public Dictionary<string, int> Widths { get; init; } = new(StringComparer.Ordinal);
+
+    /// <summary>Number of leading sticky columns.</summary>
+    public int FrozenColumns { get; init; }
+}

@@ -670,6 +670,8 @@ internal sealed class HierarchyState<TItem> : IDisposable
         return TryGetCachedChildren(key, out var children) ? children : [];
     }
 
+    internal IEnumerable<TItem> LoadedChildren(TItem parent) => ResolveChildren(parent, GetKey(parent));
+
     private IReadOnlyList<TItem> GetChildrenSnapshot(TItem item, object key)
     {
         IEnumerable<TItem> source = ResolveChildren(item, key);

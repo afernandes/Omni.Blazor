@@ -1121,12 +1121,15 @@ Accessible hierarchical data table with bounded lazy loading and selection.
 _base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniTreeGrid.razor · role: component · showcase: /showcase/tree-grid_
 
 Parameters:
+- `AllowColumnSettings`: bool — Expose keyboard-accessible ordering, sizing and freezing for uniquely titled columns.
 - `AriaLabel`: string — Accessible label for the tree grid.
+- `CascadeSelection`: bool — Toggle loaded descendants and recompute ancestor selection.
 - `Children`: Func<TItem, IEnumerable<TItem>> — Synchronous child selector for fully in-memory trees.
 - `ChildrenPageProvider`: TreeChildrenPageProvider<TItem> — Optional paged child source, mutually exclusive with Children and ChildrenProvider.
 - `ChildrenPageSize`: int — Children per page, clamped to 1–1000 and remaining cache capacity.
 - `ChildrenProvider`: HierarchyChildrenProvider<TItem> — Asynchronous, cancellable lazy child source.
 - `CollapseText`: string — Accessible label for collapsing a row.
+- `EditCopy`: Func<TItem, TItem> — Creates an independent editable copy with the same stable key.
 - `EmptyText`: string — Empty-state text.
 - `ExpandOnRowDoubleClick`: bool — Whether a row double-click toggles its expansion state.
 - `ExpandText`: string — Accessible label for expanding a row.
@@ -1146,16 +1149,24 @@ Parameters:
 - `MaxConcurrentLoads`: int — Maximum number of lazy child requests executed concurrently.
 - `MaxDepth`: int — Maximum traversed hierarchy depth, protecting against cycles and pathological input.
 - `MaxVisibleRows`: int — Maximum rows flattened and rendered at once.
+- `Multiple`: bool — Enable multiple selection by stable key. Propagation covers loaded records only.
+- `PreferenceKey`: string — Optional per-user browser key for column order, width and freezing. Does not store records or selection.
 - `RetryText`: string — Label for retrying a failed lazy load.
 - `RowClass`: Func<TItem, string> — Optional row CSS class selector.
+- `SearchProvider`: Func<string, CancellationToken, ValueTask<IReadOnlyList<IReadOnlyList<TItem>>>> — Returns complete root-to-match paths. Shared ancestors use identical stable keys.
 - `SelectedItem`: TItem — Currently selected row item for two-way binding.
+- `SelectedKeys`: IReadOnlyCollection<object> — Initial or controlled keys. Replace the collection to override the current selection.
+- `ValidateEditAsync`: Func<TItem, CancellationToken, ValueTask<string>> — Return a validation message to keep the draft open, or null to allow commit.
 - `ViewportRows`: int — Maximum number of full rows in the virtual viewport, between 1 and 100.
 - `Virtualize`: bool — Render a scrolling window of fixed-height rows. Use single-line templates.
 Events:
+- `ChangeRequested`: EventCallback<TreeGridChange<TItem>> — Persists a validated structural request. Supply refreshed Items or reload affected remote branches.
 - `ExpandedKeysChanged`: EventCallback<IReadOnlyCollection<object>> — Raised with an immutable snapshot after expansion changes.
 - `LoadFailed`: EventCallback<Exception> — Raised when an uncancelled lazy-load operation fails.
 - `RowSelected`: EventCallback<TItem> — Raised after a row is selected.
+- `RowUpdated`: EventCallback<TItem> — Receives the validated copy. Replace the source item after persistence.
 - `SelectedItemChanged`: EventCallback<TItem> — Raised when SelectedItem changes.
+- `SelectedKeysChanged`: EventCallback<IReadOnlyCollection<object>> — Receives the keys selected after a row or branch toggle.
 Slots:
 - `Columns`: RenderFragment — Declarative OmniTreeGridColumn definitions.
 - `EmptyTemplate`: RenderFragment — Optional empty-state content.
@@ -1172,6 +1183,7 @@ Parameters:
 - `Title`: string — Column header text.
 - `Width`: string — CSS width such as 240px or 30%.
 Slots:
+- `EditTemplate`: RenderFragment<TItem> (context: TItem) — Inline editor bound to an independent copy of the item.
 - `Template`: RenderFragment<TItem> (context: TItem) — Custom cell template receiving the row item.
 
 ### OmniTreeItem

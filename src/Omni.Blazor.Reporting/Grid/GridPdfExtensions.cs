@@ -1,4 +1,5 @@
 using Omni.Blazor.Components;
+using Omni.Blazor.Models;
 
 namespace Omni.Blazor.Reporting;
 
@@ -14,6 +15,18 @@ public static class GridPdfExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(options.Title);
         var data = await grid.GetExportTableAsync(cancellationToken: cancellationToken);
         await WriteTableAsync(data, destination, options, cancellationToken);
+    }
+
+    /// <summary>Export the full bounded remote preorder after validating all pages.</summary>
+    public static async Task ExportRemotePdfAsync<TItem>(this OmniTreeGrid<TItem> grid, Stream destination,
+        OmniItemsProvider<TreeGridExportRow<TItem>> provider,
+        GridPdfOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(options.Title);
+        await WriteTableAsync(await grid.GetRemoteExportTableAsync(provider, cancellationToken: cancellationToken), destination, options, cancellationToken);
     }
 
     /// <summary>Export the expanded tree with depth and loaded rows beyond the viewport.</summary>

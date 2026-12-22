@@ -8215,11 +8215,32 @@
       "source": "src/Omni.Blazor/Components/Data/OmniTreeGrid.razor",
       "parameters": [
         {
+          "name": "AllowColumnSettings",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Expose keyboard-accessible ordering, sizing and freezing for uniquely titled columns."
+        },
+        {
           "name": "AriaLabel",
           "kind": "parameter",
           "type": "string",
           "required": false,
           "summary": "Accessible label for the tree grid."
+        },
+        {
+          "name": "CascadeSelection",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Toggle loaded descendants and recompute ancestor selection."
+        },
+        {
+          "name": "ChangeRequested",
+          "kind": "event",
+          "type": "EventCallback<TreeGridChange<TItem>>",
+          "required": false,
+          "summary": "Persists a validated structural request. Supply refreshed Items or reload affected remote branches."
         },
         {
           "name": "Children",
@@ -8262,6 +8283,13 @@
           "type": "RenderFragment",
           "required": false,
           "summary": "Declarative OmniTreeGridColumn definitions."
+        },
+        {
+          "name": "EditCopy",
+          "kind": "parameter",
+          "type": "Func<TItem, TItem>",
+          "required": false,
+          "summary": "Creates an independent editable copy with the same stable key."
         },
         {
           "name": "EmptyTemplate",
@@ -8418,6 +8446,20 @@
           "summary": "Maximum rows flattened and rendered at once."
         },
         {
+          "name": "Multiple",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Enable multiple selection by stable key. Propagation covers loaded records only."
+        },
+        {
+          "name": "PreferenceKey",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Optional per-user browser key for column order, width and freezing. Does not store records or selection."
+        },
+        {
           "name": "RetryText",
           "kind": "parameter",
           "type": "string",
@@ -8439,6 +8481,20 @@
           "summary": "Raised after a row is selected."
         },
         {
+          "name": "RowUpdated",
+          "kind": "event",
+          "type": "EventCallback<TItem>",
+          "required": false,
+          "summary": "Receives the validated copy. Replace the source item after persistence."
+        },
+        {
+          "name": "SearchProvider",
+          "kind": "parameter",
+          "type": "Func<string, CancellationToken, ValueTask<IReadOnlyList<IReadOnlyList<TItem>>>>",
+          "required": false,
+          "summary": "Returns complete root-to-match paths. Shared ancestors use identical stable keys."
+        },
+        {
           "name": "SelectedItem",
           "kind": "parameter",
           "type": "TItem",
@@ -8451,6 +8507,27 @@
           "type": "EventCallback<TItem>",
           "required": false,
           "summary": "Raised when SelectedItem changes."
+        },
+        {
+          "name": "SelectedKeys",
+          "kind": "parameter",
+          "type": "IReadOnlyCollection<object>",
+          "required": false,
+          "summary": "Initial or controlled keys. Replace the collection to override the current selection."
+        },
+        {
+          "name": "SelectedKeysChanged",
+          "kind": "event",
+          "type": "EventCallback<IReadOnlyCollection<object>>",
+          "required": false,
+          "summary": "Receives the keys selected after a row or branch toggle."
+        },
+        {
+          "name": "ValidateEditAsync",
+          "kind": "parameter",
+          "type": "Func<TItem, CancellationToken, ValueTask<string>>",
+          "required": false,
+          "summary": "Return a validation message to keep the draft open, or null to allow commit."
         },
         {
           "name": "ViewportRows",
@@ -8523,6 +8600,14 @@
           ],
           "required": false,
           "summary": "Horizontal cell alignment."
+        },
+        {
+          "name": "EditTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<TItem>",
+          "contextType": "TItem",
+          "required": false,
+          "summary": "Inline editor bound to an independent copy of the item."
         },
         {
           "name": "IsHierarchyAnchor",

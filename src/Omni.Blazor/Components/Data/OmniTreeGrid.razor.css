@@ -28,3 +28,52 @@
 [data-row-height] .omni-tree-grid-row {
     scroll-margin-block-start: 42px;
 }
+
+.tree-edit-actions {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+    padding: .5rem;
+}
+
+.tree-settings summary {
+    padding: .75rem;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.tree-column-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+    align-items: center;
+    padding: .5rem;
+    border-block-start: 1px solid var(--omni-line);
+}
+
+.tree-column-tools strong {
+    flex: 1 1 9rem;
+    overflow-wrap: anywhere;
+}
+
+.tree-column-tools output {
+    min-inline-size: 4rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.omni-tree-grid-table th[data-pinned] {
+    position: sticky;
+    z-index: 3;
+}
+
+.omni-tree-grid-table td[data-pinned] {
+    position: sticky;
+    z-index: 1;
+    background: var(--omni-bg);
+}
+
+.omni-tree-grid-row:is(:hover, :focus-visible, [aria-selected=true]) td[data-pinned] {
+    background: var(--omni-bg-hover, var(--omni-bg-sunken));
+}

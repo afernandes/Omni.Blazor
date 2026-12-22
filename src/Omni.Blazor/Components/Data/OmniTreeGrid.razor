@@ -7,6 +7,7 @@
 
 @{
     var columns = VisibleColumns;
+    var sticky = StickyOffsets(columns);
     var anchor = columns.FirstOrDefault(column => column.IsHierarchyAnchor) ?? columns.FirstOrDefault();
 }
 
@@ -18,11 +19,57 @@
              @attributes="Attributes">
         <div class="omni-tree-grid-column-registration" aria-hidden="true">@Columns</div>
 
+        @if (AllowColumnSettings && columns.Count > 0 && ValidNames(columns.Select(x => x.Title ?? "").ToArray()))
+        {
+            <details class="tree-settings">
+                <summary>@Texts.TreeColumns</summary>
+                @for (int index = 0; index < columns.Count; index++)
+                {
+                    var position = index;
+                    var field = columns[position];
+                    var freeze = _frozen == position + 1 ? Texts.TreeUnfreeze : Texts.TreeFreeze;
+                    <div @key="field" class="tree-column-tools" role="group" aria-label="@field.Title">
+                        <strong>@field.Title</strong>
+                        <OmniButton Size="ComponentSize.Sm" IconOnly Icon="chevron-up" Disabled="@(position == 0)"
+                                    aria-label="@($"{Texts.MoveUp} {field.Title}")" OnClick="@(_ => MoveColumn(position, -1))" />
+                        <OmniButton Class="tree-down" Size="ComponentSize.Sm" IconOnly Icon="chevron-down" Disabled="@(position == columns.Count - 1)"
+                                    aria-label="@($"{Texts.MoveDown} {field.Title}")" OnClick="@(_ => MoveColumn(position, 1))" />
+                        <OmniButton Size="ComponentSize.Sm" Text="−" Disabled="@(Pixels(field) <= 96)"
+                                    aria-label="@($"{Texts.TreeNarrow} {field.Title}")" OnClick="@(_ => ResizeColumn(field, -24))" />
+                        <output>@(Pixels(field)) px</output>
+                        <OmniButton Class="tree-widen" Size="ComponentSize.Sm" Text="+" Disabled="@(Pixels(field) >= 1200)"
+                                    aria-label="@($"{Texts.TreeWiden} {field.Title}")" OnClick="@(_ => ResizeColumn(field, 24))" />
+                        <OmniButton Class="tree-freeze" Size="ComponentSize.Sm" Text="@freeze"
+                                    aria-label="@($"{freeze} · {field.Title}")" OnClick="@(_ => Freeze(position + 1))" />
+                    </div>
+                }
+            </details>
+        }
+        @if (SearchProvider is not null)
+        {
+            <OmniTextBox Value="@_query" Placeholder="@Texts.SearchPlaceholder" aria-label="@Texts.SearchPlaceholder"
+                         Disabled="@(_editKey is not null)" ValueChanged="@(value => SearchAsync(value))" Clearable />
+            @if (_search is not null) { <span role="status">@Texts.Searching</span> }
+            @if (_searchFailed) { <span role="alert">@Texts.SearchFailed</span> }
+        }
+        @if (_editKey is not null)
+        {
+            <div class="tree-edit-actions">
+                <OmniButton Class="tree-save" Text="@Texts.Save" Disabled="@(_committing || _validation is not null)"
+                            OnClick="@(_ => SaveEditAsync())" />
+                <OmniButton Class="tree-cancel" Text="@Texts.Cancel" Disabled="@_committing" OnClick="@(_ => CancelEdit())" />
+                @if (_editError is not null)
+                {
+                    <span role="alert">@_editError</span>
+                }
+            </div>
+        }
         <div class="omni-tree-grid-scroller" data-row-height="@(Windowed ? RowHeight : null)"
              style="@(Windowed ? $"max-height:{Capacity * RowHeight + 42}px" : null)">
-            <table class="omni-tree-grid-table"
+            <table class="omni-tree-grid-table" style="@TableSize(columns)"
                    role="treegrid"
                    aria-label="@EffectiveAriaLabel"
+                   aria-multiselectable="@(Multiple ? "true" : null)"
                    aria-rowcount="@AccessibleRowCount">
                 <colgroup>
                     @foreach (var column in columns)
@@ -35,6 +82,8 @@
                         @foreach (var column in columns)
                         {
                             <th @key="column"
+                                data-pinned="@(sticky?.ContainsKey(column) == true ? "true" : null)"
+                                style="@sticky?.GetValueOrDefault(column)"
                                 scope="col"
                                 class="@column.AlignmentClass">
                                 @column.Title
@@ -83,6 +132,8 @@
                                 {
                                     var isAnchor = ReferenceEquals(column, anchor);
                                     <td @key="column" @onkeydown:stopPropagation
+                                        data-pinned="@(sticky?.ContainsKey(column) == true ? "true" : null)"
+                                        style="@sticky?.GetValueOrDefault(column)"
                                         role="gridcell"
                                         class="@column.AlignmentClass">
                                         @if (isAnchor)
@@ -90,13 +141,20 @@
                                             <div class="omni-tree-grid-anchor">
                                                 <span class="omni-tree-grid-indent"
                                                       style="@($"width:{row.Level * Math.Max(8, IndentSize)}px")"></span>
+                                                @if (Multiple)
+                                                {
+                                                    <span @onclick:stopPropagation @ondblclick:stopPropagation>
+                                                        <OmniCheckBox Value="@IsSelected(row.Item)" AriaLabel="@($"{Texts.Select} {column.GetText(row.Item)}")"
+                                                                      ValueChanged="@(_ => SelectAsync(row.Item))" />
+                                                    </span>
+                                                }
                                                 @if (row.HasChildren)
                                                 {
                                                     <button type="button"
                                                             class="omni-tree-grid-toggle"
                                                             aria-label="@(IsExpanded(row.Key) ? EffectiveCollapseText : EffectiveExpandText)"
                                                             aria-expanded="@(IsExpanded(row.Key) ? "true" : "false")"
-                                                            disabled="@(Filter is not null || IsNodeLoading(row.Key))"
+                                                            disabled="@(_searchRows is not null || Filter is not null || IsNodeLoading(row.Key))"
                                                             @onclick:stopPropagation
                                                             @onclick="@(() => ToggleAsync(row.Item))">
                                                         @if (IsNodeLoading(row.Key))
@@ -122,15 +180,26 @@
                                                                     Disabled="@IsNodeLoading(row.Key)" OnClick="@(_ => RetryAsync(row.Item))" />
                                                     </span>
                                                 }
-                                                else if (_hierarchy.CanLoadMore(row.Key))
+                                                else if (_searchRows is null && _hierarchy.CanLoadMore(row.Key))
                                                 {
                                                     <span @onclick:stopPropagation>
                                                         <OmniButton Class="omni-tree-more" Size="ComponentSize.Sm" Text="@Texts.LoadMore"
                                                                     Disabled="@IsNodeLoading(row.Key)" OnClick="@(_ => LoadMoreAsync(row.Item))" />
                                                     </span>
                                                 }
+                                                @if (CanEdit && _editKey is null)
+                                                {
+                                                    <span @onclick:stopPropagation @ondblclick:stopPropagation>
+                                                        <OmniButton Class="tree-edit" Size="ComponentSize.Sm" Text="@Texts.Edit"
+                                                                    OnClick="@(_ => BeginEdit(row.Item))" />
+                                                    </span>
+                                                }
                                                 <span class="omni-tree-grid-cell-content">
-                                                    @if (column.Template is not null)
+                                                    @if (Equals(_editKey, row.Key) && column.EditTemplate is not null)
+                                                    {
+                                                        <span inert="@(_validation is not null)" @onclick:stopPropagation @ondblclick:stopPropagation>@column.EditTemplate(_draft!)</span>
+                                                    }
+                                                    else if (column.Template is not null)
                                                     {
                                                         @column.Template(row.Item)
                                                     }
@@ -143,7 +212,11 @@
                                         }
                                         else
                                         {
-                                            @if (column.Template is not null)
+                                            @if (Equals(_editKey, row.Key) && column.EditTemplate is not null)
+                                            {
+                                                <span inert="@(_validation is not null)" @onclick:stopPropagation @ondblclick:stopPropagation>@column.EditTemplate(_draft!)</span>
+                                            }
+                                            else if (column.Template is not null)
                                             {
                                                 @column.Template(row.Item)
                                             }

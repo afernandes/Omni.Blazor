@@ -1,5 +1,6 @@
 using System.Globalization;
 using Omni.Blazor.Components;
+using Omni.Blazor.Models;
 
 namespace Omni.Blazor.Spreadsheet;
 
@@ -13,6 +14,16 @@ public static class GridWorkbookExtensions
         ArgumentNullException.ThrowIfNull(destination);
         var table = await grid.GetExportTableAsync(cancellationToken: cancellationToken);
         WriteTable(table, destination, cancellationToken);
+    }
+
+    /// <summary>Export the full bounded remote preorder after validating all pages.</summary>
+    public static async Task ExportRemoteXlsxAsync<TItem>(this OmniTreeGrid<TItem> grid, Stream destination,
+        OmniItemsProvider<TreeGridExportRow<TItem>> provider,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(destination);
+        WriteTable(await grid.GetRemoteExportTableAsync(provider, cancellationToken: cancellationToken), destination, cancellationToken);
     }
 
     /// <summary>Export the expanded tree with depth and loaded rows beyond the viewport.</summary>
