@@ -150,4 +150,13 @@ public partial class TreeGridPage
     }
 
     private TreeGridActivity[] _activityRoots = [];
+
+    private ValueTask<string?> CheckPlanAsync(IReadOnlyList<TreeGridActivity> changes, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var updated = changes.ToDictionary(item => item.Id);
+        var hours = _activities.Where(item => item.ParentId.HasValue)
+            .Sum(item => updated.GetValueOrDefault(item.Id, item).Hours);
+        return ValueTask.FromResult(hours > 40m ? "O planejamento ultrapassa o limite de 40 horas." : null);
+    }
 }

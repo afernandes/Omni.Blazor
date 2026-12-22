@@ -390,6 +390,12 @@
   <data name="TreeDragRow" xml:space="preserve">
     <value>Arraste para o novo pai</value>
   </data>
+  <data name="TreeViews" xml:space="preserve">
+    <value>Visualizações salvas</value>
+  </data>
+  <data name="TreeViewName" xml:space="preserve">
+    <value>Nome da visualização</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Preencher</value>
   </data>

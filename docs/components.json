@@ -8226,7 +8226,7 @@
           "kind": "parameter",
           "type": "bool",
           "required": false,
-          "summary": "Expose keyboard-accessible ordering, sizing and freezing for uniquely titled columns."
+          "summary": "Expose keyboard-accessible ordering, sizing and freezing for uniquely identified columns."
         },
         {
           "name": "AllowRowDrop",
@@ -8234,6 +8234,13 @@
           "type": "bool",
           "required": false,
           "summary": "Opt into dragging a visible row onto its new parent. Provide an equivalent keyboard action."
+        },
+        {
+          "name": "AllowSavedViews",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Enable named views in browser storage scoped by PreferenceKey. Does not store filters or records."
         },
         {
           "name": "AriaLabel",
@@ -8269,6 +8276,13 @@
           "type": "EventCallback<TreeGridChange<TItem>>",
           "required": false,
           "summary": "Persists a validated structural request. Supply refreshed Items or reload affected remote branches."
+        },
+        {
+          "name": "CheckVersionsAsync",
+          "kind": "parameter",
+          "type": "Func<IReadOnlyDictionary<object, object>, CancellationToken, ValueTask<IReadOnlyCollection<object>>>",
+          "required": false,
+          "summary": "Return conflicting record keys for the original revisions. Recheck atomically during persistence."
         },
         {
           "name": "Children",
@@ -8574,11 +8588,39 @@
           "summary": "Render a subtotal beside each expanded branch with participating values."
         },
         {
+          "name": "SummaryProvider",
+          "kind": "parameter",
+          "type": "Func<TreeGridQuery, CancellationToken, ValueTask<TreeGridSummary>>",
+          "required": false,
+          "summary": "Compute the grand total on the provider's full query. Local branch summaries remain view-scoped."
+        },
+        {
+          "name": "SummaryVersion",
+          "kind": "parameter",
+          "type": "long",
+          "required": false,
+          "summary": "Change this value when external constraints or remote data change."
+        },
+        {
+          "name": "ValidateBatchAsync",
+          "kind": "parameter",
+          "type": "Func<IReadOnlyList<TItem>, CancellationToken, ValueTask<string>>",
+          "required": false,
+          "summary": "Validate all staged rows together. Return a message to retain the draft without committing."
+        },
+        {
           "name": "ValidateEditAsync",
           "kind": "parameter",
           "type": "Func<TItem, CancellationToken, ValueTask<string>>",
           "required": false,
           "summary": "Return a validation message to keep the draft open, or null to allow commit."
+        },
+        {
+          "name": "VersionSelector",
+          "kind": "parameter",
+          "type": "Func<TItem, object>",
+          "required": false,
+          "summary": "Immutable revision token captured at the first edit of a row."
         },
         {
           "name": "ViewportRows",
@@ -8653,12 +8695,55 @@
           "summary": "Horizontal cell alignment."
         },
         {
+          "name": "ColumnId",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Stable identifier for filtering, sorting and layouts. Defaults to Title for existing grids."
+        },
+        {
           "name": "EditTemplate",
           "kind": "slot",
           "type": "RenderFragment<TItem>",
           "contextType": "TItem",
           "required": false,
           "summary": "Inline editor bound to an independent copy of the item."
+        },
+        {
+          "name": "FilterOptions",
+          "kind": "parameter",
+          "type": "IReadOnlyList<object>",
+          "required": false,
+          "summary": "Allowed values for a Select filter."
+        },
+        {
+          "name": "FilterType",
+          "kind": "parameter",
+          "type": "ColumnFilterType",
+          "enumValues": [
+            {
+              "name": "Text",
+              "summary": "Filtro de texto."
+            },
+            {
+              "name": "Number",
+              "summary": "Filtro numérico."
+            },
+            {
+              "name": "Date",
+              "summary": "Filtro de data."
+            },
+            {
+              "name": "Boolean",
+              "summary": "Filtro booleano (sim/não)."
+            },
+            {
+              "name": "Select",
+              "summary": "Filtro de seleção (lista de valores)."
+            }
+          ],
+          "required": false,
+          "summary": "Typed editor used by the analysis panel. Supply matching raw values through Property."
         },
         {
           "name": "IsHierarchyAnchor",

@@ -8,14 +8,21 @@ public partial class OmniTreeGrid<TItem>
     /// <summary>Show per-column filtering, sibling sorting and grouping for the local view.</summary>
     [Parameter] public bool AllowAnalysis { get; set; }
 
-    private FilterDescriptor[] _criteria = [];
-    private readonly Dictionary<string, FilterDescriptor> _filterDrafts = new(StringComparer.Ordinal);
+    private TreeGridFilterGroup[] _criteria = [];
+    private FilterLogic _logic;
+    private readonly Dictionary<string, TreeGridFilterGroup> _drafts = new(StringComparer.Ordinal);
     private bool Filtering => Filter is not null || _criteria.Length != 0;
     private bool CanAnalyze => !IsDisposed && !_committing && _pending.Count == 0 && _editKey is null && !_changing && _searchRows is null && _search is null;
-    private static readonly FilterOperator[] Operators = Enum.GetValues<FilterOperator>();
+    private static readonly object[] TruthOptions = [true, false];
+    private static readonly FilterLogic[] Connectors = [FilterLogic.And, FilterLogic.Or];
 
-    private OmniTreeGridColumn<TItem>? Field(string name) =>
-        _columns.Find(column => column.Title == name && (column.Property is not null || column.TextSelector is not null));
+    private OmniTreeGridColumn<TItem>? Field(string name)
+    {
+        foreach (var column in _columns)
+            if (column.Identity == name && (column.Property is not null || column.TextSelector is not null))
+                return column;
+        return null;
+    }
 
     private object? ReadField(string name, TItem item)
     {
@@ -23,37 +30,62 @@ public partial class OmniTreeGrid<TItem>
         return field?.Property is { } read ? read(item) : field?.GetText(item);
     }
 
-    /// <summary>Combine typed column rules with AND. Names are unique column titles. Distinct values within a rule use OR.</summary>
+    /// <summary>Combine typed column rules with AND. Names are unique column identifiers. Distinct values within a rule use OR.</summary>
     public bool SetColumnFilters(params FilterDescriptor[] filters)
     {
-        if (!CanAnalyze || filters is null || filters.Any(rule => rule is null ||
-            !ValidField(rule.Property) || !Enum.IsDefined(rule.Operator) ||
-            (rule.Operator is FilterOperator.Between or FilterOperator.NotBetween &&
-                (rule.Value is null || rule.SecondValue is null)))) return false;
-        _criteria = filters.Select(rule => rule with { Values = rule.Values?.ToArray() }).ToArray();
-        _filterDrafts.Clear();
-        foreach (var rule in _criteria) _filterDrafts[rule.Property] = rule;
+        if (filters is null || filters.Any(rule => rule is null)) return false;
+        return SetFilterGroups(FilterLogic.And, filters.GroupBy(rule => rule.Property)
+            .Select(group => new TreeGridFilterGroup(FilterLogic.And, group.ToArray())).ToArray());
+    }
+
+    /// <summary>Combine per-column groups with AND or OR. Invalid rules leave the previous query untouched.</summary>
+    public bool SetFilterGroups(FilterLogic logic, params TreeGridFilterGroup[] groups)
+    {
+        if (!CanAnalyze || !Enum.IsDefined(logic) || groups is null || groups.Length > _columns.Count) return false;
+        var fields = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var group in groups)
+        {
+            if (group?.Rules is not { Count: > 0 } || !Enum.IsDefined(group.Logic) ||
+                group.Rules[0] is not { } first || !ValidField(first.Property) || !fields.Add(first.Property)) return false;
+            foreach (var rule in group.Rules)
+                if (rule is null || rule.Property != first.Property || !Enum.IsDefined(rule.Operator) ||
+                    (IsRange(rule) && (rule.Value is null || rule.SecondValue is null))) return false;
+        }
+        _collapsed.Clear();
+        _logic = logic;
+        _criteria = groups.Select(CopyGroup).ToArray();
+        _drafts.Clear();
+        foreach (var group in _criteria) _drafts[group.Rules[0].Property] = group;
         RefreshAnalysis();
         StateHasChanged();
         return true;
     }
 
+    private static TreeGridFilterGroup CopyGroup(TreeGridFilterGroup group) => group with
+    {
+        Rules = group.Rules.Select(rule => rule with { Values = rule.Values?.ToArray() }).ToArray()
+    };
+
     private bool ValidField(string title) => !string.IsNullOrWhiteSpace(title) &&
-        Field(title) is not null && _columns.Count(column => column.Title == title) == 1;
+        Field(title) is not null && _columns.Count(column => column.Identity == title) == 1;
 
     private bool MatchesCriteria(TItem item)
     {
         if (Filter?.Invoke(item) == false) return false;
-        foreach (var rule in _criteria)
+        foreach (var group in _criteria)
         {
-            var actual = ReadField(rule.Property, item);
-            if (rule.Values is { } choices)
+            var actual = ReadField(group.Rules[0].Property, item);
+            bool matched = group.Logic == FilterLogic.And;
+            foreach (var rule in group.Rules)
             {
-                if (!choices.Any(choice => MatchesValue(actual, FilterOperator.Equals, choice, null))) return false;
+                matched = rule.Values is { } choices
+                    ? choices.Any(choice => MatchesValue(actual, FilterOperator.Equals, choice, null))
+                    : MatchesValue(actual, rule.Operator, rule.Value, rule.SecondValue);
+                if (matched == (group.Logic == FilterLogic.Or)) break;
             }
-            else if (!MatchesValue(actual, rule.Operator, rule.Value, rule.SecondValue)) return false;
+            if (matched == (_logic == FilterLogic.Or)) return matched;
         }
-        return true;
+        return _logic == FilterLogic.And;
     }
 
     private bool MatchesValue(object? actual, FilterOperator op, object? expected, object? upper)
@@ -83,18 +115,49 @@ public partial class OmniTreeGrid<TItem>
 
     private void RefreshAnalysis()
     {
+        InvalidateSummary();
         ResetViewport();
         _hierarchy.Filter = _criteria.Length == 0 ? Filter : MatchesCriteria;
-        _hierarchy.SortLevel = _sorts.Length == 0 && _group is null ? LevelComparer : CompareLevel;
+        _hierarchy.SortLevel = _sorts.Length == 0 ? LevelComparer : CompareLevel;
+        _hierarchy.GroupOrder = _groups.Length == 0 ? null : OrderGroups;
+        _hierarchy.ProjectRows = _groups.Length == 0 ? null : ProjectGroups;
         _hierarchy.RefreshView();
     }
 
-    private void ApplyCriterion(string title, bool clear)
+    private static bool IsRange(FilterDescriptor rule) =>
+        rule.Operator is FilterOperator.Between or FilterOperator.NotBetween;
+
+    private static IReadOnlyList<FilterOperator> OperatorsFor(ColumnFilterType type) =>
+        type is ColumnFilterType.Number or ColumnFilterType.Date
+            ? [.. DataFilterOperatorDefaults.For(type), FilterOperator.Between, FilterOperator.NotBetween]
+            : DataFilterOperatorDefaults.For(type);
+
+    private static FilterDescriptor NewRule(OmniTreeGridColumn<TItem> field) =>
+        new(field.Identity, OperatorsFor(field.FilterType)[0], field.FilterType == ColumnFilterType.Text ? "" : null);
+
+    private TreeGridFilterGroup Draft(OmniTreeGridColumn<TItem> field) =>
+        _drafts.GetValueOrDefault(field.Identity) ?? new(FilterLogic.And, [NewRule(field)]);
+
+    private void ChangeRule(OmniTreeGridColumn<TItem> field, int index, FilterDescriptor rule)
     {
-        var next = _criteria.Where(rule => rule.Property != title).ToList();
-        if (!clear) next.Add(_filterDrafts.GetValueOrDefault(title) ?? new(title, FilterOperator.Contains, ""));
-        SetColumnFilters(next.ToArray());
+        var draft = Draft(field);
+        var rules = draft.Rules.ToArray();
+        rules[index] = rule;
+        _drafts[field.Identity] = draft with { Rules = rules };
     }
+
+    private void ApplyCriterion(OmniTreeGridColumn<TItem> field, bool clear)
+    {
+        var title = field.Identity;
+        var next = _criteria.Where(group => group.Rules[0].Property != title).ToList();
+        if (!clear) next.Add(Draft(field));
+        var keep = _drafts.Where(pair => pair.Key != title).ToArray();
+        if (SetFilterGroups(_logic, next.ToArray()))
+            foreach (var pair in keep) _drafts[pair.Key] = pair.Value;
+    }
+
+    private string LogicLabel(FilterLogic logic) => logic == FilterLogic.And ? Texts.And : Texts.Or;
+    private string ChoiceLabel(object value) => value is bool flag ? flag ? Texts.Yes : Texts.No : value?.ToString() ?? "";
 
     private string OperatorLabel(FilterOperator? op) => op switch
     {
@@ -116,14 +179,13 @@ public partial class OmniTreeGrid<TItem>
     };
 
     private SortDescriptor[] _sorts = [];
-    private string? _group;
 
     private bool ValidSorts(SortDescriptor[]? sorts) => sorts is not null && sorts.Length <= _columns.Count &&
         sorts.All(sort => sort is not null && ValidField(sort.Property) &&
             sort.Direction is SortDirection.Ascending or SortDirection.Descending) &&
         ValidNames(sorts.Select(sort => sort.Property).ToArray());
 
-    /// <summary>Sort siblings by ordered column titles, using LevelComparer for ties. An empty array clears sorting.</summary>
+    /// <summary>Sort siblings by ordered column identifiers, using LevelComparer for ties. An empty array clears sorting.</summary>
     public bool SetSorts(params SortDescriptor[] sorts)
     {
         if (!CanAnalyze || !ValidSorts(sorts)) return false;
@@ -149,11 +211,6 @@ public partial class OmniTreeGrid<TItem>
         var fallback = LevelComparer?.Invoke(level);
         return Comparer<TItem>.Create((left, right) =>
         {
-            if (_group is not null)
-            {
-                int group = StringComparer.OrdinalIgnoreCase.Compare(GroupLabel(left), GroupLabel(right));
-                if (group != 0) return group;
-            }
             foreach (var sort in _sorts)
             {
                 var x = ReadField(sort.Property, left);
@@ -166,41 +223,5 @@ public partial class OmniTreeGrid<TItem>
             }
             return fallback?.Compare(left, right) ?? 0;
         });
-    }
-
-    /// <summary>Group siblings independently by displayed field value. Null restores normal sibling order.</summary>
-    public bool GroupByColumn(string? title)
-    {
-        if (!CanAnalyze || (title is not null && !ValidField(title))) return false;
-        _group = title;
-        RefreshAnalysis();
-        StateHasChanged();
-        return true;
-    }
-
-    private string GroupLabel(TItem item) => Convert.ToString(ReadField(_group!, item), FormattingCulture) ?? "";
-
-    private Dictionary<int, (string Label, int Count)>? GroupStarts()
-    {
-        if (_group is null || _searchRows is not null) return null;
-        var groups = new Dictionary<int, (string Label, int Count)>();
-        var path = new List<int>();
-        foreach (var row in Rows)
-        {
-            if (path.Count > row.Level + 1) path.RemoveRange(row.Level + 1, path.Count - row.Level - 1);
-            var label = GroupLabel(row.Item);
-            if (path.Count == row.Level || !StringComparer.OrdinalIgnoreCase.Equals(groups[path[row.Level]].Label, label))
-            {
-                if (path.Count == row.Level) path.Add(row.Index);
-                else path[row.Level] = row.Index;
-                groups[row.Index] = (label, 1);
-            }
-            else
-            {
-                int start = path[row.Level];
-                groups[start] = (label, groups[start].Count + 1);
-            }
-        }
-        return groups;
     }
 }

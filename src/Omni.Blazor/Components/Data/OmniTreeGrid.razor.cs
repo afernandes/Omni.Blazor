@@ -206,9 +206,19 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             .WithChangeHandler(() => { _selectedKeys = new(SelectedKeys ?? []); })
             .Attach();
 
+        RegisterParameter<(Delegate?, long)>(nameof(SummaryProvider))
+            .WithParameter(() => (SummaryProvider, SummaryVersion))
+            .WithChangeHandler(InvalidateSummary)
+            .Attach();
+
         RegisterParameter<Delegate?>(nameof(SearchProvider))
             .WithParameter(() => SearchProvider)
             .WithChangeHandler(ClearSearch)
+            .Attach();
+
+        RegisterParameter<(string?, bool)>(nameof(AllowSavedViews))
+            .WithParameter(() => (PreferenceKey, AllowSavedViews))
+            .WithChangeHandler(ResetViews)
             .Attach();
 
         RegisterParameter<string?>(nameof(PreferenceKey))
@@ -244,6 +254,8 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             await _keys.AttachAsync(DataModule, "mountTreeGridKeys", Element, _receiver);
         }
         await SynchronizePreferencesAsync();
+        await RestoreViewsAsync();
+        await LoadSummaryAsync();
         if (_resetScroll && !IsDisposed)
         {
             _resetScroll = false;
@@ -308,6 +320,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     private void InvalidateTransientState()
     {
+        _collapsed.Clear();
         ClearSearch();
         if (!_committing)
         {

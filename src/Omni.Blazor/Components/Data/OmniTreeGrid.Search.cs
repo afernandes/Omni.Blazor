@@ -18,6 +18,7 @@ public partial class OmniTreeGrid<TItem>
         _searchRows = null;
         _searchFailed = false;
         _query = null;
+        InvalidateSummary();
         previous?.Cancel();
     }
 

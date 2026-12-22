@@ -147,3 +147,22 @@
 .tree-analysis .tree-column-tools ::deep > * {
     max-inline-size: 100%;
 }
+
+.omni-tree-grid-row[data-conflict] {
+    outline: 2px solid var(--omni-danger);
+    outline-offset: -2px;
+}
+
+.tree-analysis .tree-column-tools {
+    row-gap: .625rem;
+}
+
+.tree-analysis .tree-column-tools ::deep .tree-group[aria-pressed="true"] {
+    outline: 2px solid var(--omni-accent);
+    outline-offset: 2px;
+}
+
+.tree-views [role="status"]:not(:empty) {
+    display: block;
+    padding: .5rem;
+}
