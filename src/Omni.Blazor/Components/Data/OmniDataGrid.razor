@@ -1873,13 +1873,7 @@
         object? raw = FilterKey(col, item);
         if (f.Values is { } keys) return keys.Contains(raw ?? (col.ShowFilterCounts ? string.Empty : null!));
         if (col.FilterType == ColumnFilterType.Date)
-            raw = raw switch
-            {
-                DateOnly day => day.ToDateTime(TimeOnly.MinValue),
-                DateTimeOffset stamp => stamp.Date,
-                DateTime stamp => stamp.Date,
-                _ => raw
-            };
+            raw = GridFilterRules.DateValue(raw);
         if (raw is null && !Unary(f.Operator)) return false;
         return f.Operator switch
         {

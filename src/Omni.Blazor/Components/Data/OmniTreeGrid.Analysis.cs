@@ -74,13 +74,17 @@ public partial class OmniTreeGrid<TItem>
         if (Filter?.Invoke(item) == false) return false;
         foreach (var group in _criteria)
         {
-            var actual = ReadField(group.Rules[0].Property, item);
+            var name = group.Rules[0].Property;
+            var actual = ReadField(name, item);
+            bool date = Field(name)?.FilterType == ColumnFilterType.Date;
+            if (date) actual = GridFilterRules.DateValue(actual);
             bool matched = group.Logic == FilterLogic.And;
             foreach (var rule in group.Rules)
             {
                 matched = rule.Values is { } choices
                     ? choices.Any(choice => MatchesValue(actual, FilterOperator.Equals, choice, null))
-                    : MatchesValue(actual, rule.Operator, rule.Value, rule.SecondValue);
+                    : MatchesValue(actual, rule.Operator, date ? GridFilterRules.DateValue(rule.Value) : rule.Value,
+                        date ? GridFilterRules.DateValue(rule.SecondValue) : rule.SecondValue);
                 if (matched == (group.Logic == FilterLogic.Or)) break;
             }
             if (matched == (_logic == FilterLogic.Or)) return matched;
@@ -134,9 +138,7 @@ public partial class OmniTreeGrid<TItem>
         rule.Operator is FilterOperator.Between or FilterOperator.NotBetween;
 
     private static IReadOnlyList<FilterOperator> OperatorsFor(ColumnFilterType type) =>
-        type is ColumnFilterType.Number or ColumnFilterType.Date
-            ? [.. DataFilterOperatorDefaults.For(type), FilterOperator.Between, FilterOperator.NotBetween]
-            : DataFilterOperatorDefaults.For(type);
+        GridFilterRules.Operators(type);
 
     private static FilterDescriptor NewRule(OmniTreeGridColumn<TItem> field) =>
         new(field.Identity, OperatorsFor(field.FilterType)[0], field.FilterType == ColumnFilterType.Text ? "" : null);

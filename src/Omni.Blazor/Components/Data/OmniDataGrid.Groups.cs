@@ -6,6 +6,10 @@ public partial class OmniDataGrid<TItem>
 {
     private List<GroupNode>? _serverGroups;
 
+    private static IReadOnlyDictionary<string, object?>? SnapshotAggregates(IReadOnlyDictionary<string, object?>? values)
+        => values is null ? null : new Dictionary<string, object?>(values,
+            values is Dictionary<string, object?> map ? map.Comparer : StringComparer.Ordinal);
+
     private string[] GroupProperties() => IsGroupMode
         ? [.. _groupLevels.Select(level => level.Column.ResolvedPropertyName)] : [];
 
@@ -40,7 +44,7 @@ public partial class OmniDataGrid<TItem>
                     if (group.Items.Count != 0 || group.Children is { Count: > 0 } || group.TotalCount is not > 0)
                         throw new InvalidOperationException("Deferred groups require a count and no materialized contents.");
                     result.Add(new GroupNode(spec.Column, group.Key, group.TotalCount.Value, level, [],
-                        null, spec.Interval, IsNestedLevel(level), true, group.Aggregates, path, true));
+                        null, spec.Interval, IsNestedLevel(level), true, SnapshotAggregates(group.Aggregates), path, true));
                     continue;
                 }
                 bool leaf = level == _groupLevels.Count - 1;
@@ -49,8 +53,11 @@ public partial class OmniDataGrid<TItem>
                 if (leaf && (rows -= group.Items.Count) < 0)
                     throw new InvalidOperationException("Group rows exceed the requested window.");
                 var children = leaf ? null : ReadLevel(group.Children!, level + 1, path);
-                result.Add(new GroupNode(spec.Column, group.Key, group.TotalCount ?? group.Items.Count,
-                    level, group.Items, children, spec.Interval, IsNestedLevel(level), true, group.Aggregates, path));
+                int represented = Math.Max(group.Items.Count, children?.Sum(child => child.Count) ?? 0);
+                if (group.TotalCount < represented)
+                    throw new InvalidOperationException("Group total cannot be smaller than its children.");
+                result.Add(new GroupNode(spec.Column, group.Key, group.TotalCount ?? represented,
+                    level, group.Items, children, spec.Interval, IsNestedLevel(level), true, SnapshotAggregates(group.Aggregates), path));
             }
             return result;
         }

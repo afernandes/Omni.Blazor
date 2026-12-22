@@ -182,7 +182,7 @@ public partial class OmniDataGrid<TItem>
                 }
                 SynchronizeKeyboardRowIndex();
             }
-            _serverAggregates = page.Aggregates;
+            _serverAggregates = SnapshotAggregates(page.Aggregates);
             _allGroups = null;
             return null;
         }
@@ -282,5 +282,20 @@ public partial class OmniDataGrid<TItem>
             Selection.RemoveWhere(current => SameIdentity(current, item));
         if (selected) Selection.Add(item);
         else if (!RemoteVirtualize) Selection.Remove(item);
+    }
+
+    /// <summary>Capture filters, grouping and ordering for a flat window. Use top zero for query-only operations. Expanded paths are specific to screen loads.</summary>
+    public GridState<TItem> CaptureQuery(int skip, int top)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(skip);
+        ArgumentOutOfRangeException.ThrowIfNegative(top);
+        var sorts = _sorts.Where(sort => sort.Dir != SortDirection.None)
+            .Select(sort => new SortDescriptor(sort.Col.ResolvedPropertyName, sort.Dir)).ToArray();
+        return new(skip, top, GridFilterRules.Search(_search), Array.AsReadOnly(sorts),
+            Array.AsReadOnly(_filters.Values.ToArray()), Array.AsReadOnly(GroupProperties()))
+        {
+            GroupLevels = Array.AsReadOnly(QueryGroups()),
+            AdvancedFilter = _lastAdvanced
+        };
     }
 }

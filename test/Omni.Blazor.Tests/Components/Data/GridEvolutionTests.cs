@@ -474,7 +474,7 @@ public sealed class GridEvolutionTests : TestContextBase
             last = state;
             var depth = state.ExpandedGroupPaths.Count;
             GroupResult<int> child = new("B", 7, depth == 2 ? [42] : []) { Deferred = depth < 2, TotalCount = 1 };
-            GroupResult<int> parent = new("A", "X", [], depth == 0 ? null : [child]) { Deferred = depth == 0, TotalCount = 1 };
+            GroupResult<int> parent = new("A", "X", [], depth == 0 ? null : [child]) { Deferred = depth == 0, TotalCount = depth == 0 ? 1 : null };
             return ValueTask.FromResult(new GridLoadResult<int>(depth == 2 ? [42] : [], 1, [parent]));
         }).Add(g => g.AllowGrouping, true).Add(g => g.Columns, columns));
         await grid.InvokeAsync(() => grid.Instance.GroupByAsync("A"));
@@ -482,6 +482,7 @@ public sealed class GridEvolutionTests : TestContextBase
         Assert.Equal("false", grid.Find(".omni-grid-group-toggle").GetAttribute("aria-expanded"));
         grid.Find(".omni-grid-group-toggle").Click();
         Assert.Equal("X", Assert.Single(Assert.Single(last!.ExpandedGroupPaths)));
+        Assert.Equal("1", grid.Find(".omni-grid-group-count").TextContent);
         grid.FindAll(".omni-grid-group-toggle")[1].Click();
         Assert.Equal(new object[] { "X", 7 }, last.ExpandedGroupPaths[1]);
         Assert.Contains("42", grid.Find("tbody").TextContent);
@@ -663,5 +664,55 @@ public sealed class GridEvolutionTests : TestContextBase
         Assert.Contains("/Count 2", pdf);
         Assert.Contains("/FontFile2", pdf);
         Assert.Contains("<0394>", pdf);
+    }
+
+    [Fact]
+    public void Matches_LargeDecimalAndInteger_PreservesExactBoundaries()
+    {
+        const decimal amount = 9007199254740992.01m;
+        Assert.False(DataFilterEvaluator.Matches(amount, FilterOperator.Equals, amount + .01m));
+        Assert.True(DataFilterEvaluator.Matches(amount, FilterOperator.LessThan, amount + .01m));
+        Assert.False(DataFilterEvaluator.Matches(amount, FilterOperator.Between, amount + .01m, amount + 1m));
+        Assert.False(DataFilterEvaluator.Matches(9007199254740992L, FilterOperator.Equals, 9007199254740993L));
+    }
+
+    [Fact]
+    public async Task CaptureQuery_DefaultRangeAndExport_SharesCriteriaWithoutExposingColumnState()
+    {
+        var requests = new List<GridState<int>>();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.DataProvider, (state, _) =>
+        {
+            requests.Add(state);
+            return ValueTask.FromResult(new GridLoadResult<int>([3], 1));
+        }).Add(g => g.AllowColumnFilter, true).Add(g => g.Columns, Column(ColumnFilterType.Number)));
+        await grid.InvokeAsync(() => grid.Instance.ApplyViewStateAsync(grid.Instance.CaptureViewState() with
+        {
+            Search = "  token  ",
+            Filters = [new("N", FilterOperator.Between, "2", "4")]
+        }));
+        var query = grid.Instance.CaptureQuery(5, 10);
+        Assert.Equal(5, query.Skip);
+        Assert.Equal("token", query.Search);
+        Assert.Equal(4m, Assert.Single(query.Filters).SecondValue);
+        Assert.Equal(query.Filters, requests.Last().Filters);
+        Assert.Throws<NotSupportedException>(() => ((IList<FilterDescriptor>)query.Filters).Clear());
+        using var stream = new MemoryStream();
+        await grid.InvokeAsync(() => grid.Instance.ExportXlsxAsync(stream));
+        Assert.Equal(query.Filters, requests.Last().Filters);
+        Assert.Equal(0, requests.Last().Skip);
+        Assert.Throws<ArgumentOutOfRangeException>(() => grid.Instance.CaptureQuery(0, -1));
+    }
+
+    [Fact]
+    public void ServerTotals_MutatedProviderDictionary_RetainsCompletedSnapshot()
+    {
+        var totals = new Dictionary<string, object?> { ["N"] = 777m };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.DataProvider, (_, _) =>
+            ValueTask.FromResult(new GridLoadResult<int>([1], 1, Aggregates: totals)))
+            .Add(g => g.Columns, Column(ColumnFilterType.Number)).Add(g => g.ShowAggregateRow, true));
+        grid.WaitForAssertion(() => Assert.Contains("777", grid.Find("tfoot").TextContent));
+        totals.Clear();
+        grid.Render();
+        Assert.Contains("777", grid.Find("tfoot").TextContent);
     }
 }
