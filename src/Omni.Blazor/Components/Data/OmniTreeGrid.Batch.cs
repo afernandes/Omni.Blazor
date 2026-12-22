@@ -26,7 +26,7 @@ public partial class OmniTreeGrid<TItem>
     private readonly Dictionary<object, TItem> _pending = [];
     private readonly List<(object Key, TItem? Before, bool Existed, TItem After, object? Version)> _history = [];
     private int _cursor;
-    private bool BatchBusy => _batchValidation is not null || _committing || _changing || _editKey is not null || IsDisposed;
+    private bool BatchBusy => UnconfirmedOperation.HasValue || _conflicts.Count > 0 || _batchValidation is not null || _committing || _changing || _editKey is not null || IsDisposed;
     private TItem Presented(HierarchyRow<TItem> row) => _pending.TryGetValue(row.Key, out var value) ? value : row.Item;
 
     /// <summary>Number of distinct staged records.</summary>
@@ -74,6 +74,9 @@ public partial class OmniTreeGrid<TItem>
 
     private void ResetBatchFeedback()
     {
+        Issues = [];
+        _conflicts.Clear();
+        _localFields.Clear();
         _batchError = null;
         ConflictingKeys = [];
     }
@@ -84,6 +87,8 @@ public partial class OmniTreeGrid<TItem>
         _batchValidation = null;
         validation?.Cancel();
         _versions.Clear();
+        _originals.Clear();
+        _ancestors.Clear();
         ResetBatchFeedback();
         _pending.Clear();
         _history.Clear();
@@ -93,7 +98,7 @@ public partial class OmniTreeGrid<TItem>
     /// <summary>Discard the current draft and all staged changes before persistence.</summary>
     public void CancelBatch()
     {
-        if (_committing || IsDisposed) return;
+        if (_committing || UnconfirmedOperation.HasValue || IsDisposed) return;
         DiscardEdit();
         ClearBatch();
         StateHasChanged();
@@ -102,7 +107,9 @@ public partial class OmniTreeGrid<TItem>
     /// <summary>Send independent copies to BatchUpdated. A failure preserves staged changes for retry.</summary>
     public async Task<bool> CommitBatchAsync()
     {
-        if (BatchBusy || !BatchUpdated.HasDelegate || EditCopy is null || _pending.Count == 0) return false;
+        if (CommitProvider is not null && BatchUpdated.HasDelegate)
+            throw new InvalidOperationException("Choose one batch persistence callback.");
+        if (BatchBusy || !Staging || EditCopy is null || _pending.Count == 0) return false;
         var keys = _pending.Keys.ToArray();
         var changes = new List<TItem>(_pending.Count);
         foreach (var (key, item) in _pending)
@@ -143,9 +150,8 @@ public partial class OmniTreeGrid<TItem>
             }
             if (changes.Where((item, index) => !Equals(_hierarchy.GetKey(item), keys[index])).Any())
                 throw new InvalidOperationException("Batch validation changed a record key.");
-            _batchValidation = null;
             _committing = true;
-            await BatchUpdated.InvokeAsync(changes.AsReadOnly());
+            if (!await PersistAsync(changes.AsReadOnly(), source.Token)) return false;
             ClearBatch();
             return true;
         }

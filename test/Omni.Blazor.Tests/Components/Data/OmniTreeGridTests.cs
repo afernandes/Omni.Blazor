@@ -1563,4 +1563,78 @@ public class OmniTreeGridTests : TestContextBase
         grid.WaitForAssertion(() => Assert.Equal("70", grid.Find(".tree-group-total").TextContent));
         Assert.Equal("50", grid.Find(".tree-subtotal").TextContent);
     }
+
+    [Fact]
+    public async Task ResolveConflict_FieldChoice_RebasesOnCurrentVersion()
+    {
+        int writes = 0;
+        RenderFragment columns = builder =>
+        {
+            builder.OpenComponent<OmniTreeGridColumn<Node>>(0);
+            builder.AddAttribute(1, "Title", "Name");
+            builder.AddAttribute(2, "Property", (Func<Node, object>)(node => node.Name));
+            builder.AddAttribute(3, "MergeField", (Func<Node, Node, Node>)((row, local) => row with { Name = local.Name }));
+            builder.CloseComponent();
+        };
+        var grid = Render<OmniTreeGrid<Node>>(p => p.Add(g => g.Items, CreateTree()).Add(g => g.Columns, columns)
+            .Add(g => g.KeySelector, node => node.Id).Add(g => g.EditCopy, node => node with { })
+            .Add(g => g.VersionSelector, node => node.Name)
+            .Add(g => g.CommitProvider, (request, token) =>
+            {
+                if (++writes == 1) return ValueTask.FromResult(new TreeGridCommitResult<Node>(
+                    TreeGridCommitStatus.Conflict, Conflicts: [new("root", "remote")]));
+                Assert.Equal("remote", request.Versions["root"]);
+                Assert.Equal("Raiz", request.Items.Single().Name);
+                return ValueTask.FromResult(new TreeGridCommitResult<Node>(TreeGridCommitStatus.Committed));
+            }));
+        grid.Find(".tree-edit").Click();
+        grid.Find(".tree-save").Click();
+        grid.Find(".tree-commit").Click();
+        Assert.Contains("remote", grid.Find(".tree-resolution").TextContent);
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.CommitBatchAsync()));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ResolveConflict("root", "Name")));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.CommitBatchAsync()));
+        Assert.Equal(2, writes);
+    }
+
+    [Fact]
+    public async Task CommitProvider_LostReply_BlocksRetryUntilReconciled()
+    {
+        Guid id = default;
+        int writes = 0;
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.EditCopy, x => x with { })
+            .Add(g => g.CommitProvider, (request, token) =>
+            {
+                writes++;
+                id = request.OperationId;
+                throw new IOException();
+            }));
+        grid.Find(".tree-edit").Click();
+        grid.Find(".tree-save").Click();
+        grid.Find(".tree-commit").Click();
+        Assert.Equal(id, grid.Instance.UnconfirmedOperation);
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.CommitBatchAsync()));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.ReconcileBatch(Guid.NewGuid(), true)));
+        Assert.Equal(1, writes);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ReconcileBatch(id, true)));
+        Assert.Equal(0, grid.Instance.PendingCount);
+    }
+
+    [Fact]
+    public async Task CommitProvider_FieldFailure_ReopensBranchAndDescribesCell()
+    {
+        var roots = CreateTree();
+        var grid = RenderGrid(roots, p => p.Add(g => g.Children, x => x.Children)
+            .Add(g => g.InitiallyExpanded, x => x.Id == "root").Add(g => g.EditCopy, x => x with { })
+            .Add(g => g.CommitProvider, (request, token) => ValueTask.FromResult(new TreeGridCommitResult<Node>(
+                TreeGridCommitStatus.Rejected, Issues: [new(request.Items.Single().Id, "Nome", "Invalid name")]))));
+        grid.FindAll(".tree-edit")[1].Click();
+        grid.Find(".tree-save").Click();
+        await grid.InvokeAsync(() => grid.Instance.CollapseAsync(roots.First()));
+        grid.Find(".tree-commit").Click();
+        grid.WaitForAssertion(() => Assert.Equal(3, grid.Instance.VisibleRowCount));
+        var cell = grid.Find("td[aria-invalid=true]");
+        Assert.Contains("Invalid name", grid.Find("#" + cell.GetAttribute("aria-describedby")).TextContent);
+        Assert.Equal(1, grid.Instance.PendingCount);
+    }
 }

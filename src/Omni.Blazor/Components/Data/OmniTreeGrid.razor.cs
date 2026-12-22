@@ -330,7 +330,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     {
         _collapsed.Clear();
         ClearSearch();
-        if (!_committing)
+        if (!_committing && !UnconfirmedOperation.HasValue)
         {
             DiscardEdit();
             ClearBatch();

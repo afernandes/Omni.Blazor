@@ -259,6 +259,18 @@ public static class OmniTranslationKeys
     public const string TreeViews = nameof(OmniTexts.TreeViews);
     /// <summary>Translation key for <see cref="OmniTexts.TreeViewName"/>.</summary>
     public const string TreeViewName = nameof(OmniTexts.TreeViewName);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeOriginal"/>.</summary>
+    public const string TreeOriginal = nameof(OmniTexts.TreeOriginal);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeLocal"/>.</summary>
+    public const string TreeLocal = nameof(OmniTexts.TreeLocal);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeServer"/>.</summary>
+    public const string TreeServer = nameof(OmniTexts.TreeServer);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeDefault"/>.</summary>
+    public const string TreeDefault = nameof(OmniTexts.TreeDefault);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeFit"/>.</summary>
+    public const string TreeFit = nameof(OmniTexts.TreeFit);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeShow"/>.</summary>
+    public const string TreeShow = nameof(OmniTexts.TreeShow);
     /// <summary>Translation key for <see cref="OmniTexts.SheetFill"/>.</summary>
     public const string SheetFill = nameof(OmniTexts.SheetFill);
     /// <summary>Translation key for <see cref="OmniTexts.SheetMerge"/>.</summary>
@@ -1227,6 +1239,12 @@ public static class OmniTranslationKeys
         TreeDragRow,
         TreeViews,
         TreeViewName,
+        TreeOriginal,
+        TreeLocal,
+        TreeServer,
+        TreeDefault,
+        TreeFit,
+        TreeShow,
         SheetFill,
         SheetMerge,
         SheetGeneral,
@@ -1778,6 +1796,12 @@ public static class OmniTranslationKeys
         "TreeDragRow",
         "TreeViews",
         "TreeViewName",
+        "TreeOriginal",
+        "TreeLocal",
+        "TreeServer",
+        "TreeDefault",
+        "TreeFit",
+        "TreeShow",
         "SheetFill",
         "SheetMerge",
         "SheetGeneral",

@@ -176,24 +176,54 @@
             @if (_search is not null) { <span role="status">@Texts.Searching</span> }
             @if (_searchFailed) { <span role="alert">@Texts.SearchFailed</span> }
         }
-        @if (_history.Count > 0)
+        @foreach (var conflict in _conflicts)
+        {
+            var id = conflict.Key;
+            <fieldset @key="id" class="tree-resolution">
+                <legend>@Texts.DataGridFormConflict · @id</legend>
+                @foreach (var field in _columns)
+                {
+                    var local = _localFields.Contains((id, field.Identity));
+                    <div class="tree-column-tools" @key="field">
+                        <strong>@field.Title</strong>
+                        <span>@Texts.TreeOriginal · @field.GetText(_originals[id])</span>
+                        <OmniButton Size="ComponentSize.Sm" Text="@($"{Texts.TreeLocal} · {field.GetText(_pending[id])}")"
+                                    Disabled="@(field.MergeField is null)" aria-pressed="@(local ? "true" : "false")"
+                                    OnClick="@(_ => ChooseField(id, field.Identity, true))" />
+                        <OmniButton Size="ComponentSize.Sm" Text="@($"{Texts.TreeServer} · {field.GetText(conflict.Value)}")"
+                                    aria-pressed="@(local ? "false" : "true")" OnClick="@(_ => ChooseField(id, field.Identity, false))" />
+                    </div>
+                }
+                <OmniButton Class="tree-resolve" Text="@Texts.Apply" Disabled="@(VersionSelector is null)"
+                            OnClick="@(_ => ResolveConflict(id, _localFields.Where(x => Equals(x.Key, id)).Select(x => x.Field).ToArray()))" />
+            </fieldset>
+        }
+        @if (_history.Count > 0 || PendingCount > 0)
         {
             <div class="tree-edit-actions">
                 @if (_batchError is not null)
                 {
                     <span role="alert">@_batchError</span>
                 }
+                @for (int issueIndex = 0; issueIndex < Issues.Count; issueIndex++)
+                {
+                    var issue = Issues[issueIndex];
+                    <span id="@($"{_issueId}-{issueIndex}")">
+                        <OmniButton Class="tree-issue" Text="@($"{issue.Key} · {issue.Field} · {issue.Message}")"
+                                    OnClick="@(_ => NavigateToIssueAsync(issue))" />
+                    </span>
+                }
                 <OmniButton Class="tree-undo" Text="@Texts.Undo" Disabled="@(BatchBusy || _cursor == 0)" OnClick="@(_ => UndoEdit())" />
                 <OmniButton Class="tree-redo" Text="@Texts.RedoAction" Disabled="@(BatchBusy || _cursor == _history.Count)" OnClick="@(_ => RedoEdit())" />
                 <OmniButton Class="tree-commit" Text="@($"{Texts.Save} ({PendingCount})")" Disabled="@(BatchBusy || PendingCount == 0)"
                             OnClick="@(_ => CommitBatchAsync())" />
-                <OmniButton Class="tree-discard" Text="@Texts.Cancel" Disabled="@_committing" OnClick="@(_ => CancelBatch())" />
+                <OmniButton Class="tree-discard" Text="@Texts.Cancel" Disabled="@(_committing || UnconfirmedOperation.HasValue)" OnClick="@(_ => CancelBatch())" />
             </div>
         }
         @if (_editKey is not null)
         {
             <div class="tree-edit-actions">
-                <OmniButton Class="tree-save" Text="@(BatchUpdated.HasDelegate ? Texts.Apply : Texts.Save)" Disabled="@(_committing || _validation is not null)"
+                <OmniButton Class="tree-save" Text="@(Staging ? Texts.Apply : Texts.Save)" Disabled="@(_committing || _validation is not null)"
                             OnClick="@(_ => SaveEditAsync())" />
                 <OmniButton Class="tree-cancel" Text="@Texts.Cancel" Disabled="@_committing" OnClick="@(_ => CancelEdit())" />
                 @if (_editError is not null)
@@ -278,7 +308,8 @@
                                 @foreach (var column in columns)
                                 {
                                     var isAnchor = ReferenceEquals(column, anchor);
-                                    <td @key="column" @onkeydown:stopPropagation
+                                    var issueLink = IssueLink(row.Key, column.Identity, isAnchor);
+                                    <td @key="column" aria-invalid="@(issueLink is null ? null : "true")" aria-describedby="@issueLink" @onkeydown:stopPropagation
                                         data-pinned="@(sticky?.ContainsKey(column) == true ? "true" : null)"
                                         style="@sticky?.GetValueOrDefault(column)"
                                         role="gridcell"

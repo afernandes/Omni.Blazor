@@ -15,7 +15,7 @@ public partial class OmniTreeGrid<TItem>
     private object? _editKey;
     private TItem? _draft;
     private bool _committing;
-    private bool CanEdit => EditCopy is not null && (RowUpdated.HasDelegate || BatchUpdated.HasDelegate) && _searchRows is null && _search is null;
+    private bool CanEdit => EditCopy is not null && (RowUpdated.HasDelegate || Staging) && _searchRows is null && _search is null;
 
     private int RowIndex(object key)
     {
@@ -35,7 +35,8 @@ public partial class OmniTreeGrid<TItem>
         var copy = EditCopy!(original);
         if (copy is null || ReferenceEquals(copy, original) || !Equals(row.Key, _hierarchy.GetKey(copy)))
             throw new InvalidOperationException("EditCopy must return an independent copy with the original key.");
-        _editVersion = BatchUpdated.HasDelegate ? VersionSelector?.Invoke(row.Item) : null;
+        if (CommitProvider is not null) RememberRow(index);
+        _editVersion = Staging ? VersionSelector?.Invoke(row.Item) : null;
         _draft = copy;
         _editKey = row.Key;
         StateHasChanged();
@@ -129,7 +130,7 @@ public partial class OmniTreeGrid<TItem>
                 return false;
             }
             _committing = true;
-            if (BatchUpdated.HasDelegate) Stage(key, snapshot);
+            if (Staging) Stage(key, snapshot);
             else await RowUpdated.InvokeAsync(snapshot);
             _editKey = null;
             _draft = default;
