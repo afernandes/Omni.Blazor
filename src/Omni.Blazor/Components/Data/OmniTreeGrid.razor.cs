@@ -297,16 +297,29 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     public Task CollapseAllAsync() => _hierarchy.CollapseAllAsync();
 
     /// <summary>Clears all lazy caches and rebuilds the hierarchy.</summary>
-    public Task ReloadAsync() => _hierarchy.ReloadAsync();
+    public Task ReloadAsync()
+    {
+        InvalidateTransientState();
+        return _hierarchy.ReloadAsync();
+    }
 
     /// <summary>Evicts and reloads one expanded item's lazy children.</summary>
     public Task ReloadAsync(TItem item, CancellationToken cancellationToken = default)
-        => _hierarchy.ReloadAsync(item, cancellationToken);
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        InvalidateTransientState();
+        return _hierarchy.ReloadAsync(item, cancellationToken);
+    }
 
-    private void ResetData()
+    private void InvalidateTransientState()
     {
         ClearSearch();
         if (!_committing) DiscardEdit();
+    }
+
+    private void ResetData()
+    {
+        InvalidateTransientState();
         ResetViewport();
         ConfigureHierarchy();
         _hierarchy.ResetData(Items, ExpandedKeys, InitiallyExpanded);
@@ -437,7 +450,11 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     private async Task RefreshAsync()
     {
         if (IsDisposed) return;
-        await InvokeAsync(StateHasChanged);
+        await InvokeAsync(async () =>
+        {
+            await InheritRemoteSelectionAsync();
+            if (!IsDisposed) StateHasChanged();
+        });
     }
 
     private async Task NotifyExpandedAsync(IReadOnlyCollection<object> snapshot)

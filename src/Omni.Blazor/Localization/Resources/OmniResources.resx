@@ -381,6 +381,15 @@
   <data name="TreeWiden" xml:space="preserve">
     <value>Aumentar largura</value>
   </data>
+  <data name="TreeDragColumn" xml:space="preserve">
+    <value>Arraste para reordenar a coluna</value>
+  </data>
+  <data name="TreeDragWidth" xml:space="preserve">
+    <value>Arraste para ajustar a largura</value>
+  </data>
+  <data name="TreeDragRow" xml:space="preserve">
+    <value>Arraste para o novo pai</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Preencher</value>
   </data>

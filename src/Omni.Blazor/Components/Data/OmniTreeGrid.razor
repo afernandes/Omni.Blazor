@@ -7,7 +7,9 @@
 
 @{
     var columns = VisibleColumns;
+    var configurable = AllowColumnSettings && columns.Count > 0 && ValidNames(columns.Select(x => x.Title ?? "").ToArray());
     var sticky = StickyOffsets(columns);
+    var partialBranches = PartialBranches();
     var anchor = columns.FirstOrDefault(column => column.IsHierarchyAnchor) ?? columns.FirstOrDefault();
 }
 
@@ -19,7 +21,7 @@
              @attributes="Attributes">
         <div class="omni-tree-grid-column-registration" aria-hidden="true">@Columns</div>
 
-        @if (AllowColumnSettings && columns.Count > 0 && ValidNames(columns.Select(x => x.Title ?? "").ToArray()))
+        @if (configurable)
         {
             <details class="tree-settings">
                 <summary>@Texts.TreeColumns</summary>
@@ -48,7 +50,7 @@
         @if (SearchProvider is not null)
         {
             <OmniTextBox Value="@_query" Placeholder="@Texts.SearchPlaceholder" aria-label="@Texts.SearchPlaceholder"
-                         Disabled="@(_editKey is not null)" ValueChanged="@(value => SearchAsync(value))" Clearable />
+                         Disabled="@(_changing || _editKey is not null)" ValueChanged="@(value => SearchAsync(value))" Clearable />
             @if (_search is not null) { <span role="status">@Texts.Searching</span> }
             @if (_searchFailed) { <span role="alert">@Texts.SearchFailed</span> }
         }
@@ -81,12 +83,20 @@
                     <tr>
                         @foreach (var column in columns)
                         {
-                            <th @key="column"
+                            <th @key="column" data-tree-title="@(configurable ? column.Title : null)"
                                 data-pinned="@(sticky?.ContainsKey(column) == true ? "true" : null)"
                                 style="@sticky?.GetValueOrDefault(column)"
                                 scope="col"
                                 class="@column.AlignmentClass">
+                                @if (configurable)
+                                {
+                                    <span class="tree-grip" data-tree-drag="order" aria-hidden="true" title="@Texts.TreeDragColumn"></span>
+                                }
                                 @column.Title
+                                @if (configurable)
+                                {
+                                    <span class="tree-grip tree-resize" data-tree-drag="width" aria-hidden="true" title="@Texts.TreeDragWidth"></span>
+                                }
                             </th>
                         }
                     </tr>
@@ -117,7 +127,7 @@
                         @for (int i = Start; i < End; i++)
                         {
                             var row = Rows[i];
-                            <tr @key="row.Key" data-tree-index="@row.Index" aria-rowindex="@(Windowed ? row.Index + 2 : null)"
+                            <tr @key="row.Key" data-tree-index="@row.Index" data-tree-version="@(CanDragRows ? _hierarchy.Revision : null)" aria-rowindex="@(Windowed ? row.Index + 2 : null)"
                                 class="@RowCss(row)"
                                 role="row"
                                 aria-level="@(row.Level + 1)"
@@ -139,13 +149,25 @@
                                         @if (isAnchor)
                                         {
                                             <div class="omni-tree-grid-anchor">
+                                                @if (CanDragRows)
+                                                {
+                                                    <span class="tree-grip" data-tree-drag="parent" aria-hidden="true"
+                                                          title="@Texts.TreeDragRow" @onclick:stopPropagation></span>
+                                                }
                                                 <span class="omni-tree-grid-indent"
                                                       style="@($"width:{row.Level * Math.Max(8, IndentSize)}px")"></span>
                                                 @if (Multiple)
                                                 {
                                                     <span @onclick:stopPropagation @ondblclick:stopPropagation>
-                                                        <OmniCheckBox Value="@IsSelected(row.Item)" AriaLabel="@($"{Texts.Select} {column.GetText(row.Item)}")"
-                                                                      ValueChanged="@(_ => SelectAsync(row.Item))" />
+                                                        @{
+                                                            var selected = _selectedKeys.Contains(row.Key);
+                                                            var mixed = partialBranches?.Contains(row.Key) == true;
+                                                        }
+                                                        <OmniButton Size="ComponentSize.Sm" Class="tree-selection" role="checkbox"
+                                                                    aria-checked="@(mixed ? "mixed" : selected ? "true" : "false")"
+                                                                    aria-label="@($"{Texts.Select} {column.GetText(row.Item)}")"
+                                                                    Text="@(mixed ? "−" : selected ? "✓" : "□")"
+                                                                    OnClick="@(_ => SelectAsync(row.Item))" />
                                                     </span>
                                                 }
                                                 @if (row.HasChildren)

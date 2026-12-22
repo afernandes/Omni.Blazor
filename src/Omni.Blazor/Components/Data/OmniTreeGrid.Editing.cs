@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 
 namespace Omni.Blazor.Components;
@@ -77,14 +78,20 @@ public partial class OmniTreeGrid<TItem>
         {
             for (int i = parent; i >= 0; i = ParentIndex(i))
                 if (i == source) return false;
+            if (parent >= 0 && CanReparent?.Invoke(Rows[source].Item, Rows[parent].Item) == false) return false;
         }
         _changing = true;
+        StateHasChanged();
         try
         {
             await ChangeRequested.InvokeAsync(source < 0 ? change : change with { Item = Rows[source].Item });
             return true;
         }
-        finally { _changing = false; }
+        finally
+        {
+            _changing = false;
+            if (!IsDisposed) StateHasChanged();
+        }
     }
 
     /// <summary>Return a validation message to keep the draft open, or null to allow commit.</summary>
@@ -134,5 +141,24 @@ public partial class OmniTreeGrid<TItem>
                 if (!IsDisposed) StateHasChanged();
             }
         }
+    }
+
+    /// <summary>Opt into dragging a visible row onto its new parent. Provide an equivalent keyboard action.</summary>
+    [Parameter] public bool AllowRowDrop { get; set; }
+
+    /// <summary>Optional synchronous rule for moving an item onto a visible parent.</summary>
+    [Parameter] public Func<TItem, TItem, bool>? CanReparent { get; set; }
+
+    private bool CanDragRows => AllowRowDrop && ChangeRequested.HasDelegate && !_changing && _editKey is null &&
+        _search is null && _searchRows is null && Filter is null;
+
+    /// <summary>Validate the view revision and route a pointer drop through the structural change contract.</summary>
+    [JSInvokable]
+    public Task<bool> DropTreeRowAsync(int source, int target, long version)
+    {
+        if (!CanDragRows || IsDisposed || version != _hierarchy.Revision ||
+            (uint)source >= Rows.Count || (uint)target >= Rows.Count || ParentIndex(source) == target)
+            return Task.FromResult(false);
+        return RequestChangeAsync(new(TreeGridOperation.Move, Rows[source].Item, Rows[target].Key));
     }
 }

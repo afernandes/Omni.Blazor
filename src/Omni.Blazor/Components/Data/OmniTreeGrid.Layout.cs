@@ -28,6 +28,7 @@ public partial class OmniTreeGrid<TItem>
         var selected = SelectedItem is null ? null : encode(_hierarchy.GetKey(SelectedItem));
         return new(keys, selected, columns)
         {
+            Version = TreeGridLayout.CurrentVersion,
             Widths = new(_widths, StringComparer.Ordinal),
             FrozenColumns = _frozen
         };

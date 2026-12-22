@@ -1122,7 +1122,9 @@ _base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniTreeGrid.raz
 
 Parameters:
 - `AllowColumnSettings`: bool — Expose keyboard-accessible ordering, sizing and freezing for uniquely titled columns.
+- `AllowRowDrop`: bool — Opt into dragging a visible row onto its new parent. Provide an equivalent keyboard action.
 - `AriaLabel`: string — Accessible label for the tree grid.
+- `CanReparent`: Func<TItem, TItem, bool> — Optional synchronous rule for moving an item onto a visible parent.
 - `CascadeSelection`: bool — Toggle loaded descendants and recompute ancestor selection.
 - `Children`: Func<TItem, IEnumerable<TItem>> — Synchronous child selector for fully in-memory trees.
 - `ChildrenPageProvider`: TreeChildrenPageProvider<TItem> — Optional paged child source, mutually exclusive with Children and ChildrenProvider.

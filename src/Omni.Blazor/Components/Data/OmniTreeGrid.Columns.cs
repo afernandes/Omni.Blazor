@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 using Omni.Blazor.Utilities;
 
@@ -14,6 +15,7 @@ public partial class OmniTreeGrid<TItem>
     private bool FixedColumns => _widths.Count > 0 || _frozen > 0;
 
     private bool ValidColumns(TreeGridLayout layout) =>
+        layout.Version is >= 0 and <= TreeGridLayout.CurrentVersion &&
         layout.Columns is { Length: > 0 } && ValidNames(layout.Columns) &&
         layout.FrozenColumns >= 0 && layout.FrozenColumns <= layout.Columns.Length &&
         layout.Widths is not null && layout.Widths.All(pair => pair.Value is >= 96 and <= 1200 &&
@@ -77,5 +79,31 @@ public partial class OmniTreeGrid<TItem>
     {
         _frozen = _frozen == count ? 0 : count;
         PreferencesChanged();
+    }
+
+    /// <summary>Apply the final pixel width or destination header from the scoped pointer listener.</summary>
+    [JSInvokable]
+    public void ApplyTreeColumnGesture(string title, string? destination, int width)
+    {
+        if (IsDisposed || !AllowColumnSettings) return;
+        var names = VisibleColumns.Select(column => column.Title ?? "").ToArray();
+        if (!ValidNames(names)) return;
+        int from = Array.IndexOf(names, title);
+        if (from < 0) return;
+        if (destination is null)
+        {
+            _widths[title] = Math.Clamp(width, 96, 1200);
+        }
+        else
+        {
+            int to = Array.IndexOf(names, destination);
+            if (to < 0 || from == to) return;
+            var ordered = names.ToList();
+            ordered.RemoveAt(from);
+            ordered.Insert(to, title);
+            _columnOrder = ordered.ToArray();
+        }
+        PreferencesChanged();
+        StateHasChanged();
     }
 }

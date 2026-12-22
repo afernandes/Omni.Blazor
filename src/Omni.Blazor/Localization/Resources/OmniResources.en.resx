@@ -381,6 +381,15 @@
   <data name="TreeWiden" xml:space="preserve">
     <value>Widen column</value>
   </data>
+  <data name="TreeDragColumn" xml:space="preserve">
+    <value>Drag to reorder the column</value>
+  </data>
+  <data name="TreeDragWidth" xml:space="preserve">
+    <value>Drag to resize the column</value>
+  </data>
+  <data name="TreeDragRow" xml:space="preserve">
+    <value>Drag onto the new parent</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Fill</value>
   </data>

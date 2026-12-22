@@ -30,7 +30,78 @@ ns.focusTreeRow = function (root, index) {
   row.focus({ preventScroll: true });
 };
 
+function mountTreeGestures(root, receiver) {
+  let active = null;
+  const events = new AbortController();
+  const options = { signal: events.signal };
+  const reset = () => {
+    const drag = active;
+    if (!drag) return;
+    active = null;
+    drag.target?.removeAttribute('data-tree-target');
+    drag.handle.removeAttribute('data-dragging');
+    drag.handle.style.removeProperty('transform');
+    if (root.hasPointerCapture(drag.id)) root.releasePointerCapture(drag.id);
+    document.removeEventListener('keydown', escape, true);
+  };
+  const escape = event => { if (event.key === 'Escape') reset(); };
+  const hit = (drag, event) => {
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(drag.selector);
+    return target?.closest('.omni-tree-grid') === root ? target : null;
+  };
+  root.addEventListener('pointerdown', event => {
+    const handle = event.target.closest('[data-tree-drag]');
+    if (!handle || active || !event.isPrimary || event.button !== 0 || handle.closest('.omni-tree-grid') !== root) return;
+    const mode = handle.dataset.treeDrag;
+    const selector = mode === 'parent' ? 'tr[data-tree-version]' : 'th[data-tree-title]';
+    const source = handle.closest(selector);
+    if (!source) return;
+    event.preventDefault();
+    root.setPointerCapture(event.pointerId);
+    active = { id: event.pointerId, mode, handle, selector, source, x: event.clientX,
+      version: source.dataset.treeVersion, index: source.dataset.treeIndex,
+      title: source.dataset.treeTitle, width: source.getBoundingClientRect().width,
+      direction: getComputedStyle(source).direction === 'rtl' ? -1 : 1 };
+    document.addEventListener('keydown', escape, true);
+  }, options);
+  root.addEventListener('pointermove', event => {
+    const drag = active;
+    if (!drag || event.pointerId !== drag.id) return;
+    if (!drag.source.isConnected) return reset();
+    const dx = event.clientX - drag.x;
+    drag.handle.setAttribute('data-dragging', '');
+    if (drag.mode === 'width') {
+      drag.handle.style.transform = `translateX(${dx}px)`;
+      return;
+    }
+    drag.target?.removeAttribute('data-tree-target');
+    drag.target = hit(drag, event);
+    if (drag.target !== drag.source) drag.target?.setAttribute('data-tree-target', '');
+  }, options);
+  root.addEventListener('pointerup', event => {
+    const drag = active;
+    if (!drag || event.pointerId !== drag.id) return;
+    const target = hit(drag, event);
+    reset();
+    if (!drag.source.isConnected || drag.source.dataset.treeTitle !== drag.title) return;
+    const dx = event.clientX - drag.x;
+    if (drag.mode === 'width') {
+      if (Math.abs(dx) >= 3)
+        notifyReceiver(receiver, 'ApplyTreeColumnGesture', drag.title, null, Math.round(drag.width + dx * drag.direction));
+    } else if (target && target !== drag.source) {
+      if (drag.mode === 'order')
+        notifyReceiver(receiver, 'ApplyTreeColumnGesture', drag.title, target.dataset.treeTitle, 0);
+      else if (drag.version === target.dataset.treeVersion && drag.index === drag.source.dataset.treeIndex)
+        notifyReceiver(receiver, 'DropTreeRowAsync', Number(drag.index), Number(target.dataset.treeIndex), Number(drag.version));
+    }
+  }, options);
+  for (const type of ['pointercancel', 'lostpointercapture'])
+    root.addEventListener(type, event => { if (event.pointerId === active?.id) reset(); }, options);
+  return () => { reset(); events.abort(); };
+}
+
 ns.mountTreeGridKeys = function (root, receiver) {
+  const disposeGestures = mountTreeGestures(root, receiver);
   const viewport = root.querySelector('.omni-tree-grid-scroller');
   let frame = 0;
   const onScroll = () => {
@@ -68,6 +139,7 @@ ns.mountTreeGridKeys = function (root, receiver) {
   root.addEventListener('keydown', onKey);
   return { dispose: () => {
     root.removeEventListener('keydown', onKey);
+    disposeGestures();
     viewport?.removeEventListener('scroll', onScroll);
     cancelAnimationFrame(frame);
   } };
