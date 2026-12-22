@@ -27,7 +27,7 @@ public partial class OmniTreeGrid<TItem>
     /// <summary>Start one edit for a visible, keyed row.</summary>
     public bool BeginEdit(TItem item)
     {
-        if (IsDisposed || !CanEdit || _editKey is not null || _committing || _changing) return false;
+        if (BatchBusy || !CanEdit) return false;
         int index = RowIndex(_hierarchy.GetKey(item));
         if (index < 0) return false;
         var row = Rows[index];
@@ -35,6 +35,7 @@ public partial class OmniTreeGrid<TItem>
         var copy = EditCopy!(original);
         if (copy is null || ReferenceEquals(copy, original) || !Equals(row.Key, _hierarchy.GetKey(copy)))
             throw new InvalidOperationException("EditCopy must return an independent copy with the original key.");
+        _editVersion = BatchUpdated.HasDelegate ? VersionSelector?.Invoke(row.Item) : null;
         _draft = copy;
         _editKey = row.Key;
         StateHasChanged();
@@ -53,6 +54,7 @@ public partial class OmniTreeGrid<TItem>
     {
         _editKey = null;
         _draft = default;
+        _editVersion = null;
         _editError = null;
         var validation = _validation;
         _validation = null;
@@ -131,6 +133,7 @@ public partial class OmniTreeGrid<TItem>
             else await RowUpdated.InvokeAsync(snapshot);
             _editKey = null;
             _draft = default;
+            _editVersion = null;
             return true;
         }
         catch (OperationCanceledException) when (source.IsCancellationRequested) { return false; }

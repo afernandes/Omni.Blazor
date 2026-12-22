@@ -179,6 +179,10 @@
         @if (_history.Count > 0)
         {
             <div class="tree-edit-actions">
+                @if (_batchError is not null)
+                {
+                    <span role="alert">@_batchError</span>
+                }
                 <OmniButton Class="tree-undo" Text="@Texts.Undo" Disabled="@(BatchBusy || _cursor == 0)" OnClick="@(_ => UndoEdit())" />
                 <OmniButton Class="tree-redo" Text="@Texts.RedoAction" Disabled="@(BatchBusy || _cursor == _history.Count)" OnClick="@(_ => RedoEdit())" />
                 <OmniButton Class="tree-commit" Text="@($"{Texts.Save} ({PendingCount})")" Disabled="@(BatchBusy || PendingCount == 0)"
@@ -260,7 +264,7 @@
                         {
                             var row = Rows[i];
                             var displayed = _pending.Count == 0 ? row.Item : Presented(row);
-                            <tr @key="row.Key" data-tree-index="@row.Index" data-tree-version="@(CanDragRows ? _hierarchy.Revision : null)" aria-rowindex="@(Windowed ? row.Index + 2 : null)"
+                            <tr @key="row.Key" data-tree-index="@row.Index" data-conflict="@(ConflictingKeys.Count > 0 && ConflictingKeys.Contains(row.Key) ? "true" : null)" data-tree-version="@(CanDragRows ? _hierarchy.Revision : null)" aria-rowindex="@(Windowed ? row.Index + 2 : null)"
                                 class="@RowCss(row)"
                                 role="row"
                                 aria-level="@(row.Level + 1)"
@@ -355,7 +359,7 @@
                                                                     Disabled="@IsNodeLoading(row.Key)" OnClick="@(_ => LoadMoreAsync(row.Item))" />
                                                     </span>
                                                 }
-                                                @if (CanEdit && _editKey is null)
+                                                @if (CanEdit && !BatchBusy)
                                                 {
                                                     <span @onclick:stopPropagation @ondblclick:stopPropagation>
                                                         <OmniButton Class="tree-edit" Size="ComponentSize.Sm" Text="@Texts.Edit"

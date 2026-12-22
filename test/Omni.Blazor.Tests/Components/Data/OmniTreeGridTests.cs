@@ -1360,6 +1360,59 @@ public class OmniTreeGridTests : TestContextBase
     }
 
     [Fact]
+    public async Task CommitBatchAsync_ConflictAfterRedo_UsesOriginalRevisionAndPreservesChanges()
+    {
+        int revision = 7;
+        int saved = 0;
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.EditCopy, item => item with { })
+            .Add(g => g.VersionSelector, _ => revision)
+            .Add(g => g.CheckVersionsAsync, (versions, _) =>
+            {
+                Assert.Equal(7, versions["root"]);
+                return ValueTask.FromResult<IReadOnlyCollection<object>>(["root"]);
+            })
+            .Add(g => g.BatchUpdated, (IReadOnlyList<Node> _) => { saved++; }));
+        grid.Find(".tree-edit").Click();
+        revision++;
+        grid.Find(".tree-save").Click();
+        grid.Find(".tree-undo").Click();
+        grid.Find(".tree-redo").Click();
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.CommitBatchAsync()));
+        Assert.Equal(0, saved);
+        Assert.Single(grid.FindAll("tr[data-conflict=true]"));
+        Assert.Equal(1, grid.Instance.PendingCount);
+        grid.Find(".tree-discard").Click();
+        Assert.Empty(grid.Instance.ConflictingKeys);
+    }
+
+    [Fact]
+    public async Task CommitBatchAsync_CrossRowValidation_CanRetryAndCancelLateSuccess()
+    {
+        var gate = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool retry = false;
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.Children, node => node.Children)
+            .Add(g => g.InitiallyExpanded, _ => true).Add(g => g.EditCopy, item => item with { })
+            .Add(g => g.ValidateBatchAsync, (rows, _) => retry ? new ValueTask<string?>(gate.Task) :
+                ValueTask.FromResult<string?>(rows.Count > 1 ? "Over budget" : null))
+            .Add(g => g.BatchUpdated, (IReadOnlyList<Node> _) => { Assert.Fail("Unexpected write"); }));
+        foreach (int i in new[] { 1, 2 })
+        {
+            grid.FindAll(".tree-edit")[i].Click();
+            grid.Find(".tree-save").Click();
+        }
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.CommitBatchAsync()));
+        Assert.Contains("Over budget", grid.Markup);
+        retry = true;
+        Task<bool> saving = Task.FromResult(false);
+        await grid.InvokeAsync(() => { saving = grid.Instance.CommitBatchAsync(); });
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.UndoEdit()));
+        await grid.InvokeAsync(() => grid.Instance.CancelBatch());
+        gate.SetResult(null);
+        Assert.False(await saving);
+        Assert.Equal(0, grid.Instance.PendingCount);
+    }
+
+    [Fact]
     public async Task SaveViewAsync_StoredPresentation_ExcludesRecordsAndRestoresGrouping()
     {
         JSInterop.Setup<string?>("omniBlazor.storageGet", "omni.treeViews.teams").SetResult(null);
