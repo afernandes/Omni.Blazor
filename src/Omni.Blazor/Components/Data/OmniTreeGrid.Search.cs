@@ -24,7 +24,7 @@ public partial class OmniTreeGrid<TItem>
     /// <summary>Show bounded remote paths. Empty search restores the original tree and its expansion.</summary>
     public async Task SearchAsync(string? text, CancellationToken cancellationToken = default)
     {
-        if (IsDisposed || _changing || _editKey is not null) return;
+        if (IsDisposed || _pending.Count > 0 || _committing || _changing || _editKey is not null) return;
         var provider = SearchProvider;
         ClearSearch();
         ResetViewport();

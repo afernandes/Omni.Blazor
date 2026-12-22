@@ -9,6 +9,9 @@ public sealed record TreeGridLayout(string[] ExpandedKeys, string? SelectedKey, 
     /// <summary>Serialized schema version. Unknown versions are rejected before applying any settings.</summary>
     public int Version { get; init; }
 
+    /// <summary>Ordered sibling sort rules. Empty for legacy layouts.</summary>
+    public SortDescriptor[] Sorts { get; init => field = value ?? []; } = [];
+
     /// <summary>Explicit column widths in pixels by stable title.</summary>
     public Dictionary<string, int> Widths { get; init; } = new(StringComparer.Ordinal);
 

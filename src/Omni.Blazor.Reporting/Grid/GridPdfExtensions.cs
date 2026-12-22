@@ -29,6 +29,21 @@ public static class GridPdfExtensions
         await WriteTableAsync(await grid.GetRemoteExportTableAsync(provider, cancellationToken: cancellationToken), destination, options, cancellationToken);
     }
 
+    /// <summary>Export the expanded view with a final measure column, branch subtotals and grand total.</summary>
+    public static Task ExportHierarchyPdfAsync<TItem>(this OmniTreeGrid<TItem> grid, Stream destination,
+        GridPdfOptions options, string measureTitle, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(options.Title);
+        if (options.GroupColumn.HasValue || options.SumColumns.Count != 0)
+            throw new ArgumentException("Hierarchy reports use the tree measure instead of flat grouping.", nameof(options));
+        var table = grid.GetSummaryExportTable(measureTitle, options.SubtotalLabel, options.TotalLabel,
+            cancellationToken: cancellationToken);
+        return WriteTableAsync(table, destination, options, cancellationToken);
+    }
+
     /// <summary>Export the expanded tree with depth and loaded rows beyond the viewport.</summary>
     public static Task ExportPdfAsync<TItem>(this OmniTreeGrid<TItem> grid, Stream destination,
         GridPdfOptions options, CancellationToken cancellationToken = default)

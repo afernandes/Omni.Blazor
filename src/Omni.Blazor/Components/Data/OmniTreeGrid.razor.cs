@@ -198,13 +198,8 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
         RegisterParameter<(Func<TItem, bool>?, Func<int, IComparer<TItem>?>?)>("TreeView")
             .WithParameter(() => (Filter, LevelComparer))
-            .WithChangeHandler(() =>
-            {
-                ResetViewport();
-                _hierarchy.Filter = Filter;
-                _hierarchy.SortLevel = LevelComparer;
-                _hierarchy.RefreshView();
-            }).Attach();
+            .WithChangeHandler(RefreshAnalysis)
+            .Attach();
 
         RegisterParameter<IReadOnlyCollection<object>?>(nameof(SelectedKeys))
             .WithParameter(() => SelectedKeys)
@@ -314,7 +309,11 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
     private void InvalidateTransientState()
     {
         ClearSearch();
-        if (!_committing) DiscardEdit();
+        if (!_committing)
+        {
+            DiscardEdit();
+            ClearBatch();
+        }
     }
 
     private void ResetData()
@@ -376,7 +375,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     private async Task RowDoubleClickAsync(HierarchyRow<TItem> row)
     {
-        if (_searchRows is null && Filter is null && ExpandOnRowDoubleClick && row.HasChildren)
+        if (_searchRows is null && !Filtering && ExpandOnRowDoubleClick && row.HasChildren)
             await ToggleAsync(row.Item);
     }
 
@@ -388,7 +387,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
             case "ArrowRight" when row.HasChildren && !IsExpanded(row.Key):
                 await ExpandAsync(row.Item);
                 break;
-            case "ArrowLeft" when _searchRows is null && Filter is null && row.HasChildren && IsExpanded(row.Key):
+            case "ArrowLeft" when _searchRows is null && !Filtering && row.HasChildren && IsExpanded(row.Key):
                 await CollapseAsync(row.Item);
                 break;
             case "ArrowDown" or "ArrowUp" or "ArrowRight" or "ArrowLeft" or "Home" or "End" when Windowed:
@@ -403,7 +402,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
 
     private Task RetryAsync(TItem item) => _hierarchy.RetryAsync(item);
 
-    private bool IsExpanded(object key) => _searchRows is not null || Filter is not null || _hierarchy.IsExpanded(key);
+    private bool IsExpanded(object key) => _searchRows is not null || Filtering || _hierarchy.IsExpanded(key);
     private bool IsNodeLoading(object key) => _searchRows is null && _hierarchy.IsNodeLoading(key);
     private bool TryGetError(object key, out string error)
     {
@@ -513,6 +512,7 @@ public partial class OmniTreeGrid<TItem> : IAsyncDisposable
         if (Interlocked.Exchange(ref _disposeState, 1) != 0) return;
         ClearSearch();
         DiscardEdit();
+        ClearBatch();
         _exportLifetime.Cancel();
         _exportLifetime.Dispose();
         _receiver?.Dispose();
