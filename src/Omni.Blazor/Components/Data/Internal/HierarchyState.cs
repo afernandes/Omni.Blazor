@@ -70,6 +70,9 @@ internal sealed class HierarchyState<TItem> : IDisposable
     private bool Remote => _childrenProvider is not null || PageProvider is not null;
     internal bool IsEnabled => _children is not null || Remote;
 
+    internal bool HasPendingChildren(object key) =>
+        _childrenCache.TryGetValue(key, out var entry) && (entry.HasMore || entry.Truncated);
+
     internal bool CanLoadMore(object key) => _expanded.Contains(key) &&
         _childrenCache.TryGetValue(key, out var entry) && entry.HasMore && entry.Children.Count < ChildLimit;
 
@@ -575,16 +578,20 @@ internal sealed class HierarchyState<TItem> : IDisposable
         return comparer is null ? items : items.Take(_maxVisibleRows + 1).OrderBy(item => item, comparer);
     }
 
+    internal long Revision { get; private set; }
+
     private void RebuildRows()
     {
+        Revision++;
+        // A single traversal-wide set rejects cycles as well as duplicate siblings.
+        int capacity = Math.Min(_maxVisibleRows, Math.Max(_roots.Count, Math.Min(_rows.Count, 8192)));
+        var visibleKeys = new HashSet<object>(capacity);
         _rows.Clear();
         _limitReached = _sourceTruncated;
         ChildLimitReached = false;
-        var visibleKeys = new HashSet<object>();
-        var ancestors = new HashSet<object>();
         foreach (var item in OrderLevel(_roots, 0))
         {
-            AppendRow(item, 0, ancestors, visibleKeys);
+            AppendRow(item, 0, visibleKeys);
             if (_limitReached && _rows.Count >= _maxVisibleRows) break;
         }
         if (Filter is { } filter) KeepMatchingPaths(filter);
@@ -619,7 +626,6 @@ internal sealed class HierarchyState<TItem> : IDisposable
     private void AppendRow(
         TItem item,
         int level,
-        HashSet<object> ancestors,
         HashSet<object> visibleKeys)
     {
         if (_rows.Count >= _maxVisibleRows)
@@ -629,7 +635,7 @@ internal sealed class HierarchyState<TItem> : IDisposable
         }
 
         var key = GetKey(item);
-        if (!visibleKeys.Add(key) || !ancestors.Add(key)) return;
+        if (!visibleKeys.Add(key)) return;
 
         if (_applyInitialExpansion && _initiallyExpanded?.Invoke(item) == true)
             _expanded.Add(key);
@@ -643,11 +649,10 @@ internal sealed class HierarchyState<TItem> : IDisposable
             foreach (var child in OrderLevel(ResolveChildren(item, key), level + 1))
             {
                 if (child is null) continue;
-                AppendRow(child, level + 1, ancestors, visibleKeys);
+                AppendRow(child, level + 1, visibleKeys);
                 if (_limitReached && _rows.Count >= _maxVisibleRows) break;
             }
         }
-        ancestors.Remove(key);
     }
 
     private bool ResolveHasChildren(TItem item, object key)

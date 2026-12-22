@@ -354,4 +354,64 @@ public sealed class AdvancedControlAccessibilityBrowserTests(BrowserFixture fixt
             new System.Text.RegularExpressions.Regex("304px"));
         await Expect(grid.Locator("td[data-pinned]").First).ToHaveCSSAsync("position", "sticky");
     }
+
+    [Fact]
+    public async Task TreeGrid_PointerGestures_ResizeReorderAndMoveWithCancellation()
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true);
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/tree-grid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var grid = page.GetByTestId("tree-teams");
+        var rows = grid.Locator("tbody tr");
+        var header = grid.Locator("th").First;
+        var grip = header.Locator("[data-tree-drag=width]");
+        await BrowserFixture.PositionControlAsync(grip);
+        await rows.Nth(1).GetByRole(AriaRole.Checkbox).TapAsync();
+        await Expect(rows.First.GetByRole(AriaRole.Checkbox)).ToHaveAttributeAsync("aria-checked", "true");
+        await BrowserFixture.PositionControlAsync(grip);
+        var box = (await grip.BoundingBoxAsync())!;
+        var width = (await header.BoundingBoxAsync())!.Width;
+        float x = box.X + box.Width / 2;
+        float y = box.Y + box.Height / 2;
+        await page.Mouse.MoveAsync(x, y);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(x + 40, y);
+        await page.Keyboard.PressAsync("Escape");
+        await page.Mouse.UpAsync();
+        await Expect(grid.Locator("[data-dragging]")).ToHaveCountAsync(0);
+        await Expect(grid.Locator("col").First).ToHaveAttributeAsync("style", "width:320px");
+
+        if (context.Browser?.BrowserType.Name == "chromium")
+        {
+            var session = await context.NewCDPSessionAsync(page);
+            try
+            {
+                foreach (var type in new[] { "touchStart", "touchMove", "touchEnd" })
+                {
+                    await session.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object>
+                    {
+                        ["type"] = type,
+                        ["touchPoints"] = type == "touchEnd" ? Array.Empty<object>() :
+                            new object[] { new { x = type == "touchStart" ? x : x + 40, y } }
+                    });
+                }
+            }
+            finally { await session.DetachAsync(); }
+        }
+        else
+        {
+            await page.Mouse.MoveAsync(x, y);
+            await page.Mouse.DownAsync();
+            await page.Mouse.MoveAsync(x + 40, y);
+            await page.Mouse.UpAsync();
+        }
+        await Expect(grid.Locator("col").First).ToHaveAttributeAsync("style", $"width:{Math.Round(width + 40)}px");
+        await header.Locator("[data-tree-drag=order]").DragToAsync(grid.Locator("th").Last);
+        await Expect(header).ToHaveTextAsync("Ações");
+        await rows.Nth(1).Locator("[data-tree-drag=parent]").DragToAsync(rows.Nth(2).Locator("td").Last);
+        await Expect(rows.Nth(1)).ToContainTextAsync("Operações");
+        await Expect(rows.Nth(2)).ToContainTextAsync("Aplicações");
+        await Expect(grid.Locator("[data-tree-target]")).ToHaveCountAsync(0);
+    }
 }

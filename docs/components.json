@@ -8222,11 +8222,25 @@
           "summary": "Expose keyboard-accessible ordering, sizing and freezing for uniquely titled columns."
         },
         {
+          "name": "AllowRowDrop",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Opt into dragging a visible row onto its new parent. Provide an equivalent keyboard action."
+        },
+        {
           "name": "AriaLabel",
           "kind": "parameter",
           "type": "string",
           "required": false,
           "summary": "Accessible label for the tree grid."
+        },
+        {
+          "name": "CanReparent",
+          "kind": "parameter",
+          "type": "Func<TItem, TItem, bool>",
+          "required": false,
+          "summary": "Optional synchronous rule for moving an item onto a visible parent."
         },
         {
           "name": "CascadeSelection",

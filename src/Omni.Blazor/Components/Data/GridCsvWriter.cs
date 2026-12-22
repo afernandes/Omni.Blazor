@@ -65,7 +65,7 @@ internal static class GridCsvWriter<TItem>
         writer.WriteLine();
     }
 
-    private static void WriteCsvCell(TextWriter writer, string value)
+    internal static void WriteCsvCell(TextWriter writer, string value)
     {
         var span = value.AsSpan();
         if (span.IndexOfAny(",\"\r\n".AsSpan()) < 0)

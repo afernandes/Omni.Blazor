@@ -77,3 +77,45 @@
 .omni-tree-grid-row:is(:hover, :focus-visible, [aria-selected=true]) td[data-pinned] {
     background: var(--omni-bg-hover, var(--omni-bg-sunken));
 }
+
+.tree-grip {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 24px;
+    min-block-size: 28px;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+    color: var(--omni-fg);
+}
+
+.tree-grip:not(.tree-resize)::before {
+    content: "⠿";
+}
+
+.tree-grip:active {
+    cursor: grabbing;
+}
+
+.tree-resize {
+    float: inline-end;
+    cursor: col-resize;
+}
+
+.tree-resize::after {
+    content: "";
+    height: 18px;
+    border-inline-end: 2px solid currentColor;
+}
+
+[data-tree-target] {
+    outline: 2px solid var(--omni-accent);
+    outline-offset: -2px;
+}
+
+.tree-grip[data-dragging] {
+    position: relative;
+    z-index: 4;
+    pointer-events: none;
+    color: var(--omni-accent);
+}

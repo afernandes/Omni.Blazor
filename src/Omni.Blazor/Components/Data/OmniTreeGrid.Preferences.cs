@@ -33,6 +33,7 @@ public partial class OmniTreeGrid<TItem>
         if (string.IsNullOrWhiteSpace(PreferenceKey)) return;
         _pendingColumns = new([], null, VisibleColumns.Select(column => column.Title!).ToArray())
         {
+            Version = TreeGridLayout.CurrentVersion,
             Widths = new(_widths, StringComparer.Ordinal),
             FrozenColumns = _frozen
         };

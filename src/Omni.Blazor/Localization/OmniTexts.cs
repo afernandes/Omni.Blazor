@@ -406,6 +406,12 @@ public class OmniTexts
     public string TreeNarrow { get => Resolve(nameof(TreeNarrow), _valueForTreeNarrow); set => _valueForTreeNarrow = value; }
     private string _valueForTreeWiden = "Aumentar largura";
     public string TreeWiden { get => Resolve(nameof(TreeWiden), _valueForTreeWiden); set => _valueForTreeWiden = value; }
+    private string _valueForTreeDragColumn = "Arraste para reordenar a coluna";
+    public string TreeDragColumn { get => Resolve(nameof(TreeDragColumn), _valueForTreeDragColumn); set => _valueForTreeDragColumn = value; }
+    private string _valueForTreeDragWidth = "Arraste para ajustar a largura";
+    public string TreeDragWidth { get => Resolve(nameof(TreeDragWidth), _valueForTreeDragWidth); set => _valueForTreeDragWidth = value; }
+    private string _valueForTreeDragRow = "Arraste para o novo pai";
+    public string TreeDragRow { get => Resolve(nameof(TreeDragRow), _valueForTreeDragRow); set => _valueForTreeDragRow = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
     private string _valueForSheetMerge = "Mesclar ou separar";
@@ -1720,6 +1726,9 @@ public class OmniTexts
         TreeUnfreeze = "Unfreeze columns",
         TreeNarrow = "Narrow column",
         TreeWiden = "Widen column",
+        TreeDragColumn = "Drag to reorder the column",
+        TreeDragWidth = "Drag to resize the column",
+        TreeDragRow = "Drag onto the new parent",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

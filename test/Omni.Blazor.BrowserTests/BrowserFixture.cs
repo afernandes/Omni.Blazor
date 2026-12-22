@@ -192,8 +192,15 @@ public sealed class BrowserFixture : IAsyncLifetime
     /// </summary>
     public static async Task WaitForNavigationFocusAsync(IPage page)
     {
+        var phase = "bootstrap";
         try
         {
+            // The WASM host replaces its placeholder before FocusOnNavigate runs.
+            // Give cold runtime startup a separate budget without relaxing focus assertions.
+            await using var boot = await page.WaitForFunctionAsync(
+                "() => !document.querySelector('#app > [data-omni-boot]')",
+                options: new() { PollingInterval = 100, Timeout = 30_000 });
+            phase = "focus";
             await using var signal = await page.WaitForFunctionAsync(
                 "() => window.__omniNavigationFocusLanded === true",
                 options: new() { PollingInterval = 50 });
@@ -210,7 +217,7 @@ public sealed class BrowserFixture : IAsyncLifetime
                     elapsedMs: Math.round(performance.now())
                 })
                 """);
-            throw new TimeoutException($"Navigation focus timed out. {state}", timeout);
+            throw new TimeoutException($"Navigation {phase} timed out. {state}", timeout);
         }
     }
 

@@ -249,6 +249,12 @@ public static class OmniTranslationKeys
     public const string TreeNarrow = nameof(OmniTexts.TreeNarrow);
     /// <summary>Translation key for <see cref="OmniTexts.TreeWiden"/>.</summary>
     public const string TreeWiden = nameof(OmniTexts.TreeWiden);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeDragColumn"/>.</summary>
+    public const string TreeDragColumn = nameof(OmniTexts.TreeDragColumn);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeDragWidth"/>.</summary>
+    public const string TreeDragWidth = nameof(OmniTexts.TreeDragWidth);
+    /// <summary>Translation key for <see cref="OmniTexts.TreeDragRow"/>.</summary>
+    public const string TreeDragRow = nameof(OmniTexts.TreeDragRow);
     /// <summary>Translation key for <see cref="OmniTexts.SheetFill"/>.</summary>
     public const string SheetFill = nameof(OmniTexts.SheetFill);
     /// <summary>Translation key for <see cref="OmniTexts.SheetMerge"/>.</summary>
@@ -1212,6 +1218,9 @@ public static class OmniTranslationKeys
         TreeUnfreeze,
         TreeNarrow,
         TreeWiden,
+        TreeDragColumn,
+        TreeDragWidth,
+        TreeDragRow,
         SheetFill,
         SheetMerge,
         SheetGeneral,
@@ -1758,6 +1767,9 @@ public static class OmniTranslationKeys
         "TreeUnfreeze",
         "TreeNarrow",
         "TreeWiden",
+        "TreeDragColumn",
+        "TreeDragWidth",
+        "TreeDragRow",
         "SheetFill",
         "SheetMerge",
         "SheetGeneral",

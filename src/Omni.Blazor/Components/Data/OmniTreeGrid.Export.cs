@@ -42,22 +42,61 @@ public partial class OmniTreeGrid<TItem>
         OmniItemsProvider<TreeGridExportRow<TItem>> provider, int pageSize = 250, int maxCells = 100_000,
         CancellationToken cancellationToken = default)
     {
+        var result = new List<object?[]>();
+        await foreach (var row in ReadRemoteRowsAsync(provider, pageSize, maxCells, cancellationToken))
+            result.Add(row);
+        return result;
+    }
+
+    /// <summary>Write a progressive UTF-8 CSV. Discard partial output on cancellation or failure. Leaves the stream open.</summary>
+    public async Task ExportRemoteCsvAsync(Stream destination, OmniItemsProvider<TreeGridExportRow<TItem>> provider,
+        int pageSize = 250, int maxCells = 100_000, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        cancellationToken.ThrowIfCancellationRequested();
+        await using var writer = new StreamWriter(destination, new System.Text.UTF8Encoding(false), 16384, leaveOpen: true);
+        using var line = new StringWriter(FormattingCulture);
+        int count = 0;
+        await foreach (var row in ReadRemoteRowsAsync(provider, pageSize, maxCells, cancellationToken))
+        {
+            line.GetStringBuilder().Clear();
+            for (int i = 0; i < row.Length; i++)
+            {
+                if (i > 0) line.Write(',');
+                var value = row[i];
+                bool numeric = value is sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal;
+                var text = Convert.ToString(value, FormattingCulture) ?? string.Empty;
+                GridCsvWriter<TItem>.WriteCsvCell(line, Utilities.CsvSafety.Prepare(text, CsvTextPolicy.SpreadsheetSafe, numeric));
+            }
+            await writer.WriteLineAsync(line.GetStringBuilder(), cancellationToken);
+            if (++count % 64 == 0) await writer.FlushAsync(cancellationToken);
+        }
+        await writer.FlushAsync(cancellationToken);
+    }
+
+    /// <summary>Yield the header and validated rows on demand. Retains unique keys and the current provider page.</summary>
+    public async IAsyncEnumerable<object?[]> ReadRemoteRowsAsync(OmniItemsProvider<TreeGridExportRow<TItem>> provider,
+        int pageSize = 250, int maxCells = 100_000,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(provider);
         if (pageSize is < 1 or > 1000) throw new ArgumentOutOfRangeException(nameof(pageSize));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCells);
         var columns = VisibleColumns.ToArray();
         if (columns.Length == 0 || columns.Length + 1 > maxCells)
             throw new InvalidOperationException("Invalid tree export width.");
-        List<object?[]> result = [[Texts.HierarchyLevel, .. columns.Select(column => column.Title)]];
+        int offset = 0;
         var keys = new HashSet<object>();
         int? total = null;
         int previous = -1;
         string? search = _query;
         using var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _exportLifetime.Token);
+        source.Token.ThrowIfCancellationRequested();
+        yield return [Texts.HierarchyLevel, .. columns.Select(column => column.Title)];
         do
         {
             source.Token.ThrowIfCancellationRequested();
-            var request = new OmniItemsRequest(search, result.Count - 1, pageSize);
+            var request = new OmniItemsRequest(search, offset, pageSize);
             var page = await provider(request, source.Token);
             source.Token.ThrowIfCancellationRequested();
             total ??= page.TotalCount;
@@ -72,11 +111,11 @@ public partial class OmniTreeGrid<TItem>
                 if (row.Item is null || row.Level < 0 || row.Level >= MaxDepth || row.Level > previous + 1 ||
                     !keys.Add(_hierarchy.GetKey(row.Item)))
                     throw new InvalidOperationException("Invalid hierarchy in tree export.");
-                result.Add(ExportRow(columns, row.Item, row.Level));
+                offset++;
+                yield return ExportRow(columns, row.Item, row.Level);
                 previous = row.Level;
             }
-        } while (result.Count - 1 < total);
-        return result;
+        } while (offset < total);
     }
 
     private readonly CancellationTokenSource _exportLifetime = new();
