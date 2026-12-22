@@ -13,6 +13,9 @@ public sealed class DataGridInteropService
         DotNetObjectReference<T> receiver, int generation, bool enabled, CancellationToken cancellationToken) where T : class
         => _js.InvokeVoidAsync("gridObserveViewport", cancellationToken, host, receiver, generation, enabled);
 
+    internal ValueTask<int> MeasureColumnAsync(Microsoft.AspNetCore.Components.ElementReference host, int index)
+        => _js.InvokeAsync<int>("measureDataColumn", host, index);
+
     internal ValueTask DetachAsync(Microsoft.AspNetCore.Components.ElementReference host)
         => _js.InvokeVoidAsync("gridDetachViewport", CancellationToken.None, host);
 

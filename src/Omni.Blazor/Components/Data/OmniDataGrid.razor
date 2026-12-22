@@ -128,6 +128,8 @@
                             @if (Personal is { } selected)
                             {
                                 <OmniButton Text="@Texts.Apply" OnClick="@(_ => ApplyViewStateAsync(selected.Layout))" />
+                                <OmniButton Text="@Texts.Copy" Disabled="@(_viewWrite is not null)"
+                                            OnClick="@(_ => CopyPersonalViewAsync(selected.Id, _personalName ?? ""))" />
                                 <OmniButton Text="@Texts.Rename" OnClick="@(_ => SavePersonalViewAsync(_personalName ?? "", selected.Favorite, selected.Id))" />
                                 <OmniButton Text="@Texts.Save" OnClick="@(_ => SavePersonalViewAsync(selected.Name, selected.Favorite, selected.Id, true))" />
                                 <OmniButton Text="@Texts.GridFavorite" aria-pressed="@(selected.Favorite ? "true" : "false")"
@@ -358,7 +360,7 @@
                                 continue;
                             }
                             var hi = slot.Index;
-                            <th @key="c" id="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
+                            <th @key="c" data-grid-index="@(AllowColumnResize ? slot.Index : (int?)null)" id="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
                                 aria-sort="@PrimarySortDirection(c)"
                                 data-filtered="@(_filters.ContainsKey(c) ? "true" : null)"
                                 @oncontextmenu:preventDefault="AllowColumnMenu"
@@ -413,6 +415,11 @@
                                             </Trigger>
                                             <ChildContent>
                                                 <OmniMenu>
+                                                    @if (AllowColumnResize && c.Resizable)
+                                                    {
+                                                        <OmniMenuItem Text="@Texts.TreeFit" OnClick="@(_ => RunMenuAsync(() => FitColumnAsync(hi)))" />
+                                                        <OmniMenuItem Text="@Texts.PivotReset" OnClick="@(_ => RunMenuAsync(() => ResetColumnWidthAsync(hi)))" />
+                                                    }
                                                     @if (AllowSorting && c.Sortable && !string.IsNullOrWhiteSpace(c.ResolvedPropertyName))
                                                     {
                                                         <OmniMenuItem Text="@Texts.GridAscending" OnClick="@(_ => RunMenuAsync(() => SortColumnAsync(c, SortDirection.Ascending)))" />

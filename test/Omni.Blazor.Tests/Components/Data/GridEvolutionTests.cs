@@ -715,4 +715,42 @@ public sealed class GridEvolutionTests : TestContextBase
         grid.Render();
         Assert.Contains("777", grid.Find("tfoot").TextContent);
     }
+
+    [Fact]
+    public async Task ResetColumnWidthAsync_UserOverride_RestoresDeclaredWidthAndIgnoresInvalidIndex()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1 })
+            .Add(g => g.Columns, GridColumnWindowTests.Columns("7rem", 2)).Add(g => g.AllowColumnResize, true));
+        await grid.InvokeAsync(() => grid.Instance.OnColumnResized(0, 160));
+        await grid.InvokeAsync(() => grid.Instance.ResetColumnWidthAsync(-1));
+        Assert.Equal("160px", grid.Instance.CaptureViewState().Columns[0].Width);
+        await grid.InvokeAsync(() => grid.Instance.ResetColumnWidthAsync(0));
+        Assert.Equal("7rem", grid.Instance.CaptureViewState().Columns[0].Width);
+    }
+
+    [Fact]
+    public async Task CopyPersonalViewAsync_PrivateCriteria_CopiesOriginalLayoutOnlyByDefault()
+    {
+        IReadOnlyList<GridPersonalView> result = [];
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1 })
+            .Add(g => g.Columns, Column(ColumnFilterType.Number)).Add(g => g.PersonalViewsChanged, value => result = value));
+        var original = new GridPersonalView(Guid.NewGuid(), "Plan", grid.Instance.CaptureViewState() with
+        {
+            Search = "private", PageIndex = 3, Filters = [new("N", FilterOperator.Equals, "1")]
+        }, true);
+        grid.Render(p => p.Add(g => g.PersonalViews, new[] { original }));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.CopyPersonalViewAsync(original.Id, "plan")));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.SavePersonalViewAsync("a\nb", false)));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.CopyPersonalViewAsync(original.Id, "Team")));
+        var copy = result.Last();
+        Assert.NotEqual(original.Id, copy.Id);
+        Assert.Equal(original.Layout.Columns, copy.Layout.Columns);
+        Assert.Null(copy.Layout.Search);
+        Assert.Null(copy.Layout.PageIndex);
+        Assert.Empty(copy.Layout.Filters);
+        Assert.False(copy.Favorite);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.CopyPersonalViewAsync(original.Id, "Full", true)));
+        Assert.Equal("private", result.Last().Layout.Search);
+        Assert.Single(result.Last().Layout.Filters);
+    }
 }

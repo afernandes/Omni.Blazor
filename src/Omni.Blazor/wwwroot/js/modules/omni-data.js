@@ -26,6 +26,15 @@ ns.resetTreeScroll = function (root) {
 ns.measureTreeColumn = function (root, id) {
   const header = Array.from(root.querySelectorAll('th[data-tree-title]'))
     .find(cell => cell.dataset.treeTitle === id);
+  return measureGridColumn(root, header);
+};
+
+ns.measureDataColumn = function (root, index) {
+  const header = root.querySelector('th[data-grid-index="' + index + '"]');
+  return measureGridColumn(root, header);
+};
+
+function measureGridColumn(root, header) {
   if (!header) return 0;
   const cells = [header, ...Array.from(header.closest('table').tBodies[0].rows)
     .map(row => row.cells[header.cellIndex]).filter(cell => cell && cell.colSpan === 1)];
@@ -45,7 +54,7 @@ ns.measureTreeColumn = function (root, id) {
   } finally {
     probe.remove();
   }
-};
+}
 
 ns.focusTreeRow = function (root, index) {
   const row = root.querySelector(`tr[data-tree-index="${index}"]`);

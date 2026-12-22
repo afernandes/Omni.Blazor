@@ -108,13 +108,35 @@ public partial class OmniDataGrid<TItem>
     public Task<bool> SavePersonalViewAsync(string name, bool favorite, Guid? id = null, bool replaceLayout = false)
     {
         var original = PersonalViews?.FirstOrDefault(v => v.Id == id);
-        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 80 || PersonalViews is null ||
+        if (!GridViewNames.IsValid(name?.Trim(), 80) || name is null || PersonalViews is null ||
             (id.HasValue && original is null) || PersonalViews.Any(v => v.Id != id &&
                 string.Equals(v.Name, name.Trim(), StringComparison.OrdinalIgnoreCase)))
             return RejectViewAsync();
         var view = new GridPersonalView(id ?? Guid.NewGuid(), name.Trim(),
             original is null || replaceLayout ? CaptureViewState() : original.Layout, favorite);
         return ChangePersonalAsync(view.Id, view);
+    }
+
+    /// <summary>Duplicate an existing layout with a new identity. Omit search and filter values by default.</summary>
+    public Task<bool> CopyPersonalViewAsync(Guid id, string name, bool includeCriteria = false)
+    {
+        if (PersonalViews is not { } views || views.FirstOrDefault(v => v.Id == id) is not { } original ||
+            name is null || !GridViewNames.IsValid(name.Trim(), 80) ||
+            views.Any(v => string.Equals(v.Name, name.Trim(), StringComparison.OrdinalIgnoreCase)))
+            return RejectViewAsync();
+        var source = original.Layout;
+        var layout = source with
+        {
+            Columns = source.Columns.ToArray(),
+            Sort = source.Sort.ToArray(),
+            Groups = source.Groups.ToArray(),
+            Search = includeCriteria ? source.Search : null,
+            Filters = includeCriteria ? source.Filters.Select(filter => filter with
+                { Values = filter.Values?.ToArray() }).ToArray() : [],
+            PageIndex = null
+        };
+        var copy = new GridPersonalView(Guid.NewGuid(), name.Trim(), layout);
+        return ChangePersonalAsync(copy.Id, copy);
     }
 
     /// <summary>Delete a personal view, keeping the active layout intact.</summary>
