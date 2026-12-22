@@ -8215,6 +8215,13 @@
       "source": "src/Omni.Blazor/Components/Data/OmniTreeGrid.razor",
       "parameters": [
         {
+          "name": "AllowAnalysis",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Show per-column filtering, sibling sorting and grouping for the local view."
+        },
+        {
           "name": "AllowColumnSettings",
           "kind": "parameter",
           "type": "bool",
@@ -8234,6 +8241,13 @@
           "type": "string",
           "required": false,
           "summary": "Accessible label for the tree grid."
+        },
+        {
+          "name": "BatchUpdated",
+          "kind": "event",
+          "type": "EventCallback<IReadOnlyList<TItem>>",
+          "required": false,
+          "summary": "Opt into staging validated edits instead of RowUpdated. Persist the entire collection in one transaction."
         },
         {
           "name": "CanReparent",
@@ -8355,6 +8369,14 @@
           "summary": "Match local or already cached items. Retain their ancestors without changing expanded keys."
         },
         {
+          "name": "GrandTotalTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<TreeGridSummary>",
+          "contextType": "TreeGridSummary",
+          "required": false,
+          "summary": "Render the total of the filtered, expanded hierarchy below the viewport."
+        },
+        {
           "name": "HasChildren",
           "kind": "parameter",
           "type": "Func<TItem, bool>",
@@ -8460,6 +8482,13 @@
           "summary": "Maximum rows flattened and rendered at once."
         },
         {
+          "name": "Measure",
+          "kind": "parameter",
+          "type": "Func<TItem, decimal>",
+          "required": false,
+          "summary": "Measure for branch totals. Return null for non-participating rows, such as category headers."
+        },
+        {
           "name": "Multiple",
           "kind": "parameter",
           "type": "bool",
@@ -8535,6 +8564,14 @@
           "type": "EventCallback<IReadOnlyCollection<object>>",
           "required": false,
           "summary": "Receives the keys selected after a row or branch toggle."
+        },
+        {
+          "name": "SubtotalTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<TreeGridSummary>",
+          "contextType": "TreeGridSummary",
+          "required": false,
+          "summary": "Render a subtotal beside each expanded branch with participating values."
         },
         {
           "name": "ValidateEditAsync",

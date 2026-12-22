@@ -7,6 +7,9 @@
 
 @{
     var columns = VisibleColumns;
+    var groupStarts = GroupStarts();
+    var summaries = Measure is not null && (SubtotalTemplate is not null || GrandTotalTemplate is not null)
+        ? Summarize() : null;
     var configurable = AllowColumnSettings && columns.Count > 0 && ValidNames(columns.Select(x => x.Title ?? "").ToArray());
     var sticky = StickyOffsets(columns);
     var partialBranches = PartialBranches();
@@ -47,17 +50,70 @@
                 }
             </details>
         }
+        @if (AllowAnalysis && columns.Count > 0 && ValidNames(columns.Select(x => x.Title ?? "").ToArray()))
+        {
+            <details class="tree-settings tree-analysis">
+                <summary>@Texts.PivotFilters · @Texts.PivotOrder · @Texts.Groups</summary>
+                @foreach (var field in columns)
+                {
+                    var title = field.Title!;
+                    if (!ValidField(title)) continue;
+                    var rule = _filterDrafts.GetValueOrDefault(title) ?? new FilterDescriptor(title, FilterOperator.Contains, "");
+                    <div @key="field" class="tree-column-tools" role="group" aria-label="@title">
+                        <strong>@title</strong>
+                        <OmniSelect TValue="FilterOperator" Items="Operators" AriaLabel="@($"{Texts.FilterPlaceholder} {title}")"
+                                    Value="@rule.Operator" TextSelector="@(value => OperatorLabel(value))"
+                                    ValueChanged="@(value => _filterDrafts[title] = rule with { Operator = value })" />
+                        @if (rule.Operator is not (FilterOperator.IsEmpty or FilterOperator.IsNotEmpty))
+                        {
+                            <OmniTextBox aria-label="@($"{Texts.FilterValue} {title}")" Value="@(rule.Value?.ToString())"
+                                         ValueChanged="@(value => _filterDrafts[title] = rule with { Value = value })" />
+                        }
+                        @if (rule.Operator is FilterOperator.Between or FilterOperator.NotBetween)
+                        {
+                            <OmniTextBox aria-label="@($"{Texts.DataFilterMaximum} {title}")" Value="@(rule.SecondValue?.ToString())"
+                                         ValueChanged="@(value => _filterDrafts[title] = rule with { SecondValue = value })" />
+                        }
+                        @{
+                            int priority = Array.FindIndex(_sorts, sort => sort.Property == title);
+                            var direction = priority < 0 ? "↕" : $"{priority + 1} {(_sorts[priority].Direction == SortDirection.Ascending ? "↑" : "↓")}";
+                            var sortLabel = priority < 0 ? Texts.GridAscending :
+                                _sorts[priority].Direction == SortDirection.Ascending ? Texts.GridDescending : Texts.Clear;
+                        }
+                        <OmniButton Class="tree-sort" Size="ComponentSize.Sm" Text="@direction" Disabled="@(!CanAnalyze)"
+                                    aria-label="@($"{sortLabel} {title}")" OnClick="@(_ => ToggleSort(title))" />
+                        <OmniButton Class="tree-group" Size="ComponentSize.Sm" Text="@Texts.GridGroup" Disabled="@(!CanAnalyze)"
+                                    aria-pressed="@(_group == title ? "true" : "false")"
+                                    OnClick="@(_ => GroupByColumn(_group == title ? null : title))" />
+                        <OmniButton Class="tree-filter" Size="ComponentSize.Sm" Text="@Texts.Apply" Disabled="@(!CanAnalyze)"
+                                    OnClick="@(_ => ApplyCriterion(title, false))" />
+                        <OmniButton Class="tree-clear" Size="ComponentSize.Sm" Text="@Texts.Clear" Disabled="@(!CanAnalyze)"
+                                    OnClick="@(_ => ApplyCriterion(title, true))" />
+                    </div>
+                }
+            </details>
+        }
         @if (SearchProvider is not null)
         {
             <OmniTextBox Value="@_query" Placeholder="@Texts.SearchPlaceholder" aria-label="@Texts.SearchPlaceholder"
-                         Disabled="@(_changing || _editKey is not null)" ValueChanged="@(value => SearchAsync(value))" Clearable />
+                         Disabled="@(_changing || _committing || _pending.Count > 0 || _editKey is not null)" ValueChanged="@(value => SearchAsync(value))" Clearable />
             @if (_search is not null) { <span role="status">@Texts.Searching</span> }
             @if (_searchFailed) { <span role="alert">@Texts.SearchFailed</span> }
+        }
+        @if (_history.Count > 0)
+        {
+            <div class="tree-edit-actions">
+                <OmniButton Class="tree-undo" Text="@Texts.Undo" Disabled="@(BatchBusy || _cursor == 0)" OnClick="@(_ => UndoEdit())" />
+                <OmniButton Class="tree-redo" Text="@Texts.RedoAction" Disabled="@(BatchBusy || _cursor == _history.Count)" OnClick="@(_ => RedoEdit())" />
+                <OmniButton Class="tree-commit" Text="@($"{Texts.Save} ({PendingCount})")" Disabled="@(BatchBusy || PendingCount == 0)"
+                            OnClick="@(_ => CommitBatchAsync())" />
+                <OmniButton Class="tree-discard" Text="@Texts.Cancel" Disabled="@_committing" OnClick="@(_ => CancelBatch())" />
+            </div>
         }
         @if (_editKey is not null)
         {
             <div class="tree-edit-actions">
-                <OmniButton Class="tree-save" Text="@Texts.Save" Disabled="@(_committing || _validation is not null)"
+                <OmniButton Class="tree-save" Text="@(BatchUpdated.HasDelegate ? Texts.Apply : Texts.Save)" Disabled="@(_committing || _validation is not null)"
                             OnClick="@(_ => SaveEditAsync())" />
                 <OmniButton Class="tree-cancel" Text="@Texts.Cancel" Disabled="@_committing" OnClick="@(_ => CancelEdit())" />
                 @if (_editError is not null)
@@ -127,6 +183,7 @@
                         @for (int i = Start; i < End; i++)
                         {
                             var row = Rows[i];
+                            var displayed = _pending.Count == 0 ? row.Item : Presented(row);
                             <tr @key="row.Key" data-tree-index="@row.Index" data-tree-version="@(CanDragRows ? _hierarchy.Revision : null)" aria-rowindex="@(Windowed ? row.Index + 2 : null)"
                                 class="@RowCss(row)"
                                 role="row"
@@ -149,6 +206,10 @@
                                         @if (isAnchor)
                                         {
                                             <div class="omni-tree-grid-anchor">
+                                                @if (groupStarts is not null && groupStarts.TryGetValue(i, out var group))
+                                                {
+                                                    <strong class="tree-group-label">@(string.IsNullOrEmpty(group.Label) ? Texts.EmptyGroup : group.Label) (@group.Count)</strong>
+                                                }
                                                 @if (CanDragRows)
                                                 {
                                                     <span class="tree-grip" data-tree-drag="parent" aria-hidden="true"
@@ -165,7 +226,7 @@
                                                         }
                                                         <OmniButton Size="ComponentSize.Sm" Class="tree-selection" role="checkbox"
                                                                     aria-checked="@(mixed ? "mixed" : selected ? "true" : "false")"
-                                                                    aria-label="@($"{Texts.Select} {column.GetText(row.Item)}")"
+                                                                    aria-label="@($"{Texts.Select} {column.GetText(displayed)}")"
                                                                     Text="@(mixed ? "−" : selected ? "✓" : "□")"
                                                                     OnClick="@(_ => SelectAsync(row.Item))" />
                                                     </span>
@@ -176,7 +237,7 @@
                                                             class="omni-tree-grid-toggle"
                                                             aria-label="@(IsExpanded(row.Key) ? EffectiveCollapseText : EffectiveExpandText)"
                                                             aria-expanded="@(IsExpanded(row.Key) ? "true" : "false")"
-                                                            disabled="@(_searchRows is not null || Filter is not null || IsNodeLoading(row.Key))"
+                                                            disabled="@(_searchRows is not null || Filtering || IsNodeLoading(row.Key))"
                                                             @onclick:stopPropagation
                                                             @onclick="@(() => ToggleAsync(row.Item))">
                                                         @if (IsNodeLoading(row.Key))
@@ -223,13 +284,17 @@
                                                     }
                                                     else if (column.Template is not null)
                                                     {
-                                                        @column.Template(row.Item)
+                                                        @column.Template(displayed)
                                                     }
                                                     else
                                                     {
-                                                        @column.GetText(row.Item)
+                                                        @column.GetText(displayed)
                                                     }
                                                 </span>
+                                                @if (SubtotalTemplate is not null && summaries is not null && IsBranch(i) && summaries[i].Count > 0)
+                                                {
+                                                    <span class="tree-subtotal">@SubtotalTemplate(summaries[i])</span>
+                                                }
                                             </div>
                                         }
                                         else
@@ -240,11 +305,11 @@
                                             }
                                             else if (column.Template is not null)
                                             {
-                                                @column.Template(row.Item)
+                                                @column.Template(displayed)
                                             }
                                             else
                                             {
-                                                @column.GetText(row.Item)
+                                                @column.GetText(displayed)
                                             }
                                         }
                                     </td>
@@ -270,6 +335,10 @@
                 </tbody>
             </table>
         </div>
+        @if (GrandTotalTemplate is not null && summaries is not null)
+        {
+            <div class="tree-total">@GrandTotalTemplate(summaries[^1])</div>
+        }
 
         @if (LimitReached)
         {

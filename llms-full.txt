@@ -1121,6 +1121,7 @@ Accessible hierarchical data table with bounded lazy loading and selection.
 _base: OmniComponent · source: src/Omni.Blazor/Components/Data/OmniTreeGrid.razor · role: component · showcase: /showcase/tree-grid_
 
 Parameters:
+- `AllowAnalysis`: bool — Show per-column filtering, sibling sorting and grouping for the local view.
 - `AllowColumnSettings`: bool — Expose keyboard-accessible ordering, sizing and freezing for uniquely titled columns.
 - `AllowRowDrop`: bool — Opt into dragging a visible row onto its new parent. Provide an equivalent keyboard action.
 - `AriaLabel`: string — Accessible label for the tree grid.
@@ -1151,6 +1152,7 @@ Parameters:
 - `MaxConcurrentLoads`: int — Maximum number of lazy child requests executed concurrently.
 - `MaxDepth`: int — Maximum traversed hierarchy depth, protecting against cycles and pathological input.
 - `MaxVisibleRows`: int — Maximum rows flattened and rendered at once.
+- `Measure`: Func<TItem, decimal> — Measure for branch totals. Return null for non-participating rows, such as category headers.
 - `Multiple`: bool — Enable multiple selection by stable key. Propagation covers loaded records only.
 - `PreferenceKey`: string — Optional per-user browser key for column order, width and freezing. Does not store records or selection.
 - `RetryText`: string — Label for retrying a failed lazy load.
@@ -1162,6 +1164,7 @@ Parameters:
 - `ViewportRows`: int — Maximum number of full rows in the virtual viewport, between 1 and 100.
 - `Virtualize`: bool — Render a scrolling window of fixed-height rows. Use single-line templates.
 Events:
+- `BatchUpdated`: EventCallback<IReadOnlyList<TItem>> — Opt into staging validated edits instead of RowUpdated. Persist the entire collection in one transaction.
 - `ChangeRequested`: EventCallback<TreeGridChange<TItem>> — Persists a validated structural request. Supply refreshed Items or reload affected remote branches.
 - `ExpandedKeysChanged`: EventCallback<IReadOnlyCollection<object>> — Raised with an immutable snapshot after expansion changes.
 - `LoadFailed`: EventCallback<Exception> — Raised when an uncancelled lazy-load operation fails.
@@ -1172,6 +1175,8 @@ Events:
 Slots:
 - `Columns`: RenderFragment — Declarative OmniTreeGridColumn definitions.
 - `EmptyTemplate`: RenderFragment — Optional empty-state content.
+- `GrandTotalTemplate`: RenderFragment<TreeGridSummary> (context: TreeGridSummary) — Render the total of the filtered, expanded hierarchy below the viewport.
+- `SubtotalTemplate`: RenderFragment<TreeGridSummary> (context: TreeGridSummary) — Render a subtotal beside each expanded branch with participating values.
 
 ### OmniTreeGridColumn
 Declarative column definition registered with a parent OmniTreeGrid.

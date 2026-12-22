@@ -29,6 +29,7 @@ public partial class OmniTreeGrid<TItem>
         return new(keys, selected, columns)
         {
             Version = TreeGridLayout.CurrentVersion,
+            Sorts = [.. _sorts],
             Widths = new(_widths, StringComparer.Ordinal),
             FrozenColumns = _frozen
         };

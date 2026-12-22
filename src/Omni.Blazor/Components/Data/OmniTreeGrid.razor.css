@@ -119,3 +119,31 @@
     pointer-events: none;
     color: var(--omni-accent);
 }
+
+.tree-total {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .75rem 1rem;
+    background: var(--omni-bg-sunken);
+    border-block-start: 1px solid var(--omni-line);
+    font-variant-numeric: tabular-nums;
+}
+
+.tree-subtotal,
+.tree-group-label {
+    padding: .125rem .5rem;
+    border: 1px solid var(--omni-line);
+    border-radius: .375rem;
+    background: var(--omni-bg-sunken);
+    font-size: .875em;
+    font-variant-numeric: tabular-nums;
+}
+
+.tree-analysis .tree-column-tools > strong {
+    flex: 1 0 100%;
+}
+
+.tree-analysis .tree-column-tools ::deep > * {
+    max-inline-size: 100%;
+}

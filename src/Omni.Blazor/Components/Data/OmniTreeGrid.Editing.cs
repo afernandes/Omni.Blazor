@@ -15,7 +15,7 @@ public partial class OmniTreeGrid<TItem>
     private object? _editKey;
     private TItem? _draft;
     private bool _committing;
-    private bool CanEdit => EditCopy is not null && RowUpdated.HasDelegate && _searchRows is null && _search is null;
+    private bool CanEdit => EditCopy is not null && (RowUpdated.HasDelegate || BatchUpdated.HasDelegate) && _searchRows is null && _search is null;
 
     private int RowIndex(object key)
     {
@@ -31,8 +31,9 @@ public partial class OmniTreeGrid<TItem>
         int index = RowIndex(_hierarchy.GetKey(item));
         if (index < 0) return false;
         var row = Rows[index];
-        var copy = EditCopy!(row.Item);
-        if (copy is null || ReferenceEquals(copy, row.Item) || !Equals(row.Key, _hierarchy.GetKey(copy)))
+        var original = Presented(row);
+        var copy = EditCopy!(original);
+        if (copy is null || ReferenceEquals(copy, original) || !Equals(row.Key, _hierarchy.GetKey(copy)))
             throw new InvalidOperationException("EditCopy must return an independent copy with the original key.");
         _draft = copy;
         _editKey = row.Key;
@@ -66,7 +67,7 @@ public partial class OmniTreeGrid<TItem>
     /// <summary>Reject invalid visible changes, including moves into descendants. The provider validates the full tree.</summary>
     public async Task<bool> RequestChangeAsync(TreeGridChange<TItem> change)
     {
-        if (IsDisposed || !ChangeRequested.HasDelegate || _changing || _editKey is not null ||
+        if (IsDisposed || !ChangeRequested.HasDelegate || _committing || _pending.Count > 0 || _changing || _editKey is not null ||
             !Enum.IsDefined(change.Operation) || change.Item is null || _search is not null || _searchRows is not null) return false;
         var key = _hierarchy.GetKey(change.Item);
         int source = RowIndex(key);
@@ -126,7 +127,8 @@ public partial class OmniTreeGrid<TItem>
                 return false;
             }
             _committing = true;
-            await RowUpdated.InvokeAsync(snapshot);
+            if (BatchUpdated.HasDelegate) Stage(key, snapshot);
+            else await RowUpdated.InvokeAsync(snapshot);
             _editKey = null;
             _draft = default;
             return true;
@@ -149,8 +151,8 @@ public partial class OmniTreeGrid<TItem>
     /// <summary>Optional synchronous rule for moving an item onto a visible parent.</summary>
     [Parameter] public Func<TItem, TItem, bool>? CanReparent { get; set; }
 
-    private bool CanDragRows => AllowRowDrop && ChangeRequested.HasDelegate && !_changing && _editKey is null &&
-        _search is null && _searchRows is null && Filter is null;
+    private bool CanDragRows => AllowRowDrop && _pending.Count == 0 && !_committing && ChangeRequested.HasDelegate && !_changing && _editKey is null &&
+        _search is null && _searchRows is null && !Filtering;
 
     /// <summary>Validate the view revision and route a pointer drop through the structural change contract.</summary>
     [JSInvokable]

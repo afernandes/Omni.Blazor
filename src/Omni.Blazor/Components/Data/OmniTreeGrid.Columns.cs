@@ -17,6 +17,7 @@ public partial class OmniTreeGrid<TItem>
     private bool ValidColumns(TreeGridLayout layout) =>
         layout.Version is >= 0 and <= TreeGridLayout.CurrentVersion &&
         layout.Columns is { Length: > 0 } && ValidNames(layout.Columns) &&
+        ValidSorts(layout.Sorts) && layout.Sorts.All(sort => layout.Columns.Contains(sort.Property)) &&
         layout.FrozenColumns >= 0 && layout.FrozenColumns <= layout.Columns.Length &&
         layout.Widths is not null && layout.Widths.All(pair => pair.Value is >= 96 and <= 1200 &&
             layout.Columns.Contains(pair.Key, StringComparer.Ordinal)) &&
@@ -27,6 +28,8 @@ public partial class OmniTreeGrid<TItem>
         _columnOrder = [.. layout.Columns];
         _widths = new(layout.Widths, StringComparer.Ordinal);
         _frozen = layout.FrozenColumns;
+        _sorts = [.. layout.Sorts];
+        RefreshAnalysis();
     }
 
     private int Pixels(OmniTreeGridColumn<TItem> column)
