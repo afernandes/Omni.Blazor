@@ -12,6 +12,9 @@ public sealed record TreeGridLayout(string[] ExpandedKeys, string? SelectedKey, 
     /// <summary>Ordered sibling sort rules. Empty for legacy layouts.</summary>
     public SortDescriptor[] Sorts { get; init => field = value ?? []; } = [];
 
+    /// <summary>Ordered grouping fields in a manual snapshot or named view.</summary>
+    public string[] GroupColumns { get; init => field = value ?? []; } = [];
+
     /// <summary>Explicit column widths in pixels by stable title.</summary>
     public Dictionary<string, int> Widths { get; init; } = new(StringComparer.Ordinal);
 

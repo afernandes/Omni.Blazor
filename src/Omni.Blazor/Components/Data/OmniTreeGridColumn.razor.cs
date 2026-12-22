@@ -7,6 +7,17 @@ public partial class OmniTreeGridColumn<TItem>
 {
     [CascadingParameter] internal OmniTreeGrid<TItem>? Parent { get; set; }
 
+    /// <summary>Stable identifier for filtering, sorting and layouts. Defaults to Title for existing grids.</summary>
+    [Parameter] public string? ColumnId { get; set; }
+
+    internal string Identity => string.IsNullOrWhiteSpace(ColumnId) ? Title ?? string.Empty : ColumnId;
+
+    /// <summary>Typed editor used by the analysis panel. Supply matching raw values through Property.</summary>
+    [Parameter] public ColumnFilterType FilterType { get; set; }
+
+    /// <summary>Allowed values for a Select filter.</summary>
+    [Parameter] public IReadOnlyList<object> FilterOptions { get; set; } = [];
+
     /// <summary>Column header text.</summary>
     [Parameter] public string? Title { get; set; }
 

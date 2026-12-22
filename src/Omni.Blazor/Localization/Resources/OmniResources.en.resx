@@ -390,6 +390,12 @@
   <data name="TreeDragRow" xml:space="preserve">
     <value>Drag onto the new parent</value>
   </data>
+  <data name="TreeViews" xml:space="preserve">
+    <value>Saved views</value>
+  </data>
+  <data name="TreeViewName" xml:space="preserve">
+    <value>View name</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Fill</value>
   </data>

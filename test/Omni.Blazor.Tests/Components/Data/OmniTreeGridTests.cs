@@ -1252,4 +1252,188 @@ public class OmniTreeGridTests : TestContextBase
         Assert.Equal(1, calls);
         Assert.True(output.CanWrite);
     }
+
+    [Fact]
+    public async Task ApplyLayoutAsync_LocalizedHeaders_UsesStableIdentifiersForSortAndSize()
+    {
+        RenderFragment Field(string title) => builder =>
+        {
+            builder.OpenComponent<OmniTreeGridColumn<Node>>(0);
+            builder.AddAttribute(1, "Title", title);
+            builder.AddAttribute(2, "ColumnId", "name");
+            builder.AddAttribute(3, "TextSelector", (Func<Node, string>)(item => item.Name));
+            builder.CloseComponent();
+        };
+        var grid = Render<OmniTreeGrid<Node>>(p => p.Add(g => g.Items, CreateTree()).Add(g => g.KeySelector, x => x.Id)
+            .Add(g => g.Columns, Field("Nome")).Add(g => g.AllowColumnSettings, true));
+        grid.Find(".tree-widen").Click();
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SetSorts(new SortDescriptor("name", SortDirection.Ascending))));
+        var saved = grid.Instance.CaptureLayout();
+        Assert.Equal("name", Assert.Single(saved.Columns));
+        var localized = Render<OmniTreeGrid<Node>>(p => p.Add(g => g.Items, CreateTree()).Add(g => g.KeySelector, x => x.Id)
+            .Add(g => g.Columns, Field("Name")));
+        Assert.True(await localized.InvokeAsync(() => localized.Instance.ApplyLayoutAsync(saved, _ => null)));
+        Assert.Equal(224, localized.Instance.CaptureLayout().Widths["name"]);
+        Assert.Equal("Name", localized.Instance.GetExportTable(cancellationToken: Xunit.TestContext.Current.CancellationToken)[0][1]);
+    }
+
+    [Fact]
+    public async Task SetFilterGroups_OrWithinColumnAndAcrossFields_PreservesParentsAndRejectsMixedFields()
+    {
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.Children, x => x.Children));
+        var names = new TreeGridFilterGroup(FilterLogic.Or,
+            [new("Nome", FilterOperator.StartsWith, "pri"), new("Nome", FilterOperator.EndsWith, "ndo")]);
+        var code = new TreeGridFilterGroup(FilterLogic.And, [new("Código", FilterOperator.Equals, "two")]);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SetFilterGroups(FilterLogic.And, names, code)));
+        Assert.Equal(2, grid.Instance.VisibleRowCount);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SetFilterGroups(FilterLogic.Or, names, code)));
+        Assert.Equal(3, grid.Instance.VisibleRowCount);
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.SetFilterGroups(FilterLogic.Or,
+            new TreeGridFilterGroup(FilterLogic.And, [names.Rules[0], code.Rules[0]]))));
+        Assert.Equal(3, grid.Instance.VisibleRowCount);
+    }
+
+    [Fact]
+    public async Task GroupByColumns_NestedSameLabels_CollapsesOnlyChosenParentAndRestoresIndexes()
+    {
+        var grid = RenderGrid([new("a", "A", [new("1", "X"), new("2", "X")]),
+            new("b", "B", [new("3", "X")])], p => p.Add(g => g.Children, x => x.Children)
+                .Add(g => g.InitiallyExpanded, _ => true).Add(g => g.Virtualize, true));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.GroupByColumns("Nome", "Código")));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.GroupByColumns("Nome", "Nome")));
+        var groups = grid.FindAll(".tree-group-label");
+        Assert.Contains(groups, g => g.TextContent.Contains("X / 2"));
+        groups.First(g => g.TextContent.Contains("X (2)")).Click();
+        Assert.Equal(3, grid.Instance.VisibleRowCount);
+        Assert.Contains("X (1)", grid.Markup);
+        Assert.Equal("2", grid.FindAll("tr[data-tree-index]")[2].GetAttribute("data-tree-index"));
+        grid.Find(".tree-expand-group").Click();
+        Assert.Equal(5, grid.Instance.VisibleRowCount);
+    }
+
+    [Fact]
+    public void FilterType_AnalysisPanel_RendersTypedEditorsAndSecondCondition()
+    {
+        var grid = Render<OmniTreeGrid<Node>>(p => p.Add(g => g.Items, CreateTree()).Add(g => g.AllowAnalysis, true)
+            .Add(g => g.Columns, (RenderFragment)(builder =>
+            {
+                foreach (var type in Enum.GetValues<ColumnFilterType>())
+                {
+                    builder.OpenComponent<OmniTreeGridColumn<Node>>(0);
+                    builder.AddAttribute(1, "Title", type.ToString());
+                    builder.AddAttribute(2, "TextSelector", (Func<Node, string>)(node => node.Name));
+                    builder.AddAttribute(3, "FilterType", type);
+                    builder.CloseComponent();
+                }
+            })));
+        Assert.Single(grid.FindComponents<OmniNumeric<decimal?>>());
+        Assert.Single(grid.FindComponents<OmniDatePicker<DateTime?>>());
+        Assert.Equal(2, grid.FindComponents<OmniSelect<object>>().Count);
+        grid.Find(".tree-add-rule").Click();
+        Assert.Single(grid.FindComponents<OmniSelect<FilterLogic>>());
+        grid.Find(".tree-remove-rule").Click();
+        Assert.Empty(grid.FindComponents<OmniSelect<FilterLogic>>());
+    }
+
+    [Fact]
+    public async Task SummaryProvider_OutOfOrderQueries_UsesFullLatestTotalWithoutLoadingChildren()
+    {
+        var pending = new TaskCompletionSource<TreeGridSummary>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var requests = new List<TreeGridQuery>();
+        CancellationToken original = default;
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.SummaryProvider, (query, token) =>
+        {
+            requests.Add(query);
+            if (query.Filters.Count != 0) return ValueTask.FromResult(new TreeGridSummary(1000, 5000, 5, 5));
+            original = token;
+            return new ValueTask<TreeGridSummary>(pending.Task);
+        }).Add(g => g.GrandTotalTemplate, value => builder => builder.AddContent(0, value.Sum)));
+        grid.WaitForAssertion(() => Assert.NotEmpty(requests));
+        await grid.InvokeAsync(() => grid.Instance.SetColumnFilters(new FilterDescriptor("Nome", FilterOperator.Contains, "Raiz")));
+        grid.WaitForAssertion(() => Assert.Equal("5000", grid.Find(".tree-total").TextContent.Trim()));
+        Assert.True(original.IsCancellationRequested);
+        pending.SetResult(new TreeGridSummary(1, 1, 1, 1));
+        await grid.InvokeAsync(() => { });
+        Assert.Equal(1000, grid.Instance.RemoteSummary?.Count);
+        Assert.Equal(1, grid.Instance.VisibleRowCount);
+        Assert.Equal("Nome", requests[^1].Filters[0].Rules[0].Property);
+    }
+
+    [Fact]
+    public async Task SaveViewAsync_StoredPresentation_ExcludesRecordsAndRestoresGrouping()
+    {
+        JSInterop.Setup<string?>("omniBlazor.storageGet", "omni.treeViews.teams").SetResult(null);
+        JSInterop.Setup<bool>("omniBlazor.storageSet", invocation => invocation.Arguments[0]?.ToString() == "omni.treeViews.teams")
+            .SetResult(true);
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.AllowSavedViews, true).Add(g => g.PreferenceKey, "teams"));
+        await grid.InvokeAsync(() => grid.Instance.GroupByColumn("Nome"));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SaveViewAsync("Equipe")));
+        var json = Assert.IsType<string>(JSInterop.VerifyInvoke("omniBlazor.storageSet").Arguments[1]);
+        Assert.DoesNotContain("Raiz", json);
+        Assert.Contains("groupColumns", json);
+        await grid.InvokeAsync(() => grid.Instance.GroupByColumn(null));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyView("equipe")));
+        Assert.Single(grid.FindAll(".tree-group-label"));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.DeleteViewAsync("Equipe")));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.ApplyView("Equipe")));
+    }
+
+    [Fact]
+    public async Task SaveViewAsync_UnavailableStorage_DoesNotShowUnpersistedView()
+    {
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.AllowSavedViews, true).Add(g => g.PreferenceKey, "blocked"));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.SaveViewAsync("Not saved")));
+        Assert.Empty(grid.FindAll(".tree-view-apply"));
+    }
+
+    [Fact]
+    public async Task SummaryProvider_DisposeDuringRefresh_CancelsAndDiscardsLateResult()
+    {
+        var pending = new TaskCompletionSource<TreeGridSummary>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken observed = default;
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.SummaryProvider, (_, token) =>
+        {
+            observed = token;
+            return new ValueTask<TreeGridSummary>(pending.Task);
+        }));
+        grid.WaitForAssertion(() => Assert.True(observed.CanBeCanceled));
+        var instance = grid.Instance;
+        await grid.InvokeAsync(() => instance.Dispose());
+        Assert.True(observed.IsCancellationRequested);
+        pending.SetResult(new TreeGridSummary(1, 1, 1, 1));
+        Assert.Null(instance.RemoteSummary);
+    }
+
+    [Fact]
+    public async Task ApplyView_ChangingPreferenceKey_IsolatesNamedGroups()
+    {
+        JSInterop.Setup<string?>("omniBlazor.storageGet", "omni.treeViews.user1")
+            .SetResult("""{"Test":{"columns":["Código","Nome"],"groupColumns":["Nome"],"widths":{}}}""");
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.AllowSavedViews, true).Add(g => g.PreferenceKey, "user1"));
+        grid.WaitForAssertion(() => Assert.Single(grid.FindAll(".tree-view-apply")));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyView("Test")));
+        Assert.Single(grid.FindAll(".tree-group-label"));
+        grid.Render(p => p.Add(g => g.PreferenceKey, "user2"));
+        Assert.Empty(grid.FindAll(".tree-view-apply"));
+        Assert.Empty(grid.FindAll(".tree-group-label"));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.ApplyView("Test")));
+    }
+
+    [Fact]
+    public async Task GroupByColumns_ManySiblings_EvaluatesSelectorsLinearly()
+    {
+        int calls = 0;
+        var grid = Render<OmniTreeGrid<int>>(p => p.Add(g => g.Items, Enumerable.Range(0, 500).Reverse())
+            .Add(g => g.Virtualize, true).Add(g => g.Columns, (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<OmniTreeGridColumn<int>>(0);
+                builder.AddAttribute(1, "Title", "Group");
+                builder.AddAttribute(2, "TextSelector", (Func<int, string>)(i => { calls++; return (i % 3).ToString(); }));
+                builder.CloseComponent();
+            })));
+        calls = 0;
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.GroupByColumns("Group")));
+        Assert.InRange(calls, 500, 1100);
+        Assert.Equal(500, grid.Instance.VisibleRowCount);
+    }
 }

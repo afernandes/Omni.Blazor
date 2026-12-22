@@ -412,6 +412,10 @@ public class OmniTexts
     public string TreeDragWidth { get => Resolve(nameof(TreeDragWidth), _valueForTreeDragWidth); set => _valueForTreeDragWidth = value; }
     private string _valueForTreeDragRow = "Arraste para o novo pai";
     public string TreeDragRow { get => Resolve(nameof(TreeDragRow), _valueForTreeDragRow); set => _valueForTreeDragRow = value; }
+    private string _valueForTreeViews = "Visualizações salvas";
+    public string TreeViews { get => Resolve(nameof(TreeViews), _valueForTreeViews); set => _valueForTreeViews = value; }
+    private string _valueForTreeViewName = "Nome da visualização";
+    public string TreeViewName { get => Resolve(nameof(TreeViewName), _valueForTreeViewName); set => _valueForTreeViewName = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
     private string _valueForSheetMerge = "Mesclar ou separar";
@@ -1729,6 +1733,8 @@ public class OmniTexts
         TreeDragColumn = "Drag to reorder the column",
         TreeDragWidth = "Drag to resize the column",
         TreeDragRow = "Drag onto the new parent",
+        TreeViews = "Saved views",
+        TreeViewName = "View name",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

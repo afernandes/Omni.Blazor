@@ -122,4 +122,26 @@ public sealed class DataGridStateStorageService
         }
         catch (Exception exception) when (IsUnavailableStorage(exception)) { return false; }
     }
+
+    internal async ValueTask<Dictionary<string, TreeGridLayout>?> LoadTreeViewsAsync(string key)
+    {
+        try
+        {
+            var json = await _js.InvokeAsync<string?>("storageGet", CancellationToken.None, "omni.treeViews." + key);
+            if (string.IsNullOrEmpty(json)) return [];
+            return json.Length <= 65536 ? JsonSerializer.Deserialize(json, OmniJsonSerializerContext.Default.TreeViews) : null;
+        }
+        catch (Exception exception) when (IsUnavailableStorage(exception)) { return null; }
+    }
+
+    internal async ValueTask<bool> SaveTreeViewsAsync(string key, Dictionary<string, TreeGridLayout> views)
+    {
+        try
+        {
+            var json = JsonSerializer.Serialize(views, OmniJsonSerializerContext.Default.TreeViews);
+            return json.Length <= 65536 && await _js.InvokeAsync<bool>("storageSet", CancellationToken.None,
+                "omni.treeViews." + key, json);
+        }
+        catch (Exception exception) when (IsUnavailableStorage(exception)) { return false; }
+    }
 }

@@ -570,11 +570,19 @@ internal sealed class HierarchyState<TItem> : IDisposable
     internal Func<TItem, bool>? Filter { get; set; }
     internal Func<int, IComparer<TItem>?>? SortLevel { get; set; }
 
+    internal Func<IEnumerable<TItem>, IOrderedEnumerable<TItem>>? GroupOrder { get; set; }
+    internal Action<List<HierarchyRow<TItem>>>? ProjectRows { get; set; }
+
     internal void RefreshView() => RebuildRows();
 
     private IEnumerable<TItem> OrderLevel(IEnumerable<TItem> items, int level)
     {
         var comparer = SortLevel?.Invoke(level);
+        if (GroupOrder is not null)
+        {
+            var grouped = GroupOrder(items.Take(_maxVisibleRows + 1));
+            return comparer is null ? grouped : grouped.ThenBy(item => item, comparer);
+        }
         return comparer is null ? items : items.Take(_maxVisibleRows + 1).OrderBy(item => item, comparer);
     }
 
@@ -595,6 +603,7 @@ internal sealed class HierarchyState<TItem> : IDisposable
             if (_limitReached && _rows.Count >= _maxVisibleRows) break;
         }
         if (Filter is { } filter) KeepMatchingPaths(filter);
+        ProjectRows?.Invoke(_rows);
     }
 
     private void KeepMatchingPaths(Func<TItem, bool> match)

@@ -151,7 +151,7 @@ public partial class OmniTreeGrid<TItem>
     /// <summary>Optional synchronous rule for moving an item onto a visible parent.</summary>
     [Parameter] public Func<TItem, TItem, bool>? CanReparent { get; set; }
 
-    private bool CanDragRows => AllowRowDrop && _pending.Count == 0 && !_committing && ChangeRequested.HasDelegate && !_changing && _editKey is null &&
+    private bool CanDragRows => _groups.Length == 0 && AllowRowDrop && _pending.Count == 0 && !_committing && ChangeRequested.HasDelegate && !_changing && _editKey is null &&
         _search is null && _searchRows is null && !Filtering;
 
     /// <summary>Validate the view revision and route a pointer drop through the structural change contract.</summary>
