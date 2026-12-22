@@ -95,11 +95,12 @@
             </OmniTreeGrid>
         </ShowcaseSection>
         <ShowcaseSection Title="GESTÃO DE EQUIPES"
-                         Description="Edite o nome, adicione uma equipe ou transfira-a entre departamentos. As mudanças nos dados são locais. A configuração das colunas fica salva neste navegador.">
+                         Description="Arraste uma equipe até outro departamento ou use Transferir. No cabeçalho, arraste a alça para mudar a ordem ou a borda para ajustar a largura. Também é possível usar o menu de colunas. Apenas as preferências de colunas ficam salvas neste navegador.">
             <OmniTreeGrid TItem="TreeGridTeam" @ref="_teamGrid" Items="@_departments" Children="TeamChildren"
                           KeySelector="@(team => team.Id)" InitiallyExpanded="@(team => team.ParentId is null)"
                           EditCopy="CopyTeam" ValidateEditAsync="ValidateTeamAsync" RowUpdated="SaveTeam"
                           Multiple CascadeSelection ChangeRequested="ChangeTeam" AllowColumnSettings
+                          AllowRowDrop CanReparent="@((team, parent) => team.ParentId.HasValue && !parent.ParentId.HasValue)"
                           PreferenceKey="showcase-teams" AriaLabel="Gestão de equipes" data-testid="tree-teams">
                 <Columns>
                     <OmniTreeGridColumn TItem="TreeGridTeam" Title="Equipe" Width="320px" TextSelector="@(team => team.Name)" IsHierarchyAnchor>
@@ -137,8 +138,10 @@
             <ShowcaseApiRow Name="Filter / LevelComparer" Type="delegates" Default="null" Description="Busca em dados carregados e ordenação por nível." />
             <ShowcaseApiRow Name="ChildrenPageProvider / ChildrenPageSize" Type="delegate / int" Default="null / 50" Description="Carregamento incremental por ramo." />
             <ShowcaseApiRow Name="EditCopy / ValidateEditAsync / RowUpdated" Type="delegates" Default="null" Description="Edição de cópia com validação cancelável e confirmação única." />
+            <ShowcaseApiRow Name="AllowRowDrop / CanReparent" Type="bool / delegate" Default="false / null" Description="Arraste um nó para um pai visível. Forneça também uma ação por teclado e valide a transferência no servidor." />
+            <ShowcaseApiRow Name="ReadRemoteRowsAsync / ExportRemoteCsvAsync" Type="métodos" Default="—" Description="Leia páginas sob demanda ou grave o CSV progressivamente. Descarte a saída parcial se houver falha." />
             <ShowcaseApiRow Name="ChangeRequested" Type="EventCallback" Default="—" Description="Inclusão, exclusão ou movimentação validada pelo aplicativo." />
-            <ShowcaseApiRow Name="Multiple / CascadeSelection" Type="bool" Default="false" Description="Seleção múltipla por chave com propagação em ramos carregados." />
+            <ShowcaseApiRow Name="Multiple / CascadeSelection" Type="bool" Default="false" Description="Seleção por chave com estado parcial. A seleção explícita de um ramo alcança as páginas seguintes." />
             <ShowcaseApiRow Name="SearchProvider" Type="delegate" Default="null" Description="Pesquisa remota por caminhos completos desde a raiz." />
             <ShowcaseApiRow Name="AllowColumnSettings / PreferenceKey" Type="bool / string" Default="false / null" Description="Ordem, largura e fixação com persistência opcional." />
             <ShowcaseApiRow Name="Columns" Type="RenderFragment" Default="null" Description="OmniTreeGridColumn declarativas." />
