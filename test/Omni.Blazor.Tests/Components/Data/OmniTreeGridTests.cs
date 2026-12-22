@@ -1151,6 +1151,53 @@ public class OmniTreeGridTests : TestContextBase
     }
 
     [Fact]
+    public async Task ExportStreamingXlsxAsync_TwoPages_WritesBeforeNextReadAndPreservesLiteralText()
+    {
+        var grid = RenderGrid(CreateTree());
+        using var output = new MemoryStream();
+        ValueTask<OmniItemsPage<TreeGridExportRow<Node>>> Page(OmniItemsRequest request, CancellationToken token)
+        {
+            if (request.Skip == 1) Assert.True(output.Length > 0);
+            return ValueTask.FromResult(new OmniItemsPage<TreeGridExportRow<Node>>(
+                [new(new(request.Skip.ToString(), request.Skip == 0 ? "=A1" : "A & B"), request.Skip)], 2));
+        }
+        await grid.Instance.ExportStreamingXlsxAsync(output, Page, 1, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        output.Position = 0;
+        var workbook = WorkbookExchange.ReadXlsx(output);
+        Assert.Single(workbook.Sheets);
+        output.Position = 0;
+        using var zip = new System.IO.Compression.ZipArchive(output);
+        using var xml = zip.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        var sheet = System.Xml.Linq.XDocument.Load(xml);
+        var ns = sheet.Root!.Name.Namespace;
+        Assert.Equal(3, sheet.Descendants(ns + "row").Count());
+        Assert.Empty(sheet.Descendants(ns + "f"));
+        Assert.Contains("=A1", sheet.Root.Value);
+        Assert.Contains("A & B", sheet.Root.Value);
+    }
+
+    [Fact]
+    public async Task ExportHierarchyPdfAsync_NestedBranches_ClosesEachLevelWithoutDoubleCounting()
+    {
+        var grid = RenderGrid([new("r", "Root", [new("p", "Parent", [new("x", "X")]), new("y", "Y")])],
+            p => p.Add(g => g.Children, node => node.Children).Add(g => g.InitiallyExpanded, _ => true)
+                .Add(g => g.Measure, node => node.Id == "x" ? 3m : node.Id == "y" ? 7m : null));
+        var table = grid.Instance.GetSummaryExportTable("Amount", "Subtotal", "Total",
+            cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        Assert.Equal("Subtotal 2", table[4][0]);
+        Assert.Equal(3m, table[4][^1]);
+        Assert.Equal("Subtotal 1", table[6][0]);
+        Assert.Equal(10m, table[6][^1]);
+        Assert.Equal(10m, table[^1][^1]);
+        using var stream = new MemoryStream();
+        await grid.Instance.ExportHierarchyPdfAsync(stream, new GridPdfOptions("Tree"), "Amount",
+            Xunit.TestContext.Current.CancellationToken);
+        var pdf = System.Text.Encoding.ASCII.GetString(stream.ToArray());
+        Assert.Contains(Convert.ToHexString("Subtotal 2"u8), pdf);
+        Assert.Contains(Convert.ToHexString("Total"u8), pdf);
+    }
+
+    [Fact]
     public async Task SetColumnFilters_DecimalRange_PreservesCentDifferencesAndRejectsIncompleteBounds()
     {
         const decimal amount = 9999999999999999.01m;
@@ -1186,5 +1233,23 @@ public class OmniTreeGridTests : TestContextBase
         Assert.Equal(1, grid.Instance.PendingCount);
         Assert.True(await grid.InvokeAsync(() => grid.Instance.CommitBatchAsync()));
         Assert.Equal(0, grid.Instance.PendingCount);
+    }
+
+    [Fact]
+    public async Task ExportStreamingXlsxAsync_CancelledPage_DoesNotFetchAgainOrCloseStream()
+    {
+        var grid = RenderGrid(CreateTree());
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(Xunit.TestContext.Current.CancellationToken);
+        using var output = new MemoryStream();
+        int calls = 0;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => grid.Instance.ExportStreamingXlsxAsync(output,
+            (_, _) =>
+            {
+                calls++;
+                cancellation.Cancel();
+                return ValueTask.FromResult(new OmniItemsPage<TreeGridExportRow<Node>>([new(new("x", "X"), 0)], 2));
+            }, cancellationToken: cancellation.Token));
+        Assert.Equal(1, calls);
+        Assert.True(output.CanWrite);
     }
 }

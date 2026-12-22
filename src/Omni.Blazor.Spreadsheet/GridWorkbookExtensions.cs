@@ -16,6 +16,18 @@ public static class GridWorkbookExtensions
         WriteTable(table, destination, cancellationToken);
     }
 
+    /// <summary>Stream remote rows into a single XLSX worksheet. Discard the destination after cancellation or failure.</summary>
+    public static Task ExportStreamingXlsxAsync<TItem>(this OmniTreeGrid<TItem> grid, Stream destination,
+        OmniItemsProvider<TreeGridExportRow<TItem>> provider, int pageSize = 250, int maxCells = 100_000,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(provider);
+        return WorkbookExchange.WriteRowsAsync(destination,
+            grid.ReadRemoteRowsAsync(provider, pageSize, maxCells, cancellationToken), cancellationToken);
+    }
+
     /// <summary>Export the full bounded remote preorder after validating all pages.</summary>
     public static async Task ExportRemoteXlsxAsync<TItem>(this OmniTreeGrid<TItem> grid, Stream destination,
         OmniItemsProvider<TreeGridExportRow<TItem>> provider,

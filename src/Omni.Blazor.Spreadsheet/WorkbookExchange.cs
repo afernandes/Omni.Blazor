@@ -74,6 +74,11 @@ public static partial class WorkbookExchange
             sheet.Used.OrderBy(a => a.Row).ThenBy(a => a.Column).Select(address => (address, (object?)sheet.Value(address))))), destination, workbook: book, preserveFormulas: preserveFormulas);
     }
 
+    private static XElement Link(int i, string type, string target) => new(Relations + "Relationship",
+        new XAttribute("Id", $"rId{i}"), new XAttribute("Type", $"{Office}/{type}"), new XAttribute("Target", target));
+    private static XElement Override(string path, string type) => new(Types + "Override", new XAttribute("PartName", path),
+        new XAttribute("ContentType", Media + type + "+xml"));
+
     internal static void WriteSheets(IEnumerable<(string Name, IEnumerable<(CellAddress Address, object? Value)> Cells)> source, Stream destination, GridXlsxReport? report = null, Workbook? workbook = null, bool preserveFormulas = false)
     {
         using var zip = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
@@ -82,10 +87,6 @@ public static partial class WorkbookExchange
             using var entry = zip.CreateEntry(key).Open();
             element.Save(entry, SaveOptions.DisableFormatting);
         }
-        XElement Link(int i, string type, string target) => new(Relations + "Relationship",
-            new XAttribute("Id", $"rId{i}"), new XAttribute("Type", $"{Office}/{type}"), new XAttribute("Target", target));
-        XElement Override(string path, string type) => new(Types + "Override", new XAttribute("PartName", path),
-            new XAttribute("ContentType", Media + type + "+xml"));
         var types = new XElement(Types + "Types", new XElement(Types + "Default", new XAttribute("Extension", "rels"),
             new XAttribute("ContentType", "application/vnd.openxmlformats-package.relationships+xml")),
             Override("/xl/workbook.xml", "sheet.main"));
@@ -157,35 +158,40 @@ public static partial class WorkbookExchange
                 xml.WriteEndElement();
                 continue;
             }
-            switch (value)
-            {
-                case decimal number:
-                    xml.WriteElementString("v", ns, XmlConvert.ToString(number));
-                    break;
-                case bool flag:
-                    xml.WriteAttributeString("t", "b");
-                    xml.WriteElementString("v", ns, flag ? "1" : "0");
-                    break;
-                case DateTime or DateOnly or DateTimeOffset:
-                    xml.WriteAttributeString("t", "d");
-                    xml.WriteElementString("v", ns, ((IFormattable)value).ToString("O", CultureInfo.InvariantCulture));
-                    break;
-                default:
-                    xml.WriteAttributeString("t", "inlineStr");
-                    xml.WriteStartElement("is", ns);
-                    xml.WriteStartElement("t", ns);
-                    xml.WriteAttributeString("xml", "space", XNamespace.Xml.NamespaceName, "preserve");
-                    xml.WriteString(value.ToString());
-                    xml.WriteEndElement();
-                    xml.WriteEndElement();
-                    break;
-            }
+            WriteValue(xml, ns, value);
             xml.WriteEndElement();
         }
         if (current >= 0) xml.WriteEndElement();
         xml.WriteEndElement();
         if (sheet is not null) WriteMerges(xml, sheet);
         xml.WriteEndElement();
+    }
+
+    private static void WriteValue(XmlWriter xml, string ns, object value)
+    {
+        switch (value)
+        {
+            case decimal number:
+                xml.WriteElementString("v", ns, XmlConvert.ToString(number));
+                break;
+            case bool flag:
+                xml.WriteAttributeString("t", "b");
+                xml.WriteElementString("v", ns, flag ? "1" : "0");
+                break;
+            case DateTime or DateOnly or DateTimeOffset:
+                xml.WriteAttributeString("t", "d");
+                xml.WriteElementString("v", ns, ((IFormattable)value).ToString("O", CultureInfo.InvariantCulture));
+                break;
+            default:
+                xml.WriteAttributeString("t", "inlineStr");
+                xml.WriteStartElement("is", ns);
+                xml.WriteStartElement("t", ns);
+                xml.WriteAttributeString("xml", "space", XNamespace.Xml.NamespaceName, "preserve");
+                xml.WriteString(value.ToString());
+                xml.WriteEndElement();
+                xml.WriteEndElement();
+                break;
+        }
     }
 
     public static Workbook ReadXlsx(Stream source) => ReadXlsx(source, false);
