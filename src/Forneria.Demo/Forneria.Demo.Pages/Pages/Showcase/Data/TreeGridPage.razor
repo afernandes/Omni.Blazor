@@ -127,20 +127,20 @@
             </OmniTreeGrid>
         </ShowcaseSection>
         <ShowcaseSection Title="PLANEJAMENTO DE HORAS"
-                         Description="Agrupe por equipe ou filtre as atividades. Aplique a edição de cada linha e confira o total antes de salvar o lote. As alterações ficam nesta página.">
+                         Description="Combine filtros e grupos ou salve uma visualização neste navegador. Aplique cada edição antes de salvar o lote. O planejamento tem limite de 40 horas e os dados ficam nesta página.">
             <OmniTreeGrid TItem="TreeGridActivity" Items="@_activityRoots" Children="ActivityChildren"
                           KeySelector="@(item => item.Id)" InitiallyExpanded="@(item => item.ParentId is null)"
                           Measure="@(item => item.ParentId.HasValue ? item.Hours : null)"
                           EditCopy="CopyActivity" ValidateEditAsync="CheckActivity" BatchUpdated="ApplyActivities"
-                          AllowAnalysis PreferenceKey="showcase-activities" AriaLabel="Planejamento de horas" data-testid="tree-hours">
+                          AllowAnalysis AllowSavedViews ValidateBatchAsync="CheckPlanAsync" PreferenceKey="showcase-activities" AriaLabel="Planejamento de horas" data-testid="tree-hours">
                 <Columns>
-                    <OmniTreeGridColumn TItem="TreeGridActivity" Title="Atividade" TextSelector="@(item => item.Name)" IsHierarchyAnchor>
+                    <OmniTreeGridColumn TItem="TreeGridActivity" ColumnId="activity" Title="Atividade" TextSelector="@(item => item.Name)" IsHierarchyAnchor>
                         <EditTemplate Context="activity">
                             <OmniTextBox @bind-Value="activity.Name" aria-label="Nome da atividade" />
                         </EditTemplate>
                     </OmniTreeGridColumn>
-                    <OmniTreeGridColumn TItem="TreeGridActivity" Title="Equipe" TextSelector="@(item => item.Team)" />
-                    <OmniTreeGridColumn TItem="TreeGridActivity" Title="Horas" Align="TreeGridColumnAlign.End"
+                    <OmniTreeGridColumn TItem="TreeGridActivity" ColumnId="team" Title="Equipe" TextSelector="@(item => item.Team)" />
+                    <OmniTreeGridColumn TItem="TreeGridActivity" ColumnId="hours" Title="Horas" FilterType="ColumnFilterType.Number" Align="TreeGridColumnAlign.End"
                                         Property="@(item => item.ParentId.HasValue ? (object)item.Hours : null)">
                         <EditTemplate Context="activity">
                             @if (activity.ParentId.HasValue)
@@ -159,6 +159,12 @@
 
     <Api>
         <ShowcaseApiTable Title="OmniTreeGrid&lt;TItem&gt;">
+            <ShowcaseApiRow Name="ColumnId / FilterType" Type="string / ColumnFilterType" Default="Title / Text" Description="Identificador estável e editor tipado definidos na coluna. Para listas, informe FilterOptions." />
+            <ShowcaseApiRow Name="SetFilterGroups / GroupByColumns" Type="métodos" Default="—" Description="Combina condições por E ou OU e agrupa por vários campos entre irmãos." />
+            <ShowcaseApiRow Name="SummaryProvider / SummaryVersion" Type="delegate / long" Default="null / 0" Description="Total geral do provedor para a consulta completa. Altere a versão ao atualizar dados externos." />
+            <ShowcaseApiRow Name="VersionSelector / CheckVersionsAsync" Type="delegates" Default="null" Description="Verifica as revisões originais antes da gravação. Repita a verificação dentro da transação." />
+            <ShowcaseApiRow Name="ValidateBatchAsync" Type="delegate" Default="null" Description="Validação conjunta antes de persistir. Retorne a mensagem para manter as alterações." />
+            <ShowcaseApiRow Name="AllowSavedViews" Type="bool" Default="false" Description="Salva colunas, agrupamento e ordenação por nome no navegador. Requer PreferenceKey." />
             <ShowcaseApiRow Name="Measure / SubtotalTemplate / GrandTotalTemplate" Type="delegate / templates" Default="null" Description="Medida decimal opcional e totais da árvore expandida e filtrada." />
             <ShowcaseApiRow Name="AllowAnalysis" Type="bool" Default="false" Description="Filtros, ordenação múltipla e agrupamento entre irmãos." />
             <ShowcaseApiRow Name="BatchUpdated" Type="EventCallback" Default="—" Description="Recebe as edições validadas em lote. Permite desfazer e refazer antes da confirmação." />

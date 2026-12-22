@@ -425,8 +425,8 @@ public sealed class AdvancedControlAccessibilityBrowserTests(BrowserFixture fixt
         var grid = page.GetByTestId("tree-hours");
         var rows = grid.Locator("tbody tr");
         await Expect(grid.Locator(".tree-total")).ToContainTextAsync("24 h");
-        await grid.Locator("summary").PressAsync("Enter");
-        var fields = grid.Locator(".tree-column-tools");
+        await grid.Locator(".tree-analysis summary").PressAsync("Enter");
+        var fields = grid.Locator(".tree-analysis .tree-column-tools");
         await fields.Nth(1).Locator(".tree-group").ClickAsync();
         await Expect(grid.Locator(".tree-group-label").Nth(1)).ToContainTextAsync("Design (2)");
         await fields.Nth(1).Locator(".tree-group").ClickAsync();
@@ -467,5 +467,66 @@ public sealed class AdvancedControlAccessibilityBrowserTests(BrowserFixture fixt
         await Expect(grid.Locator(".tree-commit")).ToHaveCountAsync(0);
         await Expect(total).ToContainTextAsync("26");
         await Expect(grid.Locator(".tree-subtotal")).ToContainTextAsync("26");
+    }
+
+    [Fact]
+    public async Task TreeGrid_NamedViews_RestoresNestedGroupsAndDeletesWithoutSavingRows()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/tree-grid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var grid = page.GetByTestId("tree-hours");
+        await grid.Locator(".tree-analysis summary").PressAsync("Enter");
+        var fields = grid.Locator(".tree-analysis .tree-column-tools");
+        await fields.Nth(1).Locator(".tree-group").ClickAsync();
+        await fields.Last.Locator(".tree-group").ClickAsync();
+        var labels = grid.Locator(".tree-group-label");
+        await Expect(labels).ToHaveCountAsync(7);
+        await labels.Filter(new() { HasText = "Design (2)" }).PressAsync("Enter");
+        await Expect(grid.Locator("tbody tr")).ToHaveCountAsync(2);
+        await grid.Locator(".tree-expand-group").PressAsync("Enter");
+        await Expect(grid.Locator("tbody tr")).ToHaveCountAsync(4);
+        await grid.Locator(".tree-views summary").PressAsync("Enter");
+        await grid.Locator(".tree-views input").FillAsync("Plano");
+        await grid.Locator(".tree-views input").PressAsync("Tab");
+        await grid.Locator(".tree-view-save").ClickAsync();
+        await Expect(grid.Locator(".tree-view-apply")).ToHaveCountAsync(1);
+        await page.ReloadAsync();
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await grid.Locator(".tree-views summary").PressAsync("Enter");
+        await grid.Locator(".tree-view-apply").ClickAsync();
+        await Expect(labels).ToHaveCountAsync(7);
+        await grid.Locator(".tree-view-delete").ClickAsync();
+        await Expect(grid.Locator(".tree-view-apply")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task TreeGrid_NumberFilterAndBudget_UsesTypedCriterionAndRejectsOvercommit()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/tree-grid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var grid = page.GetByTestId("tree-hours");
+        await grid.Locator(".tree-analysis summary").PressAsync("Enter");
+        var hours = grid.Locator(".tree-analysis .tree-column-tools").Last;
+        var number = hours.Locator("input").Last;
+        await number.FillAsync("8");
+        await number.PressAsync("Tab");
+        await hours.Locator(".tree-filter").ClickAsync();
+        await Expect(grid.Locator("tbody tr")).ToHaveCountAsync(2);
+        await hours.Locator(".tree-clear").ClickAsync();
+        await Expect(grid.Locator("tbody tr")).ToHaveCountAsync(4);
+        var row = grid.Locator("tbody tr").Nth(1);
+        await row.Locator(".tree-edit").PressAsync("Enter");
+        var input = row.Locator("td").Last.Locator("input").First;
+        await input.FillAsync("30");
+        await input.PressAsync("Tab");
+        await grid.Locator(".tree-save").PressAsync("Enter");
+        await grid.Locator(".tree-commit").PressAsync("Enter");
+        await Expect(grid.GetByRole(AriaRole.Alert)).ToContainTextAsync("40 horas");
+        await grid.Locator(".tree-discard").PressAsync("Enter");
+        await Expect(grid.Locator(".tree-total")).ToContainTextAsync("24 h");
     }
 }
