@@ -132,7 +132,7 @@ public partial class OmniDataGrid<TItem>
             Groups = source.Groups.ToArray(),
             Search = includeCriteria ? source.Search : null,
             Filters = includeCriteria ? source.Filters.Select(filter => filter with
-                { Values = filter.Values?.ToArray() }).ToArray() : [],
+            { Values = filter.Values?.ToArray() }).ToArray() : [],
             PageIndex = null
         };
         var copy = new GridPersonalView(Guid.NewGuid(), name.Trim(), layout);

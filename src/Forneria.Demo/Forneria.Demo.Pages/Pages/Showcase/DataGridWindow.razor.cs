@@ -165,4 +165,12 @@ public partial class DataGridWindow
         if (units < _threshold) return new(_tone, percent, units == 0 ? "Falta" : "Baixo");
         return _bars ? new(BarPercent: percent) : null;
     }
+
+    private ValueTask<GridBatchResult> CommitPlanAsync(GridBatchCommit<StockPlanRow> request, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        Apply(request.Cells);
+        StateHasChanged();
+        return ValueTask.FromResult(new GridBatchResult(GridBatchStatus.Committed));
+    }
 }

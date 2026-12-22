@@ -19,6 +19,12 @@
             <ShowcaseApiRow Name="CellClass" Type="Func" Description="Define as classes CSS de cada célula." />
             <ShowcaseApiRow Name="CellSpan" Type="Func" Description="Indica quantas colunas a célula ocupa." />
             <ShowcaseApiRow Name="AllowCellEditing" Type="bool" Default="false" Description="Edita com F2 ou clique duplo quando a grade permite colar valores." />
+            <ShowcaseApiRow Name="CaptureQuery" Type="método" Default="—" Description="Captura a consulta atual. Use top zero para critérios sem página." />
+            <ShowcaseApiRow Name="FitColumnAsync / ResetColumnWidthAsync" Type="métodos" Default="—" Description="Mede as células renderizadas ou restaura a largura declarada pelo índice visível." />
+            <ShowcaseApiRow Name="CopyPersonalViewAsync" Type="método" Default="—" Description="Duplica o layout com outro nome. A cópia omite busca e filtros por padrão." />
+            <ShowcaseApiRow Name="CommitProvider / BatchVersionSelector" Type="delegates" Default="null" Description="Confirme as células em uma transação com chave de operação e revisões por linha. Verifique versões no servidor." />
+            <ShowcaseApiRow Name="ReconcileBatch / ResolveCellConflict" Type="métodos" Default="—" Description="Reconcilie uma resposta desconhecida ou escolha o valor local ou remoto de uma célula." />
+            <ShowcaseApiRow Name="NavigateToErrorAsync" Type="método" Default="—" Description="Seleciona uma célula inválida por linha e coluna, com índices iniciados em zero." />
             <ShowcaseApiRow Name="AllowBatchEditing" Type="bool" Default="false" Description="Acumula edições até CommitBatchAsync. Trocar a página ou a ordem das colunas descarta o rascunho." />
             <ShowcaseApiRow Name="FrozenRows" Type="int" Default="0" Description="Fixa as primeiras linhas em grades sem virtualização vertical." />
             <ShowcaseApiRow Name="AllowCellRange" Type="bool" Default="false" Description="Permite selecionar e copiar células da página plana. Não inclui grupos nem árvores. Shift estende a seleção e Escape limpa." />

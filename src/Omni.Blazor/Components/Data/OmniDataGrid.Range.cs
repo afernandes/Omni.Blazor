@@ -41,7 +41,8 @@ public partial class OmniDataGrid<TItem>
 
     private bool RangeEnabled => AllowCellRange && !IsGroupMode && !IsHierarchyMode &&
         (EditMode == DataGridEditMode.None || !_editingRowIndex.HasValue);
-    private bool CanPaste => RangeEnabled && ValidatePaste is not null && CellsPasted.HasDelegate;
+    private bool CanPaste => RangeEnabled && !WriteBlocked && ValidatePaste is not null &&
+        (AllowBatchEditing && CommitProvider is not null || CellsPasted.HasDelegate);
 
     private void SynchronizeRange(OmniDataGridColumn<TItem>[] columns)
     {
@@ -181,7 +182,7 @@ public partial class OmniDataGrid<TItem>
             {
                 try
                 {
-                    _draft.Apply(changes.Select(c => (c.Row, c.Column, c.Text)));
+                    StageBatch(changes);
                 }
                 catch (ArgumentOutOfRangeException)
                 {

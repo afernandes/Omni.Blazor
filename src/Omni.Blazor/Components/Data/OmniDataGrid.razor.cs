@@ -563,6 +563,7 @@ public partial class OmniDataGrid<TItem>
         await ConfigureViewportAsync();
         if (Volatile.Read(ref _disposeState) != 0) return;
 
+        if (_issueFocus.HasValue) await RevealIssueAsync();
         var keyboardEnabled = FlatKeyboardNavigationEnabled;
         if (keyboardEnabled != _keyboardInteropEnabled)
         {

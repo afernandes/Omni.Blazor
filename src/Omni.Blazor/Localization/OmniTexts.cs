@@ -428,6 +428,8 @@ public class OmniTexts
     public string TreeFit { get => Resolve(nameof(TreeFit), _valueForTreeFit); set => _valueForTreeFit = value; }
     private string _valueForTreeShow = "Exibir";
     public string TreeShow { get => Resolve(nameof(TreeShow), _valueForTreeShow); set => _valueForTreeShow = value; }
+    private string _valueForGridResetWidth = "Restaurar largura";
+    public string GridResetWidth { get => Resolve(nameof(GridResetWidth), _valueForGridResetWidth); set => _valueForGridResetWidth = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
     private string _valueForSheetMerge = "Mesclar ou separar";
@@ -1753,6 +1755,7 @@ public class OmniTexts
         TreeDefault = "Default",
         TreeFit = "Fit width",
         TreeShow = "Show",
+        GridResetWidth = "Reset width",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

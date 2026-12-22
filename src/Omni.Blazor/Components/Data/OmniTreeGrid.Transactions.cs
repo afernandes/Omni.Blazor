@@ -9,7 +9,9 @@ public partial class OmniTreeGrid<TItem>
     [Parameter] public Func<TreeGridCommit<TItem>, CancellationToken, ValueTask<TreeGridCommitResult<TItem>>>? CommitProvider { get; set; }
 
     /// <summary>Pending server reconciliation. Edits and retries remain blocked until resolved.</summary>
-    public Guid? UnconfirmedOperation { get; private set; }
+    public Guid? UnconfirmedOperation => _writeGuard.Pending;
+
+    private readonly GridWriteGuard _writeGuard = new();
 
     /// <summary>Failures reported by the last transaction.</summary>
     public IReadOnlyList<TreeGridIssue> Issues { get; private set; } = [];
@@ -55,7 +57,7 @@ public partial class OmniTreeGrid<TItem>
         }
         catch (Exception error)
         {
-            UnconfirmedOperation = request.OperationId;
+            _writeGuard.Block(request.OperationId);
             _batchError = Texts.DataGridFormOutcomeUnknown;
             if (!IsDisposed) await NotifyLoadFailedAsync(error);
             return false;
@@ -64,7 +66,7 @@ public partial class OmniTreeGrid<TItem>
         if (result?.Status == TreeGridCommitStatus.Committed) return true;
         if (result is null || result.Status is not (TreeGridCommitStatus.Conflict or TreeGridCommitStatus.Rejected or TreeGridCommitStatus.Unavailable))
         {
-            UnconfirmedOperation = request.OperationId;
+            _writeGuard.Block(request.OperationId);
             _batchError = Texts.DataGridFormOutcomeUnknown;
             return false;
         }
@@ -98,8 +100,7 @@ public partial class OmniTreeGrid<TItem>
     /// <summary>After querying the server by operation id, clear a confirmed batch or allow retry of a known failure.</summary>
     public bool ReconcileBatch(Guid operationId, bool committed)
     {
-        if (UnconfirmedOperation != operationId || IsDisposed || _committing) return false;
-        UnconfirmedOperation = null;
+        if (IsDisposed || _committing || !_writeGuard.Confirm(operationId)) return false;
         if (committed) ClearBatch();
         else ResetBatchFeedback();
         StateHasChanged();

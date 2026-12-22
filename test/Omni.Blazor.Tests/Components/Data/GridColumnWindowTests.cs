@@ -557,4 +557,145 @@ public sealed class GridColumnWindowTests : TestContextBase
         Assert.Equal(1, saves);
         Assert.Equal(0, grid.Instance.PendingChanges);
     }
+
+    [Theory]
+    [InlineData(true, "42")]
+    [InlineData(false, "10")]
+    public async Task ResolveCellConflict_RebasedRow_UsesChoiceAndNewRevision(bool local, string expected)
+    {
+        int revision = 1;
+        var requests = new List<GridBatchCommit<int>>();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.Columns, Columns(count: 4)).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.BatchVersionSelector, _ => revision)
+            .Add(g => g.CommitProvider, (request, _) =>
+            {
+                requests.Add(request);
+                return ValueTask.FromResult(requests.Count == 1
+                    ? new GridBatchResult(GridBatchStatus.Conflict, Issues: [new(0, 1, "Conflict", "10", 3)])
+                    : new GridBatchResult(GridBatchStatus.Committed));
+            }));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42\t43"));
+        revision++;
+        await grid.InvokeAsync(grid.Instance.UndoBatch);
+        await grid.InvokeAsync(grid.Instance.RedoBatch);
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal(1, Assert.Single(requests).Versions[0]);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ResolveCellConflict(0, 1, local)));
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal(3, requests.Last().Versions[0]);
+        Assert.Equal(expected, requests.Last().Cells.Single(cell => cell.Column == 1).Text);
+        Assert.Equal("43", requests.Last().Cells.Single(cell => cell.Column == 2).Text);
+        Assert.Equal(0, grid.Instance.PendingChanges);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CommitBatchAsync_UnconfirmedWrite_BlocksConcurrentAndRepeatedSubmission(bool lostReply)
+    {
+        var gate = new TaskCompletionSource<GridBatchResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = new List<Guid>();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1 })
+            .Add(g => g.Columns, Columns(count: 3)).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.CommitProvider, (request, _) =>
+            {
+                calls.Add(request.OperationId);
+                return new(gate.Task);
+            }));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42"));
+        var save = grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        grid.WaitForAssertion(() => Assert.Single(calls));
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        if (lostReply) gate.SetException(new IOException());
+        else gate.SetResult(new(GridBatchStatus.Unknown));
+        await save;
+        await grid.InvokeAsync(grid.Instance.CancelBatch);
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal(1, grid.Instance.PendingChanges);
+        Assert.Equal(Assert.Single(calls), grid.Instance.UnconfirmedOperation);
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.ReconcileBatch(Guid.NewGuid(), true)));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ReconcileBatch(calls[0], true)));
+        Assert.Equal(0, grid.Instance.PendingChanges);
+    }
+
+    [Fact]
+    public async Task NavigateToErrorAsync_RowAndCellErrors_SelectsCorrectPendingCoordinate()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.Columns, Columns(count: 4)).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.CommitProvider, (_, _) => ValueTask.FromResult(new GridBatchResult(
+                GridBatchStatus.Rejected, "Check plan", [new(0, null, "Row"), new(1, 2, "Cell")]))));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42\t43\n44\t45"));
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal("Row", grid.Instance.GetCellError(0, 1));
+        Assert.Equal("Cell", grid.Instance.GetCellError(1, 2));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.NavigateToErrorAsync(0, 0)));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.NavigateToErrorAsync(1, 2)));
+        Assert.Equal("45", grid.Instance.CopyRange());
+        Assert.Equal(2, grid.FindAll(".omni-grid-issues button").Count);
+        Assert.Equal(4, grid.Instance.PendingChanges);
+    }
+
+    [Fact]
+    public async Task CommitProvider_DisposeDuringWrite_CancelsAndDiscardsLateReply()
+    {
+        var gate = new TaskCompletionSource<GridBatchResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken captured = default;
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1 })
+            .Add(g => g.Columns, Columns(count: 3)).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.CommitProvider, (_, token) =>
+            {
+                captured = token;
+                return new(gate.Task);
+            }));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42"));
+        var instance = grid.Instance;
+        var save = grid.InvokeAsync(instance.CommitBatchAsync);
+        grid.WaitForAssertion(() => Assert.True(captured.CanBeCanceled));
+        instance.Dispose();
+        Assert.True(captured.IsCancellationRequested);
+        gate.SetResult(new(GridBatchStatus.Unknown));
+        await save;
+        Assert.Null(instance.UnconfirmedOperation);
+    }
+
+    [Fact]
+    public async Task CommitProvider_KnownFailureThenUnknown_ReconcilesBeforeRetryWithFreshId()
+    {
+        var ids = new List<Guid>();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1 })
+            .Add(g => g.Columns, Columns(count: 3)).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.CommitProvider, (request, _) =>
+            {
+                ids.Add(request.OperationId);
+                return ValueTask.FromResult(new GridBatchResult(ids.Count switch
+                {
+                    1 => GridBatchStatus.Unavailable,
+                    2 => GridBatchStatus.Unknown,
+                    _ => GridBatchStatus.Committed
+                }));
+            }));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42"));
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Null(grid.Instance.UnconfirmedOperation);
+        Assert.Equal(1, grid.Instance.PendingChanges);
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ReconcileBatch(ids[1], false)));
+        Assert.Equal(1, grid.Instance.PendingChanges);
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal(3, ids.Distinct().Count());
+        Assert.Equal(0, grid.Instance.PendingChanges);
+    }
 }

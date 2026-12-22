@@ -29,6 +29,24 @@ ns.measureTreeColumn = function (root, id) {
   return measureGridColumn(root, header);
 };
 
+const pendingIssueFocus = new WeakMap();
+
+ns.gridFocusIssue = function (host, row, column, offset, height) {
+  if (!host?.isConnected) return;
+  const selector = 'td[data-range-row="' + row + '"][data-range-column="' + column + '"]';
+  pendingIssueFocus.delete(host);
+  const target = host.querySelector(selector);
+  if (!target) {
+    pendingIssueFocus.set(host, selector);
+    host.scrollLeft = getComputedStyle(host).direction === 'rtl' ? -offset : offset;
+    if (height > 0) host.scrollTop = row * height;
+    host.focus({ preventScroll: true });
+    return;
+  }
+  target.scrollIntoView({ block: 'center', inline: 'center' });
+  target.focus({ preventScroll: true });
+};
+
 ns.measureDataColumn = function (root, index) {
   const header = root.querySelector('th[data-grid-index="' + index + '"]');
   return measureGridColumn(root, header);
@@ -557,6 +575,15 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
   let selected = null, dragging = false, filling = false, pointerX = 0, pointerY = 0;
   let editorNavigation = false;
   const editors = new MutationObserver(() => {
+    if (pendingIssueFocus.get(host) && document.activeElement !== host) pendingIssueFocus.delete(host);
+    if (document.activeElement === host && pendingIssueFocus.get(host)) {
+      const target = host.querySelector(pendingIssueFocus.get(host));
+      if (target) {
+        pendingIssueFocus.delete(host);
+        target.scrollIntoView({ block: 'center', inline: 'center' });
+        target.focus({ preventScroll: true });
+      }
+    }
     if (editorNavigation && !host.querySelector('.omni-grid-cell-editor')) {
       editorNavigation = false;
       host.focus({ preventScroll: true });
@@ -576,6 +603,7 @@ ns.gridObserveViewport = function (host, receiver, generation, enabled) {
   const version = () => host.dataset.rangeVersion;
   const active = () => selected && selected.version === version();
   const restore = () => {
+    pendingIssueFocus.delete(host);
     const d = host.dataset;
     selected = d.rangeEndRow == null ? null : {
       version: version(),

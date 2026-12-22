@@ -365,6 +365,7 @@ Parameters:
 - `AriaLabel`: string — Optional accessible label for the flat data grid.
 - `AutoCollapseGroupsThreshold`: int — Acima de quantos grupos de primeiro nível o agrupamento nasce COLAPSADO. Default 100. Sem isso, o primeiro render depois de arrastar uma coluna é sempre o conjunto inteiro aberto — agrupar 200 mil linhas por dia significa achatar as 200 mil de uma vez só para o usuário fechar tudo em seguida. Valores <= 0 desligam o auto-colapso.
 - `AutoFocusSearch`: bool — Puts focus in the search box on first render. Meant for a grid that opens inside a dialog, where the user's first act is to type.
+- `BatchVersionSelector`: Func<TItem, object> — Immutable row revision captured on the first staged change. Recheck inside the server transaction.
 - `CellClass`: Func<TItem, int, string> — Returns additional CSS classes for a row and logical column.
 - `CellFormat`: Func<TItem, int, GridCellFormat> — Decorate flat cells using their logical index. Provide indicator text to explain color cues.
 - `CellSpan`: Func<TItem, int, int> — Horizontal span for a flat data cell. Zero skips covered cells. Disable column virtualization while merging.
@@ -373,6 +374,7 @@ Parameters:
 - `CollapseText`: string — Accessible label for collapsing a hierarchy row.
 - `ColumnGroup`: Func<string, string> — Additional heading above consecutive columns with the same label.
 - `ColumnOverscan`: int — Extra pixels to render on each side of the horizontal viewport. Defaults to 240.
+- `CommitProvider`: Func<GridBatchCommit<TItem>, CancellationToken, ValueTask<GridBatchResult>> — Optional atomic write for staged cells. Takes precedence over CellsPasted only in batch mode.
 - `Count`: int — Override do total quando server-side (caso o consumidor não preencha TotalCount no resultado).
 - `Data`: IEnumerable<TItem> — Fonte de dados in-memory. Ignorado se DataProvider for setado. Filtro/ordenação/agrupamento são memoizados por referência e contagem: trocar a coleção ou acrescentar itens reprocessa sozinho; para itens MUTADOS no lugar (mesma coleção, mesma contagem), chame RefreshAsync().
 - `DataProvider`: GridDataProvider<TItem> — Callback server-side. Quando setado, o DataGrid delega filter/sort/page ao consumidor. O retorno é a janela de items a renderizar + total count.

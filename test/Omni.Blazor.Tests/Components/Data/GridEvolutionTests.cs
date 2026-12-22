@@ -736,7 +736,9 @@ public sealed class GridEvolutionTests : TestContextBase
             .Add(g => g.Columns, Column(ColumnFilterType.Number)).Add(g => g.PersonalViewsChanged, value => result = value));
         var original = new GridPersonalView(Guid.NewGuid(), "Plan", grid.Instance.CaptureViewState() with
         {
-            Search = "private", PageIndex = 3, Filters = [new("N", FilterOperator.Equals, "1")]
+            Search = "private",
+            PageIndex = 3,
+            Filters = [new("N", FilterOperator.Equals, "1")]
         }, true);
         grid.Render(p => p.Add(g => g.PersonalViews, new[] { original }));
         Assert.False(await grid.InvokeAsync(() => grid.Instance.CopyPersonalViewAsync(original.Id, "plan")));
