@@ -17,6 +17,8 @@
 
 **[▶ Live showcase](https://afernandes.github.io/Omni.Blazor/)** · **[Quick start](#quick-start)** · **[Compare](#how-it-compares)** · **[For AI agents](#for-ai-agents)** · **[Templates](#page-templates)**
 
+**English** · [Português (Brasil)](https://github.com/afernandes/Omni.Blazor/blob/main/README.pt-BR.md)
+
 </div>
 
 ```bash
