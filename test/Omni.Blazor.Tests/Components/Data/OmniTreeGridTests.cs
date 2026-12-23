@@ -1489,4 +1489,196 @@ public class OmniTreeGridTests : TestContextBase
         Assert.InRange(calls, 500, 1100);
         Assert.Equal(500, grid.Instance.VisibleRowCount);
     }
+
+    [Fact]
+    public async Task QueryProvider_PagedRootsAndChildren_PreservesServerAncestorsAndExportSnapshot()
+    {
+        var requests = new List<TreeGridPageRequest>();
+        var grid = Render<OmniTreeGrid<Node>>(p => p.Add(g => g.Columns, Columns()).Add(g => g.KeySelector, x => x.Id)
+            .Add(g => g.ChildrenPageSize, 1).Add(g => g.HasChildren, x => x.Id == "r0")
+            .Add(g => g.QueryProvider, (request, token) =>
+            {
+                requests.Add(request);
+                string id = (request.ParentKey is null ? "r" : "c") + request.Skip;
+                return ValueTask.FromResult(new OmniItemsPage<Node>([new(id, id)], 2));
+            }));
+        await grid.InvokeAsync(() => grid.Instance.SearchAsync("child"));
+        await grid.InvokeAsync(() => grid.Instance.SetSorts(new SortDescriptor("Nome", SortDirection.Descending)));
+        await grid.InvokeAsync(() => grid.Instance.SetColumnFilters(new FilterDescriptor("Nome", FilterOperator.Contains, "c")));
+        grid.WaitForAssertion(() => Assert.Single(requests.Last().Query.Filters));
+        grid.Find(".omni-tree-grid-toggle").Click();
+        grid.WaitForAssertion(() => Assert.Single(grid.FindAll(".omni-tree-more")));
+        grid.Find(".omni-tree-more").Click();
+        grid.Find(".tree-more-roots").Click();
+        grid.WaitForAssertion(() => Assert.Equal(4, grid.Instance.VisibleRowCount));
+        Assert.Contains(requests, r => Equals(r.ParentKey, "r0") && r.Skip == 1 && r.Take == 1 && r.Query.Sorts.Count == 1);
+        var export = grid.Instance.BindExport((request, token) =>
+        {
+            requests.Add(request);
+            return ValueTask.FromResult(new OmniItemsPage<TreeGridExportRow<Node>>([], 0));
+        });
+        await grid.InvokeAsync(() => grid.Instance.SearchAsync("new"));
+        await export(new(null, 0, 10), Xunit.TestContext.Current.CancellationToken);
+        Assert.True(requests.Last().Export);
+        Assert.Equal("child", requests.Last().Query.Search);
+    }
+
+    [Fact]
+    public async Task QueryProvider_LatePageAndDuplicateRoot_RejectsStaleAndInvalidRows()
+    {
+        var gate = new TaskCompletionSource<OmniItemsPage<Node>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken stale = default;
+        var grid = Render<OmniTreeGrid<Node>>(p => p.Add(g => g.Columns, Columns()).Add(g => g.KeySelector, x => x.Id)
+            .Add(g => g.QueryProvider, (request, token) =>
+            {
+                if (request.Query.Search is null)
+                {
+                    stale = token;
+                    return new ValueTask<OmniItemsPage<Node>>(gate.Task);
+                }
+                return ValueTask.FromResult(new OmniItemsPage<Node>([new("1", "current")], 2));
+            }));
+        await grid.InvokeAsync(() => grid.Instance.SearchAsync("current"));
+        Assert.True(stale.IsCancellationRequested);
+        gate.SetResult(new([new("2", "stale")], 1));
+        await grid.InvokeAsync(() => grid.Instance.LoadMoreRootsAsync());
+        Assert.Single(grid.FindAll("[role=alert]"));
+        Assert.Equal(1, grid.Instance.VisibleRowCount);
+        Assert.Contains("current", grid.Find("tbody").TextContent);
+    }
+
+    [Fact]
+    public async Task SubtotalProvider_UnloadedRows_ShowsRemoteBranchAndGroupTotals()
+    {
+        var grid = RenderGrid(CreateTree(), p => p
+            .Add(g => g.SubtotalTemplate, total => builder => builder.AddContent(0, total.Count))
+            .Add(g => g.SubtotalProvider, (_, _) =>
+                ValueTask.FromResult<IReadOnlyDictionary<TreeGridSubtotalKey, TreeGridSummary>>(
+                    new Dictionary<TreeGridSubtotalKey, TreeGridSummary>
+                    {
+                        [new("root")] = new(50, 50, 1, 1),
+                        [new("root", "Nome")] = new(70, 70, 1, 1)
+                    })));
+        await grid.InvokeAsync(() => grid.Instance.GroupByColumn("Nome"));
+        grid.WaitForAssertion(() => Assert.Equal("70", grid.Find(".tree-group-total").TextContent));
+        Assert.Equal("50", grid.Find(".tree-subtotal").TextContent);
+    }
+
+    [Fact]
+    public async Task ResolveConflict_FieldChoice_RebasesOnCurrentVersion()
+    {
+        int writes = 0;
+        RenderFragment columns = builder =>
+        {
+            builder.OpenComponent<OmniTreeGridColumn<Node>>(0);
+            builder.AddAttribute(1, "Title", "Name");
+            builder.AddAttribute(2, "Property", (Func<Node, object>)(node => node.Name));
+            builder.AddAttribute(3, "MergeField", (Func<Node, Node, Node>)((row, local) => row with { Name = local.Name }));
+            builder.CloseComponent();
+        };
+        var grid = Render<OmniTreeGrid<Node>>(p => p.Add(g => g.Items, CreateTree()).Add(g => g.Columns, columns)
+            .Add(g => g.KeySelector, node => node.Id).Add(g => g.EditCopy, node => node with { })
+            .Add(g => g.VersionSelector, node => node.Name)
+            .Add(g => g.CommitProvider, (request, token) =>
+            {
+                if (++writes == 1) return ValueTask.FromResult(new TreeGridCommitResult<Node>(
+                    TreeGridCommitStatus.Conflict, Conflicts: [new("root", "remote")]));
+                Assert.Equal("remote", request.Versions["root"]);
+                Assert.Equal("Raiz", request.Items.Single().Name);
+                return ValueTask.FromResult(new TreeGridCommitResult<Node>(TreeGridCommitStatus.Committed));
+            }));
+        grid.Find(".tree-edit").Click();
+        grid.Find(".tree-save").Click();
+        grid.Find(".tree-commit").Click();
+        Assert.Contains("remote", grid.Find(".tree-resolution").TextContent);
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.CommitBatchAsync()));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ResolveConflict("root", "Name")));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.CommitBatchAsync()));
+        Assert.Equal(2, writes);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.BeginEdit(CreateTree()[0])));
+    }
+
+    [Fact]
+    public async Task CommitProvider_LostReply_BlocksRetryUntilReconciled()
+    {
+        Guid id = default;
+        int writes = 0;
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.EditCopy, x => x with { })
+            .Add(g => g.CommitProvider, (request, token) =>
+            {
+                writes++;
+                id = request.OperationId;
+                throw new IOException();
+            }));
+        grid.Find(".tree-edit").Click();
+        grid.Find(".tree-save").Click();
+        grid.Find(".tree-commit").Click();
+        Assert.Equal(id, grid.Instance.UnconfirmedOperation);
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.CommitBatchAsync()));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.ReconcileBatch(Guid.NewGuid(), true)));
+        Assert.Equal(1, writes);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ReconcileBatch(id, true)));
+        Assert.Equal(0, grid.Instance.PendingCount);
+    }
+
+    [Fact]
+    public async Task CommitProvider_FieldFailure_ReopensBranchAndDescribesCell()
+    {
+        var roots = CreateTree();
+        var grid = RenderGrid(roots, p => p.Add(g => g.Children, x => x.Children)
+            .Add(g => g.InitiallyExpanded, x => x.Id == "root").Add(g => g.EditCopy, x => x with { })
+            .Add(g => g.CommitProvider, (request, token) => ValueTask.FromResult(new TreeGridCommitResult<Node>(
+                TreeGridCommitStatus.Rejected, Issues: [new(request.Items.Single().Id, "Nome", "Invalid name")]))));
+        grid.FindAll(".tree-edit")[1].Click();
+        grid.Find(".tree-save").Click();
+        await grid.InvokeAsync(() => grid.Instance.CollapseAsync(roots.First()));
+        grid.Find(".tree-commit").Click();
+        grid.WaitForAssertion(() => Assert.Equal(3, grid.Instance.VisibleRowCount));
+        var cell = grid.Find("td[aria-invalid=true]");
+        Assert.Contains("Invalid name", grid.Find("#" + cell.GetAttribute("aria-describedby")).TextContent);
+        Assert.Equal(1, grid.Instance.PendingCount);
+    }
+
+    [Fact]
+    public async Task RenameViewAsync_CopyDefaultAndReset_PreservesHiddenColumnsAndRejectsCollisions()
+    {
+        JSInterop.Setup<string?>("omniBlazor.storageGet", "omni.treeViews.columns").SetResult(null);
+        JSInterop.Setup<bool>("omniBlazor.storageSet", _ => true).SetResult(true);
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.AllowSavedViews, true)
+            .Add(g => g.AllowColumnSettings, true).Add(g => g.PreferenceKey, "columns"));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SetColumnVisible("Código", false)));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.SetColumnVisible("Nome", false)));
+        Assert.Single(grid.FindAll("th"));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SaveViewAsync("One")));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SetDefaultViewAsync("One")));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.RenameViewAsync("One", "Two", true)));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.RenameViewAsync("One", "TWO")));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.RenameViewAsync("One", "Three")));
+        Assert.Single(grid.FindAll(".tree-view-default[aria-pressed=true]"));
+        await grid.InvokeAsync(grid.Instance.ResetPresentation);
+        Assert.Equal(2, grid.FindAll("th").Count);
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.ApplyView("Three")));
+        Assert.Single(grid.FindAll("th"));
+        grid.Find(".tree-show").Click();
+        Assert.Equal(2, grid.FindAll("th").Count);
+        grid.Find(".tree-widen").Click();
+        Assert.Single(grid.Instance.CaptureLayout().Widths);
+        grid.Find(".tree-reset-width").Click();
+        Assert.Empty(grid.Instance.CaptureLayout().Widths);
+    }
+
+    [Fact]
+    public async Task ViewStore_AccountSwitchAndRejectedWrite_LoadsDefaultWithoutLeakingViews()
+    {
+        var store = new TreeGridTestViewStore();
+        var grid = RenderGrid(CreateTree(), p => p.Add(g => g.AllowSavedViews, true)
+            .Add(g => g.PreferenceKey, "First").Add(g => g.ViewStore, store));
+        grid.WaitForAssertion(() => Assert.Equal("Código", grid.Find("th").TextContent.Trim()));
+        store.Reject = true;
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.SaveViewAsync("Rejected")));
+        Assert.Single(grid.FindAll(".tree-view-apply"));
+        grid.Render(p => p.Add(g => g.PreferenceKey, "Second"));
+        grid.WaitForAssertion(() => Assert.Equal("Second", grid.Find(".tree-views strong").TextContent));
+        Assert.False(await grid.InvokeAsync(() => grid.Instance.ApplyView("First")));
+    }
 }

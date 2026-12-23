@@ -416,6 +416,18 @@ public class OmniTexts
     public string TreeViews { get => Resolve(nameof(TreeViews), _valueForTreeViews); set => _valueForTreeViews = value; }
     private string _valueForTreeViewName = "Nome da visualização";
     public string TreeViewName { get => Resolve(nameof(TreeViewName), _valueForTreeViewName); set => _valueForTreeViewName = value; }
+    private string _valueForTreeOriginal = "Original";
+    public string TreeOriginal { get => Resolve(nameof(TreeOriginal), _valueForTreeOriginal); set => _valueForTreeOriginal = value; }
+    private string _valueForTreeLocal = "Minha edição";
+    public string TreeLocal { get => Resolve(nameof(TreeLocal), _valueForTreeLocal); set => _valueForTreeLocal = value; }
+    private string _valueForTreeServer = "Servidor";
+    public string TreeServer { get => Resolve(nameof(TreeServer), _valueForTreeServer); set => _valueForTreeServer = value; }
+    private string _valueForTreeDefault = "Padrão";
+    public string TreeDefault { get => Resolve(nameof(TreeDefault), _valueForTreeDefault); set => _valueForTreeDefault = value; }
+    private string _valueForTreeFit = "Ajustar largura";
+    public string TreeFit { get => Resolve(nameof(TreeFit), _valueForTreeFit); set => _valueForTreeFit = value; }
+    private string _valueForTreeShow = "Exibir";
+    public string TreeShow { get => Resolve(nameof(TreeShow), _valueForTreeShow); set => _valueForTreeShow = value; }
     private string _valueForSheetFill = "Preencher";
     public string SheetFill { get => Resolve(nameof(SheetFill), _valueForSheetFill); set => _valueForSheetFill = value; }
     private string _valueForSheetMerge = "Mesclar ou separar";
@@ -1735,6 +1747,12 @@ public class OmniTexts
         TreeDragRow = "Drag onto the new parent",
         TreeViews = "Saved views",
         TreeViewName = "View name",
+        TreeOriginal = "Original",
+        TreeLocal = "My edit",
+        TreeServer = "Server",
+        TreeDefault = "Default",
+        TreeFit = "Fit width",
+        TreeShow = "Show",
         SheetFill = "Fill",
         SheetMerge = "Merge or split",
         SheetGeneral = "General",

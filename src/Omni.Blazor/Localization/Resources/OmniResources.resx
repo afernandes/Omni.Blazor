@@ -396,6 +396,24 @@
   <data name="TreeViewName" xml:space="preserve">
     <value>Nome da visualização</value>
   </data>
+  <data name="TreeOriginal" xml:space="preserve">
+    <value>Original</value>
+  </data>
+  <data name="TreeLocal" xml:space="preserve">
+    <value>Minha edição</value>
+  </data>
+  <data name="TreeServer" xml:space="preserve">
+    <value>Servidor</value>
+  </data>
+  <data name="TreeDefault" xml:space="preserve">
+    <value>Padrão</value>
+  </data>
+  <data name="TreeFit" xml:space="preserve">
+    <value>Ajustar largura</value>
+  </data>
+  <data name="TreeShow" xml:space="preserve">
+    <value>Exibir</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Preencher</value>
   </data>

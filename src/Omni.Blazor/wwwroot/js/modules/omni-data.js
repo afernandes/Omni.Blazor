@@ -23,6 +23,30 @@ ns.resetTreeScroll = function (root) {
   if (viewport) viewport.scrollTop = 0;
 };
 
+ns.measureTreeColumn = function (root, id) {
+  const header = Array.from(root.querySelectorAll('th[data-tree-title]'))
+    .find(cell => cell.dataset.treeTitle === id);
+  if (!header) return 0;
+  const cells = [header, ...Array.from(header.closest('table').tBodies[0].rows)
+    .map(row => row.cells[header.cellIndex]).filter(cell => cell && cell.colSpan === 1)];
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:max-content;white-space:nowrap';
+  root.append(probe);
+  try {
+    let width = 0;
+    for (const cell of cells) {
+      const style = getComputedStyle(cell);
+      probe.style.font = style.font;
+      probe.textContent = cell.textContent.trim();
+      const indent = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      width = Math.max(width, probe.offsetWidth + indent + 36);
+    }
+    return Math.ceil(width);
+  } finally {
+    probe.remove();
+  }
+};
+
 ns.focusTreeRow = function (root, index) {
   const row = root.querySelector(`tr[data-tree-index="${index}"]`);
   if (!row) return;

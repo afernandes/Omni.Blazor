@@ -166,3 +166,14 @@
     display: block;
     padding: .5rem;
 }
+
+.tree-resolution {
+    padding: .75rem;
+    border: 1px solid currentColor;
+    min-width: 0;
+}
+.tree-resolution ::deep [aria-pressed="true"],
+.omni-tree-grid td[aria-invalid="true"] {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}

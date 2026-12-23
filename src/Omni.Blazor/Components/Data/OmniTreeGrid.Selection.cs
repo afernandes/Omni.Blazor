@@ -48,7 +48,7 @@ public partial class OmniTreeGrid<TItem>
     private async Task InheritRemoteSelectionAsync()
     {
         if (!Multiple || !CascadeSelection || _selectedKeys.Count == 0 || _searchRows is not null ||
-            (ChildrenProvider is null && ChildrenPageProvider is null)) return;
+            (ChildrenProvider is null && _hierarchy.PageProvider is null)) return;
 
         bool changed = false;
         foreach (var row in Rows)

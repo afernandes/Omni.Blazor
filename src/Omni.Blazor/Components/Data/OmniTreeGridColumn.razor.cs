@@ -18,6 +18,9 @@ public partial class OmniTreeGridColumn<TItem>
     /// <summary>Allowed values for a Select filter.</summary>
     [Parameter] public IReadOnlyList<object> FilterOptions { get; set; } = [];
 
+    /// <summary>Optional category for the searchable column picker.</summary>
+    [Parameter] public string? Category { get; set; }
+
     /// <summary>Column header text.</summary>
     [Parameter] public string? Title { get; set; }
 
@@ -32,6 +35,9 @@ public partial class OmniTreeGridColumn<TItem>
 
     /// <summary>Custom cell template receiving the row item.</summary>
     [Parameter] public RenderFragment<TItem>? Template { get; set; }
+
+    /// <summary>Copy this field from the second row into the first and return the merged row.</summary>
+    [Parameter] public Func<TItem, TItem, TItem>? MergeField { get; set; }
 
     /// <summary>Inline editor bound to an independent copy of the item.</summary>
     [Parameter] public RenderFragment<TItem>? EditTemplate { get; set; }

@@ -11,7 +11,7 @@ public partial class OmniTreeGrid<TItem>
     private TreeGridFilterGroup[] _criteria = [];
     private FilterLogic _logic;
     private readonly Dictionary<string, TreeGridFilterGroup> _drafts = new(StringComparer.Ordinal);
-    private bool Filtering => Filter is not null || _criteria.Length != 0;
+    private bool Filtering => QueryProvider is null && (Filter is not null || _criteria.Length != 0);
     private bool CanAnalyze => !IsDisposed && !_committing && _pending.Count == 0 && _editKey is null && !_changing && _searchRows is null && _search is null;
     private static readonly object[] TruthOptions = [true, false];
     private static readonly FilterLogic[] Connectors = [FilterLogic.And, FilterLogic.Or];
@@ -117,11 +117,17 @@ public partial class OmniTreeGrid<TItem>
     {
         InvalidateSummary();
         ResetViewport();
-        _hierarchy.Filter = _criteria.Length == 0 ? Filter : MatchesCriteria;
-        _hierarchy.SortLevel = _sorts.Length == 0 ? LevelComparer : CompareLevel;
-        _hierarchy.GroupOrder = _groups.Length == 0 ? null : OrderGroups;
+        ApplyAnalysis();
+        if (QueryProvider is not null) ResetRoots();
+        else _hierarchy.RefreshView();
+    }
+
+    private void ApplyAnalysis()
+    {
+        _hierarchy.Filter = QueryProvider is not null ? null : _criteria.Length == 0 ? Filter : MatchesCriteria;
+        _hierarchy.SortLevel = QueryProvider is not null ? null : _sorts.Length == 0 ? LevelComparer : CompareLevel;
+        _hierarchy.GroupOrder = QueryProvider is not null || _groups.Length == 0 ? null : OrderGroups;
         _hierarchy.ProjectRows = _groups.Length == 0 ? null : ProjectGroups;
-        _hierarchy.RefreshView();
     }
 
     private static bool IsRange(FilterDescriptor rule) =>

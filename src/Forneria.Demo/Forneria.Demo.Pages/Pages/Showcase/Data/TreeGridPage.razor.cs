@@ -142,11 +142,19 @@ public partial class TreeGridPage
         return ValueTask.FromResult(string.IsNullOrWhiteSpace(item.Name) ? "Informe a atividade." : null);
     }
 
-    private void ApplyActivities(IReadOnlyList<TreeGridActivity> changes)
+    private ValueTask<TreeGridCommitResult<TreeGridActivity>> CommitPlanAsync(
+        TreeGridCommit<TreeGridActivity> request, CancellationToken token)
     {
-        var updated = changes.ToDictionary(item => item.Id);
+        token.ThrowIfCancellationRequested();
+        var conflicts = _activities.Where(item => request.Versions.TryGetValue(item.Id, out var revision) &&
+            !Equals(revision, item.Revision)).ToArray();
+        if (conflicts.Length > 0)
+            return ValueTask.FromResult(new TreeGridCommitResult<TreeGridActivity>(TreeGridCommitStatus.Conflict, Conflicts: conflicts));
+        var updated = request.Items.ToDictionary(item => item.Id, item => item with { Revision = item.Revision + 1 });
         _activities = _activities.Select(item => updated.GetValueOrDefault(item.Id, item)).ToArray();
         _activityRoots = [_activities[0]];
+        StateHasChanged();
+        return ValueTask.FromResult(new TreeGridCommitResult<TreeGridActivity>(TreeGridCommitStatus.Committed));
     }
 
     private TreeGridActivity[] _activityRoots = [];
@@ -158,5 +166,18 @@ public partial class TreeGridPage
         var hours = _activities.Where(item => item.ParentId.HasValue)
             .Sum(item => updated.GetValueOrDefault(item.Id, item).Hours);
         return ValueTask.FromResult(hours > 40m ? "O planejamento ultrapassa o limite de 40 horas." : null);
+    }
+
+    private ValueTask<OmniItemsPage<TreeGridOrgNode>> ReadOrganizationAsync(TreeGridPageRequest request, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        bool Matches(TreeGridOrgNode item) => string.IsNullOrWhiteSpace(request.Query.Search) ||
+            item.Name.Contains(request.Query.Search, StringComparison.OrdinalIgnoreCase) || item.Children.Any(Matches);
+        var siblings = request.ParentKey is null ? _organization.AsEnumerable()
+            : _organization.Concat(_organization.SelectMany(item => item.Children))
+                .First(item => Equals(item.Id, request.ParentKey)).Children;
+        var matches = siblings.Where(Matches).ToArray();
+        return ValueTask.FromResult(new OmniItemsPage<TreeGridOrgNode>(
+            matches.Skip(request.Skip).Take(request.Take).ToArray(), matches.Length));
     }
 }

@@ -529,4 +529,47 @@ public sealed class AdvancedControlAccessibilityBrowserTests(BrowserFixture fixt
         await grid.Locator(".tree-discard").PressAsync("Enter");
         await Expect(grid.Locator(".tree-total")).ToContainTextAsync("24 h");
     }
+
+    [Fact]
+    public async Task TreeGrid_ColumnPicker_FitsHidesRestoresAndPinsByKeyboard()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/tree-grid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var grid = page.GetByTestId("tree-hours");
+        await grid.Locator(".tree-settings").First.Locator("summary").PressAsync("Enter");
+        await grid.Locator(".tree-fit").First.ClickAsync();
+        await Expect(grid.Locator(".tree-column-tools output").First).Not.ToHaveTextAsync("200 px");
+        await grid.Locator(".tree-hide").Last.ClickAsync();
+        await Expect(grid.Locator("th")).ToHaveCountAsync(2);
+        await grid.Locator(".tree-show").ClickAsync();
+        await Expect(grid.Locator("th")).ToHaveCountAsync(3);
+        await grid.Locator("th").First.PressAsync("Shift+F10");
+        await grid.Locator(".tree-context button").First.PressAsync("Enter");
+        await Expect(grid.Locator("th").First).ToHaveAttributeAsync("data-pinned", "true");
+    }
+
+    [Fact]
+    public async Task TreeGrid_QueryProvider_SearchRetainsAncestorsAndPaginatesSiblings()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/tree-grid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var grid = page.GetByTestId("tree-query");
+        await grid.Locator(".omni-tree-grid-toggle").First.ClickAsync();
+        await grid.Locator(".omni-tree-more").First.ClickAsync();
+        await Expect(grid.Locator("tbody")).ToContainTextAsync("Operações");
+        await grid.Locator("input").FillAsync("Plataforma");
+        await grid.Locator("input").PressAsync("Tab");
+        // The root was expanded before filtering. Wait for its matching child to reload.
+        await Expect(grid.Locator(".omni-tree-grid-row")).ToHaveCountAsync(2);
+        await Expect(grid.Locator(".omni-tree-grid-toggle").First).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(grid.Locator("tbody")).ToContainTextAsync("Engenharia");
+        await Expect(grid.Locator(".omni-tree-more")).ToHaveCountAsync(0);
+        await grid.Locator(".omni-tree-grid-toggle").Nth(1).ClickAsync();
+        await Expect(grid.Locator("tbody")).ToContainTextAsync("Plataforma");
+        await Expect(grid.Locator("tbody")).Not.ToContainTextAsync("Operações");
+    }
 }
