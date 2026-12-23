@@ -400,4 +400,22 @@ public class OmniVirtualKeyboardTests : TestContextBase
         Assert.Equal("1" + separator, cut.Instance.Value);
         Assert.DoesNotContain(VirtualKeyboardLayouts.Numeric().Rows.SelectMany(r => r.Keys), k => k.Text == separator);
     }
+
+    [Theory]
+    [InlineData(VirtualKeyboardType.Qwertz, "qwertzuiop")]
+    [InlineData(VirtualKeyboardType.Azerty, "azertyuiop")]
+    public void Layout_International_UsesExpectedTopRow(VirtualKeyboardType type, string letters)
+    {
+        var cut = RenderKeyboard(p => p.Add(c => c.Type, type));
+        Assert.Equal(letters, cut.FindAll(".omni-vkb-row")[1].TextContent.Trim().Replace(" ", "").Replace("\n", "").Replace("\r", ""));
+    }
+
+    [Fact]
+    public void Combined_ShiftActive_NumericPadStillWritesDigits()
+    {
+        var cut = RenderKeyboard(p => p.Add(c => c.Type, VirtualKeyboardType.Combined));
+        Key(cut, "⇧").Click();
+        cut.FindAll(".omni-vkb-row")[5].QuerySelector("button")!.Click();
+        Assert.Equal("1", cut.Instance.Value);
+    }
 }

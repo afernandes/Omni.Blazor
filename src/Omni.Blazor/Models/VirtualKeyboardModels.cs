@@ -13,7 +13,16 @@ public enum VirtualKeyboardType
     Email,
 
     /// <summary>Number pad with a culture-aware decimal separator.</summary>
-    Decimal
+    Decimal,
+
+    /// <summary>QWERTZ alphabetic arrangement.</summary>
+    Qwertz,
+
+    /// <summary>AZERTY alphabetic arrangement.</summary>
+    Azerty,
+
+    /// <summary>Standard keyboard with a separate decimal pad.</summary>
+    Combined
 }
 
 /// <summary>
@@ -85,6 +94,8 @@ public sealed class VirtualKeyboardRow
 /// </summary>
 public sealed class VirtualKeyboardLayout
 {
+    internal bool HasNumberPad { get; init; }
+
     /// <summary>Identifies the layout. Shown in no UI; useful when swapping layouts.</summary>
     public string Name { get; init; } = string.Empty;
 

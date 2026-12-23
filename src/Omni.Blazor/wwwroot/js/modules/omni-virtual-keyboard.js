@@ -139,7 +139,7 @@ export function mountVirtualKeyboard(root) {
   function resolve(key) {
     const data = key.dataset;
     if (symbols && data.vkSymbol) return data.vkSymbol;
-    return shift ? data.vkShift : data.vkText;
+    return shift && data.vkShift ? data.vkShift : data.vkText;
   }
 
   function modifiers(nextShift, nextSymbols) {

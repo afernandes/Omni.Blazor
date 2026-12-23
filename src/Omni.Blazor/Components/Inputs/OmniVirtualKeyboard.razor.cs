@@ -62,9 +62,12 @@ public partial class OmniVirtualKeyboard
 
     private void ResolveLayout()
     {
-        _layout = Layout ?? (Type == VirtualKeyboardType.Decimal
-            ? VirtualKeyboardLayouts.DecimalPad(FormattingCulture.NumberFormat.NumberDecimalSeparator)
-            : VirtualKeyboardLayouts.For(Type));
+        _layout = Layout ?? Type switch
+        {
+            VirtualKeyboardType.Decimal => VirtualKeyboardLayouts.DecimalPad(FormattingCulture.NumberFormat.NumberDecimalSeparator),
+            VirtualKeyboardType.Combined => VirtualKeyboardLayouts.Combined(FormattingCulture.NumberFormat.NumberDecimalSeparator),
+            _ => VirtualKeyboardLayouts.For(Type)
+        };
         _layoutRecomputeCount++;
         // A layout swap must not leave the modifiers of the previous one stuck on.
         _shift = false;
@@ -72,6 +75,7 @@ public partial class OmniVirtualKeyboard
     }
 
     private string RootCss => CssBuilder.Default("omni-vkb")
+        .AddClass("omni-vkb-combined", _layout.HasNumberPad)
         .AddClass("omni-vkb-disabled", Disabled || ReadOnly)
         .AddClass(Class)
         .Build();
@@ -134,6 +138,7 @@ public partial class OmniVirtualKeyboard
     {
         if (key.Kind != VirtualKeyboardKeyKind.Character) return string.Empty;
 
+        if (IsNumberPadKey(key)) return key.Text;
         if (_symbols && _layout.SymbolsMap.TryGetValue(key.Text, out string? symbol))
             return symbol;
 
@@ -146,6 +151,9 @@ public partial class OmniVirtualKeyboard
 
         return key.Text;
     }
+
+    private bool IsNumberPadKey(VirtualKeyboardKey key) =>
+        _layout.HasNumberPad && _layout.Rows.Skip(5).Any(row => row.Keys.Contains(key));
 
     private async Task PressAsync(VirtualKeyboardKey key)
     {

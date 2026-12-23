@@ -12316,6 +12316,23 @@ span.omni-citation { cursor: default; }
   }
 }
 
+.omni-vkb-combined {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 620px) {
+  .omni-vkb-combined > .omni-vkb-row:nth-child(-n+5) { grid-column: 1; }
+  @for $i from 1 through 4 {
+    .omni-vkb-combined > .omni-vkb-row:nth-child(#{5 + $i}) {
+      grid-column: 2;
+      grid-row: $i;
+      min-width: 160px;
+    }
+  }
+}
+
 .omni-vkb-row {
   display: flex;
   gap: var(--omni-vkb-gap, 8px);

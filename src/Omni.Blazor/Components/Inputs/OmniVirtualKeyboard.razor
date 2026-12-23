@@ -40,8 +40,8 @@
                             aria-pressed="@AriaPressedFor(key)"
                             data-vk-action="@(IsPanel ? key.Kind.ToString() : null)"
                             data-vk-text="@(IsPanel ? key.Text : null)"
-                            data-vk-shift="@(IsPanel ? _layout.ShiftMap.GetValueOrDefault(key.Text) ?? key.Text.ToUpperInvariant() : null)"
-                            data-vk-symbol="@(IsPanel ? _layout.SymbolsMap.GetValueOrDefault(key.Text) : null)"
+                            data-vk-shift="@(IsPanel && !IsNumberPadKey(key) ? _layout.ShiftMap.GetValueOrDefault(key.Text) ?? key.Text.ToUpperInvariant() : null)"
+                            data-vk-symbol="@(IsPanel && !IsNumberPadKey(key) ? _layout.SymbolsMap.GetValueOrDefault(key.Text) : null)"
                             @key="keyIndex"
                             @onclick="@(IsPanel ? default(EventCallback) : EventCallback.Factory.Create(this, () => PressAsync(key)))">@LabelFor(key)</button>
                 }
