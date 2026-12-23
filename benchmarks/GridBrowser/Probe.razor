@@ -24,9 +24,11 @@
     }
     else if (_omni is false)
     {
-        <RadzenDataGrid @ref="_grid" TItem="Entry" Data="@Rows" AllowPaging="false" AllowSorting="false" Responsive="false" AllowColumnVirtualization="@_window">
+        <RadzenDataGrid @ref="_grid" TItem="Entry" Data="@(_stress ? Large : Rows)" AllowPaging="false"
+                        AllowSorting="false" Responsive="false" AllowColumnVirtualization="@(_window || _stress)"
+                        AllowVirtualization="@_stress" Style="@(_stress ? "height:440px" : null)">
             <Columns>
-                @for (int i = 0; i < 20; i++)
+                @for (int i = 0; i < (_stress ? 100 : 20); i++)
                 {
                     <RadzenDataGridColumn @key="i" TItem="Entry" UniqueID="@($"N{i}")" Property="N" Title="@($"N{i}")" Width="100px" />
                 }
