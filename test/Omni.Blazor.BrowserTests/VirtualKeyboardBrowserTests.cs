@@ -83,4 +83,27 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await Expect(panel).ToBeHiddenAsync();
         await Expect(field).ToBeFocusedAsync();
     }
+
+    [Theory]
+    [InlineData(320)]
+    [InlineData(360)]
+    public async Task Render_NarrowScreen_PreservesKeySpacingAndAccessibleModifiers(int width)
+    {
+        await using var context = await fixture.CreateContextAsync(width: width, height: 800);
+        var scope = await OpenAsync(context);
+        var keys = scope.Locator("[data-vk-pad=text] button");
+        Assert.True(await keys.EvaluateAllAsync<bool>("""
+            keys => keys.length > 0 && keys.every(key => {
+                const rect = key.getBoundingClientRect();
+                return rect.height >= 44 && rect.width >= 24 && rect.left >= 0 && rect.right <= innerWidth;
+            })
+            """));
+        await scope.Locator("textarea").FocusAsync();
+        var shift = scope.Locator("[data-vk-action=Shift]:visible");
+        await shift.PressAsync("Space");
+        await Expect(shift).ToHaveAttributeAsync("aria-pressed", "true");
+        await scope.Locator("[data-vk-text=a]:visible").PressAsync("Enter");
+        await Expect(scope.Locator("textarea")).ToHaveValueAsync("A");
+        await Expect(shift).ToHaveAttributeAsync("aria-pressed", "false");
+    }
 }

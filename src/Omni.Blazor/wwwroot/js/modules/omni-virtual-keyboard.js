@@ -152,7 +152,8 @@ export function mountVirtualKeyboard(root) {
         const text = resolve(key);
         if (key.dataset.baseLabel === key.dataset.vkText) {
           key.textContent = text;
-          key.setAttribute('aria-label', text);
+          key.dataset.baseAria ??= key.getAttribute('aria-label');
+          if (key.dataset.baseAria === key.dataset.vkText) key.setAttribute('aria-label', text);
         }
       } else if (action === 'Shift' || action === 'Symbols') {
         const active = action === 'Shift' ? shift : symbols;
@@ -215,7 +216,9 @@ export function mountVirtualKeyboard(root) {
   root.addEventListener('click', e => activate(e.target), options);
   root.addEventListener('focusin', e => activate(e.target), options);
   panel.addEventListener('click', press, options);
-  panel.addEventListener('pointerdown', e => e.preventDefault(), options);
+  panel.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) e.preventDefault();
+  }, options);
   const observer = new MutationObserver(() => {
     if (field && !eligible(field)) {
       close();

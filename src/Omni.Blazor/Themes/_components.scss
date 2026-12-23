@@ -12309,6 +12309,13 @@ span.omni-citation { cursor: default; }
   user-select: none;
 }
 
+@media (max-width: 380px) {
+  .omni-vkb {
+    padding-inline: 2px;
+    column-gap: 2px;
+  }
+}
+
 .omni-vkb-row {
   display: flex;
   gap: var(--omni-vkb-gap, 8px);
@@ -12334,10 +12341,25 @@ span.omni-citation { cursor: default; }
   transition: background 120ms ease, transform 60ms ease;
 }
 
+@media (max-width: 380px) {
+  .omni-vkb-row {
+    gap: 2px;
+    .omni-vkb-key { padding-inline: 1px; }
+  }
+}
+
+@media (max-width: 340px) {
+  .omni-vkb-row { gap: 1px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .omni-vkb-key { transition: none; }
+}
+
 .omni-vkb-key:hover:not(:disabled) { background: var(--omni-bg); }
 
 .omni-vkb-key:active:not(:disabled) {
-  transform: translateY(1px);
+  @media (prefers-reduced-motion: no-preference) { transform: translateY(1px); }
   box-shadow: none;
 }
 
