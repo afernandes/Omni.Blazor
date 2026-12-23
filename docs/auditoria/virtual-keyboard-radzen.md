@@ -1,0 +1,32 @@
+# Teclado virtual do Omni.Blazor e Radzen
+
+Revisão de comportamento para terminais de autoatendimento, quiosques e PDV. Referências do [Omni em e674ad3](https://github.com/afernandes/Omni.Blazor/tree/e674ad3c9af0b766170ce09f5015a46c4f68fc3e), da [demonstração](https://blazor.radzen.com/virtual-keyboard), do [componente Radzen](https://github.com/radzenhq/radzen-blazor/blob/e11a39b2ba28d0855302f36d96bb31dbc1b10e5d/Radzen.Blazor/RadzenVirtualKeyboard.razor.cs) e do [módulo de interação do Radzen](https://github.com/radzenhq/radzen-blazor/blob/e11a39b2ba28d0855302f36d96bb31dbc1b10e5d/Radzen.Blazor/wwwroot/Radzen.Blazor.js) em e11a39b.
+
+## Decisão recomendada
+
+Manter o teclado atual com vínculo direto, ideal para PIN e entrada sequencial. Acrescentar um modo opcional para formulários. Um único teclado deve poder atender nome, quantidade e observações sem o consumidor controlar qual campo está ativo. A troca de foco e a seleção têm prioridade sobre novos desenhos de teclas.
+
+| Cenário | Omni hoje | Radzen observado | Decisão |
+| --- | --- | --- | --- |
+| Destino | FormComponent de string com Value, ValueChanged e OnKeyPress | ChildContent delimita os campos editáveis. No modo fixo em linha usa também o último ou primeiro elegível | Preservar o vínculo direto. Escopo de campos explícito e isolado por instância |
+| Edição | Concatena ao final e remove o último grafema | Substitui seleção e tenta restaurar o cursor. Sem seleção suportada recorre ao fim | Implementar seleção, inclusive Backspace, sem dividir grafemas |
+| Exibição | Em linha, visibilidade decidida pela aplicação | Bottom, Top, Auto e Inline com abertura por foco | Manter Inline por padrão no uso atual. Garantir que o campo permaneça visível |
+| Numérico | Numeric contém dígitos, espaço vazio e apagar | Numpad com separador cultural ou explícito. All combina teclado e numérico | Preservar Numeric para PIN. Oferecer decimal separado, sem contornar o parser do campo |
+| Internacionalização | Standard com ç, Email com .com, Shift, símbolos e larguras personalizadas | Qwerty, Qwertz, Azerty, linhas personalizadas e camada Shift | Conservar os layouts existentes. Adicionar variantes sob demanda |
+| Confirmação | OnEnter sem mudar Value | Enter em textarea insere quebra de linha. Nos demais confirma alteração e emite eventos de teclado | Especificar confirmação única e comportamento de fechamento |
+| Acessibilidade | Grupo nomeado, botões nativos, aria-pressed e bloqueio Disabled/ReadOnly | Grupo nomeado, rótulos por ação e botões com tabindex negativo | Preservar acesso por teclado físico e testar foco, leitores de tela e toque |
+
+## Evidências e limites
+
+- [OmniVirtualKeyboard.razor, linhas 195–229](../../src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboard.razor#L195) usa SetValueAsync e concatena current + text. [RemoveLastGrapheme](../../src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboard.razor.cs) preserva caracteres compostos. No código examinado do Radzen, Backspace sem seleção decrementa um índice UTF-16. Evitar reproduzir esse comportamento.
+- [Layouts](../../src/Omni.Blazor/Models/VirtualKeyboardLayouts.cs#L80) e [contrato dos eventos](../../src/Omni.Blazor/Models/VirtualKeyboardModels.cs) são públicos. Em sonda bUnit temporária, Value igual a ab e MaxLength igual a 2, a tecla c manteve ab, sem ValueChanged, mas OnKeyPress.Text informou c. Há ambiguidade entre tentativa e inserção. Documentar a distinção e considerar um indicador aditivo de inserção, preservando consumidores atuais.
+- Os 29 casos existentes de [OmniVirtualKeyboardTests](../../test/Omni.Blazor.Tests/Components/Inputs/OmniVirtualKeyboardTests.cs) passaram em .NET 10 no Windows, no commit 6cd0bca com os mesmos arquivos do teclado de e674ad3. A sonda passou separadamente junto com esses 29 casos. Ela caracteriza a implementação e não fixa a decisão futura de API.
+- Chrome automatizado recebeu HTTP 403 na navegação direta. Com o HTML obtido por HTTP e o JavaScript oficial executado localmente, selecionar os índices 6 a 8 de “Batch 42” e tocar a produziu “Batch a”, foco preservado e cursor 7. Mudando para Notes, a seguido de Enter produziu a e uma quebra de linha sem alterar o nome. A reprodução isolou o DOM. Não validou sincronização com o circuito remoto, CSS, leitor de tela ou dispositivo físico.
+
+## Sequência proposta e regressões obrigatórias
+
+1. **Contrato e compatibilidade.** Separar a lógica hoje em @code para o arquivo parcial. Compartilhar a apresentação das teclas. Avaliar um contêiner dedicado para evitar que o teclado registre um segundo campo no EditContext. Testar o uso atual sem JS, eventos, modificadores, MaxLength com espaço e .com, e componentes desabilitados.
+2. **Foco e seleção.** Serviço de interop tipado e módulo isolado por instância. Guardar o destino antes da interação por toque, revalidar a cada tecla e liberar listeners no descarte. Testar dois grupos, campos removidos, somente leitura, seleção parcial, emoji, acentos combinados, toques rápidos e troca de foco. Campos comuns de texto e área de texto primeiro.
+3. **Integração dos campos.** Reusar a via de entrada do controle. Evitar escrever simultaneamente no DOM e em ValueChanged. Testar alteração imediata e por confirmação, validação por campo, Enter único, múltiplas linhas, máscaras, PIN com zero inicial e números em pt-BR e en-US. Verificar o valor do modelo além do texto exibido.
+4. **Posicionamento e acessibilidade.** Integrar à infraestrutura de overlays, com fechamento por Escape e toque externo. Testar rolagem, zoom, rotação, diálogo, teclado do sistema, restauração de foco e operação física. Não esconder o teclado nativo globalmente.
+5. **Layouts e homologação.** Avaliar teclado combinado em telas largas e layouts internacionais. Cobrir temas, densidades, RTL e alvos de toque. Executar regressões em Server e WebAssembly nos navegadores suportados, mais toque real em Android e iOS. Atualizar o Showcase e regenerar o manifesto quando a API mudar. Manter o Playground pausado.
