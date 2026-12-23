@@ -30,3 +30,18 @@ Manter o teclado atual com vínculo direto, ideal para PIN e entrada sequencial.
 3. **Integração dos campos.** Reusar a via de entrada do controle. Evitar escrever simultaneamente no DOM e em ValueChanged. Testar alteração imediata e por confirmação, validação por campo, Enter único, múltiplas linhas, máscaras, PIN com zero inicial e números em pt-BR e en-US. Verificar o valor do modelo além do texto exibido.
 4. **Posicionamento e acessibilidade.** Integrar à infraestrutura de overlays, com fechamento por Escape e toque externo. Testar rolagem, zoom, rotação, diálogo, teclado do sistema, restauração de foco e operação física. Não esconder o teclado nativo globalmente.
 5. **Layouts e homologação.** Avaliar teclado combinado em telas largas e layouts internacionais. Cobrir temas, densidades, RTL e alvos de toque. Executar regressões em Server e WebAssembly nos navegadores suportados, mais toque real em Android e iOS. Atualizar o Showcase e regenerar o manifesto quando a API mudar. Manter o Playground pausado.
+
+## Verificação do Showcase local
+
+Build Debug do Forneria.Demo em 6cd0bca sem avisos ou erros. Chrome com toque emulado no Windows, host Server, rota /showcase/virtual-keyboard, exemplo QWERTY padrão. Em duas execuções, tocar a e b, selecionar o intervalo [0, 1) na caixa somente leitura e tocar c resultou em abc. A caixa deixou de ter foco. É coerente com o vínculo direto documentado. No novo modo, em um campo editável, o resultado esperado é cb com cursor após c. A caixa somente leitura deve continuar protegida no modo por foco.
+
+| Largura da janela em px CSS | Menor largura de tecla | Menor altura | Teclas com largura abaixo de 24 px |
+| ---: | ---: | ---: | ---: |
+| 1366 | 53,00 | 52 | 0 |
+| 768 | 56,30 | 46 | 0 |
+| 390 | 26,69 | 46 | 0 |
+| 375 | 25,19 | 46 | 0 |
+| 360 | 23,69 | 46 | 30 |
+| 320 | 19,69 | 46 | 37 |
+
+Medidas por getBoundingClientRect dos botões visíveis do teclado padrão. Em 320 px a distância horizontal entre o início das duas primeiras teclas foi 24,69 px. A largura isolada não determina conformidade. A composição do Showcase influencia a área disponível. Priorizar um teste de ergonomia já no primeiro lote, comparando a largura total disponível no terminal com a área interna do exemplo. Avaliar reduzir margens externas e separar ações em linha própria antes de reduzir letras. Em telas estreitas, manter o teclado numérico separado do alfanumérico.
