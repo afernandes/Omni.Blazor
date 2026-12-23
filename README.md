@@ -6,7 +6,7 @@
 
 ### Ship polished business apps in Blazor. Everything you need is MIT-licensed and in one design system.
 
-**219 components** · **one stylesheet, no Bootstrap** · **runtime theming by tokens** · **built for AI coding agents** · **Native AOT ready**
+**219 components** · **one stylesheet, no Bootstrap** · **runtime theming by tokens** · **built for AI coding agents** · **Native AOT compatibility checks**
 
 [![NuGet](https://img.shields.io/nuget/v/AndersonN.Omni.Blazor.svg?logo=nuget&color=004880)](https://www.nuget.org/packages/AndersonN.Omni.Blazor)
 [![Downloads](https://img.shields.io/nuget/dt/AndersonN.Omni.Blazor.svg?logo=nuget&color=004880)](https://www.nuget.org/packages/AndersonN.Omni.Blazor)
@@ -49,8 +49,8 @@ The same fluent `Schema<TItem>` API (`DataGridSchema`, `DataFormSchema`, …) co
 
 ### ⚡ Production-grade by default
 
-- **Native AOT and trimming**: the library declares `IsAotCompatible`, treats trim warnings as errors, and CI publishes a Native AOT consumer and runs it on every change.
-- **Tested across real browsers**: 2,400+ component tests, a coverage gate at ≥ 80% lines, and Playwright suites on Chromium, Firefox and WebKit against both Blazor Server and WebAssembly hosts.
+- **Native AOT and trimming**: the library declares `IsAotCompatible`, treats trim warnings as errors, and CI publishes and runs a Linux x64 Native AOT console smoke test covering selected library paths.
+- **Tested across real browsers**: 2,400+ component tests, a coverage gate at ≥ 80% lines, and Playwright suites on Chromium for Server and WebAssembly, selected Firefox tests on both hosts, and selected WebKit tests on Server.
 - **Accessibility checked in CI**: axe scans, contrast checks and keyboard-first interaction (comboboxes, grids, dialogs) are verified in CI, not just promised.
 - **Debuggable**: Source Link, portable PDBs and `.snupkg` let you step into the library.
 
@@ -88,7 +88,7 @@ Components you rarely find in a free Blazor library:
 | NuGet packages | **8**: core, AI, Spreadsheet, Reporting, 3 Localization packages, MCP tool |
 | Design tokens | **~120** CSS custom properties, 12 accents × light/dark × 3 densities |
 | Page templates | **26** copy-paste starters |
-| Automated tests | **2,400+** component tests, plus browser suites on 3 engines × 2 hosting models |
+| Automated tests | **2,400+** component tests, plus Chromium on both hosts, selected Firefox on both, and selected WebKit on Server |
 | Runtime dependencies | No CSS framework, no JS framework; JS modules load lazily per feature |
 | License | **MIT**, free for commercial use, no seats, no runtime fees |
 
@@ -115,13 +115,13 @@ The questions that usually decide the choice: licensing, the heavy components, a
 
 ### Component coverage
 
-What ships in each library's **official, free package**. Third-party add-ons are not counted.
+What ships in each library's **official, free packages**. Third-party add-ons are not counted.
 
 | Capability | **Omni.Blazor** | Radzen Blazor | MudBlazor | Fluent UI Blazor |
 |---|:---:|:---:|:---:|:---:|
 | DataGrid | ✅ | ✅ | ✅ | ✅ |
 | Grid fill handle, rectangular selection, paste from Excel | ✅ | ❌ | ❌ | ❌ |
-| Horizontal column virtualization | ✅ | ❌ | ❌ | ❌ |
+| Horizontal column virtualization | ✅ | ✅ | ❌ | ❌ |
 | CRUD screen generated from a model (grid + form + wizard) | ✅ | ❌ | ❌ | ❌ |
 | TreeGrid | ✅ | ◐ hierarchical grid | ❌ | ❌ |
 | PivotGrid | ✅ | ✅ | ❌ | ❌ |
@@ -136,9 +136,9 @@ What ships in each library's **official, free package**. Third-party add-ons are
 | File manager | ✅ | ❌ | ❌ | ❌ |
 | Data import wizard | ✅ | ❌ | ❌ | ❌ |
 | Charts | ✅ | ✅ | ✅ | ❌ |
-| Date range picker | ✅ | ◐ multiple dates | ✅ | ◐ |
+| Date range picker | ✅ | ✅ | ✅ | ◐ |
 | Command palette, guided tour | ✅ | ❌ | ❌ | ❌ |
-| On-screen virtual keyboard | ✅ | ❌ | ❌ | ❌ |
+| On-screen virtual keyboard | ✅ | ✅ | ❌ | ❌ |
 | Signature pad, barcode, QR code | ✅ | ✅ | ❌ | ❌ |
 | AI chat UI | ✅ | ✅ | ❌ | ❌ |
 
@@ -150,12 +150,12 @@ Radzen is the closest free alternative, and it is excellent, so here is a direct
 
 | | |
 |---|---|
-| **Only in Omni.Blazor** | Kanban (+ form) · Workflow designer · Diagram canvas · File manager · Data import · Dedicated TreeGrid · DataGridForm / DataForm / wizard / PropertyGrid · Recurrence editor · Date range picker · Command palette · Global search · Hotkeys · Guided tour · Bottom sheet · Mention and tag inputs · Virtual keyboard · Culture picker · Diff viewer · Document viewer · Notification center · Transfer queue · Dashboard layout · AI primitives (streaming text, thinking block, citations, suggestion chips) · Landing-page blocks (hero, bento, masonry, parallax) · Excel-grade grid editing |
-| **In both** | DataGrid · PivotGrid · Scheduler · Gantt · Spreadsheet · HTML editor · Charts · AI chat · DataFilter · Tree · Upload / drop zones · Signature pad · Barcode · QR code · Security code · Speech-to-text · Markdown · Splitter · Stepper · Timeline · Carousel |
-| **Only in Radzen** | Dedicated gauges (arc, radial, linear) · Financial and specialty charts (candlestick, OHLC, box plot, funnel, pyramid, heatmap, Sankey, treemap, range navigator) · Google Maps · SSRS viewer · Tile layout · Table of contents · TimeSpan picker |
+| **Omni.Blazor highlights** | Kanban (+ form) · Workflow designer · Diagram canvas · File manager · Data import · Dedicated TreeGrid · DataGridForm / DataForm / wizard / PropertyGrid · Recurrence editor · Command palette · Global search · Hotkeys · Guided tour · Dedicated bottom-sheet component · Mention and tag inputs · Culture picker · Diff viewer · Document viewer · Notification center · Transfer queue · Dashboard layout · AI primitives (streaming text, thinking block, citations, suggestion chips) · Landing-page blocks (hero, bento, masonry, parallax) · Excel-grade grid editing |
+| **In both** | DataGrid (including horizontal column virtualization) · Date range picker · Virtual keyboard · PivotGrid · Scheduler · Gantt · Spreadsheet · HTML editor · Charts · AI chat · DataFilter · Tree · Upload / drop zones · Signature pad · Barcode · QR code · Security code · Speech-to-text · Markdown · Splitter · Stepper · Timeline · Carousel |
+| **Radzen highlights** | Dedicated gauges (arc, radial, linear) · Financial and specialty charts (candlestick, OHLC, box plot, funnel, pyramid, heatmap, Sankey, treemap, range navigator) · Google Maps · SSRS viewer · Tile layout · Table of contents · TimeSpan picker |
 | **Beyond components** | Omni: 12 accents × light/dark × 3 densities from one token set, free MCP server and Agent Skill, 26 free page templates · Radzen: visual Blazor Studio IDE, premium themes and MCP in the paid Pro tier |
 
-<sub>Radzen is assessed from its MIT repository as of August 2026. MudBlazor and Fluent UI Blazor are assessed from their public documentation.</sub>
+<sub>Radzen assessment draws on its MIT repository and public documentation, including [column virtualization](https://blazor.radzen.com/datagrid-column-virtualization), [DateRangePicker](https://blazor.radzen.com/daterangepicker) and [VirtualKeyboard](https://blazor.radzen.com/virtual-keyboard) verified in December 2026. MudBlazor and Fluent UI Blazor are assessed from their public documentation. Shared feature names indicate availability, not identical behavior or performance.</sub>
 
 **Where others still win.** Radzen has a richer charting and gauge set, plus a visual IDE. MudBlazor and Radzen have years of community Q&A and a larger contributor base. Commercial suites offer SLA-backed support. If Material Design or Microsoft Fluent is a hard requirement, MudBlazor or Fluent UI Blazor will fit more naturally. Omni.Blazor targets **.NET 10 only**.
 
@@ -165,7 +165,7 @@ Radzen is the closest free alternative, and it is excellent, so here is a direct
 
 | Package | What it adds |
 |---|---|
-| [`AndersonN.Omni.Blazor`](https://www.nuget.org/packages/AndersonN.Omni.Blazor) | The core library: every component, the theme and the overlay services |
+| [`AndersonN.Omni.Blazor`](https://www.nuget.org/packages/AndersonN.Omni.Blazor) | The core components, theme and overlay services (optional packages below) |
 | [`AndersonN.Omni.Blazor.Ai`](https://www.nuget.org/packages/AndersonN.Omni.Blazor.Ai) | `OmniChatClient` + `OmniAiConversation` over `Microsoft.Extensions.AI.IChatClient` |
 | [`AndersonN.Omni.Blazor.Spreadsheet`](https://www.nuget.org/packages/AndersonN.Omni.Blazor.Spreadsheet) | `OmniSpreadsheet` (supply your own workbook) |
 | [`AndersonN.Omni.Blazor.Reporting`](https://www.nuget.org/packages/AndersonN.Omni.Blazor.Reporting) | `OmniReportViewer` (supply an application-owned report source) |
@@ -203,7 +203,27 @@ base package — only the `IChatClient`-backed orchestration lives in `.Ai`.
 
 ## Quick start
 
-**1) Reference the stylesheet** (handled automatically — `<OmniTheme>` injects it):
+**1) Set up imports and services** in your .NET 10 Blazor app. Add to `_Imports.razor`:
+
+```razor
+@using Omni.Blazor
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+@using Omni.Blazor.Services
+```
+
+Register the component services in `Program.cs`:
+
+```csharp
+using Omni.Blazor;
+
+// Before builder.Build():
+builder.Services.AddOmniComponents();
+```
+
+For interactive WebAssembly with prerendering, register the services on both the server and client hosts.
+
+**2) Reference the stylesheet** (handled automatically by `<OmniTheme>`):
 
 ```razor
 @* App.razor / _Host.cshtml *@
@@ -212,7 +232,7 @@ base package — only the `IChatClient`-backed orchestration lives in `.Ai`.
 </head>
 ```
 
-**2) Wrap your shell** with the layout primitives (`MainLayout.razor`):
+**3) Wrap your shell** with the layout primitives (`MainLayout.razor`):
 
 ```razor
 @inherits LayoutComponentBase
@@ -245,7 +265,7 @@ base package — only the `IChatClient`-backed orchestration lives in `.Ai`.
 }
 ```
 
-**3) Use components** anywhere:
+**4) Use components** anywhere:
 
 ```razor
 <OmniDataGrid TItem="Order" Data="@orders" AllowPaging PageSize="20" AllowSorting AllowColumnFilter>
@@ -288,7 +308,9 @@ The same `DataGridSchema<TItem>` can configure `OmniDataGridForm` and the embedd
 ### Native AOT and trimming
 
 `Omni.Blazor` declares `IsAotCompatible` and treats trim/AOT diagnostics as build
-errors. For Native AOT consumers, declare reflection-sensitive workflows with the
+errors. The CI smoke test exercises selected library paths in a native console executable, not a Native AOT Blazor UI. [.NET 10 Blazor Server does not support Native AOT](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/native-aot?view=aspnetcore-10.0); WebAssembly AOT is a separate compilation mode.
+
+For Native AOT consumers, declare reflection-sensitive workflows with the
 typed schemas and disable DataForm auto-generation:
 
 ```csharp
