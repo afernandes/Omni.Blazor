@@ -25,6 +25,26 @@ public sealed class GridEvolutionTests : TestContextBase
     };
 
     [Fact]
+    public async Task RefreshAsync_EmptyCriteria_PreservesPageAndIndependentSnapshots()
+    {
+        var queries = new List<GridState<int>>();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.PageSize, 25)
+            .Add(g => g.AllowPaging, true).Add(g => g.DataProvider, (query, _) =>
+            {
+                queries.Add(query);
+                return ValueTask.FromResult(new GridLoadResult<int>([1], 1));
+            }));
+        await grid.InvokeAsync(grid.Instance.RefreshAsync);
+        Assert.NotSame(queries[0], queries[^1]);
+        Assert.All(queries, query =>
+        {
+            Assert.Equal((0, 25), (query.Skip, query.Top));
+            Assert.Empty(query.Sort);
+            Assert.Empty(query.ExpandedGroupPaths);
+        });
+    }
+
+    [Fact]
     public async Task Filter_NumberEquals_MatchesOnlyExactValue()
     {
         var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 10, 21, 2 })

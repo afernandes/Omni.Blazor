@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/Omni.Blazor/Omni.Blazor.csproj" />
+    <PackageReference Include="bunit" />
+    <Compile Include="../../docs/auditoria/evidencias/datagrid-158.cs" Link="Program.cs" />
+  </ItemGroup>
+</Project>

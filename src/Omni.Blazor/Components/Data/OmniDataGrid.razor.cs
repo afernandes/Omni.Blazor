@@ -274,7 +274,7 @@ public partial class OmniDataGrid<TItem>
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxUnpagedItems);
         var skip = EffectivePaging ? _page * ActivePageSize : 0;
         var top = EffectivePaging ? ActivePageSize : MaxUnpagedItems;
-        var state = CaptureQuery(skip, top) with { ExpandedGroupPaths = ExpansionRequest(skip) };
+        var state = CreateQuery(skip, top, ExpansionRequest(skip));
 
         if (RemoteVirtualize) return await ApplyRemoteQueryAsync(state, sequence);
 
