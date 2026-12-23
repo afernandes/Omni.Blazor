@@ -10,7 +10,10 @@ public enum VirtualKeyboardType
     Numeric,
 
     /// <summary>QWERTY without the digit row, plus <c>@</c>, <c>.</c> and a <c>.com</c> key.</summary>
-    Email
+    Email,
+
+    /// <summary>Number pad with a culture-aware decimal separator.</summary>
+    Decimal
 }
 
 /// <summary>

@@ -19,7 +19,7 @@ public class OmniVirtualKeyboardScopeTests : TestContextBase
 
         var host = cut.Find(".omni-vkb-scope.host[data-id=scope]");
         Assert.Equal("width:100%", host.GetAttribute("style"));
-        Assert.Single(cut.FindAll(".omni-vkb-panel [role=group][aria-label=Terminal]"));
+        Assert.Single(cut.FindAll(".omni-vkb-panel [data-vk-pad=text] [role=group][aria-label=Terminal]"));
         Assert.NotEmpty(cut.FindAll("[data-vk-action=Character]"));
         Assert.Equal(2, cut.FindAll("input, textarea").Count);
     }

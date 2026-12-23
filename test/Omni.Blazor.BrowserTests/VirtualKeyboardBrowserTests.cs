@@ -46,4 +46,22 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await Expect(password).ToHaveValueAsync("b");
         await Expect(notes).ToHaveValueAsync("a\n");
     }
+
+    [Fact]
+    public async Task Tap_NumericAndMask_UsesFieldParsers()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var scope = await OpenAsync(context);
+        var number = scope.Locator(".omni-numeric-input");
+        await number.FocusAsync();
+        await number.SelectTextAsync();
+        await scope.Locator("[data-vk-pad=decimal] [data-vk-text='2']").ClickAsync();
+        var mask = scope.Locator("[data-omni-mask]");
+        await mask.FocusAsync();
+        await Expect(scope.Locator("output")).ToContainTextAsync("2 |");
+        foreach (char digit in "0123")
+            await scope.Locator($"[data-vk-text='{digit}']:visible").ClickAsync();
+        await Expect(mask).ToHaveValueAsync("01-23");
+        await Expect(scope.Locator("output")).ToContainTextAsync("0123");
+    }
 }

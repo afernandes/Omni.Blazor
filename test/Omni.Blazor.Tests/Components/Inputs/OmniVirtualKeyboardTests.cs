@@ -389,4 +389,15 @@ public class OmniVirtualKeyboardTests : TestContextBase
         Assert.Equal(accepted, pressed.ValueChanged);
         Assert.Equal(accepted ? "x" + text : "x", cut.Instance.Value);
     }
+
+    [Theory]
+    [InlineData(",")]
+    [InlineData(".")]
+    public void DecimalPad_Separator_InsertsLiteralAndPreservesPinLayout(string separator)
+    {
+        var cut = RenderKeyboard(p => p.Add(c => c.Layout, VirtualKeyboardLayouts.DecimalPad(separator)), "1");
+        Key(cut, separator).Click();
+        Assert.Equal("1" + separator, cut.Instance.Value);
+        Assert.DoesNotContain(VirtualKeyboardLayouts.Numeric().Rows.SelectMany(r => r.Keys), k => k.Text == separator);
+    }
 }

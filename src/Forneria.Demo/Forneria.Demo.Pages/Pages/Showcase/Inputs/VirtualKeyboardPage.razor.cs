@@ -4,6 +4,8 @@ namespace Forneria.Demo.Pages.Pages.Showcase.Inputs;
 
 public partial class VirtualKeyboardPage
 {
+    private decimal _quantidade;
+    private string? _codigo;
     private string? _nome;
     private string? _notas;
     private string? _senha;

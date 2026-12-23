@@ -62,7 +62,9 @@ public partial class OmniVirtualKeyboard
 
     private void ResolveLayout()
     {
-        _layout = Layout ?? VirtualKeyboardLayouts.For(Type);
+        _layout = Layout ?? (Type == VirtualKeyboardType.Decimal
+            ? VirtualKeyboardLayouts.DecimalPad(FormattingCulture.NumberFormat.NumberDecimalSeparator)
+            : VirtualKeyboardLayouts.For(Type));
         _layoutRecomputeCount++;
         // A layout swap must not leave the modifiers of the previous one stuck on.
         _shift = false;

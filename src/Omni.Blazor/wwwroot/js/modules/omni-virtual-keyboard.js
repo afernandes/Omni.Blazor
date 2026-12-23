@@ -97,7 +97,8 @@ export function mountVirtualKeyboard(root) {
       if (field.tagName === 'TEXTAREA') {
         dirty = edit(field, '\n', 'Enter') || dirty;
       } else {
-        commit();
+        if (field.classList.contains('omni-numeric-input')) dirty = false;
+        else commit();
         field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
       }
       return;
@@ -117,6 +118,9 @@ export function mountVirtualKeyboard(root) {
 
   function activate(el) {
     if (!eligible(el)) return;
+    const mode = ['numeric', 'decimal'].includes(el.inputMode) ? el.inputMode : 'text';
+    const selected = panel.querySelector('[data-vk-pad="' + mode + '"]') || panel.querySelector('[data-vk-pad="text"]');
+    for (const pad of panel.querySelectorAll('[data-vk-pad]')) pad.hidden = pad !== selected;
     if (field !== el && (shift || symbols)) modifiers(false, false);
     if (field !== el) {
       commit();

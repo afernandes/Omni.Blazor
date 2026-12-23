@@ -18,6 +18,9 @@ public partial class OmniVirtualKeyboardScope : IAsyncDisposable
     /// <summary>Accessible keyboard name. Defaults to the localized name.</summary>
     [Parameter] public string? AriaLabel { get; set; }
 
+    /// <summary>Choose a numeric or decimal pad from the focused input mode when no custom layout is supplied.</summary>
+    [Parameter] public bool AutoLayout { get; set; } = true;
+
     private readonly ElementRegistration _registration = new();
     private string RootCss => CssBuilder.Default("omni-vkb-scope").AddClass(Class).Build();
 

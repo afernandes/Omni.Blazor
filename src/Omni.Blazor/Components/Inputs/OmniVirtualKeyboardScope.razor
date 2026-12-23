@@ -7,7 +7,18 @@
     @ChildContent
     <div class="omni-vkb-panel">
         <CascadingValue Name="OmniKeyboardPanel" Value="true" IsFixed="true">
-            <OmniVirtualKeyboard Type="Type" Layout="Layout" AriaLabel="@AriaLabel" />
+            <div data-vk-pad="text">
+                <OmniVirtualKeyboard Type="Type" Layout="Layout" AriaLabel="@AriaLabel" />
+            </div>
+            @if (Layout is null && AutoLayout)
+            {
+                <div data-vk-pad="numeric" hidden>
+                    <OmniVirtualKeyboard Type="VirtualKeyboardType.Numeric" AriaLabel="@AriaLabel" />
+                </div>
+                <div data-vk-pad="decimal" hidden>
+                    <OmniVirtualKeyboard Type="VirtualKeyboardType.Decimal" AriaLabel="@AriaLabel" />
+                </div>
+            }
         </CascadingValue>
         <div class="omni-vkb-actions">
             <button type="button" class="omni-vkb-key" data-vk-action="Enter">@Texts.Confirm ↵</button>

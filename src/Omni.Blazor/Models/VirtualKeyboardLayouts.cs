@@ -12,6 +12,7 @@ public static class VirtualKeyboardLayouts
     {
         VirtualKeyboardType.Numeric => Numeric(),
         VirtualKeyboardType.Email => Email(),
+        VirtualKeyboardType.Decimal => DecimalPad(),
         _ => Standard()
     };
 
@@ -123,6 +124,27 @@ public static class VirtualKeyboardLayouts
                     new() { Text = ".com", Label = ".com", Width = 2 },
                     new() { Kind = VirtualKeyboardKeyKind.Space, Width = 3 },
                     new() { Kind = VirtualKeyboardKeyKind.Clear, Label = "⌧", Width = 1.5 }
+                ]
+            }
+        ]
+    };
+
+    /// <summary>Decimal pad using the requested separator or the current culture.</summary>
+    public static VirtualKeyboardLayout DecimalPad(string? separator = null) => new()
+    {
+        Name = "Decimal",
+        Rows =
+        [
+            Row("1", "2", "3"),
+            Row("4", "5", "6"),
+            Row("7", "8", "9"),
+            new VirtualKeyboardRow
+            {
+                Keys =
+                [
+                    Char(separator ?? System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator),
+                    Char("0"),
+                    new() { Kind = VirtualKeyboardKeyKind.Backspace }
                 ]
             }
         ]
