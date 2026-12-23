@@ -355,4 +355,17 @@ public class OmniVirtualKeyboardTests : TestContextBase
 
         Assert.Equal(afterFirstRender + 1, cut.Instance._layoutRecomputeCount);
     }
+
+    [Fact]
+    public void PressAsync_DirectBinding_WritesWithoutInteropOrFocus()
+    {
+        string? value = null;
+        var cut = RenderKeyboard(p => p.Add(c => c.ValueChanged,
+            EventCallback.Factory.Create<string?>(this, text => value = text)));
+
+        Key(cut, "a").Click();
+
+        Assert.Equal("a", value);
+        Assert.Empty(JSInterop.Invocations);
+    }
 }
