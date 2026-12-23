@@ -1,0 +1,13 @@
+@* OmniVirtualKeyboardScope — shares an on-screen keyboard between editable fields in its content. *@
+@namespace Omni.Blazor.Components
+@inherits OmniComponentWithChildren
+@using Omni.Blazor.Models
+
+<div @ref="Element" class="@RootCss" style="@Style" @attributes="Attributes">
+    @ChildContent
+    <div class="omni-vkb-panel">
+        <CascadingValue Name="OmniKeyboardPanel" Value="true" IsFixed="true">
+            <OmniVirtualKeyboard Type="Type" Layout="Layout" AriaLabel="@AriaLabel" />
+        </CascadingValue>
+    </div>
+</div>

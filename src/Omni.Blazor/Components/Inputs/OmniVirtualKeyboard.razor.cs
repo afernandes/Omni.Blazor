@@ -41,6 +41,9 @@ public partial class OmniVirtualKeyboard
     // Test hook: proves the layout is rebuilt only when Type/Layout actually change.
     internal int _layoutRecomputeCount;
 
+    [CascadingParameter(Name = "OmniKeyboardPanel")]
+    internal bool IsPanel { get; set; }
+
     private bool _shift;
     private bool _symbols;
 
