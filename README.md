@@ -60,6 +60,24 @@ The same fluent `Schema<TItem>` API (`DataGridSchema`, `DataFormSchema`, …) co
 
 26 ready-made pages ship alongside the components: app shell, login/2FA, users and roles, dashboards, pricing, error states. Copy them into your app, and CI guarantees they work as-is.
 
+## Signature components
+
+Components you rarely find in a free Blazor library:
+
+| | Component | Why it stands out |
+|---|---|---|
+| 📊 | **`OmniDataGrid`** | Excel-grade editing: batch edits with validation, reversible drafts, **fill handle**, **rectangular selection**, **TSV paste from Excel**, sticky and grouped rows, horizontal **column virtualization**, and server paging with CSV export |
+| 🧾 | **`OmniDataGridForm`** · **`OmniDataForm`** · **`OmniDataFormWizard`** | A complete CRUD screen from one typed schema: grid + generated form + wizard, with reusable calculated fields |
+| 🔎 | **`OmniEntityPicker`** | Foreign-key picker with an embedded, searchable grid in a dialog or side panel, fully keyboard operable |
+| 🗂️ | **`OmniKanban`** · **`OmniGantt`** · **`OmniScheduler`** | Planning trio with matching edit forms (`…Form`). The Scheduler adds year-planner and year-timeline views, and `OmniRecurrenceEditor` edits recurrence with a localized preview and CRON exchange |
+| 🔀 | **`OmniWorkflowDesigner`** · **`OmniDiagramCanvas`** | Infinite canvas with ports, bezier edges, minimap and auto-layout. The workflow designer adds graph validation, undo/redo and a typed property inspector |
+| 📁 | **`OmniFileManager`** · **`OmniDataImport`** · **`OmniTransferQueue`** | Provider-backed file explorer, CSV import mapped to a typed schema with validated snapshots, and a transfer queue with progress, cancel and retry |
+| 🧮 | **`OmniPivotGrid`** · **`OmniTreeGrid`** · **`OmniSpreadsheet`** · **`OmniReportViewer`** | Analytics and reporting without a suite license |
+| 🤖 | **`OmniAiConversation`** + `OmniStreamingText`, `OmniThinkingBlock`, `OmniCitation`, `OmniPromptInput`, `OmniSuggestionChips` | AI chat UI on top of the standard `IChatClient`, plus primitives for your own assistant |
+| ⌨️ | **`OmniCommandPalette`** · **`OmniGlobalSearch`** · **`OmniHotkey`** · **`OmniTour`** | Power-user UX: Ctrl+K palette, global search, keyboard shortcuts and guided onboarding tours |
+| 🧰 | **`OmniVirtualKeyboard`** · **`OmniSignaturePad`** · **`OmniBarcode`** · **`OmniQRCode`** | Kiosk and POS ready: on-screen keyboard, signatures, barcodes and QR codes |
+| 🧩 | **`OmniDiffViewer`** · **`OmniDocumentViewer`** · **`OmniNotificationCenter`** · **`OmniDashboard`** | Side-by-side diffs, sandboxed document preview (text, images, PDF), an in-app inbox, and a dashboard with drag-and-drop and keyboard rearranging |
+
 ## By the numbers
 
 | | |
@@ -74,7 +92,9 @@ The same fluent `Schema<TItem>` API (`DataGridSchema`, `DataFormSchema`, …) co
 
 ## How it compares
 
-The questions that usually decide the choice — licensing, the heavy components, and agent tooling:
+### Licensing and tooling
+
+The questions that usually decide the choice: licensing, the heavy components, and agent tooling.
 
 | | **Omni.Blazor** | MudBlazor | Radzen Blazor | Fluent UI Blazor | Telerik / Syncfusion |
 |---|:---:|:---:|:---:|:---:|:---:|
@@ -91,7 +111,51 @@ The questions that usually decide the choice — licensing, the heavy components
 
 <sub>Compiled in December 2026 from each project's public documentation and packages. Libraries evolve fast: if a cell is out of date, please [open an issue](https://github.com/afernandes/Omni.Blazor/issues) and we'll fix it.</sub>
 
-**Where others still win.** MudBlazor and Radzen have years of community Q&A and a larger contributor base. Commercial suites offer SLA-backed support. If Material Design or Microsoft Fluent is a hard requirement, MudBlazor or Fluent UI Blazor will fit more naturally. Omni.Blazor targets **.NET 10 only**.
+### Component coverage
+
+What ships in each library's **official, free package**. Third-party add-ons are not counted.
+
+| Capability | **Omni.Blazor** | Radzen Blazor | MudBlazor | Fluent UI Blazor |
+|---|:---:|:---:|:---:|:---:|
+| DataGrid | ✅ | ✅ | ✅ | ✅ |
+| Grid fill handle, rectangular selection, paste from Excel | ✅ | ❌ | ❌ | ❌ |
+| Horizontal column virtualization | ✅ | ❌ | ❌ | ❌ |
+| CRUD screen generated from a model (grid + form + wizard) | ✅ | ❌ | ❌ | ❌ |
+| TreeGrid | ✅ | ◐ hierarchical grid | ❌ | ❌ |
+| PivotGrid | ✅ | ✅ | ❌ | ❌ |
+| Scheduler | ✅ | ✅ | ❌ | ❌ |
+| Recurrence editor | ✅ | ❌ | ❌ | ❌ |
+| Gantt | ✅ | ✅ | ❌ | ❌ |
+| Kanban | ✅ | ❌ | ❌ | ❌ |
+| Workflow / diagram designer | ✅ | ❌ | ❌ | ❌ |
+| Spreadsheet | ✅ | ✅ | ❌ | ❌ |
+| Report viewer | ✅ | ◐ SSRS only | ❌ | ❌ |
+| HTML editor | ✅ | ✅ | ❌ | ❌ |
+| File manager | ✅ | ❌ | ❌ | ❌ |
+| Data import wizard | ✅ | ❌ | ❌ | ❌ |
+| Charts | ✅ | ✅ | ✅ | ❌ |
+| Date range picker | ✅ | ◐ multiple dates | ✅ | ◐ |
+| Command palette, guided tour | ✅ | ❌ | ❌ | ❌ |
+| On-screen virtual keyboard | ✅ | ❌ | ❌ | ❌ |
+| Signature pad, barcode, QR code | ✅ | ✅ | ❌ | ❌ |
+| AI chat UI | ✅ | ✅ | ❌ | ❌ |
+
+<sub>✅ included · ◐ partial · ❌ not in the official free package. Commercial suites such as Telerik and Syncfusion cover most of these rows under a paid license.</sub>
+
+### Omni.Blazor and Radzen, side by side
+
+Radzen is the closest free alternative, and it is excellent, so here is a direct comparison.
+
+| | |
+|---|---|
+| **Only in Omni.Blazor** | Kanban (+ form) · Workflow designer · Diagram canvas · File manager · Data import · Dedicated TreeGrid · DataGridForm / DataForm / wizard / PropertyGrid · Recurrence editor · Date range picker · Command palette · Global search · Hotkeys · Guided tour · Bottom sheet · Mention and tag inputs · Virtual keyboard · Culture picker · Diff viewer · Document viewer · Notification center · Transfer queue · Dashboard layout · AI primitives (streaming text, thinking block, citations, suggestion chips) · Landing-page blocks (hero, bento, masonry, parallax) · Excel-grade grid editing |
+| **In both** | DataGrid · PivotGrid · Scheduler · Gantt · Spreadsheet · HTML editor · Charts · AI chat · DataFilter · Tree · Upload / drop zones · Signature pad · Barcode · QR code · Security code · Speech-to-text · Markdown · Splitter · Stepper · Timeline · Carousel |
+| **Only in Radzen** | Dedicated gauges (arc, radial, linear) · Financial and specialty charts (candlestick, OHLC, box plot, funnel, pyramid, heatmap, Sankey, treemap, range navigator) · Google Maps · SSRS viewer · Tile layout · Table of contents · TimeSpan picker |
+| **Beyond components** | Omni: 12 accents × light/dark × 3 densities from one token set, free MCP server and Agent Skill, 26 free page templates · Radzen: visual Blazor Studio IDE, premium themes and MCP in the paid Pro tier |
+
+<sub>Radzen is assessed from its MIT repository as of August 2026. MudBlazor and Fluent UI Blazor are assessed from their public documentation.</sub>
+
+**Where others still win.** Radzen has a richer charting and gauge set, plus a visual IDE. MudBlazor and Radzen have years of community Q&A and a larger contributor base. Commercial suites offer SLA-backed support. If Material Design or Microsoft Fluent is a hard requirement, MudBlazor or Fluent UI Blazor will fit more naturally. Omni.Blazor targets **.NET 10 only**.
 
 **Who it's for.** Teams building SaaS back-offices, ERPs, internal tools, POS and operational dashboards. If you want suite-level components and a cohesive look without a suite-level bill, Omni.Blazor is for you.
 
