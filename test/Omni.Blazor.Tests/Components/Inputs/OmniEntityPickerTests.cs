@@ -484,8 +484,15 @@ public sealed class OmniEntityPickerTests : TestContextBase
         await search.InputAsync("Pão");
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
         var active = search.GetAttribute("aria-activedescendant");
-        if (keyboard) await search.KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
-        else cut.FindAll("tbody tr").FirstOrDefault(row => row.TextContent.Contains("Café"))?.Click();
+        // The provider starts before the loading render finishes. Resolve the target
+        // and dispatch the event on the same renderer turn.
+        await cut.InvokeAsync(async () =>
+        {
+            if (keyboard)
+                await cut.Find(".omni-entity-picker-panel input.omni-input").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+            else if (cut.FindAll("tbody tr").FirstOrDefault(row => row.TextContent.Contains("Café")) is { } previous)
+                await previous.ClickAsync();
+        });
         pending.SetResult(new([Produtos[1]], 1));
 
         Assert.Equal(0, selected);

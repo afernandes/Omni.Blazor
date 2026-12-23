@@ -1,0 +1,62 @@
+{
+  "server-chromium": {
+    "omni-sort": 42.9,
+    "omni-filter": 39.3,
+    "omni-group": 57.3,
+    "omni-edit": 40.3,
+    "radzen-sort": 48.8,
+    "radzen-filter": 46.6,
+    "radzen-group": 60.3,
+    "radzen-edit": 44.6
+  },
+  "server-firefox": {
+    "omni-sort": 51,
+    "omni-filter": 40,
+    "omni-group": 79,
+    "omni-edit": 39,
+    "radzen-sort": 40,
+    "radzen-filter": 42,
+    "radzen-group": 71,
+    "radzen-edit": 42
+  },
+  "server-webkit": {
+    "omni-sort": 67,
+    "omni-filter": 66,
+    "omni-group": 124,
+    "omni-edit": 83,
+    "radzen-sort": 146,
+    "radzen-filter": 107,
+    "radzen-group": 237,
+    "radzen-edit": 82
+  },
+  "wasm-chromium": {
+    "omni-sort": 112,
+    "omni-filter": 70.1,
+    "omni-group": 153.2,
+    "omni-edit": 69.3,
+    "radzen-sort": 120.3,
+    "radzen-filter": 84.4,
+    "radzen-group": 133.8,
+    "radzen-edit": 113.6
+  },
+  "wasm-firefox": {
+    "omni-sort": 323,
+    "omni-filter": 191,
+    "omni-group": 415,
+    "omni-edit": 191,
+    "radzen-sort": 207,
+    "radzen-filter": 127,
+    "radzen-group": 224,
+    "radzen-edit": 207
+  },
+  "wasm-webkit": {
+    "omni-sort": 100,
+    "omni-filter": 51,
+    "omni-group": 112,
+    "omni-edit": 73,
+    "radzen-sort": 102,
+    "radzen-filter": 76,
+    "radzen-group": 134,
+    "radzen-edit": 79
+  }
+}

@@ -64,7 +64,7 @@
                             GroupHierarchy=""@DateGroupHierarchy.YearMonthDay"" />
         <OmniDataGridColumn TItem=""Order"" Title=""Cliente"" Property=""@(o => o.Cliente)"" />
         <OmniDataGridColumn TItem=""Order"" Title=""Total"" Property=""@(o => o.Total)""
-                            Aggregate=""AggregateFunction.Sum"" />
+                            AggregateProperty=""@(o => o.Total)"" Aggregate=""AggregateFunction.Sum"" />
     </Columns>
 </OmniDataGrid>")">
             @* Arrastar é o gesto natural, mas pouco descoberto numa página de documentação:
@@ -86,7 +86,7 @@
                     <OmniDataGridColumn TItem="Order" Title="Cliente" Property="@(o => o.Cliente)" />
                     <OmniDataGridColumn TItem="Order" Title="Canal" Property="@(o => o.Canal)" Groupable />
                     <OmniDataGridColumn TItem="Order" Title="Total" Property="@(o => o.Total)"
-                                        Aggregate="AggregateFunction.Sum"
+                                        AggregateProperty="@(o => o.Total)" Aggregate="AggregateFunction.Sum"
                                         AggregateFormat="@(v => $"R$ {v:N2}")" Width="120px" />
                 </Columns>
             </OmniDataGrid>

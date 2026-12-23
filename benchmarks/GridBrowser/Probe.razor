@@ -34,3 +34,8 @@
         </RadzenDataGrid>
     }
 </section>
+<button id="operations" @onclick="@(() => _operations = true)">Operações</button>
+@if (_operations)
+{
+    <Operations />
+}
