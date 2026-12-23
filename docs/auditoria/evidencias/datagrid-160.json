@@ -1,0 +1,227 @@
+[
+  {
+    "grid": "omni",
+    "window": false,
+    "medianMs": 48.9,
+    "p95Ms": 67.2,
+    "cells": [
+      20
+    ],
+    "memory": [
+      {
+        "cycle": 5,
+        "live": 1,
+        "managed": 12920320,
+        "js": 3256720,
+        "documents": 2,
+        "nodes": 64,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 25,
+        "live": 1,
+        "managed": 15968792,
+        "js": 3291808,
+        "documents": 2,
+        "nodes": 64,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 55,
+        "live": 1,
+        "managed": 15971184,
+        "js": 3338080,
+        "documents": 2,
+        "nodes": 64,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 100,
+        "live": 1,
+        "managed": 15977096,
+        "js": 3389556,
+        "documents": 2,
+        "nodes": 64,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 105,
+        "live": 1,
+        "managed": 15979952,
+        "js": 3415008,
+        "documents": 2,
+        "nodes": 64,
+        "jsEventListeners": 49
+      }
+    ]
+  },
+  {
+    "grid": "radzen",
+    "window": false,
+    "medianMs": 76.1,
+    "p95Ms": 112,
+    "cells": [
+      20
+    ],
+    "memory": [
+      {
+        "cycle": 5,
+        "live": 1,
+        "managed": 26307344,
+        "js": 3301048,
+        "documents": 2,
+        "nodes": 64,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 25,
+        "live": 1,
+        "managed": 31860104,
+        "js": 3423388,
+        "documents": 2,
+        "nodes": 64,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 55,
+        "live": 1,
+        "managed": 31743152,
+        "js": 3457496,
+        "documents": 2,
+        "nodes": 64,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 100,
+        "live": 1,
+        "managed": 31705888,
+        "js": 3497336,
+        "documents": 2,
+        "nodes": 64,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 105,
+        "live": 1,
+        "managed": 31527352,
+        "js": 3500312,
+        "documents": 2,
+        "nodes": 64,
+        "jsEventListeners": 51
+      }
+    ]
+  },
+  {
+    "grid": "omni",
+    "window": true,
+    "medianMs": 45.65,
+    "p95Ms": 51.2,
+    "cells": [
+      15
+    ],
+    "memory": [
+      {
+        "cycle": 5,
+        "live": 1,
+        "managed": 33835416,
+        "js": 3128644,
+        "documents": 2,
+        "nodes": 66,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 25,
+        "live": 1,
+        "managed": 33749664,
+        "js": 3379828,
+        "documents": 2,
+        "nodes": 66,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 55,
+        "live": 1,
+        "managed": 33882000,
+        "js": 3438336,
+        "documents": 2,
+        "nodes": 66,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 100,
+        "live": 1,
+        "managed": 32526144,
+        "js": 3511760,
+        "documents": 2,
+        "nodes": 66,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 105,
+        "live": 1,
+        "managed": 32529000,
+        "js": 3514980,
+        "documents": 2,
+        "nodes": 66,
+        "jsEventListeners": 49
+      }
+    ]
+  },
+  {
+    "grid": "radzen",
+    "window": true,
+    "medianMs": 73.8,
+    "p95Ms": 87.9,
+    "cells": [
+      14,
+      20
+    ],
+    "memory": [
+      {
+        "cycle": 5,
+        "live": 1,
+        "managed": 34993128,
+        "js": 3116704,
+        "documents": 2,
+        "nodes": 66,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 25,
+        "live": 1,
+        "managed": 35059368,
+        "js": 3431428,
+        "documents": 2,
+        "nodes": 66,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 55,
+        "live": 1,
+        "managed": 35063008,
+        "js": 3478904,
+        "documents": 2,
+        "nodes": 66,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 100,
+        "live": 1,
+        "managed": 34878488,
+        "js": 3518132,
+        "documents": 2,
+        "nodes": 66,
+        "jsEventListeners": 51
+      },
+      {
+        "cycle": 105,
+        "live": 1,
+        "managed": 34872304,
+        "js": 3518772,
+        "documents": 2,
+        "nodes": 66,
+        "jsEventListeners": 51
+      }
+    ]
+  }
+]

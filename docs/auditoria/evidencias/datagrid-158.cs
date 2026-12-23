@@ -22,10 +22,12 @@ RenderFragment columns = builder =>
         builder.AddAttribute(2, "PropertyName", $"C{index}");
         builder.AddAttribute(3, "Property", (Func<int, object>)(row => row + index));
         builder.AddAttribute(4, "Aggregate", AggregateFunction.Sum);
+        if (args.Contains("--typed"))
+            builder.AddAttribute(5, "AggregateProperty", (Func<int, decimal>)(row => row + index));
         builder.CloseComponent();
     }
 };
-var totals = Enumerable.Range(0, 8).ToDictionary(i => $"C{i}", i => (object)123456m);
+var totals = Enumerable.Range(0, 8).ToDictionary(i => $"C{i}", i => (object?)123456m);
 var data = Enumerable.Range(1, 50000).ToArray();
 foreach (bool remote in new[] { false, true })
 {
@@ -51,5 +53,19 @@ foreach (bool remote in new[] { false, true })
     }
     if (grid.FindAll("tbody tr").Count != 25 || grid.FindAll(".omni-grid-aggregate-value").Count != 8)
         throw new InvalidOperationException("Expected 25 rows and eight totals.");
-    Console.WriteLine($"remote={remote} median={times.Order().ElementAt(25):F2} ms p95={times.Order().ElementAt(47):F2} ms bytes={bytes.Order().ElementAt(25)}");
+    var labels = grid.FindAll(".omni-grid-aggregate-value");
+    for (int index = 0; index < 8; index++)
+    {
+        decimal expected = remote ? 123456m : 1_250_025_000m + index * 50_000m;
+        if (labels[index].TextContent.Trim() != expected.ToString("N2", System.Globalization.CultureInfo.CurrentCulture))
+            throw new InvalidOperationException($"Unexpected sum in column {index}: {labels[index].TextContent}");
+    }
+    long medianBytes = bytes.Order().ElementAt(25);
+    if (args.Contains("--check"))
+    {
+        long budget = remote ? 500_000 : args.Contains("--typed") ? 500_000 : 11_000_000;
+        if (medianBytes > budget)
+            throw new InvalidOperationException($"Median allocation {medianBytes} exceeds {budget} bytes.");
+    }
+    Console.WriteLine($"remote={remote} median={times.Order().ElementAt(25):F2} ms p95={times.Order().ElementAt(47):F2} ms bytes={medianBytes}");
 }

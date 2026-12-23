@@ -25,6 +25,93 @@ public sealed class GridEvolutionTests : TestContextBase
     };
 
     [Fact]
+    public async Task RefreshAsync_SupersededSlowRead_CancelsAndIgnoresLateDisconnect()
+    {
+        var delayed = new TaskCompletionSource<GridLoadResult<int>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken captured = default;
+        int calls = 0;
+        var failures = new List<Exception>();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Column(ColumnFilterType.Number))
+            .Add(g => g.DataLoadFailed, failures.Add)
+            .Add(g => g.DataProvider, (_, token) =>
+            {
+                if (++calls != 2) return ValueTask.FromResult(new GridLoadResult<int>([calls], 1));
+                captured = token;
+                return new ValueTask<GridLoadResult<int>>(delayed.Task);
+            }));
+        var slow = grid.InvokeAsync(grid.Instance.RefreshAsync);
+        grid.WaitForAssertion(() => Assert.NotEmpty(grid.FindAll("[aria-busy=true]")));
+        await grid.InvokeAsync(grid.Instance.RefreshAsync);
+        Assert.True(captured.IsCancellationRequested);
+        delayed.SetException(new IOException("Disconnected"));
+        await slow;
+        Assert.Empty(failures);
+        Assert.Empty(grid.FindAll("[aria-busy=true]"));
+        Assert.Equal("3", grid.Find("tbody tr").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task RefreshAsync_ImmediateProvider_RendersOnlyFinalRows()
+    {
+        int value = 1;
+        var rendered = new List<int>();
+        RenderFragment columns = builder =>
+        {
+            builder.OpenComponent<OmniDataGridColumn<int>>(0);
+            builder.AddAttribute(1, "Title", "N");
+            builder.AddAttribute(2, "Property", (Func<int, object>)(item =>
+            {
+                rendered.Add(item);
+                return item;
+            }));
+            builder.CloseComponent();
+        };
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, columns)
+            .Add(g => g.DataProvider, (_, _) => ValueTask.FromResult(new GridLoadResult<int>([value], 1))));
+        rendered.Clear();
+        value = 2;
+        await grid.InvokeAsync(grid.Instance.RefreshAsync);
+        Assert.Equal([2], rendered);
+        Assert.Equal("2", grid.Find("tbody tr").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task RefreshAsync_ListShrinks_ClampsAndClearsPage()
+    {
+        List<int> rows = [1, 2, 3];
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, rows)
+            .Add(g => g.AllowPaging, true).Add(g => g.PageSize, 2)
+            .Add(g => g.Columns, Column(ColumnFilterType.Number)));
+        Assert.Equal(2, grid.FindAll("tbody tr").Count);
+        rows.RemoveRange(0, 2);
+        await grid.InvokeAsync(grid.Instance.RefreshAsync);
+        Assert.Equal("3", grid.Find("tbody tr").TextContent.Trim());
+        rows.Clear();
+        await grid.InvokeAsync(grid.Instance.RefreshAsync);
+        Assert.DoesNotContain("3", grid.Find("tbody").TextContent);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_EmptyCriteria_PreservesPageAndIndependentSnapshots()
+    {
+        var queries = new List<GridState<int>>();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.PageSize, 25)
+            .Add(g => g.AllowPaging, true).Add(g => g.DataProvider, (query, _) =>
+            {
+                queries.Add(query);
+                return ValueTask.FromResult(new GridLoadResult<int>([1], 1));
+            }));
+        await grid.InvokeAsync(grid.Instance.RefreshAsync);
+        Assert.NotSame(queries[0], queries[^1]);
+        Assert.All(queries, query =>
+        {
+            Assert.Equal((0, 25), (query.Skip, query.Top));
+            Assert.Empty(query.Sort);
+            Assert.Empty(query.ExpandedGroupPaths);
+        });
+    }
+
+    [Fact]
     public async Task Filter_NumberEquals_MatchesOnlyExactValue()
     {
         var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 10, 21, 2 })

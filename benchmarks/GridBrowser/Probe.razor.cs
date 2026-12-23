@@ -5,6 +5,8 @@ public partial class Probe
     private static readonly Entry[] Rows = Enumerable.Range(1, 50).Select(n => new Entry(n)).ToArray();
     private readonly List<WeakReference> _removed = [];
     private object? _grid;
+    private static readonly Entry[] Large = Enumerable.Range(1, 10000).Select(n => new Entry(n)).ToArray();
+    private bool _stress;
     private bool _window;
     private bool? _omni;
     private int _cycle;

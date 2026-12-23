@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.EntityFrameworkCore;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
 
@@ -7,6 +8,99 @@ namespace Omni.Blazor.Tests.Components.Data;
 
 public sealed class GridColumnWindowTests : TestContextBase
 {
+    [Fact]
+    public async Task DataProvider_Sqlite_OrdersAndPagesBeforeMaterialization()
+    {
+        await using var db = new GridStockContext("Data Source=:memory:");
+        await db.Database.OpenConnectionAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken);
+        db.Stock.AddRange(Enumerable.Range(1, 101).Select(id => new GridStock { Id = id }));
+        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        db.ChangeTracker.Clear();
+        var pages = new List<int[]>();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Columns(count: 3))
+            .Add(g => g.AllowPaging, true).Add(g => g.PageSize, 10)
+            .Add(g => g.DataProvider, async (query, token) =>
+            {
+                var rows = db.Stock.Where(s => s.Id % 2 == 1);
+                var ids = await rows.OrderByDescending(s => s.Id).Skip(query.Skip).Take(query.Top)
+                    .Select(s => s.Id).ToArrayAsync(token);
+                pages.Add(ids);
+                return new GridLoadResult<int>(ids, await rows.CountAsync(token));
+            }));
+        Assert.Equal(101, pages[0][0]);
+        await grid.FindAll(".omni-grid-pager button").Last().ClickAsync();
+        Assert.Equal(Enumerable.Range(0, 10).Select(i => 81 - i * 2), pages[^1]);
+        Assert.Empty(db.ChangeTracker.Entries());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CommitBatchAsync_SqliteConcurrentWriter_RollsBackOrReconcilesLostReply(bool conflict)
+    {
+        string connection = $"Data Source={Guid.NewGuid():N};Mode=Memory;Cache=Shared;Pooling=False";
+        await using var first = new GridStockContext(connection);
+        await first.Database.OpenConnectionAsync(Xunit.TestContext.Current.CancellationToken);
+        await first.Database.EnsureCreatedAsync(Xunit.TestContext.Current.CancellationToken);
+        first.Stock.AddRange(new GridStock { Id = 1 }, new GridStock { Id = 2 });
+        await first.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await using var second = new GridStockContext(connection);
+        int writes = 0;
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2 })
+            .Add(g => g.Columns, Columns(count: 3)).Add(g => g.AllowCellRange, true)
+            .Add(g => g.AllowBatchEditing, true).Add(g => g.ValidatePaste, _ => null)
+            .Add(g => g.BatchVersionSelector, id => first.Stock.Local.Single(s => s.Id == id).Version)
+            .Add(g => g.CommitProvider, async (request, token) =>
+            {
+                writes++;
+                foreach (var cell in request.Cells)
+                {
+                    var row = first.Stock.Local.Single(s => s.Id == cell.Item);
+                    row.Quantity = int.Parse(cell.Text, System.Globalization.CultureInfo.InvariantCulture);
+                    row.Version = (int)request.Versions[cell.Row] + 1;
+                    row.Operation = request.OperationId;
+                }
+                try
+                {
+                    await first.SaveChangesAsync(token);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    var current = await second.Stock.AsNoTracking().SingleAsync(s => s.Id == 2, token);
+                    return new GridBatchResult(GridBatchStatus.Conflict, Issues:
+                        [new(1, 1, "Conflict", current.Quantity.ToString(), current.Version)]);
+                }
+                throw new IOException("Connection lost after commit");
+            }));
+        await grid.InvokeAsync(() => grid.Instance.SelectRangeAsync(new(0, 1, 0, 1)));
+        await grid.InvokeAsync(() => grid.Instance.PasteRangeAsync("42\n43"));
+        Assert.Equal(2, grid.Instance.PendingChanges);
+        if (conflict)
+            await second.Stock.Where(s => s.Id == 2).ExecuteUpdateAsync(setters =>
+                setters.SetProperty(s => s.Quantity, 7).SetProperty(s => s.Version, 1),
+                Xunit.TestContext.Current.CancellationToken);
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        await grid.InvokeAsync(grid.Instance.CommitBatchAsync);
+        Assert.Equal(1, writes);
+        var stored = await second.Stock.AsNoTracking().OrderBy(s => s.Id).ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        if (conflict)
+        {
+            Assert.Equal(new[] { 0, 7 }, stored.Select(s => s.Quantity));
+            Assert.Null(grid.Instance.UnconfirmedOperation);
+            Assert.True(await grid.InvokeAsync(() => grid.Instance.ResolveCellConflict(1, 1, true)));
+            Assert.Equal(2, grid.Instance.PendingChanges);
+        }
+        else
+        {
+            Assert.Equal(new[] { 42, 43 }, stored.Select(s => s.Quantity));
+            var id = Assert.IsType<Guid>(grid.Instance.UnconfirmedOperation);
+            Assert.All(stored, row => Assert.Equal(id, row.Operation));
+            Assert.True(await grid.InvokeAsync(() => grid.Instance.ReconcileBatch(id, true)));
+            Assert.Equal(0, grid.Instance.PendingChanges);
+        }
+    }
+
     [Fact]
     public async Task GridFill_AposDescarte_NaoEmiteRejeicao()
     {

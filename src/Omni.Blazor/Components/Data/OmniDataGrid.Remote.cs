@@ -286,16 +286,20 @@ public partial class OmniDataGrid<TItem>
 
     /// <summary>Capture filters, grouping and ordering for a flat window. Use top zero for query-only operations. Expanded paths are specific to screen loads.</summary>
     public GridState<TItem> CaptureQuery(int skip, int top)
+        => CreateQuery(skip, top, []);
+
+    private GridState<TItem> CreateQuery(int skip, int top, IReadOnlyList<IReadOnlyList<object?>> paths)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(skip);
         ArgumentOutOfRangeException.ThrowIfNegative(top);
-        var sorts = _sorts.Where(sort => sort.Dir != SortDirection.None)
+        SortDescriptor[] sorts = _sorts.Count == 0 ? [] : _sorts.Where(sort => sort.Dir != SortDirection.None)
             .Select(sort => new SortDescriptor(sort.Col.ResolvedPropertyName, sort.Dir)).ToArray();
         return new(skip, top, GridFilterRules.Search(_search), Array.AsReadOnly(sorts),
             Array.AsReadOnly(_filters.Values.ToArray()), Array.AsReadOnly(GroupProperties()))
         {
             GroupLevels = Array.AsReadOnly(QueryGroups()),
-            AdvancedFilter = _lastAdvanced
+            AdvancedFilter = _lastAdvanced,
+            ExpandedGroupPaths = paths
         };
     }
 }
