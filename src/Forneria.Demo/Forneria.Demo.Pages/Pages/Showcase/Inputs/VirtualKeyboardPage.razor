@@ -130,5 +130,14 @@
                 <output data-vk-result>@_quantidade | @_codigo</output>
             </OmniVirtualKeyboardScope>
         </ShowcaseSection>
+        <ShowcaseSection Title="POSIÇÃO AUTOMÁTICA"
+                         Description="Toque no campo para abrir. Use Escape ou Fechar para retornar ao campo."
+                         Code="@(@"<OmniVirtualKeyboardScope Placement=""VirtualKeyboardPlacement.Auto"">
+    <OmniTextBox @bind-Value=""busca"" />
+</OmniVirtualKeyboardScope>")">
+            <OmniVirtualKeyboardScope Placement="VirtualKeyboardPlacement.Auto">
+                <OmniTextBox @bind-Value="_consulta" aria-label="Pesquisa" Placeholder="Pesquisa" />
+            </OmniVirtualKeyboardScope>
+        </ShowcaseSection>
     </ChildContent>
 </ShowcasePage>

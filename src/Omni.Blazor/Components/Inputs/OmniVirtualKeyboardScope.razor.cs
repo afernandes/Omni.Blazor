@@ -21,6 +21,9 @@ public partial class OmniVirtualKeyboardScope : IAsyncDisposable
     /// <summary>Choose a numeric or decimal pad from the focused input mode when no custom layout is supplied.</summary>
     [Parameter] public bool AutoLayout { get; set; } = true;
 
+    /// <summary>Inline is always visible. Other placements open when an editable field receives focus.</summary>
+    [Parameter] public VirtualKeyboardPlacement Placement { get; set; }
+
     private readonly ElementRegistration _registration = new();
     private string RootCss => CssBuilder.Default("omni-vkb-scope").AddClass(Class).Build();
 

@@ -64,4 +64,23 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await Expect(mask).ToHaveValueAsync("01-23");
         await Expect(scope.Locator("output")).ToContainTextAsync("0123");
     }
+
+    [Fact]
+    public async Task Placement_Auto_OpensAndRestoresFocus()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 390, height: 800);
+        var first = await OpenAsync(context);
+        var panel = first.Page.Locator(".omni-vkb-panel[data-placement=Auto]");
+        var field = first.Page.Locator(".omni-vkb-scope").Nth(1).Locator("input");
+        await Expect(panel).ToBeHiddenAsync();
+        await field.ClickAsync();
+        await Expect(panel).ToBeInViewportAsync();
+        await field.PressAsync("Escape");
+        await Expect(panel).ToBeHiddenAsync();
+        await Expect(field).ToBeFocusedAsync();
+        await field.ClickAsync();
+        await panel.Locator("[data-vk-action=Close]").ClickAsync();
+        await Expect(panel).ToBeHiddenAsync();
+        await Expect(field).ToBeFocusedAsync();
+    }
 }

@@ -12274,6 +12274,30 @@ span.omni-citation { cursor: default; }
    Touch terminals: keys are sized for a fingertip, not a cursor. Rows share
    their width by flex-grow, so a layout row never has to add up to a fixed
    number of columns. */
+.omni-vkb-panel:not([data-placement="Inline"]) {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: inherit;
+  background: var(--omni-bg);
+  border: 1px solid var(--omni-line);
+  border-radius: var(--omni-radius-lg);
+  box-shadow: var(--omni-shadow-lg);
+  z-index: var(--omni-z-overlay);
+  &:not([data-open]) { display: none; }
+}
+
+.omni-vkb-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  .omni-vkb-key { flex: 1; }
+}
+
 .omni-vkb {
   display: flex;
   flex-direction: column;

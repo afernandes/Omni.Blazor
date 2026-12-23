@@ -5,7 +5,7 @@
 
 <div @ref="Element" class="@RootCss" style="@Style" @attributes="Attributes">
     @ChildContent
-    <div class="omni-vkb-panel">
+    <div class="omni-vkb-panel" data-placement="@Placement">
         <CascadingValue Name="OmniKeyboardPanel" Value="true" IsFixed="true">
             <div data-vk-pad="text">
                 <OmniVirtualKeyboard Type="Type" Layout="Layout" AriaLabel="@AriaLabel" />
@@ -22,6 +22,10 @@
         </CascadingValue>
         <div class="omni-vkb-actions">
             <button type="button" class="omni-vkb-key" data-vk-action="Enter">@Texts.Confirm ↵</button>
+            @if (Placement != VirtualKeyboardPlacement.Inline)
+            {
+                <button type="button" class="omni-vkb-key" data-vk-action="Close">@Texts.Close</button>
+            }
         </div>
     </div>
 </div>

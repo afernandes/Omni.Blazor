@@ -45,6 +45,81 @@ export function mountVirtualKeyboard(root) {
   let field;
   let dirty = false;
 
+  let floating;
+  let restoring = false;
+
+  function position() {
+    if (!eligible(field)) return close();
+    const view = window.visualViewport;
+    const width = view?.width ?? window.innerWidth;
+    const height = view?.height ?? window.innerHeight;
+    const x = view?.offsetLeft ?? 0;
+    const y = view?.offsetTop ?? 0;
+    const rect = field.getBoundingClientRect();
+    const placement = panel.dataset.placement;
+    const auto = placement === 'Auto';
+    const above = placement === 'Bottom' || (auto && rect.top - y > y + height - rect.bottom);
+    const w = Math.min(720, width - 12);
+    const max = Math.max(80, auto
+      ? (above ? rect.top - y : y + height - rect.bottom) - 12
+      : height * 0.48);
+    panel.style.width = w + 'px';
+    panel.style.maxHeight = Math.min(max, height - 12) + 'px';
+    const h = panel.offsetHeight;
+    const left = auto ? Math.min(Math.max(rect.left, x + 6), x + width - w - 6) : x + (width - w) / 2;
+    const top = auto ? (above ? rect.top - h - 6 : rect.bottom + 6) : (above ? y + height - h - 6 : y + 6);
+    panel.style.left = left + 'px';
+    panel.style.top = Math.max(y + 6, Math.min(top, y + height - h - 6)) + 'px';
+  }
+
+  function close(restore = false) {
+    if (!floating) return;
+    floating.abort();
+    floating = null;
+    commit();
+    if (panel.matches('[popover]') && panel.hidePopover) panel.hidePopover();
+    panel.removeAttribute('popover');
+    panel.removeAttribute('data-open');
+    panel.removeAttribute('style');
+    if (restore && eligible(field)) {
+      restoring = true;
+      field.focus({ preventScroll: true });
+      restoring = false;
+    }
+  }
+
+  function show() {
+    if (panel.dataset.placement === 'Inline') return close();
+    if (!floating) {
+      floating = new AbortController();
+      const opts = { signal: floating.signal };
+      panel.setAttribute('data-open', '');
+      if (panel.showPopover) {
+        panel.setAttribute('popover', 'manual');
+        panel.showPopover();
+      }
+      window.addEventListener('resize', position, opts);
+      window.visualViewport?.addEventListener('resize', position, opts);
+      window.visualViewport?.addEventListener('scroll', position, opts);
+      document.addEventListener('scroll', position, { ...opts, capture: true });
+      const outside = e => {
+        if (!panel.contains(e.target) && !eligible(e.target)) close();
+      };
+      document.addEventListener('pointerdown', outside, { ...opts, capture: true });
+      document.addEventListener('focusin', outside, opts);
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        close(true);
+      }, { ...opts, capture: true });
+    }
+    position();
+    const rect = field.getBoundingClientRect();
+    const box = panel.getBoundingClientRect();
+    if (rect.bottom > box.top && rect.top < box.bottom) field.scrollIntoView({ block: 'center' });
+  }
+
   function commit() {
     if (!dirty || !eligible(field)) return;
     dirty = false;
@@ -90,6 +165,7 @@ export function mountVirtualKeyboard(root) {
   function press(e) {
     const key = e.target.closest('[data-vk-action]');
     if (!key || key.disabled) return;
+    if (key.dataset.vkAction === 'Close') return close(true);
     if (!field) activate(Array.from(root.querySelectorAll('input,textarea')).find(eligible));
     if (!eligible(field)) return;
     if (e.detail && document.activeElement !== field) field.focus({ preventScroll: true });
@@ -117,7 +193,7 @@ export function mountVirtualKeyboard(root) {
   }
 
   function activate(el) {
-    if (!eligible(el)) return;
+    if (restoring || !eligible(el)) return;
     const mode = ['numeric', 'decimal'].includes(el.inputMode) ? el.inputMode : 'text';
     const selected = panel.querySelector('[data-vk-pad="' + mode + '"]') || panel.querySelector('[data-vk-pad="text"]');
     for (const pad of panel.querySelectorAll('[data-vk-pad]')) pad.hidden = pad !== selected;
@@ -127,6 +203,7 @@ export function mountVirtualKeyboard(root) {
       dirty = false;
       field = el;
     }
+    show();
   }
 
   root.addEventListener('change', e => {
@@ -135,13 +212,30 @@ export function mountVirtualKeyboard(root) {
   root.addEventListener('focusout', e => {
     if (e.target === field) commit();
   }, options);
+  root.addEventListener('click', e => activate(e.target), options);
   root.addEventListener('focusin', e => activate(e.target), options);
   panel.addEventListener('click', press, options);
   panel.addEventListener('pointerdown', e => e.preventDefault(), options);
+  const observer = new MutationObserver(() => {
+    if (field && !eligible(field)) {
+      close();
+      field = null;
+      dirty = false;
+    } else if (field && (floating || field === document.activeElement)) {
+      activate(field);
+    }
+  });
+  observer.observe(root, {
+    subtree: true, childList: true, attributes: true,
+    attributeFilter: ['disabled', 'readonly', 'inputmode', 'data-placement']
+  });
   activate(document.activeElement);
   return {
     dispose() {
+      observer.disconnect();
       listeners.abort();
+      dirty = false;
+      close();
       field = null;
     }
   };
