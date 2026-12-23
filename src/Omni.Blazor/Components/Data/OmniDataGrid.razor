@@ -1374,15 +1374,17 @@
         if (EffectivePaging)
         {
             _page = Math.Min(_page, Math.Max(0, TotalPages - 1));
-            var pagina = groups.Skip(_page * ActivePageSize).Take(ActivePageSize).ToList();
+            var start = _page * ActivePageSize;
+            _groups = groups.GetRange(start, Math.Min(ActivePageSize, groups.Count - start));
             _pageStart = _totalCount == 0 ? 0 : _page * ActivePageSize + 1;
             _pageEnd = Math.Min(_totalCount, (_page + 1) * ActivePageSize);
             // _view alimenta a seleção "todos da página" e a contagem de linhas: são os
             // itens dos grupos exibidos, e não a lista inteira.
-            _view = pagina.SelectMany(g => g.Items).ToList();
+            _view = _groups.SelectMany(g => g.Items).ToList();
         }
         else
         {
+            _groups = groups;
             _pageStart = groups.Count == 0 ? 0 : 1;
             _pageEnd = groups.Count;
             _view = list;
@@ -1977,13 +1979,8 @@
         {
             _groups = page;
         }
-        else if (_allGroups is { } todos)
-        {
-            _groups = EffectivePaging
-                ? todos.Skip(_page * ActivePageSize).Take(ActivePageSize).ToList()
-                : todos;
-        }
-        else
+        // Local grouping already chose the same window used by page selection.
+        else if (_allGroups is null)
         {
             _groups = BuildGroupTree(_view);
         }
@@ -2108,11 +2105,11 @@
             }
             _groupBudget--;
 
-            var groupItems = g.ToList();
+            var groupItems = g.ToArray();
             nodes.Add(new GroupNode(
                 Column: spec.Column,
                 Key: g.Key,
-                Count: groupItems.Count,
+                Count: groupItems.Length,
                 Level: level,
                 Items: groupItems,
                 Children: isLeaf ? null : BuildGroupLevel(groupItems, level + 1),
@@ -2498,8 +2495,10 @@
             data-omni-grid-row-index="@(FlatKeyboardNavigationEnabled ? rowIndex : null)"
             id="@(SearchCursorNavigationEnabled ? RowUid(rowIndex) : null)"
             data-omni-grid-cursor="@(SearchCursorNavigationEnabled && rowIndex == CursorInRange ? "true" : null)"
-            @onclick="@(() => HandleRowClick(row))"
-            @onkeydown="@(args => HandleFlatRowKeyDownAsync(row, rowIndex, args))">
+            @onclick="@(AllowKeyboardNavigation || OnRowClick.HasDelegate
+                ? EventCallback.Factory.Create<MouseEventArgs>(this, () => HandleRowClick(row)) : default)"
+            @onkeydown="@(FlatKeyboardNavigationEnabled && rowIndex >= 0
+                ? EventCallback.Factory.Create<KeyboardEventArgs>(this, args => HandleFlatRowKeyDownAsync(row, rowIndex, args)) : default)">
             @if (AllowMultiSelection)
             {
                 <td class="omni-grid-td-select" @onkeydown:stopPropagation @onclick:stopPropagation>
@@ -2530,7 +2529,7 @@
                 var span = HasWindow || CellSpan is null ? 1 : CellSpan(row, slot.Index);
                 if (span <= 0) continue;
                 var format = CellFormat?.Invoke(row, slot.Index);
-                var error = GetCellError(rowIndex, slot.Index);
+                var error = _cellErrors.Count == 0 ? null : GetCellError(rowIndex, slot.Index);
                 var errorId = error is null ? null : $"{Id}-error-{rowIndex}-{slot.Index}";
                 <td @key="c" colspan="@(span > 1 ? span : null)" role="@(FlatKeyboardNavigationEnabled || HasWindow || RangeEnabled ? "gridcell" : null)"
                     headers="@CellHeaders(slot.Index, span)" aria-colindex="@LogicalIndex(slot.Index)"
@@ -2539,7 +2538,7 @@
                     @onkeydown:stopPropagation="@(c.Template is not null || (isEditing && c.EditTemplate is not null))"
                     @onfocusin="@EditorFocus(c, isEditing)"
                     data-tone="@ToneName(format?.Tone)"
-                    data-draft="@(_draft[rowIndex, slot.Index] is null ? null : "true")"
+                    data-draft="@(_draft.Count == 0 || _draft[rowIndex, slot.Index] is null ? null : "true")"
                     tabindex="@(error is not null ? "-1" : null)"
                     aria-describedby="@errorId" aria-invalid="@(error is not null || _invalidCell == (rowIndex, slot.Index) ? "true" : null)"
                     class="@(CellClass is null ? CellCss(c) : CssBuilder.Default(CellCss(c)).AddClass(CellClass(row, slot.Index)).Build())" style="@CellStyle(c)">
