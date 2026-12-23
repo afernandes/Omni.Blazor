@@ -35,6 +35,7 @@ function edit(field, text, action) {
   field.value = next;
   if (field.selectionStart !== null) field.setSelectionRange(start + text.length, start + text.length);
   field.dispatchEvent(new InputEvent('input', init));
+  return true;
 }
 
 export function mountVirtualKeyboard(root) {
@@ -42,6 +43,13 @@ export function mountVirtualKeyboard(root) {
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
   let field;
+  let dirty = false;
+
+  function commit() {
+    if (!dirty || !eligible(field)) return;
+    dirty = false;
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  }
 
   function eligible(el) {
     return el?.matches('textarea,input') && el.closest(scope) === root &&
@@ -81,26 +89,48 @@ export function mountVirtualKeyboard(root) {
 
   function press(e) {
     const key = e.target.closest('[data-vk-action]');
-    if (!key || key.disabled || !eligible(field)) return;
+    if (!key || key.disabled) return;
+    if (!field) activate(Array.from(root.querySelectorAll('input,textarea')).find(eligible));
+    if (!eligible(field)) return;
+    if (e.detail && document.activeElement !== field) field.focus({ preventScroll: true });
+    if (key.dataset.vkAction === 'Enter') {
+      if (field.tagName === 'TEXTAREA') {
+        dirty = edit(field, '\n', 'Enter') || dirty;
+      } else {
+        commit();
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
+      }
+      return;
+    }
     const action = key.dataset.vkAction;
     if (action === 'Shift') return modifiers(!shift, symbols);
     if (action === 'Symbols') return modifiers(shift, !symbols);
     if (action === 'Character') {
-      edit(field, resolve(key), action);
+      dirty = edit(field, resolve(key), action) || dirty;
       if (shift) modifiers(false, symbols);
     } else if (action === 'Space') {
-      edit(field, ' ', action);
+      dirty = edit(field, ' ', action) || dirty;
     } else if (action === 'Backspace' || action === 'Clear') {
-      edit(field, '', action);
+      dirty = edit(field, '', action) || dirty;
     }
   }
 
   function activate(el) {
     if (!eligible(el)) return;
     if (field !== el && (shift || symbols)) modifiers(false, false);
-    field = el;
+    if (field !== el) {
+      commit();
+      dirty = false;
+      field = el;
+    }
   }
 
+  root.addEventListener('change', e => {
+    if (e.target === field) dirty = false;
+  }, options);
+  root.addEventListener('focusout', e => {
+    if (e.target === field) commit();
+  }, options);
   root.addEventListener('focusin', e => activate(e.target), options);
   panel.addEventListener('click', press, options);
   panel.addEventListener('pointerdown', e => e.preventDefault(), options);

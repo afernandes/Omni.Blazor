@@ -115,41 +115,17 @@
                 <OmniVirtualKeyboard @bind-Value="_travado" Type="VirtualKeyboardType.Numeric" Disabled />
             </div>
         </ShowcaseSection>
+        <ShowcaseSection Title="TECLADO COMPARTILHADO"
+                         Description="Escolha um campo e edite no cursor. Em observações, Enter insere uma nova linha."
+                         Code="@(@"<OmniVirtualKeyboardScope>
+    <OmniTextBox @bind-Value=""nome"" />
+    <OmniTextArea @bind-Value=""notas"" />
+</OmniVirtualKeyboardScope>")">
+            <OmniVirtualKeyboardScope Class="vkb-demo">
+                <OmniTextBox @bind-Value="_nome" aria-label="Nome" Placeholder="Nome" />
+                <OmniTextArea @bind-Value="_notas" aria-label="Observações" Placeholder="Observações" />
+                <OmniPassword @bind-Value="_senha" aria-label="Senha de exemplo" Placeholder="Senha de exemplo" />
+            </OmniVirtualKeyboardScope>
+        </ShowcaseSection>
     </ChildContent>
 </ShowcasePage>
-
-@code {
-    private string _busca = string.Empty;
-    private string _pin = string.Empty;
-    private string _email = string.Empty;
-    private string _peso = string.Empty;
-    private string _travado = "123";
-    private string? _pesoConfirmado;
-
-    private void ConfirmarPeso() =>
-        _pesoConfirmado = string.IsNullOrWhiteSpace(_peso) ? null : _peso;
-
-    private static readonly VirtualKeyboardLayout PadBalanca = new()
-    {
-        Name = "Balanca",
-        Rows =
-        [
-            new() { Keys = [new() { Text = "7" }, new() { Text = "8" }, new() { Text = "9" }] },
-            new() { Keys = [new() { Text = "4" }, new() { Text = "5" }, new() { Text = "6" }] },
-            new() { Keys = [new() { Text = "1" }, new() { Text = "2" }, new() { Text = "3" }] },
-            new()
-            {
-                Keys =
-                [
-                    new() { Text = "0" },
-                    new() { Text = "," },
-                    new() { Kind = VirtualKeyboardKeyKind.Backspace, Label = "⌫" }
-                ]
-            },
-            new()
-            {
-                Keys = [new() { Kind = VirtualKeyboardKeyKind.Enter, Label = "Confirmar peso", Width = 3 }]
-            }
-        ]
-    };
-}
