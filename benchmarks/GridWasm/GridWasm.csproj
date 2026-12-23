@@ -8,7 +8,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
     <PackageReference Include="Radzen.Blazor" />
-    <Compile Include="../GridBrowser/Entry.cs;../GridBrowser/*.razor.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../GridBrowser/Entry.cs;../GridBrowser/Probe.razor.cs;../GridBrowser/Operations.razor.cs" Link="%(Filename)%(Extension)" />
     <Content Include="../GridBrowser/Probe.razor;../GridBrowser/Operations.razor" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
