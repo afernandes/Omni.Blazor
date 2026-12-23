@@ -133,7 +133,10 @@ public partial class OmniDataGrid<TItem>
 
         _page = Math.Min(_page, Math.Max(0, TotalPages - 1));
         var offset = _page * ActivePageSize;
-        _view = ApplyMultiSort(rows).Skip(offset).Take(ActivePageSize).ToList();
+        var sorted = ApplyMultiSort(rows);
+        _view = sorted is List<TItem> list
+            ? list.GetRange(offset, Math.Min(ActivePageSize, list.Count - offset))
+            : sorted.Skip(offset).Take(ActivePageSize).ToList();
         _pageStart = _totalCount == 0 ? 0 : offset + 1;
         _pageEnd = offset + _view.Count;
     }
@@ -282,11 +285,12 @@ public partial class OmniDataGrid<TItem>
         _loadCts = currentCts;
         var token = currentCts.Token;
         _loading = true;
-        StateHasChanged();
         GridLoadResult<TItem>? result = null;
         try
         {
-            var window = await LoadWindowAsync(DataProvider!, state, EffectivePaging, token);
+            var pending = LoadWindowAsync(DataProvider!, state, EffectivePaging, token);
+            if (!pending.IsCompleted && IsCurrentLoad(sequence)) StateHasChanged();
+            var window = await pending;
             if (token.IsCancellationRequested || !IsCurrentLoad(sequence)) return null;
             result = window.Page;
             _serverGroups = IsGroupMode && result?.Groups is { } groups ? ReadServerGroups(groups, top) : null;
