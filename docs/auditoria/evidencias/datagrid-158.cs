@@ -12,6 +12,10 @@ using Omni.Blazor.Models;
 await using var context = new BunitContext();
 context.Services.AddOmniComponents();
 context.JSInterop.Mode = JSRuntimeMode.Loose;
+var schema = DataGridSchema<KeyValuePair<int, int>>.Create(grid => grid
+    .Column(row => row.Value, column => column.Aggregate(AggregateFunction.Sum)));
+var read = schema.Columns[0].AggregateProperty
+    ?? throw new InvalidOperationException("Missing typed selector for integer schema.");
 RenderFragment columns = builder =>
 {
     for (int i = 0; i < 8; i++)
@@ -23,7 +27,7 @@ RenderFragment columns = builder =>
         builder.AddAttribute(3, "Property", (Func<int, object>)(row => row + index));
         builder.AddAttribute(4, "Aggregate", AggregateFunction.Sum);
         if (args.Contains("--typed"))
-            builder.AddAttribute(5, "AggregateProperty", (Func<int, decimal>)(row => row + index));
+            builder.AddAttribute(5, "AggregateProperty", (Func<int, decimal>)(row => read(new(row, row + index))));
         builder.CloseComponent();
     }
 };

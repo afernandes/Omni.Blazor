@@ -9,6 +9,29 @@ public sealed class SchemaCompositionTests
     private sealed record Metric(string Category, double Value);
 
     [Fact]
+    public void Aggregate_DecimalAndIntegerFields_PreservesExactValuesWithoutBoxing()
+    {
+        var schema = DataGridSchema<Product>.Create(grid => grid
+            .Column(x => x.Id, c => c.Aggregate(AggregateFunction.Max))
+            .Column(x => x.Price, c => c.Aggregate(AggregateFunction.Sum)));
+        var item = new Product(int.MaxValue, "A", 9007199254740993.01m);
+        Assert.Equal(int.MaxValue, schema.Columns[0].AggregateProperty!(item));
+        Assert.Equal(item.Price, schema.Columns[1].AggregateProperty!(item));
+        var modified = schema.Extend(grid => grid
+            .OverrideColumn(x => x.Price, c => c.Aggregate(AggregateFunction.Sum, _ => 7m)));
+        Assert.Equal(7m, modified.Columns[1].AggregateProperty!(item));
+    }
+
+    [Fact]
+    public void Aggregate_CountAndFloatingPointFields_PreservesFallback()
+    {
+        var schema = DataGridSchema<Metric>.Create(grid => grid
+            .Column(x => x.Category, c => c.Aggregate(AggregateFunction.Count))
+            .Column(x => x.Value, c => c.Aggregate(AggregateFunction.Average)));
+        Assert.All(schema.Columns, column => Assert.Null(column.AggregateProperty));
+    }
+
+    [Fact]
     public void DataGrid_extend_preserves_base_and_replaces_column_in_place()
     {
         DataGridSchema<Product> baseSchema = DataGridSchema<Product>.Create(grid => grid

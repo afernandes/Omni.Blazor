@@ -754,7 +754,21 @@ public sealed class DataGridColumnBuilder<TItem, TValue> : IDataGridColumnDefini
     {
         _ensureMutable();
         _aggregate = function;
-        _aggregateProperty = selector;
+        // Resolve once while building the schema. Nullable and floating point values
+        // retain the existing null and failed-conversion behavior of the boxed fallback.
+        _aggregateProperty = selector ?? (function == AggregateFunction.Count ? null : _property switch
+        {
+            Func<TItem, decimal> read => read,
+            Func<TItem, int> read => item => read(item),
+            Func<TItem, long> read => item => read(item),
+            Func<TItem, short> read => item => read(item),
+            Func<TItem, byte> read => item => read(item),
+            Func<TItem, sbyte> read => item => read(item),
+            Func<TItem, ushort> read => item => read(item),
+            Func<TItem, uint> read => item => read(item),
+            Func<TItem, ulong> read => item => read(item),
+            _ => null
+        });
         _aggregateFormat = format;
         return this;
     }

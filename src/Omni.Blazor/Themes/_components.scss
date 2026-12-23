@@ -4050,6 +4050,15 @@ div.omni-grid-group-head {
   gap: 4px;
 }
 
+// Browsers may leave a partially visible action clipped on Tab. Keep the
+// action cell in view during keyboard focus without shifting pointer targets.
+.omni-grid-table td.omni-grid-edit-actions:has(button:focus-visible) {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 2;
+  background-color: var(--omni-bg-elev);
+}
+
 // Column visibility menu (toolbar dropdown)
 .omni-grid-colmenu-wrap { position: relative; }
 .omni-grid-colmenu {

@@ -7181,6 +7181,13 @@ div.omni-grid-group-head {
   gap: 4px;
 }
 
+.omni-grid-table td.omni-grid-edit-actions:has(button:focus-visible) {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 2;
+  background-color: var(--omni-bg-elev);
+}
+
 .omni-grid-colmenu-wrap {
   position: relative;
 }

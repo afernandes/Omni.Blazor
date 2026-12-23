@@ -1,0 +1,222 @@
+[
+  {
+    "grid": "omni",
+    "window": false,
+    "medianMs": 43.0,
+    "p95Ms": 46.5,
+    "cells": [
+      20
+    ],
+    "memory": [
+      {
+        "cycle": 5,
+        "immediate": 1,
+        "hosts": 0,
+        "registered": 0,
+        "active": 0,
+        "heapByType": {
+          "hidden": 0,
+          "array": 261548,
+          "string": 829512,
+          "object": 44268,
+          "code": 899068,
+          "closure": 207712,
+          "regexp": 168,
+          "number": 492,
+          "native": 3059428,
+          "synthetic": 0,
+          "concatenated string": 25460,
+          "sliced string": 40,
+          "symbol": 320,
+          "bigint": 0,
+          "object shape": 358772
+        },
+        "live": 0,
+        "managed": 13017176,
+        "js": 3262284,
+        "documents": 2,
+        "nodes": 69,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 25,
+        "immediate": 1,
+        "hosts": 0,
+        "registered": 0,
+        "active": 0,
+        "live": 0,
+        "managed": 15103728,
+        "js": 3307520,
+        "documents": 2,
+        "nodes": 69,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 55,
+        "immediate": 1,
+        "hosts": 0,
+        "registered": 0,
+        "active": 0,
+        "live": 0,
+        "managed": 15105624,
+        "js": 3365792,
+        "documents": 2,
+        "nodes": 69,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 100,
+        "immediate": 1,
+        "hosts": 0,
+        "registered": 0,
+        "active": 0,
+        "live": 0,
+        "managed": 15108992,
+        "js": 3455916,
+        "documents": 2,
+        "nodes": 69,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 105,
+        "immediate": 1,
+        "hosts": 0,
+        "registered": 0,
+        "active": 0,
+        "heapByType": {
+          "hidden": 0,
+          "array": 262880,
+          "string": 829512,
+          "object": 44348,
+          "code": 1058716,
+          "closure": 207712,
+          "regexp": 168,
+          "number": 492,
+          "native": 3297826,
+          "synthetic": 0,
+          "concatenated string": 25460,
+          "sliced string": 40,
+          "symbol": 320,
+          "bigint": 0,
+          "object shape": 359000
+        },
+        "live": 0,
+        "managed": 15113088,
+        "js": 3435088,
+        "documents": 2,
+        "nodes": 69,
+        "jsEventListeners": 49
+      }
+    ]
+  },
+  {
+    "grid": "omni",
+    "window": true,
+    "medianMs": 37.65,
+    "p95Ms": 46.6,
+    "cells": [
+      15
+    ],
+    "memory": [
+      {
+        "cycle": 5,
+        "immediate": 1,
+        "hosts": 0,
+        "registered": 4,
+        "active": 0,
+        "heapByType": {
+          "hidden": 0,
+          "array": 211772,
+          "string": 834692,
+          "object": 42020,
+          "code": 939196,
+          "closure": 182080,
+          "regexp": 168,
+          "number": 492,
+          "native": 3140601,
+          "synthetic": 0,
+          "concatenated string": 26560,
+          "sliced string": 40,
+          "symbol": 320,
+          "bigint": 0,
+          "object shape": 313844
+        },
+        "live": 0,
+        "managed": 19180640,
+        "js": 3361544,
+        "documents": 2,
+        "nodes": 71,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 25,
+        "immediate": 1,
+        "hosts": 0,
+        "registered": 20,
+        "active": 0,
+        "live": 0,
+        "managed": 19191656,
+        "js": 3410036,
+        "documents": 2,
+        "nodes": 71,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 55,
+        "immediate": 1,
+        "hosts": 0,
+        "registered": 30,
+        "active": 0,
+        "live": 0,
+        "managed": 18948272,
+        "js": 3492132,
+        "documents": 2,
+        "nodes": 71,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 100,
+        "immediate": 1,
+        "hosts": 0,
+        "registered": 45,
+        "active": 0,
+        "live": 0,
+        "managed": 18786696,
+        "js": 3588752,
+        "documents": 2,
+        "nodes": 71,
+        "jsEventListeners": 49
+      },
+      {
+        "cycle": 105,
+        "immediate": 1,
+        "hosts": 0,
+        "registered": 5,
+        "active": 0,
+        "heapByType": {
+          "hidden": 0,
+          "array": 263676,
+          "string": 835584,
+          "object": 45536,
+          "code": 1160556,
+          "closure": 209556,
+          "regexp": 216,
+          "number": 492,
+          "native": 3530539,
+          "synthetic": 0,
+          "concatenated string": 26560,
+          "sliced string": 40,
+          "symbol": 320,
+          "bigint": 0,
+          "object shape": 366592
+        },
+        "live": 0,
+        "managed": 18790744,
+        "js": 3577216,
+        "documents": 2,
+        "nodes": 71,
+        "jsEventListeners": 49
+      }
+    ]
+  }
+]

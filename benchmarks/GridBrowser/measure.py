@@ -11,6 +11,30 @@ import urllib.request
 from playwright.sync_api import sync_playwright
 
 
+def heap_by_type(session):
+    # Aggregate in memory. Never write DOM strings or the raw snapshot to disk.
+    chunks = []
+
+    def append(event):
+        chunks.append(event["chunk"])
+
+    session.on("HeapProfiler.addHeapSnapshotChunk", append)
+    try:
+        session.send("HeapProfiler.takeHeapSnapshot", {"reportProgress": False})
+    finally:
+        session.remove_listener("HeapProfiler.addHeapSnapshotChunk", append)
+    snapshot = json.loads("".join(chunks))
+    meta = snapshot["snapshot"]["meta"]
+    fields = meta["node_fields"]
+    types = meta["node_types"][fields.index("type")]
+    totals = dict.fromkeys(types, 0)
+    nodes = snapshot["nodes"]
+    for pos in range(0, len(nodes), len(fields)):
+        kind = types[nodes[pos + fields.index("type")]]
+        totals[kind] += nodes[pos + fields.index("self_size")]
+    return totals
+
+
 def measure(browser, origin, name, window):
     page = browser.new_page(viewport={"width": 1366, "height": 850})
     session = page.context.new_cdp_session(page)
@@ -22,6 +46,17 @@ def measure(browser, origin, name, window):
     page.locator("#collect").click()
     page.wait_for_selector("output[data-cycle='1']", state="attached", timeout=5000)
     samples, memory, mounted = [], [], []
+    if name == "omni":
+        page.evaluate("""() => {
+            window.detachedHosts = [];
+            window.gridSignals = [];
+            const add = EventTarget.prototype.addEventListener;
+            EventTarget.prototype.addEventListener = function(type, handler, options) {
+                if (type === 'paste' && options?.signal && this.matches?.('.omni-grid-scroller'))
+                    gridSignals.push(new WeakRef(options.signal));
+                return add.call(this, type, handler, options);
+            };
+        }""")
     if window:
         page.locator("#window").click()
     cycles = max(105, int(os.getenv("GRID_CYCLES", "105")))
@@ -44,20 +79,38 @@ def measure(browser, origin, name, window):
         if i >= 5:
             samples.append(result[0])
             mounted.append(result[1])
+        if name == "omni":
+            page.locator(".omni-grid-scroller").evaluate("e => detachedHosts.push(new WeakRef(e))")
         page.locator("#remove").evaluate("e => e.click()")
         page.wait_for_selector("section table", state="detached", timeout=5000)
         if i in (4, 24, 54, 104, cycles - 1) or i % 100 == 99:
-            page.locator("#collect").evaluate("e => e.click()")
-            page.wait_for_selector(f"output[data-cycle='{len(memory)+2}']", state="attached")
+            for offset in (2, 3):
+                page.locator("#collect").evaluate("e => e.click()")
+                page.wait_for_selector(f"output[data-cycle='{2*len(memory)+offset}']", state="attached")
+                if offset == 2:
+                    immediate = int(page.locator("output").get_attribute("data-live"))
             session.send("HeapProfiler.collectGarbage")
             counters = session.send("Memory.getDOMCounters")
             output = page.locator("output")
-            memory.append(dict(cycle=i+1, live=int(output.get_attribute("data-live")),
+            lifecycle = {}
+            if name == "omni":
+                lifecycle = page.evaluate("""() => ({
+                    hosts: detachedHosts.filter(r => r.deref()).length,
+                    registered: gridSignals.length,
+                    active: gridSignals.filter(r => r.deref()?.aborted === false).length
+                })""")
+                assert lifecycle["active"] == 0 and lifecycle["hosts"] <= 1, lifecycle
+                page.evaluate("() => { detachedHosts.length = 0; gridSignals.length = 0; }")
+            if os.getenv("GRID_HEAP") and i in (4, cycles - 1):
+                lifecycle["heapByType"] = heap_by_type(session)
+            memory.append(dict(cycle=i+1, immediate=immediate, **lifecycle, live=int(output.get_attribute("data-live")),
                                managed=int(output.get_attribute("data-bytes")),
                                js=int(session.send("Runtime.getHeapUsage")["usedSize"]), **counters))
+    if name == "omni" and window:
+        assert sum(m["registered"] for m in memory) > 0, memory
     assert not errors, errors
     page.close()
-    assert max(m["live"] for m in memory) <= 2, memory
+    assert max(m["live"] for m in memory) <= (0 if name == "omni" else 2), memory
     assert memory[-1]["nodes"] <= memory[1]["nodes"] + 100, memory
     return dict(grid=name, window=window, medianMs=round(statistics.median(samples), 2),
                 p95Ms=round(sorted(samples)[(95 * len(samples) - 1) // 100], 2), cells=sorted(set(mounted)), memory=memory)

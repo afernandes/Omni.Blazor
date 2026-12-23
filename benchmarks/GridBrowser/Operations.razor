@@ -1,0 +1,40 @@
+@using Omni.Blazor.Components
+@using Omni.Blazor.Models
+@using Radzen.Blazor
+@using Microsoft.AspNetCore.Components.Web
+<button id="sort" @onclick="SortAsync">Ordenar</button>
+<button id="filter" @onclick="FilterAsync">Filtrar</button>
+<button id="group" @onclick="GroupAsync">Agrupar</button>
+<button id="reset" @onclick="Reset">Reiniciar</button>
+<button id="switch" @onclick="Switch">Alternar</button>
+<article @key="_version" data-version="@_version" data-grid="@(_useOmni ? "omni" : "radzen")">
+    @if (_useOmni)
+    {
+        <OmniDataGrid @ref="_omni" TItem="Entry" Data="@Rows" AllowPaging="false" AllowSorting
+                      AllowGrouping AllowColumnFilter EditMode="DataGridEditMode.Row">
+            <Columns>
+                <OmniDataGridColumn TItem="Entry" PropertyName="N" Title="N" Property="@(row => row.N)"
+                                    FilterType="ColumnFilterType.Number" Filterable Sortable>
+                    <EditTemplate><input aria-label="N" value="@context.N" /></EditTemplate>
+                </OmniDataGridColumn>
+                <OmniDataGridColumn TItem="Entry" PropertyName="Category" Title="Category"
+                                    Property="@(row => row.Category)" Groupable />
+            </Columns>
+        </OmniDataGrid>
+    }
+    else
+    {
+        <RadzenDataGrid @ref="_radzen" TItem="Entry" Data="@Rows" AllowPaging="false" AllowSorting
+                        AllowGrouping AllowFiltering Responsive="false">
+            <Columns>
+                <RadzenDataGridColumn @ref="_number" TItem="Entry" Property="N" Title="N">
+                    <EditTemplate><input aria-label="N" value="@context.N" /></EditTemplate>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Entry" Property="Category" Title="Category" />
+                <RadzenDataGridColumn TItem="Entry" Filterable="false" Sortable="false">
+                    <Template><button class="edit" @onclick="@(() => _radzen.EditRow(context))">Editar</button></Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    }
+</article>
