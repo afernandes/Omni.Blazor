@@ -9,6 +9,77 @@ public sealed class GridPostgresTests
     public static bool Configured => !string.IsNullOrWhiteSpace(Connection);
 
     [Fact(Skip = "Set OMNI_TEST_POSTGRES for PostgreSQL integration.", SkipUnless = nameof(Configured))]
+    public async Task LoadAsync_CancelledRead_ConnectionRemainsUsable()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var db = new DbContext(new DbContextOptionsBuilder().UseNpgsql(Connection).Options);
+        await db.Database.OpenConnectionAsync(token);
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TEMP TABLE produtos ON COMMIT DROP AS
+            SELECT i AS "Id", 'A' AS "Categoria", 1::numeric AS "Preco", true AS "Ativo", CURRENT_DATE AS "Data"
+            FROM generate_series(1, 501) i
+            """, token);
+        var provider = new ProdutoProvider(db);
+        using var cancelled = CancellationTokenSource.CreateLinkedTokenSource(token);
+        await cancelled.CancelAsync();
+        var query = GridState<Produto>.Empty with { Skip = 500, Top = 25 };
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await provider.LoadAsync(query, cancelled.Token));
+        var page = await provider.LoadAsync(query, token);
+        Assert.Equal(501, page.TotalCount);
+        Assert.Equal(501, Assert.Single(page.Items).Id);
+    }
+
+    [Fact(Skip = "Set OMNI_TEST_POSTGRES for PostgreSQL integration.", SkipUnless = nameof(Configured))]
+    public async Task CommitAsync_ConcurrentUpdate_RollsBackBatchAndReconcilesRetry()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var options = new DbContextOptionsBuilder().UseNpgsql(Connection).Options;
+        await using var writer = new DbContext(options);
+        await using var other = new DbContext(options);
+        // Only a generated identifier enters SQL. Values are passed as parameters.
+        string table = "omni_grid_" + Guid.NewGuid().ToString("N");
+        var create = $"CREATE TABLE {table} (id int PRIMARY KEY, quantity int, revision int, operation uuid)";
+        var insert = $"INSERT INTO {table} VALUES (1,0,0,NULL),(2,0,0,NULL)";
+        var drop = $"DROP TABLE {table}";
+        var selectOperations = $"SELECT operation FROM {table}";
+        await writer.Database.ExecuteSqlRawAsync(create, token);
+        try
+        {
+            await writer.Database.ExecuteSqlRawAsync(insert, token);
+            var update = "UPDATE " + table +
+                " SET quantity={0}, revision=revision+1, operation={1} WHERE id={2} AND revision={3}";
+            var id = Guid.NewGuid();
+            await using (var tx = await writer.Database.BeginTransactionAsync(token))
+            {
+                Assert.Equal(1, await writer.Database.ExecuteSqlRawAsync(update, [42, id, 1, 0], token));
+                Assert.Equal(1, await other.Database.ExecuteSqlRawAsync(update, [7, Guid.NewGuid(), 2, 0], token));
+                Assert.Equal(0, await writer.Database.ExecuteSqlRawAsync(update, [43, id, 2, 0], token));
+                await tx.RollbackAsync(token);
+            }
+            var read = "SELECT quantity FROM " + table + " ORDER BY id";
+            var rollback = await other.Database.SqlQueryRaw<int>(read).ToArrayAsync(token);
+            Assert.Equal([0, 7], rollback);
+            await using (var retry = await writer.Database.BeginTransactionAsync(token))
+            {
+                Assert.Equal(1, await writer.Database.ExecuteSqlRawAsync(update, [42, id, 1, 0], token));
+                Assert.Equal(1, await writer.Database.ExecuteSqlRawAsync(update, [43, id, 2, 1], token));
+                await retry.CommitAsync(token);
+            }
+            var operations = await other.Database.SqlQueryRaw<Guid>(selectOperations).ToArrayAsync(token);
+            Assert.Equal([id, id], operations);
+            Assert.Equal(0, await other.Database.ExecuteSqlRawAsync(update, [99, id, 2, 1], token));
+            var committed = await other.Database.SqlQueryRaw<int>(read).ToArrayAsync(token);
+            Assert.Equal([42, 43], committed);
+        }
+        finally
+        {
+            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            await writer.Database.ExecuteSqlRawAsync(drop, cleanup.Token);
+        }
+    }
+
+    [Fact(Skip = "Set OMNI_TEST_POSTGRES for PostgreSQL integration.", SkipUnless = nameof(Configured))]
     public async Task LoadAsync_CombinedFiltersAndTies_PagesWithStableKeysAndFullTotals()
     {
         var token = TestContext.Current.CancellationToken;
