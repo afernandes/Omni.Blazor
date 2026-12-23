@@ -103,11 +103,13 @@ public sealed class VirtualKeyboardLayout
 /// <summary>Raised for every key press, after the value has been updated.</summary>
 /// <param name="Key">The key that was pressed.</param>
 /// <param name="Text">
-/// What the key produced after Shift and Symbols were applied — empty for keys that
-/// insert nothing.
+/// Text attempted after modifiers, even when MaxLength blocks insertion. Empty for actions.
 /// </param>
 public sealed record VirtualKeyboardKeyEventArgs(VirtualKeyboardKey Key, string Text)
 {
+    /// <summary>Whether this key applied an edit to the bound value.</summary>
+    public bool ValueChanged { get; init; }
+
     /// <summary>Convenience over <c>Key.Kind</c>.</summary>
     public VirtualKeyboardKeyKind Kind => Key.Kind;
 }

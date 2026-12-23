@@ -368,4 +368,25 @@ public class OmniVirtualKeyboardTests : TestContextBase
         Assert.Equal("a", value);
         Assert.Empty(JSInterop.Invocations);
     }
+
+    [Theory]
+    [InlineData(".com", 4, false)]
+    [InlineData(".com", 5, true)]
+    [InlineData("a", 1, false)]
+    [InlineData("a", 2, true)]
+    public void OnKeyPress_LengthLimit_DistinguishesAttemptFromEdit(string text, int limit, bool accepted)
+    {
+        var events = new List<VirtualKeyboardKeyEventArgs>();
+        var cut = RenderKeyboard(p => p
+            .Add(c => c.Type, VirtualKeyboardType.Email)
+            .Add(c => c.MaxLength, limit)
+            .Add(c => c.OnKeyPress, EventCallback.Factory.Create<VirtualKeyboardKeyEventArgs>(this, events.Add)), "x");
+
+        Key(cut, text).Click();
+
+        var pressed = Assert.Single(events);
+        Assert.Equal(text, pressed.Text);
+        Assert.Equal(accepted, pressed.ValueChanged);
+        Assert.Equal(accepted ? "x" + text : "x", cut.Instance.Value);
+    }
 }

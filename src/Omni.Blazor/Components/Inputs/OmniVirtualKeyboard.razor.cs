@@ -148,6 +148,7 @@ public partial class OmniVirtualKeyboard
 
         string current = Value ?? string.Empty;
         string produced = string.Empty;
+        bool changed = false;
 
         switch (key.Kind)
         {
@@ -161,12 +162,18 @@ public partial class OmniVirtualKeyboard
 
             case VirtualKeyboardKeyKind.Backspace:
                 if (current.Length > 0)
+                {
+                    changed = true;
                     await SetValueAsync(RemoveLastGrapheme(current));
+                }
                 break;
 
             case VirtualKeyboardKeyKind.Clear:
                 if (current.Length > 0)
+                {
+                    changed = true;
                     await SetValueAsync(string.Empty);
+                }
                 break;
 
             case VirtualKeyboardKeyKind.Enter:
@@ -175,24 +182,25 @@ public partial class OmniVirtualKeyboard
 
             case VirtualKeyboardKeyKind.Space:
                 produced = " ";
-                await AppendAsync(current, produced);
+                changed = await AppendAsync(current, produced);
                 break;
 
             default:
                 produced = Resolve(key);
-                await AppendAsync(current, produced);
+                changed = await AppendAsync(current, produced);
                 // Shift lasts one character, like a phone keyboard.
                 _shift = false;
                 break;
         }
 
-        await OnKeyPress.InvokeAsync(new VirtualKeyboardKeyEventArgs(key, produced));
+        await OnKeyPress.InvokeAsync(new VirtualKeyboardKeyEventArgs(key, produced) { ValueChanged = changed });
     }
 
-    private async Task AppendAsync(string current, string text)
+    private async Task<bool> AppendAsync(string current, string text)
     {
-        if (MaxLength is { } max && current.Length + text.Length > max) return;
+        if (text.Length == 0 || MaxLength is { } max && current.Length + text.Length > max) return false;
         await SetValueAsync(current + text);
+        return true;
     }
 
     // Widths are numbers in CSS, so they must not pick up a comma from pt-BR.
