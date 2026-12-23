@@ -272,22 +272,9 @@ public partial class OmniDataGrid<TItem>
     {
         if (EffectivePaging) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ActivePageSize);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxUnpagedItems);
-        var sorts = _sorts
-            .Where(s => s.Dir != SortDirection.None)
-            .Select(s => new SortDescriptor(s.Col.ResolvedPropertyName, s.Dir))
-            .ToList();
-
         var skip = EffectivePaging ? _page * ActivePageSize : 0;
         var top = EffectivePaging ? ActivePageSize : MaxUnpagedItems;
-
-        var state = new GridState<TItem>(
-            Skip: skip,
-            Top: top,
-            Search: string.IsNullOrWhiteSpace(_search) ? null : _search!.Trim(),
-            Sort: sorts,
-            Filters: _filters.Values.ToList(),
-            GroupBy: GroupProperties())
-        { GroupLevels = QueryGroups(), AdvancedFilter = _lastAdvanced, ExpandedGroupPaths = ExpansionRequest(skip) };
+        var state = CaptureQuery(skip, top) with { ExpandedGroupPaths = ExpansionRequest(skip) };
 
         if (RemoteVirtualize) return await ApplyRemoteQueryAsync(state, sequence);
 
@@ -334,7 +321,7 @@ public partial class OmniDataGrid<TItem>
         _view = result.Items.Take(top).ToList();
         DataLimitReached = !EffectivePaging && result.TotalCount > MaxUnpagedItems;
         _totalCount = Count ?? result.TotalCount;
-        _serverAggregates = result.Aggregates;
+        _serverAggregates = SnapshotAggregates(result.Aggregates);
         if (EffectivePaging)
         {
             // Don't reset _page here — server controls pagination.
@@ -576,6 +563,7 @@ public partial class OmniDataGrid<TItem>
         await ConfigureViewportAsync();
         if (Volatile.Read(ref _disposeState) != 0) return;
 
+        if (_issueFocus.HasValue) await RevealIssueAsync();
         var keyboardEnabled = FlatKeyboardNavigationEnabled;
         if (keyboardEnabled != _keyboardInteropEnabled)
         {

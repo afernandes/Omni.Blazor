@@ -414,6 +414,9 @@
   <data name="TreeShow" xml:space="preserve">
     <value>Show</value>
   </data>
+  <data name="GridResetWidth" xml:space="preserve">
+    <value>Reset width</value>
+  </data>
   <data name="SheetFill" xml:space="preserve">
     <value>Fill</value>
   </data>

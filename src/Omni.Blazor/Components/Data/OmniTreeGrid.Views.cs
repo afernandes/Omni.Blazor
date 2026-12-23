@@ -35,7 +35,7 @@ public partial class OmniTreeGrid<TItem>
     }
 
     private static bool ValidViewName(string? name) =>
-        !string.IsNullOrWhiteSpace(name) && name.Length <= 64 && !name.Any(char.IsControl);
+        GridViewNames.IsValid(name, 64);
 
     private async Task RestoreViewsAsync()
     {

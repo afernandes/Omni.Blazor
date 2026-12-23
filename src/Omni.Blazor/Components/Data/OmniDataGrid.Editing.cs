@@ -155,7 +155,11 @@ public partial class OmniDataGrid<TItem>
     private void ClearDraft()
     {
         CancelSafely(_batchValidation);
+        _issueFocus = null;
         _draft.Clear();
+        _versions.Clear();
+        _conflicts.Clear();
+        if (!UnconfirmedOperation.HasValue) _batchMessage = null;
         _cellErrors.Clear();
         _invalidCell = _editor = null;
     }
@@ -307,7 +311,9 @@ public partial class OmniDataGrid<TItem>
     private void UpdateDraft(Action update)
     {
         if (_pasting || _disposeState != 0) return;
+        if (UnconfirmedOperation.HasValue || (_conflicts.Count > 0 && update != ClearDraft)) return;
         update();
+        _batchMessage = null;
         ValidateDraft();
         _invalidCell = null;
         StateHasChanged();
@@ -320,6 +326,7 @@ public partial class OmniDataGrid<TItem>
         var version = _rangeVersion;
         try
         {
+            _batchMessage = null;
             var batch = PendingCells;
             ValidateDraft(batch);
             if (_cellErrors.Count > 0)
@@ -374,7 +381,7 @@ public partial class OmniDataGrid<TItem>
             }
             try
             {
-                await CellsPasted.InvokeAsync(batch);
+                if (!await PersistBatchAsync(batch, version)) return;
             }
             catch (GridBatchConflictException conflict)
             {

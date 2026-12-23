@@ -128,6 +128,8 @@
                             @if (Personal is { } selected)
                             {
                                 <OmniButton Text="@Texts.Apply" OnClick="@(_ => ApplyViewStateAsync(selected.Layout))" />
+                                <OmniButton Text="@Texts.Copy" Disabled="@(_viewWrite is not null)"
+                                            OnClick="@(_ => CopyPersonalViewAsync(selected.Id, _personalName ?? ""))" />
                                 <OmniButton Text="@Texts.Rename" OnClick="@(_ => SavePersonalViewAsync(_personalName ?? "", selected.Favorite, selected.Id))" />
                                 <OmniButton Text="@Texts.Save" OnClick="@(_ => SavePersonalViewAsync(selected.Name, selected.Favorite, selected.Id, true))" />
                                 <OmniButton Text="@Texts.GridFavorite" aria-pressed="@(selected.Favorite ? "true" : "false")"
@@ -262,6 +264,32 @@
         }
 
         @{ PrepareColumns(); IndexSelection(); }
+        @if (_batchMessage is not null)
+        {
+            <div role="alert" class="omni-grid-batch-message">@_batchMessage</div>
+        }
+        @if (_cellErrors.Count > 0)
+        {
+            <div class="omni-grid-views omni-grid-issues" role="group" aria-label="@Texts.DataImportErrors">
+                <strong>@Texts.DataImportErrors · @_cellErrors.Count</strong>
+                @foreach (var issue in _cellErrors.Take(5))
+                {
+                    var target = issue.Key;
+                    <OmniButton Size="ComponentSize.Sm" Text="@($"{target.Row + 1} · {_logicalColumns[target.Column].Title} · {issue.Value}")"
+                                OnClick="@(_ => NavigateToErrorAsync(target.Row, target.Column))" />
+                }
+            </div>
+        }
+        @foreach (var (address, conflict) in _conflicts.Take(5))
+        {
+            <div @key="address" class="omni-grid-views" role="group" aria-label="@conflict.Message">
+                <strong>@(address.Row + 1) · @_logicalColumns[address.Column].Title</strong>
+                <OmniButton Size="ComponentSize.Sm" Text="@($"{Texts.TreeLocal} · {_draft[address.Row, address.Column]}")"
+                            OnClick="@(_ => ResolveCellConflict(address.Row, address.Column, true))" />
+                <OmniButton Size="ComponentSize.Sm" Text="@($"{Texts.TreeServer} · {conflict.ServerText}")"
+                            OnClick="@(_ => ResolveCellConflict(address.Row, address.Column, false))" />
+            </div>
+        }
         <div @ref="_scroller" tabindex="0" class="omni-grid-scroller"
              data-batch-undo="@(AllowBatchEditing && CanUndoBatch ? "yes" : null)"
              data-batch-redo="@(AllowBatchEditing && CanRedoBatch ? "yes" : null)"
@@ -358,7 +386,7 @@
                                 continue;
                             }
                             var hi = slot.Index;
-                            <th @key="c" id="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
+                            <th @key="c" data-grid-index="@(AllowColumnResize ? slot.Index : (int?)null)" id="@HeaderId(slot.Index)" aria-colindex="@LogicalIndex(slot.Index)" scope="col" class="@($"{HeaderCss(c)} {CellCss(c)}")" style="@CellStyle(c)"
                                 aria-sort="@PrimarySortDirection(c)"
                                 data-filtered="@(_filters.ContainsKey(c) ? "true" : null)"
                                 @oncontextmenu:preventDefault="AllowColumnMenu"
@@ -443,6 +471,11 @@
                                                     @if (AllowColumnVisibility && c.CanHide && _columns.Count(IsVisibleColumn) > 1)
                                                     {
                                                         <OmniMenuItem Text="@Texts.GridHide" OnClick="@(_ => RunMenuAsync(() => ToggleColumn(c, false)))" />
+                                                    }
+                                                    @if (AllowColumnResize && c.Resizable)
+                                                    {
+                                                        <OmniMenuItem Text="@Texts.TreeFit" OnClick="@(_ => RunMenuAsync(() => FitColumnAsync(hi)))" />
+                                                        <OmniMenuItem Text="@Texts.GridResetWidth" OnClick="@(_ => RunMenuAsync(() => ResetColumnWidthAsync(hi)))" />
                                                     }
                                                 </OmniMenu>
                                             </ChildContent>
@@ -1873,13 +1906,7 @@
         object? raw = FilterKey(col, item);
         if (f.Values is { } keys) return keys.Contains(raw ?? (col.ShowFilterCounts ? string.Empty : null!));
         if (col.FilterType == ColumnFilterType.Date)
-            raw = raw switch
-            {
-                DateOnly day => day.ToDateTime(TimeOnly.MinValue),
-                DateTimeOffset stamp => stamp.Date,
-                DateTime stamp => stamp.Date,
-                _ => raw
-            };
+            raw = GridFilterRules.DateValue(raw);
         if (raw is null && !Unary(f.Operator)) return false;
         return f.Operator switch
         {
@@ -2513,6 +2540,7 @@
                     @onfocusin="@EditorFocus(c, isEditing)"
                     data-tone="@ToneName(format?.Tone)"
                     data-draft="@(_draft[rowIndex, slot.Index] is null ? null : "true")"
+                    tabindex="@(error is not null ? "-1" : null)"
                     aria-describedby="@errorId" aria-invalid="@(error is not null || _invalidCell == (rowIndex, slot.Index) ? "true" : null)"
                     class="@(CellClass is null ? CellCss(c) : CssBuilder.Default(CellCss(c)).AddClass(CellClass(row, slot.Index)).Build())" style="@CellStyle(c)">
                     @if (format?.BarPercent is decimal percent)
@@ -2734,6 +2762,7 @@
         CancelExport();
         CancelSafely(_viewWrite);
         CancelSafely(_batchValidation);
+        CancelSafely(_commitRequest);
         _hierarchy.Dispose();
         // Module import can still be pending when a transient grid leaves the render tree.
         var lifetime = Interlocked.Exchange(ref _viewportLifetime, null);

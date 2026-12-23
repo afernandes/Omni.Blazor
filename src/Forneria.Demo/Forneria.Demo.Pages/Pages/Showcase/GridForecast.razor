@@ -2,7 +2,7 @@
                  Description="Alterne entre 100 e 500 colunas, filtre pelo código e edite a referência. O editor continua ativo ao percorrer os períodos.">
     <section data-testid="grid-forecast">
         <OmniCheckBox @bind-Value="_extended" Label="Exibir 500 colunas" />
-        <OmniDataGrid @key="_extended" TItem="int" Data="@_codes" AllowColumnFilter AllowColumnMenu AllowColumnReorder AllowSettingsPanel AllowColumnVisibility
+        <OmniDataGrid @key="_extended" TItem="int" Data="@_codes" AllowColumnFilter AllowColumnMenu AllowColumnResize AllowColumnReorder AllowSettingsPanel AllowColumnVisibility
                       PersistKey="@($"forecast-{_extended}")" ViewNames="@Views" @bind-PersonalViews="_personal" AllowPaging PageSize="2" PageSizeOptions="@Sizes" PersistPaging VirtualizeColumns
                       EditMode="DataGridEditMode.Row" RowUpdated="Save">
             <Columns>

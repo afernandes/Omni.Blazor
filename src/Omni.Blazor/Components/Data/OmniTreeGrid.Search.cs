@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Omni.Blazor.Models;
 
 namespace Omni.Blazor.Components;
 
@@ -31,7 +32,7 @@ public partial class OmniTreeGrid<TItem>
         ResetViewport();
         if (QueryProvider is not null)
         {
-            _query = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+            _query = GridFilterRules.Search(text);
             ResetRoots();
             await LoadMoreRootsAsync(cancellationToken);
             return;

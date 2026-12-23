@@ -90,4 +90,33 @@ public partial class OmniDataGrid<TItem>
         (AllowColumnVisibility && column.CanHide || AllowGrouping && column.Groupable || _filters.ContainsKey(column)) &&
         (string.IsNullOrWhiteSpace(_panelSearch) || (column.Title ?? column.ResolvedPropertyName)
             .Contains(_panelSearch.Trim(), StringComparison.CurrentCultureIgnoreCase)));
+
+    /// <summary>Measure rendered cells and resize the visible column within its declared limits.</summary>
+    public async Task FitColumnAsync(int visibleIndex)
+    {
+        if (!AllowColumnResize || _disposeState != 0 || (uint)visibleIndex >= _logicalColumns.Length) return;
+        var column = _logicalColumns[visibleIndex];
+        if (!column.Resizable) return;
+        var prior = column.EffectiveWidth;
+        try
+        {
+            var width = await GridInterop.MeasureColumnAsync(_scroller, visibleIndex);
+            if (width > 0 && _disposeState == 0 && AllowColumnResize && column.Resizable &&
+                VisibleColumns.ElementAtOrDefault(visibleIndex) == column && column.EffectiveWidth == prior)
+                await OnColumnResized(visibleIndex, width);
+        }
+        catch (Microsoft.JSInterop.JSDisconnectedException) { }
+    }
+
+    /// <summary>Remove the user override and restore the declared width, including relative units.</summary>
+    public async Task ResetColumnWidthAsync(int visibleIndex)
+    {
+        if (!AllowColumnResize || _disposeState != 0 || (uint)visibleIndex >= _logicalColumns.Length) return;
+        var column = _logicalColumns[visibleIndex];
+        if (!column.Resizable) return;
+        column.SetWidth(null);
+        RecomputeFrozenStyles();
+        StateHasChanged();
+        await NotifyViewStateChangedAsync();
+    }
 }

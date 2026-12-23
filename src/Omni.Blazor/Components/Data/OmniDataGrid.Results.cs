@@ -26,7 +26,7 @@ public partial class OmniDataGrid<TItem>
     {
         if (!CanSelectResults || _disposeState != 0) return;
         _resultScope = (DataProvider, KeySelector, QueryVersion, _shapeMutation, _search);
-        _resultQuery = CreateExportState(0, 0);
+        _resultQuery = CaptureQuery(0, 0);
         _exclusions.Clear();
         if (Selection.Count > 0)
         {

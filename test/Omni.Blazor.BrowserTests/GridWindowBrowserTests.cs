@@ -350,4 +350,49 @@ public sealed class GridWindowBrowserTests(BrowserFixture fixture, ITestOutputHe
             }
         }
     }
+
+    [Fact]
+    public async Task ColumnMenu_FitAndReset_RestoresOriginalWidth()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var grid = page.GetByTestId("grid-forecast");
+        var menu = grid.Locator("th .omni-popover-trigger button").First;
+        await BrowserFixture.PositionControlAsync(menu);
+        var column = grid.Locator("col[id]").First;
+        var declared = new System.Text.RegularExpressions.Regex(@"width:\s*180px");
+        await Expect(column).ToHaveAttributeAsync("style", declared);
+        await menu.PressAsync("Enter");
+        await grid.GetByRole(AriaRole.Menuitem, new() { Name = "Ajustar largura" }).ClickAsync();
+        await Expect(column).Not.ToHaveAttributeAsync("style", declared);
+        await menu.PressAsync("Enter");
+        await grid.GetByRole(AriaRole.Menuitem, new() { Name = "Restaurar largura" }).ClickAsync();
+        await Expect(column).ToHaveAttributeAsync("style", declared);
+    }
+
+    [Fact]
+    public async Task NavigateToErrorAsync_OffscreenDraft_ReturnsFocusToInvalidQuantity()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datagrid");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var plan = page.GetByTestId("stock-plan");
+        await plan.GetByLabel("Edição em lote").CheckAsync();
+        var host = plan.Locator(".omni-grid-scroller");
+        var cell = host.Locator("td[data-range-row='0'][data-range-column='1']");
+        await cell.ClickAsync();
+        await Expect(cell).ToHaveAttributeAsync("aria-selected", "true");
+        await ClipboardAsync(host, "invalid");
+        await Expect(cell).ToHaveAttributeAsync("aria-invalid", "true");
+        await host.EvaluateAsync("el => el.scrollLeft = el.scrollWidth");
+        await Expect(cell).ToHaveCountAsync(0);
+        await plan.Locator(".omni-grid-issues button").First.PressAsync("Enter");
+        await Expect(cell).ToBeFocusedAsync();
+        await Expect(cell).ToHaveAttributeAsync("aria-invalid", "true");
+        await plan.GetByText("Cancelar lote").ClickAsync();
+        await Expect(plan.Locator(".omni-grid-issues")).ToHaveCountAsync(0);
+    }
 }

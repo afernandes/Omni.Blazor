@@ -45,7 +45,7 @@
                         <OmniButton Size="ComponentSize.Sm" Class="tree-hide" Text="@Texts.GridHide" Disabled="@(columns.Count == 1 || !CanAnalyze)"
                                     OnClick="@(_ => SetColumnVisible(field.Identity, false))" />
                         <OmniButton Size="ComponentSize.Sm" Class="tree-fit" Text="@Texts.TreeFit" OnClick="@(_ => FitWidthAsync(field))" />
-                        <OmniButton Size="ComponentSize.Sm" Class="tree-reset-width" Text="@Texts.PivotReset"
+                        <OmniButton Size="ComponentSize.Sm" Class="tree-reset-width" Text="@Texts.GridResetWidth"
                                     OnClick="@(_ => ResetWidth(field))" />
                         <OmniButton Size="ComponentSize.Sm" IconOnly Icon="chevron-up" Disabled="@(position == 0)"
                                     aria-label="@($"{Texts.MoveUp} {field.Title}")" OnClick="@(_ => MoveColumn(position, -1))" />

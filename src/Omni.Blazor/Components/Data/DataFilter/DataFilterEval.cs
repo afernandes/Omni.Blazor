@@ -72,7 +72,7 @@ internal static class DataFilterEvaluator
     {
         if (a is null || b is null) return a is null && b is null;
 
-        // Numbers: compare numerically regardless of boxed type.
+        if (TryExactNumber(a, b, out int comparison)) return comparison == 0;
         if (TryToDouble(a, out var da) && TryToDouble(b, out var db))
             return da == db;
 
@@ -88,6 +88,7 @@ internal static class DataFilterEvaluator
     {
         if (a is null || b is null) return null;
 
+        if (TryExactNumber(a, b, out int comparison)) return comparison;
         if (TryToDouble(a, out var da) && TryToDouble(b, out var db))
             return da.CompareTo(db);
 
@@ -98,6 +99,19 @@ internal static class DataFilterEvaluator
             return ca.CompareTo(b);
 
         return string.Compare(a.ToString(), b.ToString(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool TryExactNumber(object left, object right, out int comparison)
+    {
+        comparison = 0;
+        if (left is not (decimal or long or ulong) && right is not (decimal or long or ulong)) return false;
+        if (left is float or double || right is float or double) return false;
+        if (!decimal.TryParse(Convert.ToString(left, CultureInfo.InvariantCulture), NumberStyles.Any,
+                CultureInfo.InvariantCulture, out var first) ||
+            !decimal.TryParse(Convert.ToString(right, CultureInfo.InvariantCulture), NumberStyles.Any,
+                CultureInfo.InvariantCulture, out var second)) return false;
+        comparison = first.CompareTo(second);
+        return true;
     }
 
     private static bool TryToDouble(object? o, out double value)

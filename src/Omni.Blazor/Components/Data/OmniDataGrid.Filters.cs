@@ -57,7 +57,7 @@ public partial class OmniDataGrid<TItem>
     private readonly Dictionary<OmniDataGridColumn<TItem>, FilterDescriptor> _draftFilters = new();
 
     private static IReadOnlyList<FilterOperator> FilterOptions(OmniDataGridColumn<TItem> column) =>
-        column.FilterOperators is { Length: > 0 } options ? options : DataFilterOperatorDefaults.For(column.FilterType);
+        column.FilterOperators is { Length: > 0 } options ? options : GridFilterRules.Operators(column.FilterType);
 
     private static bool Unary(FilterOperator op) => op is FilterOperator.IsEmpty or FilterOperator.IsNotEmpty;
     private static bool RangeOperator(FilterOperator op) => op is FilterOperator.Between or FilterOperator.NotBetween;
@@ -119,7 +119,7 @@ public partial class OmniDataGrid<TItem>
         column.Property is not null ? column.Property(item) : column.GetCellText(item);
 
     internal GridState<TItem> FacetQuery(OmniDataGridColumn<TItem> column) =>
-        CreateExportState(0, 0) with { Filters = _filters.Where(pair => pair.Key != column).Select(pair => pair.Value).ToArray() };
+        CaptureQuery(0, 0) with { Filters = _filters.Where(pair => pair.Key != column).Select(pair => pair.Value).ToArray() };
 
     private static object? FacetValue(object? option) => option is GridFilterOption facet ? facet.Key : option;
 

@@ -24,7 +24,7 @@ public partial class OmniDataGrid<TItem>
             int limit = Math.Min(Math.Clamp(MaxExportRows, 1, 1_000_000), maxCells / columns.Length - 1);
             if (limit < 1) throw new InvalidOperationException("No room for data in the export budget.");
             var batch = Math.Clamp(ExportBatchSize, 1, Math.Min(limit, 10_000));
-            var rows = CreateExportRows(columns, CreateExportState(0, batch), limit, batch, iteration, linked.Token);
+            var rows = CreateExportRows(columns, CaptureQuery(0, batch), limit, batch, iteration, linked.Token);
             await foreach (var row in rows.WithCancellation(linked.Token))
             {
                 linked.Token.ThrowIfCancellationRequested();
@@ -61,7 +61,7 @@ public partial class OmniDataGrid<TItem>
             var maxRows = Math.Clamp(MaxExportRows, 1, 1_000_000);
             var batchSize = Math.Clamp(ExportBatchSize, 1, Math.Min(maxRows, 10_000));
             OmniDataGridColumn<TItem>[] columns = [.. _columns.Where(IsConfiguredColumn)];
-            var state = CreateExportState(skip: 0, top: batchSize);
+            var state = CaptureQuery(skip: 0, top: batchSize);
             var rows = CreateExportRows(columns, state, maxRows, batchSize, iteration, exportSource.Token);
 
             await DownloadCsvAsync(columns, rows, exportSource);
@@ -124,22 +124,6 @@ public partial class OmniDataGrid<TItem>
             source = _exportCts;
         }
         CancelSafely(source);
-    }
-
-    private GridState<TItem> CreateExportState(int skip, int top)
-    {
-        SortDescriptor[] sorts = [.. _sorts
-            .Where(sort => sort.Dir != SortDirection.None)
-            .Select(sort => new SortDescriptor(sort.Col.ResolvedPropertyName, sort.Dir))];
-        FilterDescriptor[] filters = [.. _filters.Values];
-        return new(
-            skip,
-            top,
-            string.IsNullOrWhiteSpace(_search) ? null : _search.Trim(),
-            sorts,
-            filters,
-            GroupProperties())
-        { GroupLevels = QueryGroups(), AdvancedFilter = _lastAdvanced };
     }
 
     private IAsyncEnumerable<TItem> CreateExportRows(

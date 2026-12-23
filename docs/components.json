@@ -2986,6 +2986,13 @@
           "summary": "Puts focus in the search box on first render. Meant for a grid that opens inside a dialog, where the user's first act is to type."
         },
         {
+          "name": "BatchVersionSelector",
+          "kind": "parameter",
+          "type": "Func<TItem, object>",
+          "required": false,
+          "summary": "Immutable row revision captured on the first staged change. Recheck inside the server transaction."
+        },
+        {
           "name": "CellClass",
           "kind": "parameter",
           "type": "Func<TItem, int, string>",
@@ -3068,6 +3075,13 @@
           "type": "RenderFragment",
           "required": false,
           "summary": "Definição das colunas (<OmniDataGridColumn>). Registradas via cascading."
+        },
+        {
+          "name": "CommitProvider",
+          "kind": "parameter",
+          "type": "Func<GridBatchCommit<TItem>, CancellationToken, ValueTask<GridBatchResult>>",
+          "required": false,
+          "summary": "Optional atomic write for staged cells. Takes precedence over CellsPasted only in batch mode."
         },
         {
           "name": "Count",

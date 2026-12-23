@@ -1681,4 +1681,23 @@ public class OmniTreeGridTests : TestContextBase
         grid.WaitForAssertion(() => Assert.Equal("Second", grid.Find(".tree-views strong").TextContent));
         Assert.False(await grid.InvokeAsync(() => grid.Instance.ApplyView("First")));
     }
+
+    [Fact]
+    public async Task SetColumnFilters_CalendarDate_IgnoresTimeOfDayInRange()
+    {
+        var day = new DateOnly(2026, 12, 20);
+        var grid = Render<OmniTreeGrid<DateTime>>(p => p.Add(g => g.Items,
+            new[] { day.ToDateTime(new(19, 0)), day.AddDays(1).ToDateTime(TimeOnly.MinValue) })
+            .Add(g => g.Columns, builder =>
+            {
+                builder.OpenComponent<OmniTreeGridColumn<DateTime>>(0);
+                builder.AddAttribute(1, "Title", "Day");
+                builder.AddAttribute(2, "FilterType", ColumnFilterType.Date);
+                builder.AddAttribute(3, "Property", (Func<DateTime, object>)(item => item));
+                builder.CloseComponent();
+            }));
+        Assert.True(await grid.InvokeAsync(() => grid.Instance.SetColumnFilters(
+            new FilterDescriptor("Day", FilterOperator.Between, day, day))));
+        Assert.Equal(1, grid.Instance.VisibleRowCount);
+    }
 }

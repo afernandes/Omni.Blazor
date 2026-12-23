@@ -271,6 +271,8 @@ public static class OmniTranslationKeys
     public const string TreeFit = nameof(OmniTexts.TreeFit);
     /// <summary>Translation key for <see cref="OmniTexts.TreeShow"/>.</summary>
     public const string TreeShow = nameof(OmniTexts.TreeShow);
+    /// <summary>Translation key for <see cref="OmniTexts.GridResetWidth"/>.</summary>
+    public const string GridResetWidth = nameof(OmniTexts.GridResetWidth);
     /// <summary>Translation key for <see cref="OmniTexts.SheetFill"/>.</summary>
     public const string SheetFill = nameof(OmniTexts.SheetFill);
     /// <summary>Translation key for <see cref="OmniTexts.SheetMerge"/>.</summary>
@@ -1245,6 +1247,7 @@ public static class OmniTranslationKeys
         TreeDefault,
         TreeFit,
         TreeShow,
+        GridResetWidth,
         SheetFill,
         SheetMerge,
         SheetGeneral,
@@ -1802,6 +1805,7 @@ public static class OmniTranslationKeys
         "TreeDefault",
         "TreeFit",
         "TreeShow",
+        "GridResetWidth",
         "SheetFill",
         "SheetMerge",
         "SheetGeneral",

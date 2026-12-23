@@ -55,7 +55,7 @@
                       TItem="StockPlanRow" Data="@_rows" AllowSorting="false" AllowPaging="false" Height="360px"
                       Virtualize="@_vertical" VirtualizeColumns="@_horizontal" ColumnOverscan="180"
                       AllowColumnResize AllowCellRange AriaLabel="Quantidades por loja"
-                      ValidatePaste="Validate" ValidateCell="ValidateQuantity" CellsPasted="Apply" PasteRejected="Reject" CellRangeChanged="Select">
+                      ValidatePaste="Validate" ValidateCell="ValidateQuantity" CommitProvider="CommitPlanAsync" CellsPasted="Apply" PasteRejected="Reject" CellRangeChanged="Select">
             <Columns>
                 <OmniDataGridColumn TItem="StockPlanRow" Title="Produto" Width="152px"
                                     Frozen="FrozenPosition.Left" Property="@(row => row.Name)" />
