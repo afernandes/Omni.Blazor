@@ -1,4 +1,12 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/afernandes/Omni.Blazor/main/assets/icon.png" alt="Omni.Blazor" width="96" height="96" />
+
 # Omni.Blazor
+
+### Ship polished business apps in Blazor. Everything you need is MIT-licensed and in one design system.
+
+**219 components** · **one stylesheet, no Bootstrap** · **runtime theming by tokens** · **built for AI coding agents** · **Native AOT ready**
 
 [![NuGet](https://img.shields.io/nuget/v/AndersonN.Omni.Blazor.svg?logo=nuget&color=004880)](https://www.nuget.org/packages/AndersonN.Omni.Blazor)
 [![Downloads](https://img.shields.io/nuget/dt/AndersonN.Omni.Blazor.svg?logo=nuget&color=004880)](https://www.nuget.org/packages/AndersonN.Omni.Blazor)
@@ -7,34 +15,98 @@
 [![CI](https://github.com/afernandes/Omni.Blazor/actions/workflows/ci.yml/badge.svg)](https://github.com/afernandes/Omni.Blazor/actions/workflows/ci.yml)
 [![GitHub Pages](https://github.com/afernandes/Omni.Blazor/actions/workflows/pages.yml/badge.svg)](https://afernandes.github.io/Omni.Blazor/)
 
-**[Explore the live component showcase](https://afernandes.github.io/Omni.Blazor/)**
+**[▶ Live showcase](https://afernandes.github.io/Omni.Blazor/)** · **[Quick start](#quick-start)** · **[Compare](#how-it-compares)** · **[For AI agents](#for-ai-agents)** · **[Templates](#page-templates)**
 
-The sidebar counts example pages. A single page can demonstrate several components, such as Slider and Rating. The [generated catalog](docs/components.json) counts component types.
+</div>
 
-> Modern Blazor component library for .NET 10 — **219 components**, warm cream/amber design system, dark mode, runtime accent swap, no Bootstrap dependency.
-
-```xml
-<PackageReference Include="AndersonN.Omni.Blazor" Version="*" />
+```bash
+dotnet add package AndersonN.Omni.Blazor
 ```
 
 ---
 
-## Highlights
+## Why Omni.Blazor
 
-- **219 components** across data, inputs, layout, navigation, overlays, marketing, and AI/chat
-- **Single CSS bundle** (~295 KB) — no Bootstrap, no Tailwind, no runtime CSS-in-JS
-- **Design tokens** in CSS custom properties (`--omni-*`) — restyleable without recompiling
-- **Light / Dark / System** appearance toggle out of the box
-- **Runtime accent swap** — 12 accessible palettes via `[data-accent]`
-- **Cream + amber** default palette (Forneria design language)
-- **Source Link** + portable PDBs + `.snupkg` — step into the library while debugging
-- **Static Web Assets** — CSS plus independently lazy-loaded JS feature modules; no manual `<script>` tag
-- **Native AOT + trimming** — package analyzers are enabled and a published native consumer is exercised in CI
-- **Reusable typed i18n pipeline** — the UI-independent `AndersonN.Omni.Localization` core plus optional JSON/PO packages can localize any .NET application; Omni.Blazor contributes isolated pt-BR/English component resources, real plural rules, global/scoped cultures, RTL and pseudo-locales ([guide](docs/localization.md))
-- **AI-ready** — `llms.txt` + `llms-full.txt` + a machine-readable [`docs/components.json`](docs/components.json) manifest and an [`AGENTS.md`](AGENTS.md) runbook, so coding agents (Claude Code, Cursor, Copilot) generate correct code
-- Install `AndersonN.Omni.Blazor.Spreadsheet` for `OmniSpreadsheet` and `AndersonN.Omni.Blazor.Reporting` for `OmniReportViewer`. Match the core version. Supply a workbook or an application-owned report source. `OmniDashboard` ships in the core package.
-- **Typed data workflows** — reusable Fluent schemas for DataGrid, Gantt, Scheduler, Kanban, Chart and Diagram, plus metadata-driven DataForm, CRUD DataGridForm, import, wizard and a serializable DataFilter query builder
-- **MIT licensed**
+Choosing a Blazor library usually means a trade-off. Free libraries often stop at the basics, or keep their agent tooling and templates in a paid tier. Commercial suites have everything, plus a per-developer invoice. **Omni.Blazor gives you the whole application toolkit under MIT**, with a single coherent design language.
+
+### 🧱 The full business-app toolkit, free
+
+DataGrid with inline/CRUD forms, TreeGrid, PivotGrid, Scheduler (day → year views), Gantt, Kanban, workflow and diagram designers, HTML editor, file manager, data import, query builder, dashboards, spreadsheet and report viewer. These are the components that usually decide whether a team buys a suite, and here they are free for commercial use.
+
+### 🎨 A real design system, not a widget bag
+
+Every component shares about **120 `--omni-*` design tokens**. You get light/dark/system modes, **12 accessible accent palettes** and **3 density levels**, and they switch at runtime through a `data-*` attribute on `<html>`. No recompilation, no theme builder, no Bootstrap, no Tailwind, no CSS-in-JS. The whole UI comes from **one stylesheet (~57 KB gzipped)**.
+
+### 🤖 Built for AI coding agents
+
+Omni.Blazor is designed for code written by Claude Code, Cursor, Copilot and Codex. It ships a free **MCP server** (`dotnet tool install -g AndersonN.Omni.Blazor.Mcp`), a portable **Agent Skill**, plus `llms.txt`, `llms-full.txt` and a generated `components.json` manifest. Agents query the real API surface instead of guessing it, and the manifest is regenerated and checked in CI, so it never drifts from the code.
+
+### ✍️ Typed, refactor-safe configuration
+
+The same fluent `Schema<TItem>` API (`DataGridSchema`, `DataFormSchema`, …) configures the DataGrid, DataGridForm, Gantt, Scheduler, Kanban, Chart and Diagram. Lambdas instead of magic strings mean renames are caught by the compiler, and one schema can drive the grid, its edit form and the entity picker.
+
+### ⚡ Production-grade by default
+
+- **Native AOT and trimming**: the library declares `IsAotCompatible`, treats trim warnings as errors, and CI publishes a Native AOT consumer and runs it on every change.
+- **Tested across real browsers**: 2,400+ component tests, a coverage gate at ≥ 80% lines, and Playwright suites on Chromium, Firefox and WebKit against both Blazor Server and WebAssembly hosts.
+- **Accessibility checked in CI**: axe scans, contrast checks and keyboard-first interaction (comboboxes, grids, dialogs) are verified in CI, not just promised.
+- **Debuggable**: Source Link, portable PDBs and `.snupkg` let you step into the library.
+
+### 🌍 Global from day one
+
+`AndersonN.Omni.Localization` is a typed, UI-independent i18n core with JSON and PO/Gettext adapters. It covers real CLDR plural rules, global and scoped cultures, RTL and pseudo-locales. Components ship English and pt-BR resources out of the box ([guide](docs/localization.md)).
+
+### 📋 Copy-paste page templates
+
+26 ready-made pages ship alongside the components: app shell, login/2FA, users and roles, dashboards, pricing, error states. Copy them into your app, and CI guarantees they work as-is.
+
+## By the numbers
+
+| | |
+|---|---|
+| Components | **219**, across 10 categories ([catalog](#component-catalog)) |
+| NuGet packages | **8**: core, AI, Spreadsheet, Reporting, 3 Localization packages, MCP tool |
+| Design tokens | **~120** CSS custom properties, 12 accents × light/dark × 3 densities |
+| Page templates | **26** copy-paste starters |
+| Automated tests | **2,400+** component tests, plus browser suites on 3 engines × 2 hosting models |
+| Runtime dependencies | No CSS framework, no JS framework; JS modules load lazily per feature |
+| License | **MIT**, free for commercial use, no seats, no runtime fees |
+
+## How it compares
+
+The questions that usually decide the choice — licensing, the heavy components, and agent tooling:
+
+| | **Omni.Blazor** | MudBlazor | Radzen Blazor | Fluent UI Blazor | Telerik / Syncfusion |
+|---|:---:|:---:|:---:|:---:|:---:|
+| License | **MIT** | MIT | MIT | MIT | Commercial ¹ |
+| Free for commercial use | ✅ | ✅ | ✅ | ✅ | 💲 |
+| Scheduler, Gantt, PivotGrid, Spreadsheet | ✅ free | ❌ | ✅ free | ❌ | 💲 |
+| Official MCP server for coding agents | ✅ free | ❌ ² | 💲 Pro tier | ✅ free | 💲 ³ |
+
+<sub>✅ included · ❌ not in the official package · 💲 requires a paid license or subscription</sub>
+
+<sub>¹ Syncfusion offers a free community license to qualifying small organizations. Blazorise and DevExpress also require a paid license for company use.
+² Community-maintained MCP servers exist, but none is official.
+³ Telerik's MCP server requires an active subscription; perpetual licenses don't include it.</sub>
+
+<sub>Compiled in December 2026 from each project's public documentation and packages. Libraries evolve fast: if a cell is out of date, please [open an issue](https://github.com/afernandes/Omni.Blazor/issues) and we'll fix it.</sub>
+
+**Where others still win.** MudBlazor and Radzen have years of community Q&A and a larger contributor base. Commercial suites offer SLA-backed support. If Material Design or Microsoft Fluent is a hard requirement, MudBlazor or Fluent UI Blazor will fit more naturally. Omni.Blazor targets **.NET 10 only**.
+
+**Who it's for.** Teams building SaaS back-offices, ERPs, internal tools, POS and operational dashboards. If you want suite-level components and a cohesive look without a suite-level bill, Omni.Blazor is for you.
+
+## Packages
+
+| Package | What it adds |
+|---|---|
+| [`AndersonN.Omni.Blazor`](https://www.nuget.org/packages/AndersonN.Omni.Blazor) | The core library: every component, the theme and the overlay services |
+| [`AndersonN.Omni.Blazor.Ai`](https://www.nuget.org/packages/AndersonN.Omni.Blazor.Ai) | `OmniChatClient` + `OmniAiConversation` over `Microsoft.Extensions.AI.IChatClient` |
+| [`AndersonN.Omni.Blazor.Spreadsheet`](https://www.nuget.org/packages/AndersonN.Omni.Blazor.Spreadsheet) | `OmniSpreadsheet` (supply your own workbook) |
+| [`AndersonN.Omni.Blazor.Reporting`](https://www.nuget.org/packages/AndersonN.Omni.Blazor.Reporting) | `OmniReportViewer` (supply an application-owned report source) |
+| [`AndersonN.Omni.Localization`](https://www.nuget.org/packages/AndersonN.Omni.Localization) · [`.Json`](https://www.nuget.org/packages/AndersonN.Omni.Localization.Json) · [`.Po`](https://www.nuget.org/packages/AndersonN.Omni.Localization.Po) | Typed i18n core for any .NET app + JSON and PO/Gettext catalogs |
+| [`AndersonN.Omni.Blazor.Mcp`](https://www.nuget.org/packages/AndersonN.Omni.Blazor.Mcp) | .NET tool: MCP server that exposes the component catalog to AI agents |
+
+Optional packages reference the core, so match their version to it. `OmniDashboard` ships in the core package.
 
 ## Installation
 
@@ -42,7 +114,7 @@ The sidebar counts example pages. A single page can demonstrate several componen
 dotnet add package AndersonN.Omni.Blazor
 ```
 
-Or via NuGet UI in Visual Studio / Rider.
+Or via NuGet UI in Visual Studio / Rider. See [Packages](#packages) for the optional add-ons.
 
 ### Optional — AI layer
 
