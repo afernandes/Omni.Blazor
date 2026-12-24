@@ -1,7 +1,7 @@
 {
   "package": "AndersonN.Omni.Blazor",
   "repository": "https://github.com/afernandes/Omni.Blazor",
-  "count": 219,
+  "count": 220,
   "components": [
     {
       "name": "OmniAiConversation",
@@ -22755,6 +22755,22 @@
             {
               "name": "Email",
               "summary": "QWERTY without the digit row, plus @, . and a .com key."
+            },
+            {
+              "name": "Decimal",
+              "summary": "Number pad with a culture-aware decimal separator."
+            },
+            {
+              "name": "Qwertz",
+              "summary": "QWERTZ alphabetic arrangement."
+            },
+            {
+              "name": "Azerty",
+              "summary": "AZERTY alphabetic arrangement."
+            },
+            {
+              "name": "Combined",
+              "summary": "Standard keyboard with a separate decimal pad."
             }
           ],
           "default": "Standard",
@@ -22880,6 +22896,137 @@
       ],
       "showcaseRoute": "/showcase/virtual-keyboard",
       "role": "form-input"
+    },
+    {
+      "name": "OmniVirtualKeyboardScope",
+      "category": "Inputs",
+      "baseType": "OmniComponentWithChildren",
+      "isInput": false,
+      "hasChildContent": true,
+      "summary": "OmniVirtualKeyboardScope — shares an on-screen keyboard between editable fields in its content.",
+      "source": "src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboardScope.razor",
+      "parameters": [
+        {
+          "name": "AriaLabel",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Accessible keyboard name. Defaults to the localized name."
+        },
+        {
+          "name": "AutoLayout",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "true",
+          "required": false,
+          "summary": "Choose a numeric or decimal pad from the focused input mode when no custom layout is supplied."
+        },
+        {
+          "name": "Layout",
+          "kind": "parameter",
+          "type": "VirtualKeyboardLayout",
+          "required": false,
+          "summary": "Custom layout for all fields, overriding the built-in keyboard."
+        },
+        {
+          "name": "Placement",
+          "kind": "parameter",
+          "type": "VirtualKeyboardPlacement",
+          "enumValues": [
+            {
+              "name": "Inline",
+              "summary": "Always visible in the document flow."
+            },
+            {
+              "name": "Bottom",
+              "summary": "Docked at the bottom of the viewport."
+            },
+            {
+              "name": "Top",
+              "summary": "Docked at the top of the viewport."
+            },
+            {
+              "name": "Auto",
+              "summary": "Anchored above or below the focused field."
+            }
+          ],
+          "default": "Inline",
+          "required": false,
+          "summary": "Inline is always visible. Other placements open when an editable field receives focus."
+        },
+        {
+          "name": "Type",
+          "kind": "parameter",
+          "type": "VirtualKeyboardType",
+          "enumValues": [
+            {
+              "name": "Standard",
+              "summary": "Full QWERTY: digits, letters, shift, symbols, space and punctuation."
+            },
+            {
+              "name": "Numeric",
+              "summary": "Telephone-style 3x4 digit pad."
+            },
+            {
+              "name": "Email",
+              "summary": "QWERTY without the digit row, plus @, . and a .com key."
+            },
+            {
+              "name": "Decimal",
+              "summary": "Number pad with a culture-aware decimal separator."
+            },
+            {
+              "name": "Qwertz",
+              "summary": "QWERTZ alphabetic arrangement."
+            },
+            {
+              "name": "Azerty",
+              "summary": "AZERTY alphabetic arrangement."
+            },
+            {
+              "name": "Combined",
+              "summary": "Standard keyboard with a separate decimal pad."
+            }
+          ],
+          "default": "Standard",
+          "required": false,
+          "summary": "Default keyboard for text fields."
+        },
+        {
+          "name": "Attributes",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, object>",
+          "required": false,
+          "summary": "Extra HTML attributes splatted on the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "ChildContent",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Content rendered inside the component.",
+          "inheritedFrom": "OmniComponentWithChildren"
+        },
+        {
+          "name": "Class",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Extra CSS classes appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Style",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inline style appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        }
+      ],
+      "showcaseRoute": "/showcase/virtual-keyboard",
+      "role": "component"
     },
     {
       "name": "OmniAppBar",

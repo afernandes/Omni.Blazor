@@ -92,12 +92,27 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync(width: width, height: 800);
         var scope = await OpenAsync(context);
         var keys = scope.Locator("[data-vk-pad=text] button");
-        Assert.True(await keys.EvaluateAllAsync<bool>("""
-            keys => keys.length > 0 && keys.every(key => {
+        // The responsive showcase collapses its sidebar after interactive navigation.
+        // Measure the actual controls after the transition, not the initial off-screen frame.
+        await BrowserFixture.PositionControlAsync(keys.First);
+        await scope.Page.WaitForFunctionAsync(
+            "key => key.getBoundingClientRect().width >= 24",
+            await keys.First.ElementHandleAsync(),
+            new() { Timeout = 5000 });
+        var sizes = await keys.EvaluateAllAsync<double[][]>("""
+            keys => keys.map(key => {
                 const rect = key.getBoundingClientRect();
-                return rect.height >= 44 && rect.width >= 24 && rect.left >= 0 && rect.right <= innerWidth;
+                return [rect.width, rect.height, rect.left, rect.right];
             })
-            """));
+            """);
+        Assert.NotEmpty(sizes);
+        Assert.All(sizes, size =>
+        {
+            Assert.InRange(size[0], 24, width);
+            Assert.InRange(size[1], 44, 800);
+            Assert.InRange(size[2], 0, width);
+            Assert.InRange(size[3], 0, width);
+        });
         await scope.Locator("textarea").FocusAsync();
         var shift = scope.Locator("[data-vk-action=Shift]:visible");
         await shift.PressAsync("Space");
@@ -105,5 +120,67 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await scope.Locator("[data-vk-text=a]:visible").PressAsync("Enter");
         await Expect(scope.Locator("textarea")).ToHaveValueAsync("A");
         await Expect(shift).ToHaveAttributeAsync("aria-pressed", "false");
+    }
+
+    [Fact]
+    public async Task Tap_ReadOnlyOrCancelledEdit_LeavesValueAndSiblingScopeUntouched()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var scope = await OpenAsync(context);
+        var field = scope.Locator("input").First;
+        var key = scope.Locator("[data-vk-text=a]:visible");
+        await field.FocusAsync();
+        await field.EvaluateAsync("e => e.addEventListener('beforeinput', ev => ev.preventDefault(), { once: true })");
+        await key.ClickAsync();
+        await Expect(field).ToHaveValueAsync("");
+        await field.EvaluateAsync("e => e.readOnly = true");
+        await key.ClickAsync();
+        await Expect(field).ToHaveValueAsync("");
+        await Expect(scope.Locator("textarea")).ToHaveValueAsync("");
+        await Expect(scope.Page.Locator(".omni-vkb-scope").Nth(1).Locator("input")).ToHaveValueAsync("");
+    }
+
+    [Theory]
+    [InlineData("Top")]
+    [InlineData("Bottom")]
+    public async Task Placement_Docked_StaysInsideViewportAndClosesOutside(string placement)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 900, height: 800);
+        var first = await OpenAsync(context);
+        var page = first.Page;
+        await page.GetByRole(AriaRole.Combobox, new() { Name = "Posição" }).ClickAsync();
+        await page.GetByRole(AriaRole.Option, new() { Name = placement, Exact = true }).ClickAsync();
+        var scope = page.Locator(".omni-vkb-scope").Last;
+        var panel = scope.Locator($"[data-placement={placement}]");
+        await Expect(panel).ToBeHiddenAsync();
+        await scope.Locator("input").ClickAsync();
+        await Expect(panel).ToBeInViewportAsync();
+        var box = await panel.BoundingBoxAsync();
+        Assert.NotNull(box);
+        Assert.InRange(placement == "Top" ? box.Y : 800 - box.Y - box.Height, 0, 10);
+        await first.Locator("textarea").FocusAsync();
+        await Expect(panel).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task Layout_CombinedAndAzerty_ChangesRowsWithoutLosingText()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 1366, height: 900);
+        var first = await OpenAsync(context);
+        var page = first.Page;
+        var scope = page.Locator(".omni-vkb-scope").Last;
+        var field = scope.Locator("input");
+        await field.FocusAsync();
+        var rows = scope.Locator(".omni-vkb-row");
+        await Expect(rows).ToHaveCountAsync(9);
+        Assert.True(await rows.EvaluateAllAsync<bool>(
+            "rows => rows[5].getBoundingClientRect().left >= rows[0].getBoundingClientRect().right"));
+        await rows.Nth(5).Locator("button").First.ClickAsync();
+        await page.GetByRole(AriaRole.Combobox, new() { Name = "Layout", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Option, new() { Name = "Azerty", Exact = true }).ClickAsync();
+        await Expect(rows).ToHaveCountAsync(5);
+        await field.FocusAsync();
+        await rows.Nth(1).Locator("button").First.ClickAsync();
+        await Expect(field).ToHaveValueAsync("1a");
     }
 }

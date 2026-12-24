@@ -418,4 +418,19 @@ public class OmniVirtualKeyboardTests : TestContextBase
         cut.FindAll(".omni-vkb-row")[5].QuerySelector("button")!.Click();
         Assert.Equal("1", cut.Instance.Value);
     }
+
+    [Fact]
+    public void DecimalPad_CultureChanges_UpdatesSeparatorWithoutChangingBinding()
+    {
+        var cut = Render<OmniCultureScope>(p => p
+            .Add(c => c.Culture, CultureInfo.GetCultureInfo("pt-BR"))
+            .AddChildContent<OmniVirtualKeyboard>(keyboard => keyboard
+                .Add(c => c.Type, VirtualKeyboardType.Decimal)
+                .Add(c => c.Value, "12")));
+
+        Assert.Equal(",", cut.FindAll(".omni-vkb-row")[3].QuerySelector("button")!.TextContent);
+        cut.Render(p => p.Add(c => c.Culture, CultureInfo.GetCultureInfo("en-US")));
+        Assert.Equal(".", cut.FindAll(".omni-vkb-row")[3].QuerySelector("button")!.TextContent);
+        Assert.Equal("12", cut.FindComponent<OmniVirtualKeyboard>().Instance.Value);
+    }
 }

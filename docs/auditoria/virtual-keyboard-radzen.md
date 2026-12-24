@@ -45,3 +45,38 @@ Build Debug do Forneria.Demo em 6cd0bca sem avisos ou erros. Chrome com toque em
 | 320 | 19,69 | 46 | 37 |
 
 Medidas por getBoundingClientRect dos botões visíveis do teclado padrão. Em 320 px a distância horizontal entre o início das duas primeiras teclas foi 24,69 px. A largura isolada não determina conformidade. A composição do Showcase influencia a área disponível. Priorizar um teste de ergonomia já no primeiro lote, comparando a largura total disponível no terminal com a área interna do exemplo. Avaliar reduzir margens externas e separar ações em linha própria antes de reduzir letras. Em telas estreitas, manter o teclado numérico separado do alfanumérico.
+
+## Implementação posterior à auditoria
+
+O [guia de uso](../virtual-keyboard.md) descreve o contrato da branch. A análise acima registra a linha de base anterior.
+
+| Lote | Entrega | Regressão principal |
+| --- | --- | --- |
+| VK01 | Separação da lógica em arquivo parcial | Vínculo direto sem interop |
+| VK02 | Indicador ValueChanged nos argumentos da tecla | Limite com letra e sequência .com |
+| VK03 | OmniVirtualKeyboardScope compartilhado e registro descartável | Dois campos e importação tardia após descarte |
+| VK04 | Seleção, cursor, Backspace e beforeinput | Substituição, emoji composto e edição cancelada |
+| VK05 | Texto, área de texto, senha e Enter contextual | Foco preservado e destino independente |
+| VK06 | Numeric, Decimal, cultura e controles com máscara | Separador pt-BR/en-US, troca de cultura, zero inicial e valor do modelo |
+| VK07 | Inline, Top, Bottom e Auto | Escape, botão Fechar, troca de foco e limites da janela |
+| VK08 | Espaçamento responsivo e modificadores acessíveis | Teclas com largura mínima de 24 px e altura de 44 px no painel padrão em 320 e 360 px |
+| VK09 | QWERTZ, AZERTY e Combined | Ordem das letras, dígitos com Shift e alternância preservando o texto |
+| VK10 | Showcase, manifesto, documentação e homologação automatizada | Testes com a página interativa nos hosts Server e WebAssembly |
+
+Na implementação com escopo, a sequência da linha de base agora resulta em cb e mantém o foco no campo editável. Para painéis flutuantes foi usada a camada superior nativa do navegador com posicionamento fixo de reserva. O código não move os elementos para fora da árvore do Blazor. O JavaScript está no módulo de entradas e a inscrição usa ElementRegistration, incluindo descarte de respostas tardias.
+
+A primeira matriz local detectou arquivos estáticos inconsistentes ao alternar configurações durante a execução do host WebAssembly. A validação final usa hosts compilados em Release, sem misturar saídas de Debug no servidor. O teste de tamanho aguarda o posicionamento do controle na página responsiva e verifica as dimensões e limites horizontais de cada tecla. A cobertura é de navegadores automatizados em Windows. Não constitui homologação de leitores de tela, dispositivos físicos, teclados nativos ou de todas as combinações de densidade, idioma e tema.
+
+### Resultado da homologação local
+
+Base integrada d6b4170. Os dois hosts compilaram em Release sem erros. A suíte Omni.Blazor.Tests passou com 3.363 casos, sem falhas ou testes ignorados. O manifesto registra 220 componentes.
+
+| Host | Motor | Cenários de teclado aprovados |
+| --- | --- | ---: |
+| Server | Chromium | 11 de 11 |
+| Server | Firefox | 11 de 11 |
+| Server | WebKit | 11 de 11 |
+| WebAssembly | Chromium | 11 de 11 |
+| WebAssembly | Firefox | 11 de 11 |
+
+São 11 cenários em cinco ambientes, com resultados consolidados por caso. A primeira execução em Release leu a geometria antes da estabilização em WebKit e Firefox WebAssembly. Após ajustar o posicionamento e a espera do teste, o conjunto WebKit foi reexecutado inteiro e as duas medições foram repetidas nos outros quatro ambientes. Nenhum limite foi reduzido. Em Firefox WebAssembly os nove casos funcionais da execução inicial e os dois de geometria repetidos compõem o total.

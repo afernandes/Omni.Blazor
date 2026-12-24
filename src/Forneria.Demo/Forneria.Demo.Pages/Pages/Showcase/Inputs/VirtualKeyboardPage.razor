@@ -9,6 +9,11 @@
 
     <Overview>
         <p>
+            O <code>OmniVirtualKeyboardScope</code> compartilha um teclado entre campos editáveis.
+            Toque no campo para editar a seleção ou inserir no cursor. Campos numéricos podem
+            alternar automaticamente para o teclado de dígitos ou decimal.
+        </p>
+        <p>
             O <code>OmniVirtualKeyboard</code> edita o <strong>próprio valor vinculado</strong>, então não
             precisa de referência a outro campo: aponte o teclado e a caixa de texto para a mesma
             propriedade e os dois andam juntos. O texto é acrescentado ao fim e o
@@ -137,6 +142,20 @@
 </OmniVirtualKeyboardScope>")">
             <OmniVirtualKeyboardScope Placement="VirtualKeyboardPlacement.Auto">
                 <OmniTextBox @bind-Value="_consulta" aria-label="Pesquisa" Placeholder="Pesquisa" />
+            </OmniVirtualKeyboardScope>
+        </ShowcaseSection>
+        <ShowcaseSection Title="LAYOUTS E POSIÇÕES"
+                         Description="Escolha o teclado e sua posição. O modo combinado distribui as teclas em duas colunas quando há espaço."
+                         Code="@(@"<OmniVirtualKeyboardScope Type=""VirtualKeyboardType.Combined""
+                          Placement=""VirtualKeyboardPlacement.Bottom"">
+    <OmniTextBox @bind-Value=""texto"" />
+</OmniVirtualKeyboardScope>")">
+            <div class="vkb-demo">
+                <OmniSelect TValue="VirtualKeyboardType" Items="@Layouts" AriaLabel="Layout" @bind-Value="_layout" />
+                <OmniSelect TValue="VirtualKeyboardPlacement" Items="@Positions" AriaLabel="Posição" @bind-Value="_position" />
+            </div>
+            <OmniVirtualKeyboardScope Type="_layout" Placement="_position" AutoLayout="false">
+                <OmniTextBox @bind-Value="_texto" aria-label="Teste de layout" Placeholder="Experimente o teclado" />
             </OmniVirtualKeyboardScope>
         </ShowcaseSection>
     </ChildContent>

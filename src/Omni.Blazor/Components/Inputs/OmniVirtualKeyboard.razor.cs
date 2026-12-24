@@ -49,6 +49,14 @@ public partial class OmniVirtualKeyboard
 
     protected override void OnInitialized()
     {
+        RegisterParameter<string>("DecimalSeparator")
+            .WithParameter(() => FormattingCulture.NumberFormat.NumberDecimalSeparator)
+            .WithChangeHandler(() =>
+            {
+                if (Layout is null && Type is VirtualKeyboardType.Decimal or VirtualKeyboardType.Combined)
+                    ResolveLayout();
+            })
+            .Attach();
         _typeState = RegisterParameter<VirtualKeyboardType>(nameof(Type))
             .WithParameter(() => Type)
             .WithChangeHandler(ResolveLayout)

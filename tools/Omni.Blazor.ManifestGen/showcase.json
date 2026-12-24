@@ -740,6 +740,11 @@
     "route": "/showcase/virtual-keyboard"
   },
   {
+    "name": "OmniVirtualKeyboardScope",
+    "role": "component",
+    "route": "/showcase/virtual-keyboard"
+  },
+  {
     "name": "OmniAppBar",
     "role": "component",
     "route": "/showcase/a11y"

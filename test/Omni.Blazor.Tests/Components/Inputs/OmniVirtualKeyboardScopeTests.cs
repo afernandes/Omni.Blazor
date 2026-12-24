@@ -23,4 +23,18 @@ public class OmniVirtualKeyboardScopeTests : TestContextBase
         Assert.NotEmpty(cut.FindAll("[data-vk-action=Character]"));
         Assert.Equal(2, cut.FindAll("input, textarea").Count);
     }
+
+    [Fact]
+    public void Render_CustomLayout_DoesNotCreateAlternateNumericPads()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var cut = Render<OmniVirtualKeyboardScope>(p => p
+            .Add(c => c.Placement, VirtualKeyboardPlacement.Bottom)
+            .Add(c => c.Layout, VirtualKeyboardLayouts.Azerty())
+            .AddChildContent("<input inputmode=decimal>"));
+
+        Assert.Single(cut.FindAll("[data-vk-pad]"));
+        Assert.Single(cut.FindAll("[data-placement=Bottom] [data-vk-action=Close]"));
+        Assert.Equal("a", cut.FindAll(".omni-vkb-row")[1].QuerySelector("button")!.TextContent);
+    }
 }

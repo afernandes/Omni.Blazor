@@ -18,12 +18,17 @@ function edit(field, text, action) {
       ? graphemes.segment(value).containing(start - 1).index
       : start - Array.from(value.slice(0, start)).pop().length;
   }
+  if (graphemes && start === end && start < value.length) {
+    const segment = graphemes.segment(value).containing(start);
+    if (segment.index < start) start = end = segment.index + segment.segment.length;
+  }
   if (graphemes && start !== end) {
     const segments = graphemes.segment(value);
     start = segments.containing(start).index;
     const last = segments.containing(end - 1);
     end = last.index + last.segment.length;
   }
+  if (deleting && !value) return;
   const next = value.slice(0, start) + text + value.slice(end);
   if (!deleting && field.maxLength >= 0 && next.length > field.maxLength) return;
   const init = {
@@ -43,6 +48,7 @@ export function mountVirtualKeyboard(root) {
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
   let field;
+  let hadTarget = false;
   let dirty = false;
 
   let floating;
@@ -167,9 +173,15 @@ export function mountVirtualKeyboard(root) {
     const key = e.target.closest('[data-vk-action]');
     if (!key || key.disabled) return;
     if (key.dataset.vkAction === 'Close') return close(true);
-    if (!field) activate(Array.from(root.querySelectorAll('input,textarea')).find(eligible));
+    if (!hadTarget && !field && panel.dataset.placement === 'Inline') {
+      activate(Array.from(root.querySelectorAll('input,textarea')).find(eligible));
+    }
     if (!eligible(field)) return;
-    if (e.detail && document.activeElement !== field) field.focus({ preventScroll: true });
+    if (e.detail && document.activeElement !== field) {
+      const target = field;
+      target.focus({ preventScroll: true });
+      if (field !== target || document.activeElement !== target) return;
+    }
     if (key.dataset.vkAction === 'Enter') {
       if (field.tagName === 'TEXTAREA') {
         dirty = edit(field, '\n', 'Enter') || dirty;
@@ -203,6 +215,7 @@ export function mountVirtualKeyboard(root) {
       commit();
       dirty = false;
       field = el;
+      hadTarget = true;
     }
     show();
   }
@@ -219,7 +232,11 @@ export function mountVirtualKeyboard(root) {
   panel.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) e.preventDefault();
   }, options);
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver(records => {
+    if ((shift || symbols) && records.some(record =>
+      Array.from(record.removedNodes).some(node => node.classList?.contains('omni-vkb')))) {
+      modifiers(false, false);
+    }
     if (field && !eligible(field)) {
       close();
       field = null;

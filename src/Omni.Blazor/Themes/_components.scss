@@ -12299,6 +12299,7 @@ span.omni-citation { cursor: default; }
 }
 
 .omni-vkb {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--omni-vkb-gap, 8px);
@@ -12317,7 +12318,6 @@ span.omni-citation { cursor: default; }
 }
 
 .omni-vkb-combined {
-  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
@@ -12366,7 +12366,17 @@ span.omni-citation { cursor: default; }
 }
 
 @media (max-width: 340px) {
+  .omni-vkb { padding-inline: 0; }
   .omni-vkb-row { gap: 1px; }
+}
+
+// Preserve usable targets when scrollbars or an embedded card leave less than ten keys.
+@container (max-width: 249px) {
+  .omni-vkb-row:has(> :nth-child(9)) {
+    flex-wrap: wrap;
+    gap: 2px;
+    .omni-vkb-key { min-width: 18%; }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
