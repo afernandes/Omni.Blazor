@@ -1,4 +1,6 @@
 @page "/"
+@page "/sessions"
+@inject NavigationManager Navigation
 @using static Microsoft.AspNetCore.Components.Web.RenderMode
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -11,7 +13,14 @@
     <title>Comparativo de grades</title>
 </head>
 <body>
-    <Probe @rendermode="@(new Microsoft.AspNetCore.Components.Web.InteractiveServerRenderMode(prerender: false))" />
+    @if (Navigation.ToBaseRelativePath(Navigation.Uri) == "sessions")
+    {
+        <SessionGrid @rendermode="@(new Microsoft.AspNetCore.Components.Web.InteractiveServerRenderMode(prerender: false))" />
+    }
+    else
+    {
+        <Probe @rendermode="@(new Microsoft.AspNetCore.Components.Web.InteractiveServerRenderMode(prerender: false))" />
+    }
     <script src="_content/Radzen.Blazor/Radzen.Blazor.js"></script>
     <script src="_framework/blazor.web.js"></script>
 </body>

@@ -9,6 +9,41 @@ permissions:
   contents: read
 
 jobs:
+  grid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GRID_OUTPUT: artifacts/grid
+      GRID_SAMPLES: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          global-json-file: global.json
+      - name: Prepare grid hosts and browser engines
+        run: |
+          python3 -m pip install playwright==1.66.0
+          python3 -m playwright install --with-deps chromium firefox webkit
+          dotnet build benchmarks/GridBrowser -c Release
+          dotnet build benchmarks/GridWasm -c Release
+      - name: Check render counts and action focus across hosts
+        run: python3 benchmarks/GridBrowser/operations.py
+      - name: Check scrolling and recovery
+        run: |
+          python3 benchmarks/GridBrowser/scroll.py
+          python3 benchmarks/GridBrowser/sessions.py
+      - name: Check disposal and record native heap categories
+        env:
+          GRID_HEAP: "1"
+          GRID_OMNI_ONLY: "1"
+        run: python3 benchmarks/GridBrowser/measure.py > artifacts/grid/heap.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: grid-load-${{ github.sha }}
+          path: artifacts/grid/
   measure:
     runs-on: ubuntu-latest
     timeout-minutes: 30

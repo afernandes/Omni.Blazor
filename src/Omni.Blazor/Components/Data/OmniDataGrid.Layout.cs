@@ -57,10 +57,24 @@ public partial class OmniDataGrid<TItem>
         else if (_menuColumn == column) _menuColumn = null;
     }
 
+    /// <summary>Replaces the sort without restoring layout, filters or groups. None clears sorting.</summary>
+    public Task SetSortAsync(string propertyName, SortDirection direction)
+    {
+        if (_disposeState != 0) return Task.CompletedTask;
+        if (!Enum.IsDefined(direction)) throw new ArgumentOutOfRangeException(nameof(direction));
+        var column = _columns.SingleOrDefault(c => c.ResolvedPropertyName == propertyName);
+        if (!AllowSorting || column is not { Sortable: true })
+            throw new ArgumentException("Expected a sortable column.", nameof(propertyName));
+        if (direction == SortDirection.None ? _sorts.Count == 0 :
+            _sorts.Count == 1 && _sorts[0] == (column, direction))
+            return Task.CompletedTask;
+        return SortColumnAsync(column, direction);
+    }
+
     private async Task SortColumnAsync(OmniDataGridColumn<TItem> column, SortDirection direction)
     {
         _sorts.Clear();
-        _sorts.Add((column, direction));
+        if (direction != SortDirection.None) _sorts.Add((column, direction));
         _page = 0;
         _shapeMutation++;
         await ApplyAndRenderAsync();

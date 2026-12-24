@@ -28,11 +28,21 @@ def heap_by_type(session):
     fields = meta["node_fields"]
     types = meta["node_types"][fields.index("type")]
     totals = dict.fromkeys(types, 0)
+    native = {}
     nodes = snapshot["nodes"]
     for pos in range(0, len(nodes), len(fields)):
         kind = types[nodes[pos + fields.index("type")]]
-        totals[kind] += nodes[pos + fields.index("self_size")]
-    return totals
+        size = nodes[pos + fields.index("self_size")]
+        totals[kind] += size
+        if kind == "native":
+            name = snapshot["strings"][nodes[pos + fields.index("name")]]
+            # Only report known engine categories. DOM text and application data stay local.
+            category = next((key for key in ("JSArrayBufferData", "HTML", "CSS", "DOM", "Event",
+                                              "Layout", "Style", "Text", "Document", "Node", "V8")
+                             if key in name), "other")
+            native[category] = native.get(category, 0) + size
+    assert sum(native.values()) == totals.get("native", 0)
+    return totals, native
 
 
 def measure(browser, origin, name, window):
@@ -101,8 +111,8 @@ def measure(browser, origin, name, window):
                 })""")
                 assert lifecycle["active"] == 0 and lifecycle["hosts"] <= 1, lifecycle
                 page.evaluate("() => { detachedHosts.length = 0; gridSignals.length = 0; }")
-            if os.getenv("GRID_HEAP") and i in (4, cycles - 1):
-                lifecycle["heapByType"] = heap_by_type(session)
+            if os.getenv("GRID_HEAP") and i in (4, 54, cycles - 1):
+                lifecycle["heapByType"], lifecycle["nativeBytes"] = heap_by_type(session)
             memory.append(dict(cycle=i+1, immediate=immediate, **lifecycle, live=int(output.get_attribute("data-live")),
                                managed=int(output.get_attribute("data-bytes")),
                                js=int(session.send("Runtime.getHeapUsage")["usedSize"]), **counters))

@@ -59,9 +59,10 @@ MEASURE = """action => new Promise((resolve,reject) => {
             action === 'sort' ? text === '1' && rows.length === 100 :
             rows.length === 50 && rows[49].cells[0].textContent.trim() === '51';
         if (!done) return requestAnimationFrame(next);
+        const visible = performance.now() - start;
         requestAnimationFrame(() => requestAnimationFrame(() => {
             clearTimeout(timeout);
-            resolve(performance.now() - start);
+            resolve([performance.now() - start, visible]);
         }));
     }
     document.querySelector(selector).click();
@@ -82,15 +83,21 @@ def run(browser, url, label):
         document.head.append(link);
     });""")
     page.goto(url)
-    page.wait_for_selector("output")
+    page.wait_for_selector("output[data-cycle]")
     page.click("#operations")
     results = {}
-    for grid in ("omni", "radzen"):
-        if grid == "radzen":
+    if os.getenv("GRID_RESTORE"):
+        page.click("#restore")
+    order = ["omni", "radzen"]
+    if os.getenv("GRID_FIRST") == "radzen":
+        order.reverse()
+    for grid in order:
+        if page.locator("article").get_attribute("data-grid") != grid:
             page.click("#switch")
         page.wait_for_selector(f"article[data-grid={grid}]")
         for action in ("sort", "filter", "group", "edit"):
             samples = []
+            profiles = []
             for _ in range(int(os.getenv("GRID_SAMPLES", "7")) + 1):
                 version = page.locator("article").get_attribute("data-version")
                 page.locator("#reset").evaluate("b => b.click()")
@@ -100,7 +107,20 @@ def run(browser, url, label):
                         root.querySelector("tbody td").textContent.trim() === "100";
                 }""", arg=version, timeout=8000)
                 samples.append(page.evaluate(MEASURE, action))
-            results[f"{grid}-{action}"] = round(statistics.median(samples[1:]), 2)
+                if grid == "omni" and action != "edit":
+                    page.locator("#read-profile").click()
+                    current = page.locator("article").get_attribute("data-version")
+                    published = page.locator(f"#profile[data-version='{current}']")
+                    profile = published.evaluate("e => ({...e.dataset})")
+                    profiles.append({k: float(v.replace(",", ".")) for k, v in profile.items()})
+            if profiles:
+                expected = 50 if action == "filter" else 100
+                if any(p["rows"] != expected for p in profiles):
+                    raise AssertionError((action, profiles))
+                for key in ("prepare", "first", "span", "capture", "rows"):
+                    results[f"{grid}-{action}-{key}"] = round(statistics.median(x[key] for x in profiles[1:]), 3)
+            results[f"{grid}-{action}"] = round(statistics.median(x[0] for x in samples[1:]), 2)
+            results[f"{grid}-{action}-dom"] = round(statistics.median(x[1] for x in samples[1:]), 2)
             if grid == "omni" and action == "edit":
                 for width in (1280, 390):
                     page.set_viewport_size({"width": width, "height": 800})
