@@ -172,7 +172,28 @@ public partial class OmniDataGrid<TItem>
             .OfType<object>().Distinct().ToArray();
     }
 
-    private async Task ApplyColumnFilterAsync(OmniDataGridColumn<TItem> col, FilterDescriptor? next)
+    /// <summary>Applies a single column filter immediately using invariant view-state values. A null operator clears it.</summary>
+    public Task SetColumnFilterAsync(string propertyName, FilterOperator? op, string? value = null, string? secondValue = null)
+    {
+        if (_disposeState != 0) return Task.CompletedTask;
+        var column = _columns.SingleOrDefault(c => c.ResolvedPropertyName == propertyName);
+        if (!AllowColumnFilter || column is not { Filterable: true })
+            throw new ArgumentException("Expected a filterable column.", nameof(propertyName));
+        FilterDescriptor? next = null;
+        if (op is { } selected)
+        {
+            if (!FilterOptions(column).Contains(selected)) throw new ArgumentOutOfRangeException(nameof(op));
+            var first = Unary(selected) ? null : ParseBound(column, value);
+            var second = RangeOperator(selected) ? ParseBound(column, secondValue) : null;
+            if (!Unary(selected) && Missing(first)) throw new ArgumentException("Invalid filter value.", nameof(value));
+            if (RangeOperator(selected) && Missing(second)) throw new ArgumentException("Invalid upper bound.", nameof(secondValue));
+            next = new FilterDescriptor(propertyName, selected, first, second);
+        }
+        _draftFilters.Remove(column);
+        return ApplyColumnFilterAsync(column, next, immediate: true);
+    }
+
+    private async Task ApplyColumnFilterAsync(OmniDataGridColumn<TItem> col, FilterDescriptor? next, bool immediate = false)
     {
         if (_filters.GetValueOrDefault(col) == next)
         {
@@ -184,7 +205,7 @@ public partial class OmniDataGrid<TItem>
         _page = 0;
         _shapeMutation++;
         await CheckResultScopeAsync();
-        if (DataProvider is not null && DebounceMs > 0) ScheduleDebouncedApply();
+        if (!immediate && DataProvider is not null && DebounceMs > 0) ScheduleDebouncedApply();
         else await ApplyAndRenderAsync();
         await NotifyViewStateChangedAsync();
     }

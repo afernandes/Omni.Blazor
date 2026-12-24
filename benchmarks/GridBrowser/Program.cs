@@ -4,6 +4,7 @@ using Radzen;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddSingleton<SessionStock>();
 builder.Services.AddOmniComponents();
 builder.Services.AddRadzenComponents();
 builder.WebHost.UseStaticWebAssets();

@@ -25,6 +25,71 @@ public sealed class GridEvolutionTests : TestContextBase
     };
 
     [Fact]
+    public async Task SetSortAsync_FilteredGrid_PreservesCriteriaAndSkipsDuplicateRequest()
+    {
+        var requests = new List<GridState<int>>();
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Columns, Column(ColumnFilterType.Number, FilterOperator.Between))
+            .Add(g => g.AllowColumnFilter, true).Add(g => g.DebounceMs, 10000)
+            .Add(g => g.DataProvider, (state, _) =>
+            {
+                requests.Add(state);
+                return ValueTask.FromResult(new GridLoadResult<int>([3], 1));
+            }));
+        await grid.InvokeAsync(() => grid.Instance.SetColumnFilterAsync("N", FilterOperator.Between, "2", "4"));
+        Assert.Equal(2m, Assert.Single(requests[^1].Filters).Value);
+        await grid.InvokeAsync(() => grid.Instance.SetSortAsync("N", SortDirection.Descending));
+        await grid.InvokeAsync(() => grid.Instance.SetSortAsync("N", SortDirection.Descending));
+        Assert.Equal(3, requests.Count);
+        Assert.Equal(SortDirection.Descending, Assert.Single(requests[^1].Sort).Direction);
+        Assert.Equal(4m, Assert.Single(requests[^1].Filters).SecondValue);
+        await grid.InvokeAsync(() => grid.Instance.SetSortAsync("N", SortDirection.None));
+        Assert.Empty(requests[^1].Sort);
+        await grid.InvokeAsync(() => grid.Instance.SetColumnFilterAsync("N", null));
+        Assert.Empty(requests[^1].Filters);
+    }
+
+    [Fact]
+    public async Task SetColumnFilterAsync_InvalidBound_LeavesPreviousResultsIntact()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 2, 3 })
+            .Add(g => g.AllowColumnFilter, true)
+            .Add(g => g.Columns, Column(ColumnFilterType.Number, FilterOperator.GreaterThan)));
+        await grid.InvokeAsync(() => grid.Instance.SetColumnFilterAsync("N", FilterOperator.GreaterThan, "2"));
+        await Assert.ThrowsAsync<ArgumentException>(() => grid.InvokeAsync(() =>
+            grid.Instance.SetColumnFilterAsync("N", FilterOperator.GreaterThan, "invalid")));
+        Assert.Equal("3", Assert.Single(grid.FindAll("tbody tr")).TextContent.Trim());
+        Assert.Equal(2m, Assert.Single(grid.Instance.CaptureQuery(0, 10).Filters).Value);
+    }
+
+    [Fact]
+    public async Task GroupByAsync_PagedLocalTotals_FollowsCurrentGroupWindow()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 1, 1, 2, 2, 3 })
+            .Add(g => g.AllowGrouping, true).Add(g => g.ShowGroupFooters, true)
+            .Add(g => g.AllowPaging, true).Add(g => g.PageSize, 1)
+            .Add(g => g.Columns, Column(ColumnFilterType.Number)));
+        await grid.InvokeAsync(() => grid.Instance.GroupByAsync("N"));
+        Assert.Equal("1", grid.Find(".omni-grid-group-key").TextContent.Trim());
+        await grid.FindAll(".omni-grid-pager button").Last().ClickAsync();
+        Assert.Equal("2", grid.Find(".omni-grid-group-key").TextContent.Trim());
+        Assert.StartsWith("4", grid.Find(".omni-grid-group-footer .omni-grid-aggregate-value").TextContent.Trim());
+        await grid.InvokeAsync(grid.Instance.ClearGroupingAsync);
+        Assert.Empty(grid.FindAll(".omni-grid-group-row"));
+    }
+
+    [Fact]
+    public async Task Render_PassiveRows_BindsClickOnlyWhenRequested()
+    {
+        var grid = Render<OmniDataGrid<int>>(p => p.Add(g => g.Data, new[] { 7 })
+            .Add(g => g.Columns, Column(ColumnFilterType.Number)));
+        await Assert.ThrowsAsync<MissingEventHandlerException>(() => grid.Find("tbody tr").ClickAsync());
+        int clicked = 0;
+        grid.Render(p => p.Add(g => g.OnRowClick, value => clicked = value));
+        await grid.Find("tbody tr").ClickAsync();
+        Assert.Equal(7, clicked);
+    }
+
+    [Fact]
     public async Task RefreshAsync_SupersededSlowRead_CancelsAndIgnoresLateDisconnect()
     {
         var delayed = new TaskCompletionSource<GridLoadResult<int>>(TaskCreationOptions.RunContinuationsAsynchronously);

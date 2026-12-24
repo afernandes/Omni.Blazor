@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
 using Radzen.Blazor;
@@ -13,7 +14,66 @@ public partial class Operations
     private bool _useOmni = true;
     private int _version;
 
-    private void Reset() => _version++;
+    private bool _restore;
+    private long _start;
+    private long _queryStart;
+    private int _profileVersion;
+    private double _prepareMs;
+    private double _rowSpanMs;
+    private double _captureMs;
+    private double _firstRowMs;
+    private int _rendered;
+
+    // Both grids invalidate themselves. Re-rendering the harness here would
+    // also pass a new Columns fragment to the grid for the same command.
+    protected override bool ShouldRender() => _start == 0;
+
+    private void Reset()
+    {
+        _start = 0;
+        _version++;
+    }
+
+    private void Start()
+    {
+        _queryStart = 0;
+        _rendered = 0;
+        _captureMs = 0;
+        _start = Stopwatch.GetTimestamp();
+    }
+
+    private void Publish()
+    {
+        _start = 0;
+        _profileVersion = _version;
+    }
+
+    private object ObserveKey(object key)
+    {
+        if (_start != 0 && _rendered == 0 && _queryStart == 0)
+            _queryStart = Stopwatch.GetTimestamp();
+        return key;
+    }
+
+    private string? ObserveRow(Entry row)
+    {
+        if (_start == 0) return null;
+        var elapsed = Stopwatch.GetElapsedTime(_start).TotalMilliseconds;
+        if (++_rendered == 1)
+        {
+            _prepareMs = _queryStart == 0 ? 0 : Stopwatch.GetElapsedTime(_start, _queryStart).TotalMilliseconds;
+            _firstRowMs = elapsed;
+        }
+        _rowSpanMs = elapsed - _firstRowMs;
+        return null;
+    }
+
+    private DataGridViewState Capture()
+    {
+        var state = _omni.CaptureViewState();
+        _captureMs = Stopwatch.GetElapsedTime(_start).TotalMilliseconds;
+        return state;
+    }
 
     private void Switch()
     {
@@ -23,8 +83,11 @@ public partial class Operations
 
     private async Task SortAsync()
     {
-        if (_useOmni)
-            await _omni.ApplyViewStateAsync(_omni.CaptureViewState() with
+        Start();
+        if (_useOmni && !_restore)
+            await _omni.SetSortAsync(nameof(Entry.N), SortDirection.Ascending);
+        else if (_useOmni)
+            await _omni.ApplyViewStateAsync(Capture() with
             {
                 Sort = [new(nameof(Entry.N), SortDirection.Ascending)]
             });
@@ -34,8 +97,11 @@ public partial class Operations
 
     private async Task FilterAsync()
     {
-        if (_useOmni)
-            await _omni.ApplyViewStateAsync(_omni.CaptureViewState() with
+        Start();
+        if (_useOmni && !_restore)
+            await _omni.SetColumnFilterAsync(nameof(Entry.N), FilterOperator.GreaterThan, "50");
+        else if (_useOmni)
+            await _omni.ApplyViewStateAsync(Capture() with
             {
                 Filters = [new(nameof(Entry.N), FilterOperator.GreaterThan, "50")]
             });
@@ -49,6 +115,7 @@ public partial class Operations
 
     private async Task GroupAsync()
     {
+        Start();
         if (_useOmni)
             await _omni.GroupByAsync(nameof(Entry.Category));
         else

@@ -1,0 +1,22 @@
+@using Omni.Blazor.Components
+@using Microsoft.AspNetCore.Components.Web
+<main>
+    <h1>Estoque compartilhado</h1>
+    <OmniDataGrid @ref="_grid" TItem="int" Data="@Keys" AllowPaging="false" AllowCellRange AllowBatchEditing
+                  BatchVersionSelector="@(_ => _snapshot.Revision)" CommitProvider="SaveAsync"
+                  ValidatePaste="@(changes => changes.All(x => int.TryParse(x.Text, out _)) ? null : "Quantidade inválida")">
+        <Columns>
+            <OmniDataGridColumn TItem="int" PropertyName="Quantidade" Title="Quantidade" Property="@(_ => _snapshot.Quantity)" />
+        </Columns>
+    </OmniDataGrid>
+    <label>Quantidade <input id="qty" @bind="_text" /></label>
+    <button id="stage" @onclick="StageAsync">Preparar</button>
+    <button id="commit" @onclick="CommitAsync">Salvar</button>
+    <button id="resolve" @onclick="Resolve">Manter edição local</button>
+    <button id="unknown" @onclick="LoseReplyAsync">Simular resposta perdida</button>
+    <button id="confirm" @onclick="Confirm">Consultar operação</button>
+    <button id="refresh" @onclick="Refresh">Consultar saldo</button>
+    <output data-version="@_snapshot.Revision" data-quantity="@_snapshot.Quantity"
+            data-pending="@(_grid?.PendingChanges ?? 0)" data-calls="@_calls"
+            data-unknown="@(_grid?.UnconfirmedOperation.HasValue == true ? 1 : 0)">@_snapshot.Quantity</output>
+</main>
