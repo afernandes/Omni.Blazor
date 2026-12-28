@@ -65,8 +65,16 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             .Attach();
     }
 
+    private OmniItemsProvider<TValue>? _labelSource;
+    private readonly List<TValue> _selectedOptions = [];
+
     private async Task RefreshSourceAsync()
     {
+        if (!Equals(_labelSource, ItemsProvider))
+        {
+            _labelSource = ItemsProvider;
+            _selectedOptions.Clear();
+        }
         CancelProviderRequest();
         _providerError = null;
         _providerTotalCount = 0;
@@ -180,9 +188,25 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     private string ItemText(TValue? value) =>
         (TextSelector is not null ? TextSelector(value) : value?.ToString()) ?? string.Empty;
 
+    private TValue? BoundValue(TValue item) => ValueSelector is null ? item : ValueSelector(item);
+
+    private void RefreshSelectedOptions(TValue[] values)
+    {
+        if (ItemsProvider is null) return;
+        var remaining = values.ToHashSet(Comparer);
+        var matches = new List<TValue>(remaining.Count);
+        foreach (var item in _availableItems.Concat(_selectedOptions))
+        {
+            if (remaining.Count == 0) break;
+            if (BoundValue(item) is { } key && remaining.Remove(key)) matches.Add(item);
+        }
+        _selectedOptions.Clear();
+        _selectedOptions.AddRange(matches);
+    }
+
     private string ItemTextFor(TValue? value)
     {
-        var source = ItemsProvider is null ? Items : _availableItems;
+        var source = ItemsProvider is null ? Items : _selectedOptions;
         if (source is not null)
         {
             foreach (var item in source)

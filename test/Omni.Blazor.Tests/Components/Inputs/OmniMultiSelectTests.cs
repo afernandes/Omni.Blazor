@@ -347,4 +347,19 @@ public class OmniMultiSelectTests : TestContextBase
         cut.Find("[role=option][aria-selected=true]").Click();
         Assert.Empty(cut.Instance.Value!);
     }
+
+    [Fact]
+    public void Search_RemotePageReplacedSL10_PreservesSelectedLabel()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Searchable, true)
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.ValueSelector, item => item?.Split(':')[0])
+            .Add(c => c.ItemsProvider, (request, _) => ValueTask.FromResult(
+                new OmniItemsPage<string>([request.Search is null ? "1:Ana" : "2:Bia"], 1))));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("[role=option]").Click();
+        cut.Find(".omni-multiselect-search input").Input("Bia");
+        Assert.Contains("1:Ana", cut.Find(".omni-multiselect-chip").TextContent);
+    }
 }

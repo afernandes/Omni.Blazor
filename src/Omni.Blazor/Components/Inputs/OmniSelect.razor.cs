@@ -144,7 +144,7 @@ public partial class OmniSelect<TValue>
         if (_open && (Disabled || ReadOnly))
             ObserveTask(CloseAsync(), "OmniSelect.Close");
 
-        if (!ReferenceEquals(_lastItemsProvider, ItemsProvider)
+        if (!Equals(_lastItemsProvider, ItemsProvider)
             || _lastProviderVersion != ProviderVersion
             || (ItemsProvider is not null && _lastLimits != (ProviderPageSize, MaxProviderItems)))
         {
@@ -152,6 +152,8 @@ public partial class OmniSelect<TValue>
             _items.Clear();
             _providerTotalCount = 0;
             _providerError = null;
+            if (!Equals(_lastItemsProvider, ItemsProvider) || _lastProviderVersion != ProviderVersion)
+                _remoteSelection = null;
             _lastItemsProvider = ItemsProvider;
             _lastProviderVersion = ProviderVersion;
             _lastLimits = (ProviderPageSize, MaxProviderItems);
@@ -208,17 +210,23 @@ public partial class OmniSelect<TValue>
     private string TextOf(TValue? item) =>
         (TextSelector is not null ? TextSelector(item) : item?.ToString()) ?? string.Empty;
 
+    private (TValue? Key, TValue Item)? _remoteSelection;
+
     private string? SelectedText
     {
         get
         {
+            if (_remoteSelection is { } saved && (Value is null || !Comparer.Equals(saved.Key, Value)))
+                _remoteSelection = null;
             if (Value is null) return null;
             foreach (var item in _items)
             {
                 var value = ValueOf(item);
-                if (Comparer.Equals(value, Value)) return TextOf(item);
+                if (!Comparer.Equals(value, Value)) continue;
+                if (ItemsProvider is not null) _remoteSelection = (value, item);
+                return TextOf(item);
             }
-            return TextOf(Value);
+            return TextOf(_remoteSelection is { } previous ? previous.Item : Value);
         }
     }
 
