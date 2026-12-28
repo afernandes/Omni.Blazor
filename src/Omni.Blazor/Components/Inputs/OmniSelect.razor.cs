@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.Web.Virtualization;
 using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 using Omni.Blazor.Utilities;
@@ -24,6 +25,16 @@ public partial class OmniSelect<TValue>
     private readonly ElementRegistration _triggerKeys = new();
     private ElementReference _trigger;
     private int _highlightedIndex;
+
+    private const int VirtualRowHeight = 36;
+    private bool IsVirtual => ItemsProvider is null && _items.Count > 200;
+
+    private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request)
+    {
+        var count = Math.Clamp(_items.Count - request.StartIndex, 0, request.Count);
+        return ValueTask.FromResult(new ItemsProviderResult<int>(
+            Enumerable.Range(request.StartIndex, count), _items.Count));
+    }
 
     private string OptionId(int index) => $"{_id}-option-{index}";
 

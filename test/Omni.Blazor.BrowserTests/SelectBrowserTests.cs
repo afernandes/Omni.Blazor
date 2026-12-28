@@ -51,4 +51,30 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
             "element => getComputedStyle(element).backgroundColor");
         Assert.NotEqual(backgroundBeforeHover, backgroundAfterHover);
     }
+
+    [Fact]
+    public async Task Open_LargeLocalListSL04_VirtualizesAndRevealsKeyboardTarget()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trigger = page.GetByRole(AriaRole.Combobox, new() { Name = "Código", Exact = true });
+        await trigger.ClickAsync();
+        await trigger.FocusAsync();
+        var options = page.GetByRole(AriaRole.Listbox, new() { Name = "Código" }).GetByRole(AriaRole.Option);
+        await Assertions.Expect(options.First).ToHaveTextAsync("1");
+        Assert.InRange(await options.CountAsync(), 1, 50);
+        await trigger.PressAsync("End");
+        var last = page.GetByRole(AriaRole.Option, new() { Name = "1000", Exact = true });
+        await Assertions.Expect(last).ToBeInViewportAsync();
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-activedescendant", (await last.GetAttributeAsync("id"))!);
+        await trigger.PressAsync("Home");
+        await Assertions.Expect(page.GetByRole(AriaRole.Option, new() { Name = "1", Exact = true })).ToBeInViewportAsync();
+        await trigger.PressAsync("End");
+        await Assertions.Expect(last).ToBeInViewportAsync();
+        await trigger.PressAsync("Enter");
+        await Assertions.Expect(trigger).ToHaveTextAsync("1000");
+        await Assertions.Expect(trigger).Not.ToHaveAttributeAsync("aria-activedescendant", new System.Text.RegularExpressions.Regex(".+"));
+    }
 }

@@ -359,4 +359,14 @@ public class OmniSelectTests : TestContextBase
         Assert.Single(cut.FindAll("[role=option]"));
         Assert.Empty(cut.FindAll(".omni-select-load-more"));
     }
+
+    [Fact]
+    public void Open_LargeSourceSL04_BoundsRenderedOptions()
+    {
+        var cut = Render<OmniSelect<int>>(p => p.Add(c => c.Items, Enumerable.Range(1, 1000).ToArray()));
+        cut.Find(".omni-select-trigger").Click();
+        var count = cut.FindAll("[role=option]").Count;
+        Assert.InRange(count, 1, 38);
+        Assert.Single(cut.FindAll("[role=listbox]"));
+    }
 }

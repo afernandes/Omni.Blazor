@@ -1,3 +1,4 @@
+@using Microsoft.AspNetCore.Components.Web.Virtualization
 @namespace Omni.Blazor.Components
 @typeparam TValue
 @inherits FormComponent<TValue>
@@ -18,7 +19,7 @@
             role="combobox"
             aria-readonly="@(ReadOnly ? "true" : null)"
             aria-haspopup="listbox"
-            aria-activedescendant="@ActiveOptionId"
+            aria-activedescendant="@(IsVirtual ? null : ActiveOptionId)"
             aria-controls="@(_open ? $"{_id}-listbox" : null)"
             aria-expanded="@(_open ? "true" : "false")"
             aria-busy="@(_loading ? "true" : "false")"
@@ -56,18 +57,23 @@
     @if (_open)
     {
         <div class="omni-select-panel"
+             data-virtual-active="@(IsVirtual ? _highlightedIndex : null)"
+             data-row-height="@(IsVirtual ? VirtualRowHeight : null)"
              @onclick:stopPropagation>
             <div id="@($"{_id}-listbox")" role="listbox" aria-label="@EffectiveAriaLabel(selectedText)"
                  aria-busy="@(_loading ? "true" : "false")">
                 @if (_providerError is null && _items.Count > 0)
                 {
-                    @for (var index = 0; index < _items.Count; index++)
+                    RenderFragment<int> option = index =>
                     {
                         var item = _items[index];
                         var value = ValueOf(item);
                         var selected = Value is not null && EqualityComparer<TValue>.Default.Equals(Value, value);
                         var active = index == _highlightedIndex;
-                        <button @key="(item, index)"
+                        return @<button @key="(item, index)"
+                                aria-posinset="@(IsVirtual ? index + 1 : null)"
+                                aria-setsize="@(IsVirtual ? _items.Count : null)"
+                                style="@(IsVirtual ? $"height:{VirtualRowHeight}px" : null)"
                                 type="button"
                                 id="@OptionId(index)"
                                 tabindex="-1"
@@ -77,7 +83,21 @@
                                 @onclick="@(_ => SelectAsync(value))">
                             <span class="omni-select-option-text">@TextOf(item)</span>
                             @if (selected) { <OmniIcon Name="check" Size="ComponentSize.Sm" /> }
-                        </button>
+                        </button>;
+                    };
+                    @if (IsVirtual)
+                    {
+                        <Virtualize @key="_items.Count" TItem="int" ItemsProvider="LoadIndicesAsync"
+                                    ItemSize="@VirtualRowHeight" MaxItemCount="32" Context="rowIndex">
+                            @option(rowIndex)
+                        </Virtualize>
+                    }
+                    else
+                    {
+                        @for (var index = 0; index < _items.Count; index++)
+                        {
+                            @option(index)
+                        }
                     }
                 }
             </div>
