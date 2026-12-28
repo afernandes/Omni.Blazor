@@ -198,6 +198,8 @@ public class OmniNumericTests : TestContextBase
     [InlineData("commit")]
     [InlineData("input")]
     [InlineData("parent")]
+    [InlineData("disabled")]
+    [InlineData("readonly")]
     [InlineData("dispose")]
     public async Task OnChangeAsync_PendingCallbackSuperseded_DoesNotApplyStaleText(string action)
     {
@@ -228,6 +230,12 @@ public class OmniNumericTests : TestContextBase
                 case "parent":
                     cut.Render(p => p.Add(c => c.Value, 23));
                     break;
+                case "disabled":
+                    cut.Render(p => p.Add(c => c.Disabled, true));
+                    break;
+                case "readonly":
+                    cut.Render(p => p.Add(c => c.ReadOnly, true));
+                    break;
                 case "dispose":
                     await DisposeComponentsAsync();
                     break;
@@ -239,7 +247,8 @@ public class OmniNumericTests : TestContextBase
         }
         await pending.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
 
-        if (action != "dispose") Assert.Equal(23, cut.Instance.Value);
+        if (action != "dispose")
+            Assert.Equal(action is "disabled" or "readonly" ? 12 : 23, cut.Instance.Value);
         var commits = JSInterop.Invocations.Where(call => call.Identifier == "omniBlazor.numericCommit");
         if (action == "commit")
             Assert.Equal("23", Assert.Single(commits).Arguments[2]);
@@ -340,5 +349,100 @@ public class OmniNumericTests : TestContextBase
         Assert.Equal("12,50", cut.Find("input").GetAttribute("value"));
         cut.Render(p => p.Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo("en-US")));
         Assert.Equal("12.50", cut.Find("input").GetAttribute("value"));
+    }
+
+    [Theory]
+    [InlineData("pt-BR", "12.34")]
+    [InlineData("en-US", "12,34")]
+    [InlineData("pt-BR", "1,234.56")]
+    [InlineData("en-US", "1.234,56")]
+    [InlineData("pt-BR", "12 34")]
+    [InlineData("en-US", "1,,000")]
+    [InlineData("en-US", "1,-")]
+    [InlineData("en-US", "1,234,")]
+    [InlineData("en-US", "1,234,.56")]
+    [InlineData("hi-IN", "123,456,789")]
+    [InlineData("en-US", "1e3")]
+    public void Change_InvalidGroupingOrExponent_PreservesBoundValue(string culture, string raw)
+    {
+        var values = new List<decimal?>();
+        var cut = Render<OmniCultureScope>(p => p
+            .Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo(culture))
+            .AddChildContent<OmniNumeric<decimal?>>(n => n.Add(c => c.Immediate, true)
+                .Add(c => c.Value, 42m).Add(c => c.ValueChanged, values.Add)));
+        cut.Find("input").Input(raw);
+        cut.Find("input").Change(raw);
+        Assert.Empty(values);
+        Assert.Equal(42m, cut.FindComponent<OmniNumeric<decimal?>>().Instance.Value);
+    }
+
+    [Theory]
+    [InlineData("pt-BR", "-1.234,56", -123456)]
+    [InlineData("en-US", "1,234.56", 123456)]
+    [InlineData("fr-FR", "1\u202f234,56", 123456)]
+    [InlineData("hi-IN", "12,34,567.89", 123456789)]
+    [InlineData("pt-BR", " 1234,56 ", 123456)]
+    public void Change_LocalizedGroups_PublishesExactValue(string culture, string raw, int cents)
+    {
+        var values = new List<decimal>();
+        var cut = Render<OmniCultureScope>(p => p
+            .Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo(culture))
+            .AddChildContent<OmniNumeric<decimal>>(n => n.Add(c => c.ValueChanged, values.Add)));
+        cut.Find("input").Change(raw);
+        Assert.Equal(cents / 100m, Assert.Single(values));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Commit_FractionalStepOrClampOnInteger_DoesNotRoundAcrossBoundary(bool step)
+    {
+        var published = new List<int>();
+        var cut = Render<OmniNumeric<int>>(p => p
+            .Add(c => c.Value, 1).Add(c => c.Step, 0.5m)
+            .Add(c => c.Max, 1.5m).Add(c => c.ValueChanged, published.Add));
+        if (step) cut.Find("input").KeyDown("ArrowUp");
+        else cut.Find("input").Change("2");
+        Assert.Empty(published);
+        Assert.Equal(1, cut.Instance.Value);
+    }
+
+    [Fact]
+    public void Render_UnchangedEditorOptions_AttachesOnceAndRefreshesOnlyOnChange()
+    {
+        var cut = Render<OmniNumeric<decimal>>(p => p.Add(c => c.AutoDecimalSeparator, true));
+        for (var i = 1; i <= 100; i++)
+            cut.Render(p => p.Add(c => c.Value, i));
+        JSInterop.VerifyInvoke("omniBlazor.numericAttach");
+        cut.Render(p => p.Add(c => c.Decimals, 3));
+        cut.Render(p => p.Add(c => c.Max, 1000m));
+        cut.Render(p => p.Add(c => c.ShowSpinButtons, false));
+        Assert.Equal(3, JSInterop.Invocations.Count(call => call.Identifier == "omniBlazor.numericAttach"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Commit_BindingEchoAndBlur_ValidatesAndPublishesOnce(bool immediate)
+    {
+        var validations = 0;
+        var values = new List<int>();
+        var model = new { Quantity = 0 };
+        var context = new Microsoft.AspNetCore.Components.Forms.EditContext(model);
+        var changes = 0;
+        context.OnFieldChanged += (_, _) => changes++;
+        var cut = Render<OmniNumeric<int>>(p => p
+            .AddCascadingValue(context)
+            .Add(c => c.ValueExpression, () => model.Quantity)
+            .Add(c => c.Immediate, immediate)
+            .Add(c => c.Validation, new Func<int, string?>(_ => { validations++; return null; }))
+            .Add(c => c.ValueChanged, values.Add));
+        if (immediate) cut.Find("input").Input("12");
+        cut.Find("input").Change("12");
+        cut.Render(p => p.Add(c => c.Value, 12));
+        cut.Find("input").Change("12");
+        Assert.Equal(12, Assert.Single(values));
+        Assert.Equal(1, changes);
+        Assert.Equal(1, validations);
     }
 }

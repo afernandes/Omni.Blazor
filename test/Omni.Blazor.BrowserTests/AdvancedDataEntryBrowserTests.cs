@@ -70,6 +70,7 @@ public sealed class AdvancedDataEntryBrowserTests(BrowserFixture fixture)
         page.PageError += (_, error) => errors.Add(error);
 
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/numeric");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
         ILocator input = page.Locator(".omni-numeric-input").First;
         await WaitForNumericInteractivityAsync(input);
         await input.FocusAsync();

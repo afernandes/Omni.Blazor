@@ -407,4 +407,40 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await scope.Locator("[data-vk-action=Previous]").ClickAsync();
         await Expect(first).ToBeFocusedAsync();
     }
+
+    [Theory]
+    [InlineData("beforeinput", "", "0")]
+    [InlineData("input", "a", "1")]
+    [InlineData("change", "a", "1")]
+    public async Task Press_FocusChangesDuringCallback_DoesNotRedirectEditOrEnter(
+        string trigger, string expected, string commits)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var scope = await OpenAsync(context);
+        var field = scope.Locator("input").First;
+        var notes = scope.Locator("textarea");
+        await field.FocusAsync();
+        await scope.EvaluateAsync("""
+            (root, trigger) => {
+                const first = root.querySelector('input');
+                const second = root.querySelector('textarea');
+                root.dataset.commits = root.dataset.redirects = '0';
+                first.addEventListener('change', () => root.dataset.commits = String(+root.dataset.commits + 1));
+                second.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') root.dataset.redirects = '1';
+                });
+                second.addEventListener('change', () => root.dataset.redirects = '1');
+                first.addEventListener(trigger, () => second.focus(), { once: true });
+            }
+            """, trigger);
+        await scope.Locator("[data-vk-text=a]:visible").ClickAsync();
+        if (trigger == "change")
+            await scope.Locator("[data-vk-action=Enter]:visible").First.ClickAsync();
+        await Expect(notes).ToBeFocusedAsync();
+        await notes.BlurAsync();
+        await Expect(field).ToHaveValueAsync(expected);
+        await Expect(notes).ToHaveValueAsync("");
+        await Expect(scope).ToHaveAttributeAsync("data-commits", commits);
+        await Expect(scope).ToHaveAttributeAsync("data-redirects", "0");
+    }
 }

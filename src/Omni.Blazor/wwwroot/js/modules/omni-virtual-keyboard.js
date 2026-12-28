@@ -4,7 +4,7 @@ const graphemes = typeof Intl.Segmenter === 'function'
   ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
   : null;
 
-function edit(field, text, action) {
+function edit(field, text, action, beginEdit) {
   const value = field.value;
   let start = field.selectionStart ?? value.length;
   let end = field.selectionEnd ?? start;
@@ -36,11 +36,10 @@ function edit(field, text, action) {
     inputType: deleting ? 'deleteContentBackward' : text === '\n' ? 'insertLineBreak' : 'insertText'
   };
   if (!field.dispatchEvent(new InputEvent('beforeinput', { ...init, cancelable: true }))) return;
-  if (!field.isConnected || field.matches(':disabled,[readonly]') || field.value !== value) return;
+  if (field.value !== value || !beginEdit(field)) return;
   field.value = next;
   if (field.selectionStart !== null) field.setSelectionRange(start + text.length, start + text.length);
   field.dispatchEvent(new InputEvent('input', init));
-  return true;
 }
 
 export function mountVirtualKeyboard(root) {
@@ -208,6 +207,14 @@ export function mountVirtualKeyboard(root) {
     fitViewport();
   }
 
+  function beginEdit(target) {
+    // A beforeinput handler may switch fields, remove the editor or open a dialog.
+    if (field !== target || !acceptsInput(target)) return false;
+    // A synchronous focusout during input must commit this field, not its successor.
+    dirty = true;
+    return true;
+  }
+
   function commit() {
     if (!dirty || !eligible(field)) return;
     dirty = false;
@@ -328,11 +335,13 @@ export function mountVirtualKeyboard(root) {
     }
     if (key.dataset.vkAction === 'Enter') {
       if (field.tagName === 'TEXTAREA') {
-        dirty = edit(field, '\n', 'Enter') || dirty;
+        edit(field, '\n', 'Enter', beginEdit);
       } else {
+        const target = field;
         if (field.classList.contains('omni-numeric-input')) dirty = false;
         else commit();
-        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
+        if (field !== target || !eligible(target)) return;
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
       }
       return;
     }
@@ -346,12 +355,12 @@ export function mountVirtualKeyboard(root) {
     if (action === 'Shift') return modifiers(!shift, symbols);
     if (action === 'Symbols') return modifiers(shift, !symbols);
     if (action === 'Character') {
-      dirty = edit(field, resolve(key), action) || dirty;
+      edit(field, resolve(key), action, beginEdit);
       if (shift) modifiers(false, symbols);
     } else if (action === 'Space') {
-      dirty = edit(field, ' ', action) || dirty;
+      edit(field, ' ', action, beginEdit);
     } else if (action === 'Backspace' || action === 'Clear') {
-      dirty = edit(field, '', action) || dirty;
+      edit(field, '', action, beginEdit);
     }
   }
 

@@ -60,6 +60,9 @@ public partial class OmniNumeric<TValue>
     // Only external changes and explicit step commands own the rendered attribute.
     private string _displayValue = "";
     private bool _jsAttached;
+    private (string Input, string Point, string Group, decimal? Min, decimal? Max, bool Fixed, int Scale) _attachedOptions;
+    private int[] _attachedGroupSizes = [];
+    private int _attachmentRevision;
     private bool _disposed;
 
     // ParameterState fires only on consumer-driven changes, so blur reformat /
@@ -69,6 +72,11 @@ public partial class OmniNumeric<TValue>
 
     public OmniNumeric()
     {
+        RegisterParameter<(bool Disabled, bool ReadOnly)>("Editability")
+            .WithParameter(() => (Disabled, ReadOnly))
+            .WithChangeHandler(() => { _editRevision++; })
+            .Attach();
+
         RegisterParameter<(int Scale, string? Format, System.Globalization.CultureInfo Culture)>("DisplayFormat")
             .WithParameter(() => (EffectiveDecimals, Format, Culture))
             .WithChangeHandler(() =>
@@ -235,6 +243,16 @@ public partial class OmniNumeric<TValue>
     {
         await base.OnAfterRenderAsync(firstRender);
         if (_disposed) return;
+
+        // Reattaching on a binding echo would discard pending composition and undo.
+        var format = Culture.NumberFormat;
+        var options = (_input.Id, JsDecimalSeparator, format.NumberGroupSeparator,
+            Min, Max, AutoDecimalSeparator, EffectiveDecimals);
+        var sizes = format.NumberGroupSizes;
+        if (_jsAttached && _attachedOptions == options && _attachedGroupSizes.SequenceEqual(sizes)) return;
+
+        var revision = ++_attachmentRevision;
+        _jsAttached = false;
         try
         {
             await JS.InvokeVoidAsync(
@@ -246,12 +264,16 @@ public partial class OmniNumeric<TValue>
                 Max,
                 AutoDecimalSeparator,
                 EffectiveDecimals,
-                Culture.NumberFormat.NumberGroupSeparator);
+                format.NumberGroupSeparator,
+                sizes);
             if (_disposed)
             {
                 await JS.InvokeVoidAsync("numericDetach", _input);
                 return;
             }
+            if (revision != _attachmentRevision) return;
+            _attachedOptions = options;
+            _attachedGroupSizes = sizes;
             _jsAttached = true;
         }
         catch (Exception exception) when (exception is InvalidOperationException
@@ -261,7 +283,7 @@ public partial class OmniNumeric<TValue>
         {
             // Static SSR, an interrupted interactive handoff, or a disposed
             // circuit. A later interactive render can retry the attachment.
-            _jsAttached = false;
+            if (revision == _attachmentRevision) _jsAttached = false;
         }
     }
 
@@ -288,6 +310,7 @@ public partial class OmniNumeric<TValue>
                 if (Min.HasValue && raw < Min.Value) raw = Min.Value;
                 if (Max.HasValue && raw > Max.Value) raw = Max.Value;
             }
+            if (IsIntegerType && decimal.Truncate(raw) != raw) return;
             next = ConvertToT(raw);
         }
         catch (OverflowException)
@@ -318,13 +341,10 @@ public partial class OmniNumeric<TValue>
             return Nullable.GetUnderlyingType(typeof(TValue)) is not null;
         }
 
-        var normalized = text.Replace(" ", "")
-                             .Replace(Culture.NumberFormat.NumberGroupSeparator, "")
-                             .Replace(Culture.NumberFormat.CurrencyGroupSeparator, "");
-
-        if (decimal.TryParse(normalized, System.Globalization.NumberStyles.Any, Culture, out var dec)
-            || decimal.TryParse(normalized.Replace(',', '.'), System.Globalization.NumberStyles.Any,
-                                System.Globalization.CultureInfo.InvariantCulture, out dec))
+        var format = Culture.NumberFormat;
+        var raw = text.Trim();
+        if (HasValidGroups(raw, format)
+            && decimal.TryParse(raw, System.Globalization.NumberStyles.Currency, format, out var dec))
         {
             if (IsIntegerType && decimal.Truncate(dec) != dec)
                 return false;
@@ -341,6 +361,53 @@ public partial class OmniNumeric<TValue>
         return false;
     }
 
+    // Decimal.TryParse accepts misplaced thousands separators. Validate groups
+    // from the least significant end, including variable sizes such as 12,34,567.
+    private static bool HasValidGroups(string raw, System.Globalization.NumberFormatInfo format)
+    {
+        var currency = format.CurrencySymbol.Length > 0 && raw.Contains(format.CurrencySymbol, StringComparison.Ordinal);
+        var group = currency ? format.CurrencyGroupSeparator : format.NumberGroupSeparator;
+        var point = currency ? format.CurrencyDecimalSeparator : format.NumberDecimalSeparator;
+        if (group.Length == 0 || group == point)
+            return true;
+
+        // .NET also accepts an ordinary space for a non-breaking group separator.
+        if (group is "\u00a0" or "\u202f")
+            raw = raw.Replace(" ", group, StringComparison.Ordinal);
+        if (!raw.Contains(group, StringComparison.Ordinal))
+            return true;
+
+        // Walk the integer part in place. Splitting it allocates a string per group.
+        var number = raw.AsSpan();
+        var separator = number.IndexOf(point, StringComparison.Ordinal);
+        if (separator >= 0)
+        {
+            if (number[separator..].Contains(group, StringComparison.Ordinal)) return false;
+            number = number[..separator];
+        }
+
+        while (!number.IsEmpty && !char.IsAsciiDigit(number[0])) number = number[1..];
+        while (!number.IsEmpty && !char.IsAsciiDigit(number[^1]))
+        {
+            if (number.EndsWith(group, StringComparison.Ordinal)) return false;
+            number = number[..^1];
+        }
+        if (number.IsEmpty) return false;
+
+        var sizes = currency ? format.CurrencyGroupSizes : format.NumberGroupSizes;
+        if (sizes.Length == 0) return false;
+        var position = 0;
+        while (true)
+        {
+            var size = sizes[Math.Min(position, sizes.Length - 1)];
+            var index = number.LastIndexOf(group, StringComparison.Ordinal);
+            if (index < 0) return !number.IsEmpty && (size == 0 || number.Length <= size);
+            if (size == 0 || number.Length - index - group.Length != size) return false;
+            number = number[..index];
+            position++;
+        }
+    }
+
     private TValue? ConvertToT(decimal value)
     {
         var target = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
@@ -355,6 +422,7 @@ public partial class OmniNumeric<TValue>
             var dec = Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
             if (Min.HasValue && dec < Min.Value) dec = Min.Value;
             if (Max.HasValue && dec > Max.Value) dec = Max.Value;
+            if (IsIntegerType && decimal.Truncate(dec) != dec) return Value;
             return ConvertToT(dec);
         }
         catch { return value; }

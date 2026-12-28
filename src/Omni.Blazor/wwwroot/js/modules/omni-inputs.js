@@ -26,7 +26,7 @@ function listenCommittedInput(el, format) {
       event.stopPropagation();
       return;
     }
-    format();
+    format(event);
   }
   function finish() {
     if (!pending) return;
@@ -102,6 +102,87 @@ function listenCommittedInput(el, format) {
     return out;
   }
 
+  // Rewriting .value clears the browser's undo stack. Only formatted editors
+  // need a fallback, scoped to the active edit and bounded in size.
+  function trackFormattedEdits(el) {
+    const undo = [];
+    const redo = [];
+    let pending;
+    let current;
+    let replay;
+    const snapshot = () => ({
+      value: el.value, start: el.selectionStart, end: el.selectionEnd,
+      direction: el.selectionDirection, mask: el.dataset.omniMask
+    });
+    const reset = () => {
+      undo.length = redo.length = 0;
+      current = pending = null;
+    };
+    const editable = () => el.isConnected && el.type !== 'password' &&
+      !el.matches(':disabled,[readonly]') && el.value.length <= 4096;
+    function restore(event, type) {
+      const backwards = type === 'historyUndo';
+      const from = backwards ? undo : redo;
+      if (!editable() || current?.value !== el.value || current.mask !== el.dataset.omniMask) {
+        reset();
+        return;
+      }
+      if (!from.length) return;
+      event.preventDefault();
+      if (event.type === 'keydown') {
+        replay = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: type });
+        const allowed = el.dispatchEvent(replay);
+        replay = null;
+        if (!allowed || !editable() || current?.value !== el.value) return;
+      }
+      (backwards ? redo : undo).push(snapshot());
+      pending = null;
+      current = from.pop();
+      el.value = current.value;
+      el.setSelectionRange(current.start, current.end, current.direction);
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: type }));
+    }
+    function before(event) {
+      if (event === replay || event.defaultPrevented || !event.cancelable || event.isComposing) return;
+      if (!editable()) return reset();
+      if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo')
+        return restore(event, event.inputType);
+      if (current && (current.value !== el.value || current.mask !== el.dataset.omniMask)) reset();
+      pending = snapshot();
+    }
+    function after(event) {
+      if (event.isComposing) return;
+      if (!editable()) return reset();
+      if (pending && pending.value !== el.value) {
+        undo.push(pending);
+        if (undo.length > 50) undo.shift();
+        redo.length = 0;
+      } else if (!pending && current && current.value !== el.value) {
+        reset();
+      }
+      pending = null;
+      current = snapshot();
+    }
+    function shortcut(event) {
+      if (event.defaultPrevented || event.isComposing || event.altKey ||
+          !(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z' || key === 'y')
+        restore(event, key === 'y' || event.shiftKey ? 'historyRedo' : 'historyUndo');
+    }
+    el.addEventListener('beforeinput', before, true);
+    el.addEventListener('input', after);
+    el.addEventListener('keydown', shortcut);
+    el.addEventListener('blur', reset);
+    return () => {
+      reset();
+      el.removeEventListener('beforeinput', before, true);
+      el.removeEventListener('input', after);
+      el.removeEventListener('keydown', shortcut);
+      el.removeEventListener('blur', reset);
+    };
+  }
+
   ns.mountMask = function (el) {
     if (!el) return null;
     function format() {
@@ -124,11 +205,15 @@ function listenCommittedInput(el, format) {
     function paste(event) {
       if (el.disabled || el.readOnly || !el.dataset.omniMask || event.defaultPrevented) return;
       const text = event.clipboardData?.getData('text/plain');
-      if (!text || text.length + el.value.length - (el.selectionEnd - el.selectionStart) <= el.maxLength) return;
+      if (!text || el.maxLength < 0 || text.length + el.value.length - (el.selectionEnd - el.selectionStart) <= el.maxLength) return;
       // Native maxlength truncates decorated clipboard text before input fires.
       event.preventDefault();
+      const init = { bubbles: true, inputType: 'insertFromPaste', data: text };
+      const value = el.value;
+      if (!el.dispatchEvent(new InputEvent('beforeinput', { ...init, cancelable: true }))) return;
+      if (!el.isConnected || el.disabled || el.readOnly || el.value !== value) return;
       el.setRangeText(text, el.selectionStart, el.selectionEnd, 'end');
-      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new InputEvent('input', init));
     }
 
     function deleteAcrossLiteral(event) {
@@ -151,11 +236,13 @@ function listenCommittedInput(el, format) {
     }
 
     const releaseInput = listenCommittedInput(el, format);
+    const releaseHistory = trackFormattedEdits(el);
     el.addEventListener('beforeinput', deleteAcrossLiteral);
     el.dataset.omniMaskReady = 'true';
     el.addEventListener('paste', paste);
     return {
       dispose() {
+        releaseHistory();
         releaseInput();
         delete el.dataset.omniMaskReady;
         el.removeEventListener('beforeinput', deleteAcrossLiteral);
@@ -283,7 +370,33 @@ function listenCommittedInput(el, format) {
     }
   };
 
-  function numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator) {
+  function parseLocalizedDigits(value, point, group, sizes) {
+    const sign = /^[+-]/.test(value) ? value[0] : '';
+    const parts = value.slice(sign.length).split(point);
+    if (parts.length > 2 || (parts.length === 2 && !/^\d*$/.test(parts[1]))) return null;
+    let whole = parts[0];
+    if (group === '\u00a0' || group === '\u202f') whole = whole.replaceAll(' ', group);
+    if (group && whole.includes(group)) {
+      const groups = whole.split(group);
+      for (let i = groups.length - 1; i >= 0; --i) {
+        const size = sizes[Math.min(groups.length - 1 - i, sizes.length - 1)];
+        if (!/^\d+$/.test(groups[i])) return null;
+        if (i ? groups[i].length !== size : size && groups[i].length > size) return null;
+      }
+      whole = groups.join('');
+    }
+    if (!/^\d*$/.test(whole) || (!whole && !parts[1])) return null;
+    return sign + whole + (parts.length === 2 ? '.' + parts[1] : '');
+  }
+
+  function validFixedAmount(text, point, group, sizes, scale) {
+    if (/^-?\d+$/.test(text)) return true;
+    const parsed = parseLocalizedDigits(text, point, group, sizes);
+    if (parsed === null || parsed.startsWith('+')) return false;
+    return scale === 0 ? !parsed.includes('.') : parsed.split('.')[1]?.length === scale;
+  }
+
+  function numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator, groupSizes) {
     if (!e.clipboardData) return;
     const text = e.clipboardData.getData('text');
     if (!text) { e.preventDefault(); return; }
@@ -292,13 +405,25 @@ function listenCommittedInput(el, format) {
       input.value.slice(input.selectionEnd)).trim();
 
     if (autoDecimalSeparator) {
+      // Bare digits are minor units. Decorated amounts must already match
+      // the active scale: never turn "12,3" into 1,23 or discard a sign.
+      const pasted = normalizeDecimalDigits(text.trim());
+      const group = groupSeparator ?? (decimalSeparator === ',' ? '.' : ',');
+      if (!/^-?\d+$/.test(pasted)) {
+        if (!validFixedAmount(pasted, decimalSeparator, group, groupSizes, scale) ||
+            input.selectionStart !== 0 || input.selectionEnd !== input.value.length) {
+          e.preventDefault();
+          return;
+        }
+      }
+      if (value.slice(1).includes('-')) { e.preventDefault(); return; }
       value = formatFixedDecimalInput(value, decimalSeparator, scale)
         .replace(decimalSeparator, '.');
     } else {
       const group = groupSeparator ?? (decimalSeparator === ',' ? '.' : ',');
-      if (group) value = value.split(group).join('');
-      value = value.replace(/[\s\u00a0\u202f]/g, '');
-      if (decimalSeparator !== '.') value = value.split(decimalSeparator).join('.');
+      const normalized = parseLocalizedDigits(value, decimalSeparator, group, groupSizes);
+      if (normalized === null) { e.preventDefault(); return; }
+      value = normalized;
     }
     if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value)) { e.preventDefault(); return; }
     var n = Number(value);
@@ -315,7 +440,7 @@ function listenCommittedInput(el, format) {
 
   const numericRegistry = new WeakMap();
 
-  ns.numericAttach = function (el, isInteger, decimalSeparator, min, max, autoDecimalSeparator, scale, groupSeparator) {
+  ns.numericAttach = function (el, isInteger, decimalSeparator, min, max, autoDecimalSeparator, scale, groupSeparator, groupSizes = [3]) {
     if (!el) return;
     ns.numericDetach(el);
 
@@ -323,10 +448,66 @@ function listenCommittedInput(el, format) {
       numericKeyPress(e, isInteger, decimalSeparator, autoDecimalSeparator);
     };
     const onPaste = function (e) {
-      numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator);
+      numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator, groupSizes);
     };
-    const onInput = function () {
-      if (!autoDecimalSeparator) return;
+    let focusObserver;
+    const stopWatching = () => {
+      focusObserver?.disconnect();
+      focusObserver = null;
+    };
+    const onFocus = () => {
+      stopWatching();
+      // Native focus scrolling can finish after the first frame on WebKit.
+      // Respect intentionally offscreen focus and correct partial clipping only.
+      focusObserver = new IntersectionObserver(([entry], observer) => {
+        if (observer !== focusObserver || !entry.isIntersecting) return;
+        stopWatching();
+        if (entry.intersectionRatio < 0.99 && el.matches(':focus-visible'))
+          el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      }, { threshold: [0, 0.99] });
+      focusObserver.observe(el);
+    };
+    el.addEventListener('focus', onFocus);
+    el.addEventListener('blur', stopWatching);
+    const beforeFixedEdit = function (event) {
+      if (event.defaultPrevented || event.isComposing || el.disabled || el.readOnly) return;
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      if (event.inputType === 'insertFromDrop' || event.inputType === 'insertReplacementText') {
+        const data = event.data ?? event.dataTransfer?.getData('text/plain');
+        if (data != null) {
+          const text = normalizeDecimalDigits(data.trim());
+          const full = start === 0 && end === el.value.length;
+          if (full ? !validFixedAmount(text, decimalSeparator, groupSeparator, groupSizes, scale)
+                   : !/^\d+$/.test(text)) event.preventDefault();
+        }
+        return;
+      }
+      if (event.inputType === 'insertText' && event.data) {
+        const digits = normalizeDecimalDigits(event.data);
+        if (!/^\d+$/.test(digits) && !(digits === '-' && start === 0 && !el.value.slice(end).includes('-')))
+          event.preventDefault();
+        return;
+      }
+      if (!event.cancelable || start !== end || scale === 0) return;
+      const point = el.value.indexOf(decimalSeparator);
+      if (point < 0) return;
+      const after = point + decimalSeparator.length;
+      // WebKit computes the native deletion range before beforeinput.
+      const backward = event.inputType === 'deleteContentBackward' && start === after && point > 0;
+      const forward = event.inputType === 'deleteContentForward' && start === point && after < el.value.length;
+      if (!backward && !forward) return;
+      event.preventDefault();
+      el.setRangeText('', backward ? point - 1 : point, forward ? after + 1 : after, 'start');
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: event.inputType }));
+    };
+    const onInput = function (event) {
+      if (!autoDecimalSeparator || event.inputType === 'historyUndo' || event.inputType === 'historyRedo') return;
+      // Non-cancelable autofill/drop can bypass beforeinput. Keep invalid
+      // text intact for the .NET validator instead of extracting arbitrary digits.
+      if ((event.inputType === 'insertFromDrop' || event.inputType === 'insertReplacementText') &&
+          !validFixedAmount(normalizeDecimalDigits(el.value.trim()), decimalSeparator, groupSeparator, groupSizes, scale))
+        return;
       const formatted = formatFixedDecimalInput(el.value, decimalSeparator, scale);
       if (el.value === formatted) return;
       // Preserve the number of digits to the right when the separator moves.
@@ -342,7 +523,9 @@ function listenCommittedInput(el, format) {
     el.addEventListener('keydown', onKeyDown);
     el.addEventListener('paste', onPaste);
     const releaseInput = listenCommittedInput(el, onInput);
-    numericRegistry.set(el, { onKeyDown, onPaste, releaseInput });
+    if (autoDecimalSeparator) el.addEventListener('beforeinput', beforeFixedEdit);
+    const releaseHistory = autoDecimalSeparator ? trackFormattedEdits(el) : null;
+    numericRegistry.set(el, { onKeyDown, onPaste, releaseInput, beforeFixedEdit, releaseHistory, onFocus, stopWatching });
     el.dataset.omniNumericReady = "true";
   };
 
@@ -353,6 +536,11 @@ function listenCommittedInput(el, format) {
 
     el.removeEventListener('keydown', entry.onKeyDown);
     el.removeEventListener('paste', entry.onPaste);
+    el.removeEventListener('beforeinput', entry.beforeFixedEdit);
+    el.removeEventListener('focus', entry.onFocus);
+    el.removeEventListener('blur', entry.stopWatching);
+    entry.stopWatching();
+    entry.releaseHistory?.();
     entry.releaseInput();
     numericRegistry.delete(el);
     delete el.dataset.omniNumericReady;
