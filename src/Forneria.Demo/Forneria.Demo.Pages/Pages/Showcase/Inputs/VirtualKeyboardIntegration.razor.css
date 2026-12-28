@@ -1,0 +1,10 @@
+.vk-service {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+
+/* Leave room below the last field while the keyboard covers the viewport. */
+.vk-service:has(.omni-vkb-panel[data-placement="Bottom"][data-open]) {
+    padding-block-end: 50dvh;
+}

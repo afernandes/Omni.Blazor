@@ -142,23 +142,31 @@ export function mountVirtualKeyboard(root) {
   function fitViewport() {
     position();
     if (!floating || !field) return;
-    const rect = field.getBoundingClientRect();
     const box = panel.getBoundingClientRect();
     const top = window.visualViewport?.offsetTop ?? 0;
     const bottom = top + (window.visualViewport?.height ?? window.innerHeight);
-    if (rect.top >= top && rect.bottom <= bottom &&
-        (rect.bottom <= box.top || rect.top >= box.bottom)) return;
-
     const edge = panel.dataset.placement;
-    const margin = edge === 'Top' ? 'scroll-margin-top' : 'scroll-margin-bottom';
-    const style = field.style;
-    const previous = style.getPropertyValue(margin);
-    const priority = style.getPropertyPriority(margin);
-    try {
-      if (edge !== 'Auto') style.setProperty(margin, (box.height + 12) + 'px');
-      field.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-    } finally {
-      if (edge !== 'Auto') style.setProperty(margin, previous, priority);
+    // During responsive layout Firefox may expose the previous top offset
+    // even after the panel has reached its new height.
+    const panelTop = edge === 'Bottom' ? bottom - box.height - 6 : box.top;
+    const panelBottom = edge === 'Top' ? top + box.height + 6 : box.bottom;
+    // Keep the submit button reachable when a short form fits beside the panel.
+    const form = field.closest('form');
+    const room = edge === 'Bottom' ? panelTop - top : bottom - panelBottom;
+    const target = edge !== 'Auto' && form && root.contains(form) &&
+      form.getBoundingClientRect().height + 12 <= room ? form : field;
+    const rect = target.getBoundingClientRect();
+    if (rect.top >= top && rect.bottom <= bottom &&
+        ((edge !== 'Top' && rect.bottom <= panelTop) ||
+         (edge !== 'Bottom' && rect.top >= panelBottom))) return;
+
+    const block = edge === 'Bottom' ? 'start' : edge === 'Top' ? 'end' : 'center';
+    const options = { block, inline: 'nearest', behavior: 'instant' };
+    target.scrollIntoView(options);
+    if (target !== field) {
+      const input = field.getBoundingClientRect();
+      if (edge === 'Bottom' ? input.bottom > panelTop : input.top < panelBottom)
+        field.scrollIntoView(options);
     }
     position();
   }
