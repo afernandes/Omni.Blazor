@@ -792,7 +792,7 @@ ns.mountCalendarKeys = function (grid) {
   const keys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End',
     'PageUp', 'PageDown', 'Enter', ' ', 'Spacebar']);
   const onKey = e => {
-    if (!e.altKey && !e.ctrlKey && !e.metaKey && keys.has(e.key)) e.preventDefault();
+    if (!e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey && keys.has(e.key)) e.preventDefault();
   };
   grid.addEventListener('keydown', onKey);
   return { dispose: () => grid.removeEventListener('keydown', onKey) };

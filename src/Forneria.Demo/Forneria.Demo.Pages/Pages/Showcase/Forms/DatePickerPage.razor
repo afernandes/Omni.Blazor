@@ -206,6 +206,18 @@
                                    DateRender="OnHolidayRender"
                                    ShowWeekNumbers="true" />
         </ShowcaseSection>
+        <ShowcaseSection Title="Data no teclado virtual"
+                         Description="Informe os oito dígitos de dia, mês e ano. O teclado só confirma datas completas."
+                         Code="@(@"<OmniVirtualKeyboardScope Type=""VirtualKeyboardType.Numeric"" AutoLayout=""false"">
+    <OmniDatePicker TValue=""DateOnly?"" DateFormat=""ddMMyyyy"" @bind-Value=""terminalDate"" />
+</OmniVirtualKeyboardScope>")">
+            <OmniVirtualKeyboardScope Type="VirtualKeyboardType.Numeric" AutoLayout="false" data-testid="date-terminal">
+                <label for="date-terminal-input" class="omni-field-label">Data (DDMMAAAA)</label>
+                <OmniDatePicker InputId="date-terminal-input" TValue="DateOnly?" DateFormat="ddMMyyyy"
+                                @bind-Value="terminalDate" />
+                <output for="date-terminal-input">@(terminalDate?.ToString("dd/MM/yyyy") ?? "—")</output>
+            </OmniVirtualKeyboardScope>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>

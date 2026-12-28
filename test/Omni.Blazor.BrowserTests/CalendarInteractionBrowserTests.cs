@@ -172,6 +172,12 @@ public sealed class CalendarInteractionBrowserTests(BrowserFixture fixture)
         await input.PressAsync("ArrowDown");
         var grid = page.Locator("[data-omni-dpid]:has(#date-d1) .omni-calendar-grid");
         await Expect(grid).ToBeFocusedAsync();
+        Assert.True(await grid.EvaluateAsync<bool>("""
+            el => el.dispatchEvent(new KeyboardEvent('keydown', {
+                key: 'Enter', isComposing: true, bubbles: true, cancelable: true
+            }))
+            """));
+        await Expect(grid).ToBeVisibleAsync();
         await grid.PressAsync("Escape");
         await Expect(input).ToBeFocusedAsync();
     }
@@ -207,5 +213,28 @@ public sealed class CalendarInteractionBrowserTests(BrowserFixture fixture)
         await popup.Locator(".omni-calendar-grid").PressAsync("Enter");
         await Expect(date).ToHaveValueAsync("29/02/2024");
         await Expect(date).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public async Task VirtualKeyboard_EightDigits_PublishesOnlyCompleteLeapDate()
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datepicker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var scope = page.GetByTestId("date-terminal");
+        var input = scope.Locator("input");
+        await Expect(input).ToHaveAttributeAsync("data-omni-date-ready", "true");
+        await input.FocusAsync();
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+        await input.PressAsync("Escape");
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
+        foreach (var digit in "2902202")
+            await scope.Locator($"[data-vk-text='{digit}']:visible").First.TapAsync();
+        await Expect(scope.Locator("output")).ToHaveTextAsync("—");
+        await scope.Locator("[data-vk-text='4']:visible").First.TapAsync();
+        await scope.Locator("[data-vk-action=Enter]:visible").First.TapAsync();
+        await Expect(scope.Locator("output")).ToHaveTextAsync("29/02/2024");
+        await Expect(input).ToHaveValueAsync("29022024");
     }
 }
