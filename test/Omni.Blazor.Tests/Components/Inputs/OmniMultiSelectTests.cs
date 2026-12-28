@@ -321,4 +321,17 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.False(((IOmniFormComponent)cut.Instance).HasValue);
         Assert.Equal(1, changes);
     }
+
+    [Fact]
+    public void Open_LargeMultipleSourceSL08_BoundsOptionsAndSelectsLastRow()
+    {
+        var cut = Render<OmniMultiSelect<int>>(p => p
+            .Add(c => c.Items, Enumerable.Range(1, 1000).ToArray()));
+        cut.Find(".omni-multiselect-trigger").Click();
+        Assert.InRange(cut.FindAll("[role=option]").Count, 1, 38);
+        var list = cut.Find("[role=listbox]");
+        list.KeyDown("End");
+        list.KeyDown("Enter");
+        Assert.Equal([1000], cut.Instance.Value);
+    }
 }

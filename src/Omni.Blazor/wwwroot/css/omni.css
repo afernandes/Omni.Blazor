@@ -10862,6 +10862,20 @@ button.omni-upload-file-remove:hover {
   border-color: var(--omni-accent);
 }
 
+.omni-listbox[data-virtual-active] {
+  display: block;
+  height: 100vh;
+  overflow-anchor: none;
+  transition-property: none;
+}
+.omni-listbox[data-virtual-active] > div:not(.omni-listbox-item) {
+  transition-property: none;
+}
+.omni-listbox[data-virtual-active] .omni-listbox-item {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
 .omni-listbox-disabled {
   opacity: 0.5;
   pointer-events: none;
