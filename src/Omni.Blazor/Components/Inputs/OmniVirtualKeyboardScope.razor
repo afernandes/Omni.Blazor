@@ -4,6 +4,7 @@
 @using Omni.Blazor.Models
 
 <div @ref="Element" class="@RootCss" style="@Style"
+     data-vk-repeat="@(RepeatOnHold ? "true" : null)"
      data-vk-suppress="@(SuppressNativeKeyboard ? "true" : null)" @attributes="Attributes">
     @ChildContent
     <div class="omni-vkb-panel" data-placement="@Placement">

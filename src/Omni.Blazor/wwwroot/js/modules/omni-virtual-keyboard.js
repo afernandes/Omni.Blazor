@@ -78,8 +78,49 @@ export function mountVirtualKeyboard(root) {
     panel.style.top = Math.max(y + 6, Math.min(top, y + height - h - 6)) + 'px';
   }
 
+  let hold;
+  let repeatedKey;
+
+  function stopRepeat() {
+    if (!hold) return;
+    clearTimeout(hold.timer);
+    hold.events.abort();
+    hold = null;
+  }
+
+  function startRepeat(e, key) {
+    stopRepeat();
+    repeatedKey = null;
+    if (root.dataset.vkRepeat !== 'true' || e.button !== 0 || !e.isPrimary ||
+        !['Character', 'Space', 'Backspace', 'Left', 'Right'].includes(key.dataset.vkAction)) return;
+    const events = new AbortController();
+    const opts = { signal: events.signal, capture: true };
+    const target = field;
+    if (!eligible(target)) return;
+    const tick = () => {
+      if (field !== target || !eligible(target) || !panel.contains(key) || key.disabled ||
+          !key.getClientRects().length || root.dataset.vkRepeat !== 'true') return stopRepeat();
+      repeatedKey = key;
+      press({ target: key, detail: 1 });
+      if (!events.signal.aborted) hold.timer = setTimeout(tick, 90);
+    };
+    hold = { events, timer: setTimeout(tick, 500) };
+    const released = event => {
+      if (event.pointerId === e.pointerId) stopRepeat();
+    };
+    window.addEventListener('pointerup', released, opts);
+    window.addEventListener('pointercancel', released, opts);
+    window.addEventListener('blur', stopRepeat, opts);
+    document.addEventListener('visibilitychange', stopRepeat, opts);
+    window.addEventListener('pointermove', event => {
+      if (event.pointerId === e.pointerId && !key.contains(document.elementFromPoint(event.clientX, event.clientY)))
+        stopRepeat();
+    }, opts);
+  }
+
   function close(restore = false) {
     if (!floating) return;
+    stopRepeat();
     floating.abort();
     floating = null;
     commit();
@@ -244,6 +285,7 @@ export function mountVirtualKeyboard(root) {
     for (const pad of panel.querySelectorAll('[data-vk-pad]')) pad.hidden = pad !== selected;
     if (field !== el && (shift || symbols)) modifiers(false, false);
     if (field !== el) {
+      stopRepeat();
       commit();
       dirty = false;
       field = el;
@@ -256,13 +298,23 @@ export function mountVirtualKeyboard(root) {
     if (e.target === field) dirty = false;
   }, options);
   root.addEventListener('focusout', e => {
-    if (e.target === field) commit();
+    if (e.target === field) {
+      stopRepeat();
+      commit();
+    }
   }, options);
   root.addEventListener('click', e => activate(e.target), options);
   root.addEventListener('focusin', e => activate(e.target), options);
-  panel.addEventListener('click', press, options);
+  panel.addEventListener('click', e => {
+    const consumed = e.detail && repeatedKey === e.target.closest('[data-vk-action]');
+    repeatedKey = null;
+    if (!consumed) press(e);
+  }, options);
   panel.addEventListener('pointerdown', e => {
-    if (e.target.closest('button')) e.preventDefault();
+    const key = e.target.closest('[data-vk-action]');
+    if (!key) return;
+    e.preventDefault();
+    startRepeat(e, key);
   }, options);
   const observer = new MutationObserver(records => {
     if (records.some(r => !panel.contains(r.target))) syncModes();
@@ -286,6 +338,7 @@ export function mountVirtualKeyboard(root) {
   activate(document.activeElement);
   return {
     dispose() {
+      stopRepeat();
       observer.disconnect();
       for (const [el, mode] of originalModes) restoreMode(el, mode);
       originalModes.clear();

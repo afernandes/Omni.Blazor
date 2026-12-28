@@ -256,4 +256,32 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await Expect(scope.Locator("[data-vk-name]")).ToHaveTextAsync(text);
         await Expect(field).ToHaveValueAsync(text);
     }
+
+    [Fact]
+    public async Task Hold_Backspace_RepeatsAndStopsOnReleaseWithoutExtraClick()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var scope = await OpenAsync(context);
+        var field = scope.Locator("input").First;
+        await field.FillAsync("abcdefghijklmnopqrst");
+        var key = scope.Locator("[data-vk-action=Backspace]:visible");
+        await key.HoverAsync();
+        await scope.Page.Mouse.DownAsync();
+        try
+        {
+            await scope.Page.WaitForFunctionAsync("el => el.value.length <= 18", await field.ElementHandleAsync());
+            await field.EvaluateAsync("""
+                el => window.addEventListener('pointerup', () => el.dataset.released = el.value, { once: true })
+                """);
+        }
+        finally
+        {
+            await scope.Page.Mouse.UpAsync();
+        }
+        var released = await field.GetAttributeAsync("data-released");
+        Assert.False(string.IsNullOrEmpty(released));
+        await Expect(scope.Locator("[data-vk-name]")).ToHaveTextAsync(released!);
+        await key.ClickAsync();
+        await Expect(field).ToHaveValueAsync(released![..^1]);
+    }
 }

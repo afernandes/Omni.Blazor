@@ -27,6 +27,9 @@ public partial class OmniVirtualKeyboardScope : IAsyncDisposable
     /// <summary>Request inputmode="none" on eligible fields while mounted. The browser decides whether to hide its keyboard.</summary>
     [Parameter] public bool SuppressNativeKeyboard { get; set; }
 
+    /// <summary>Allow holding a character, space, Backspace or cursor key to repeat it. Off by default.</summary>
+    [Parameter] public bool RepeatOnHold { get; set; }
+
     private readonly ElementRegistration _registration = new();
     private string RootCss => CssBuilder.Default("omni-vkb-scope").AddClass(Class).Build();
 
