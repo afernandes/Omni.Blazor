@@ -4729,6 +4729,15 @@ button.omni-calendar-day.omni-calendar-day-range-hover-end {
   animation: omni-fade-in 120ms ease-out;
 }
 
+.omni-select-panel[data-virtual-active] {
+  height: 280px;
+  overflow-anchor: none;
+  transition-property: none;
+}
+.omni-select-panel[data-virtual-active] > [role=listbox] > div {
+  transition-property: none;
+}
+
 button.omni-autocomplete-option,
 button.omni-select-option {
   display: flex;

@@ -176,7 +176,8 @@ ns.viewportHeight = function () {
     const maxHeight = Math.max(0, viewportHeight - margin * 2);
 
     floating.style.maxWidth = maxWidth + 'px';
-    const listbox = floating.getAttribute('role') === 'listbox';
+    const listbox = floating.getAttribute('role') === 'listbox' ||
+      floating.hasAttribute('data-virtual-active');
     floating.style.maxHeight = (listbox ? Math.min(maxHeight, 280) : maxHeight) + 'px';
     floating.style.overflow = 'auto';
     floating.style.inset = 'auto';
@@ -333,8 +334,29 @@ ns.viewportHeight = function () {
       panel.setAttribute('popover', 'manual');
       ns.floatingPopoverOpen(anchor, panel, 4);
     }
+    let lastIndex;
+    let seeking = false;
     function reveal() {
+      const index = panel.dataset.virtualActive;
       const active = panel.querySelector('[role="option"].omni-active');
+      if (index !== undefined) {
+        // Only move the viewport on a keyboard jump, never on wheel/touch recycling.
+        if (active) trigger.setAttribute('aria-activedescendant', active.id);
+        else trigger.removeAttribute('aria-activedescendant');
+        if (index !== lastIndex) {
+          lastIndex = index;
+          seeking = true;
+        }
+        if (!seeking) return;
+        if (!active) {
+          panel.scrollTop = Number(index) * Number(panel.dataset.rowHeight);
+          return;
+        }
+        seeking = false;
+      } else if (lastIndex !== undefined) {
+        lastIndex = undefined;
+        if (!active) trigger.removeAttribute('aria-activedescendant');
+      }
       if (!active) return;
       const host = panel.getBoundingClientRect();
       const item = active.getBoundingClientRect();
@@ -343,16 +365,21 @@ ns.viewportHeight = function () {
     }
     function navigate(event) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+      if (lastIndex !== undefined && ['Home', 'End'].includes(event.key)) {
+        seeking = true;
+        reveal();
+      }
       if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key) ||
           (trigger.tagName === 'INPUT' && event.key === 'Enter')) event.preventDefault();
     }
     const observer = new MutationObserver(reveal);
-    observer.observe(panel, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    observer.observe(panel, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-virtual-active'] });
     trigger.addEventListener('keydown', navigate);
     reveal();
     return {
       dispose() {
         observer.disconnect();
+        if (lastIndex !== undefined && !trigger.hasAttribute('aria-controls')) trigger.removeAttribute('aria-activedescendant');
         trigger.removeEventListener('keydown', navigate);
         if (floating) ns.floatingPopoverClose(panel);
       }

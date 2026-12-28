@@ -279,4 +279,46 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Empty(cut.FindAll(".omni-multiselect-popover"));
         Assert.Equal("false", cut.Find(".omni-multiselect-trigger").GetAttribute("aria-busy"));
     }
+
+    [Fact]
+    public void Search_AccentSL02_MatchesLabelWithoutChangingChip()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "Sé", "Centro" })
+            .Add(c => c.Searchable, true)
+            .Add(c => c.Value, new[] { "Centro" }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find(".omni-multiselect-search input").Input("se");
+        Assert.Contains("Sé", Assert.Single(cut.FindAll("[role=option]")).TextContent);
+        Assert.Contains("Centro", cut.Find(".omni-multiselect-chip").TextContent);
+    }
+
+    [Fact]
+    public void Render_LowerLimitWhileOpenSL03_ReloadsBoundedPage()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["a", "b"], 2))));
+        cut.Find(".omni-multiselect-trigger").Click();
+        Assert.Equal(2, cut.FindAll("[role=option]").Count);
+        cut.Render(p => p.Add(c => c.MaxProviderItems, 1));
+        Assert.Single(cut.FindAll("[role=option]"));
+        Assert.Empty(cut.FindAll(".omni-select-load-more"));
+    }
+
+    [Fact]
+    public void Clear_DuplicateValuesSL05_ShowsDistinctChipsAndClearsOnce()
+    {
+        var changes = 0;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "a", "b" })
+            .Add(c => c.Value, new[] { "a", "a", "b" })
+            .Add(c => c.ShowClearAll, true)
+            .Add(c => c.ValueChanged, _ => changes++));
+        Assert.Equal(2, cut.FindAll(".omni-multiselect-chip").Count);
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find(".omni-multiselect-clear").Click();
+        Assert.Empty(cut.FindAll(".omni-multiselect-chip"));
+        Assert.False(((IOmniFormComponent)cut.Instance).HasValue);
+        Assert.Equal(1, changes);
+    }
 }

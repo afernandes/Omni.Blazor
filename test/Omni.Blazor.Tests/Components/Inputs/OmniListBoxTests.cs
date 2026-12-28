@@ -113,4 +113,14 @@ public class OmniListBoxTests : TestContextBase
 
         Assert.Equal("lb", cut.Find("div.omni-listbox").GetAttribute("data-testid"));
     }
+
+    [Fact]
+    public void KeyDown_ComposingEnterSL06_DoesNotToggle()
+    {
+        var cut = Render<OmniListBox<string>>(p => p.Add(c => c.Items, new[] { "a" }));
+        var list = cut.Find("[role=listbox]");
+        list.KeyDown("Home");
+        list.KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter", IsComposing = true });
+        Assert.Null(cut.Instance.Value);
+    }
 }

@@ -67,8 +67,24 @@ public partial class OmniMultiListBox<TValue> : IAsyncDisposable
             .AddClass("omni-listbox-item-focused", focused)
             .Build();
 
-    private bool IsSelected(TValue? v) =>
-        v is not null && (Value?.Any(x => EqualityComparer<TValue>.Default.Equals(x, v)) ?? false);
+    private Task ToggleVisibleAsync()
+    {
+        var visible = new HashSet<TValue>();
+        var next = Value?.ToList() ?? [];
+        var selected = next.ToHashSet();
+        var originalCount = next.Count;
+        foreach (var item in Options)
+        {
+            if (DisabledSelector?.Invoke(item) == true) continue;
+            var value = ValueSelector is null ? item : ValueSelector(item);
+            if (value is null || !visible.Add(value)) continue;
+            if (selected.Add(value)) next.Add(value);
+        }
+
+        if (visible.Count == 0) return Task.CompletedTask;
+        if (next.Count == originalCount) next.RemoveAll(visible.Contains);
+        return SetValueAsync(next);
+    }
 
     private async Task OnItemClickAsync(TValue? v, bool itemDisabled, int idx)
     {
@@ -92,7 +108,14 @@ public partial class OmniMultiListBox<TValue> : IAsyncDisposable
 
     private async Task OnKey(KeyboardEventArgs e)
     {
-        if (Disabled || Items is null || e.AltKey || e.CtrlKey || e.MetaKey) return;
+        if (Disabled || Items is null || e.AltKey || e.IsComposing) return;
+        if (e.CtrlKey || e.MetaKey)
+        {
+            if (!ReadOnly && !e.Repeat && !e.ShiftKey && e.Key is "a" or "A")
+                await ToggleVisibleAsync();
+            return;
+        }
+
         var arr = Options;
         if (arr.Count == 0) return;
 

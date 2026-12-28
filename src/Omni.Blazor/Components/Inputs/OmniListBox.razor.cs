@@ -84,7 +84,7 @@ public partial class OmniListBox<TValue> : IAsyncDisposable
 
     private async Task OnKey(KeyboardEventArgs e)
     {
-        if (Disabled || Items is null || e.AltKey || e.CtrlKey || e.MetaKey) return;
+        if (Disabled || Items is null || e.IsComposing || e.AltKey || e.CtrlKey || e.MetaKey) return;
         var arr = Options;
         if (arr.Count == 0) return;
 

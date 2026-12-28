@@ -1,5 +1,7 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.Web.Virtualization;
 using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 using Omni.Blazor.Utilities;
@@ -16,12 +18,23 @@ public partial class OmniSelect<TValue>
     private List<TValue> _items = [];
     private OmniItemsProvider<TValue>? _lastItemsProvider;
     private long _lastProviderVersion;
+    private (int PageSize, int Limit) _lastLimits;
     private bool _open;
     private bool _loading;
     private bool _suppressNextTriggerClick;
     private readonly ElementRegistration _triggerKeys = new();
     private ElementReference _trigger;
     private int _highlightedIndex;
+
+    private const int VirtualRowHeight = 36;
+    private bool IsVirtual => ItemsProvider is null && _items.Count > 200;
+
+    private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request)
+    {
+        var count = Math.Clamp(_items.Count - request.StartIndex, 0, request.Count);
+        return ValueTask.FromResult(new ItemsProviderResult<int>(
+            Enumerable.Range(request.StartIndex, count), _items.Count));
+    }
 
     private string OptionId(int index) => $"{_id}-option-{index}";
 
@@ -38,7 +51,7 @@ public partial class OmniSelect<TValue>
 
     private int _providerTotalCount;
     private string _typeBuffer = string.Empty;
-    private DateTime _lastTypeUtc = DateTime.MinValue;
+    private DateTimeOffset _lastTypeUtc;
     private Exception? _providerError;
     private long _providerVersion;
     private long _opening;
@@ -130,7 +143,8 @@ public partial class OmniSelect<TValue>
             ObserveTask(CloseAsync(), "OmniSelect.Close");
 
         if (!ReferenceEquals(_lastItemsProvider, ItemsProvider)
-            || _lastProviderVersion != ProviderVersion)
+            || _lastProviderVersion != ProviderVersion
+            || (ItemsProvider is not null && _lastLimits != (ProviderPageSize, MaxProviderItems)))
         {
             CancelProviderRequest();
             _items.Clear();
@@ -138,12 +152,16 @@ public partial class OmniSelect<TValue>
             _providerError = null;
             _lastItemsProvider = ItemsProvider;
             _lastProviderVersion = ProviderVersion;
+            _lastLimits = (ProviderPageSize, MaxProviderItems);
             _highlightedIndex = 0;
             if (_open && ItemsProvider is not null)
                 ObserveTask(LoadProviderPageAsync(append: false), "OmniSelect.RefreshSource");
         }
 
         if (ItemsProvider is not null) return;
+
+        var hasActive = _open && (uint)_highlightedIndex < (uint)_items.Count;
+        var activeValue = hasActive ? ValueOf(_items[_highlightedIndex]) : Value;
 
         // Refresh even when the parent mutated the same collection. Reuse only
         // an exact-size buffer so a small replacement never retains a large array.
@@ -156,6 +174,17 @@ public partial class OmniSelect<TValue>
         {
             _items = Items is null ? [] : [.. Items];
         }
+
+        if (_open) _highlightedIndex = IndexOfValue(activeValue);
+    }
+
+    private TValue? ValueOf(TValue item) => ValueSelector is null ? item : ValueSelector(item);
+
+    private int IndexOfValue(TValue? value)
+    {
+        if (value is null) return 0;
+        var index = _items.FindIndex(item => EqualityComparer<TValue>.Default.Equals(ValueOf(item), value));
+        return Math.Max(0, index);
     }
 
     private string RootCss => CssBuilder.Default("omni-input-group")
@@ -184,7 +213,7 @@ public partial class OmniSelect<TValue>
             if (Value is null) return null;
             foreach (var item in _items)
             {
-                var value = ValueSelector is not null ? ValueSelector(item) : item;
+                var value = ValueOf(item);
                 if (EqualityComparer<TValue>.Default.Equals(value, Value)) return TextOf(item);
             }
             return TextOf(Value);
@@ -223,6 +252,8 @@ public partial class OmniSelect<TValue>
     {
         if (Disabled || ReadOnly || _open || IsDisposed) return;
         if (ItemsProvider is not null) _items.Clear();
+        _highlightedIndex = IndexOfValue(Value);
+        _typeBuffer = string.Empty;
         var opening = ++_opening;
         var version = Volatile.Read(ref _providerVersion);
         _open = true;
@@ -319,7 +350,7 @@ public partial class OmniSelect<TValue>
                 if ((uint)_highlightedIndex < (uint)_items.Count)
                 {
                     var item = _items[_highlightedIndex];
-                    await SelectAsync(ValueSelector is not null ? ValueSelector(item) : item);
+                    await SelectAsync(ValueOf(item));
                 }
                 return;
             case "Escape":
@@ -336,12 +367,13 @@ public partial class OmniSelect<TValue>
 
     private void TypeAhead(string key)
     {
-        var now = DateTime.UtcNow;
+        var now = DateTimeOffset.UtcNow;
         if ((now - _lastTypeUtc).TotalMilliseconds > 700) _typeBuffer = string.Empty;
         _lastTypeUtc = now;
-        _typeBuffer += char.ToLowerInvariant(key[0]);
-        var match = _items.FindIndex(item => TextOf(item)
-            .StartsWith(_typeBuffer, StringComparison.OrdinalIgnoreCase));
+        _typeBuffer += key;
+        var compare = FormattingCulture.CompareInfo;
+        var match = _items.FindIndex(item => compare.IsPrefix(
+            TextOf(item), _typeBuffer, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace));
         if (match >= 0) _highlightedIndex = match;
     }
 
@@ -375,6 +407,7 @@ public partial class OmniSelect<TValue>
                 TimeSpan.Zero);
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
             _items.AddRange(page.Items);
+            if (!append) _highlightedIndex = IndexOfValue(Value);
             if (advance && _highlightedIndex == skip - 1 && _items.Count > skip)
                 _highlightedIndex = skip;
             _providerTotalCount = Math.Min(maxItems, page.TotalCount);

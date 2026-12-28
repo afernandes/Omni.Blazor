@@ -305,4 +305,68 @@ public class OmniSelectTests : TestContextBase
         Assert.Equal("false", cut.Find(".omni-select-trigger").GetAttribute("aria-expanded"));
         Assert.Empty(cut.FindAll(".omni-select-option"));
     }
+
+    [Fact]
+    public void Open_SelectedIdentifierSL01_HighlightsProjectedOptionAndTracksReplacement()
+    {
+        var items = new List<string> { "a:Ana", "b:Bia" };
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.Items, items)
+            .Add(c => c.ValueSelector, item => item?.Split(':')[0])
+            .Add(c => c.Value, "b"));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        Assert.Equal("b:Bia", cut.Find(".omni-active").TextContent.Trim());
+        items.RemoveAt(0);
+        cut.Render(p => p.Add(c => c.Items, items));
+        Assert.Equal(trigger.GetAttribute("aria-activedescendant"), cut.Find(".omni-active").Id);
+        trigger.KeyDown("Enter");
+        Assert.Equal("b", cut.Instance.Value);
+    }
+
+    [Fact]
+    public void Open_RepeatedNullValuesSL01_KeepsUniqueIdsAndNoSelection()
+    {
+        var cut = Render<OmniSelect<string?>>(p => p
+            .Add(c => c.Items, new string?[] { null, "A", "A" }));
+        cut.Find(".omni-select-trigger").Click();
+        Assert.Equal(3, cut.FindAll("[role=option]").Select(option => option.Id).Distinct().Count());
+        Assert.Empty(cut.FindAll("[aria-selected=true]"));
+    }
+
+    [Fact]
+    public void TypeAhead_AccentAndReopeningSL02_FindsNewPrefix()
+    {
+        var cut = Render<OmniSelect<string>>(p => p.Add(c => c.Items, new[] { "B", "Água", "C" }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        trigger.KeyDown("a");
+        Assert.Equal("Água", cut.Find(".omni-active").TextContent.Trim());
+        trigger.KeyDown("Escape");
+        trigger.Click();
+        trigger.KeyDown("c");
+        Assert.Equal("C", cut.Find(".omni-active").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Render_LowerLimitWhileOpenSL03_ReloadsBoundedPage()
+    {
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["a", "b"], 2))));
+        cut.Find(".omni-select-trigger").Click();
+        Assert.Equal(2, cut.FindAll("[role=option]").Count);
+        cut.Render(p => p.Add(c => c.MaxProviderItems, 1));
+        Assert.Single(cut.FindAll("[role=option]"));
+        Assert.Empty(cut.FindAll(".omni-select-load-more"));
+    }
+
+    [Fact]
+    public void Open_LargeSourceSL04_BoundsRenderedOptions()
+    {
+        var cut = Render<OmniSelect<int>>(p => p.Add(c => c.Items, Enumerable.Range(1, 1000).ToArray()));
+        cut.Find(".omni-select-trigger").Click();
+        var count = cut.FindAll("[role=option]").Count;
+        Assert.InRange(count, 1, 38);
+        Assert.Single(cut.FindAll("[role=listbox]"));
+    }
 }

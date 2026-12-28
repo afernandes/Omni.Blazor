@@ -2465,6 +2465,16 @@ button.omni-calendar-day.omni-calendar-day-range-hover-end {
   overflow-y: auto;
   animation: omni-fade-in 120ms ease-out;
 }
+// Virtualize measures the viewport before its first rows arrive. The global
+// reduced-motion duration must not interpolate spacer heights during a jump.
+.omni-select-panel[data-virtual-active] {
+  height: 280px;
+  overflow-anchor: none;
+  transition-property: none;
+
+  > [role="listbox"] > div { transition-property: none; }
+}
+
 button.omni-autocomplete-option,
 button.omni-select-option {
   display: flex; align-items: center; justify-content: space-between;

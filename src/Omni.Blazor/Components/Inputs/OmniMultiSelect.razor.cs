@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Omni.Blazor.Models;
@@ -53,8 +54,8 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 }
             })
             .Attach();
-        RegisterParameter<OmniItemsProvider<TValue>?>(nameof(ItemsProvider))
-            .WithParameter(() => ItemsProvider)
+        RegisterParameter<(OmniItemsProvider<TValue>?, int, int)>("SearchSource")
+            .WithParameter(() => (ItemsProvider, ProviderPageSize, MaxProviderItems))
             .WithChangeHandler(_ => RefreshSourceAsync())
             .Attach();
     }
@@ -165,8 +166,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             if (Items is null) return null;
             if (string.IsNullOrWhiteSpace(_searchText)) return Items;
             var search = _searchText.Trim();
-            return Items.Where(item => ItemText(item)
-                .Contains(search, StringComparison.OrdinalIgnoreCase));
+            var compare = FormattingCulture.CompareInfo;
+            return Items.Where(item => compare.IndexOf(
+                ItemText(item), search, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
         }
     }
 

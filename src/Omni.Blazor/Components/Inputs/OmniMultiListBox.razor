@@ -36,6 +36,7 @@
      @attributes="Attributes">
     @if (options.Count > 0)
     {
+        var selectedValues = Value?.ToHashSet();
         var idx = 0;
         @foreach (var item in options)
         {
@@ -47,7 +48,7 @@
             var icon = IconSelector is not null ? IconSelector(item) : null;
             var desc = DescriptionSelector is not null ? DescriptionSelector(item) : null;
             var itemDisabled = Disabled || (DisabledSelector is not null && DisabledSelector(item));
-            var selected = IsSelected(v);
+            var selected = v is not null && selectedValues?.Contains(v) == true;
             <div @key="(item, localIdx)" id="@OptionId(localIdx)"
                  class="@ItemCss(selected, itemDisabled, _focusedIndex == localIdx)"
                  role="option"

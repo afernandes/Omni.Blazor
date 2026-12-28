@@ -6,6 +6,7 @@
 
 <div @ref="_choiceRoot" class="@RootCss" style="@Style" @attributes="Attributes"
      aria-label="@((string?)null)" aria-labelledby="@((string?)null)">
+    @{ var selectedValues = Value?.Distinct().ToArray() ?? []; }
     <OmniPopover @ref="_popover" @key="(Disabled || ReadOnly)" Position="PopoverPosition.Bottom"
                  Width="@PopoverWidth"
                  Open="@_open"
@@ -29,13 +30,13 @@
                  @onkeydown="HandleTriggerKeyAsync"
                  @onclick:stopPropagation="@(Disabled || ReadOnly)">
                 <div class="omni-multiselect-chips">
-                    @if (Value is null || !Value.Any())
+                    @if (selectedValues.Length == 0)
                     {
                         <span class="omni-multiselect-placeholder">@Placeholder</span>
                     }
                     else
                     {
-                        @foreach (var value in Value)
+                        @foreach (var value in selectedValues)
                         {
                             var label = ItemTextFor(value);
                             <span @key="value" class="omni-multiselect-chip">
@@ -123,14 +124,14 @@
                     }
                 }
 
-                @if (ShowClearAll && !Disabled && !ReadOnly && Value?.Any() == true)
+                @if (ShowClearAll && !Disabled && !ReadOnly && selectedValues.Length > 0)
                 {
                     <div class="omni-multiselect-footer">
                         <button type="button"
                                 class="omni-multiselect-clear"
                                 @onclick="ClearAllAsync"
                                 @onclick:stopPropagation>
-                            Limpar seleção (@Value.Count())
+                            Limpar seleção (@selectedValues.Length)
                         </button>
                     </div>
                 }
