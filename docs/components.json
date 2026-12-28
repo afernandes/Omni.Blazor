@@ -16020,6 +16020,13 @@
           "summary": "Required mapping from an option to its display text."
         },
         {
+          "name": "ValueComparer",
+          "kind": "parameter",
+          "type": "IEqualityComparer<TItem>",
+          "required": false,
+          "summary": "Compares bound values for selection. Defaults to the type's equality comparer."
+        },
+        {
           "name": "Attributes",
           "kind": "parameter",
           "type": "IReadOnlyDictionary<string, object>",
@@ -18046,6 +18053,13 @@
           "summary": "Texto principal de cada item. Default = item.ToString()."
         },
         {
+          "name": "ValueComparer",
+          "kind": "parameter",
+          "type": "IEqualityComparer<TValue>",
+          "required": false,
+          "summary": "Compares bound values for selection. Defaults to the type's equality comparer."
+        },
+        {
           "name": "ValueSelector",
           "kind": "parameter",
           "type": "Func<TValue, TValue>",
@@ -18600,6 +18614,13 @@
           "summary": "Primary text per item. Default = item.ToString()."
         },
         {
+          "name": "ValueComparer",
+          "kind": "parameter",
+          "type": "IEqualityComparer<TValue>",
+          "required": false,
+          "summary": "Compares bound values for selection. Defaults to the type's equality comparer."
+        },
+        {
           "name": "ValueSelector",
           "kind": "parameter",
           "type": "Func<TValue, TValue>",
@@ -18870,6 +18891,13 @@
           "type": "Func<TValue, string>",
           "required": false,
           "summary": "Maps an option to primary text."
+        },
+        {
+          "name": "ValueComparer",
+          "kind": "parameter",
+          "type": "IEqualityComparer<TValue>",
+          "required": false,
+          "summary": "Compares bound values for selection. Defaults to the type's equality comparer."
         },
         {
           "name": "ValueSelector",
@@ -20873,6 +20901,13 @@
           "type": "Func<TValue, string>",
           "required": false,
           "summary": "Maps an option to display text."
+        },
+        {
+          "name": "ValueComparer",
+          "kind": "parameter",
+          "type": "IEqualityComparer<TValue>",
+          "required": false,
+          "summary": "Compares bound values for selection. Defaults to the type's equality comparer."
         },
         {
           "name": "ValueSelector",

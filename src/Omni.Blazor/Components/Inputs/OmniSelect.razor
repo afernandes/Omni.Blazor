@@ -68,7 +68,7 @@
                     {
                         var item = _items[index];
                         var value = ValueOf(item);
-                        var selected = Value is not null && EqualityComparer<TValue>.Default.Equals(Value, value);
+                        var selected = Value is not null && Comparer.Equals(Value, value);
                         var active = index == _highlightedIndex;
                         return @<button @key="(item, index)"
                                 aria-posinset="@(IsVirtual ? index + 1 : null)"

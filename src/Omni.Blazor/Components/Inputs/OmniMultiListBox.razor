@@ -41,7 +41,7 @@
      @attributes="Attributes">
     @if (options.Count > 0)
     {
-        var selectedValues = Value?.ToHashSet();
+        var selectedValues = Value?.ToHashSet(Comparer);
         RenderFragment<int> option = localIdx =>
         {
             var item = options[localIdx];

@@ -7,6 +7,11 @@ namespace Omni.Blazor.Components;
 
 public partial class OmniMultiListBox<TValue> : IAsyncDisposable
 {
+    /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
+    [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
+
+    private IEqualityComparer<TValue> Comparer => ValueComparer ?? EqualityComparer<TValue>.Default;
+
     [Inject] private IOmniInputsJsModule Inputs { get; set; } = default!;
     private readonly ElementRegistration _keys = new();
     private ElementReference _choiceRoot;
@@ -69,9 +74,9 @@ public partial class OmniMultiListBox<TValue> : IAsyncDisposable
 
     private Task ToggleVisibleAsync()
     {
-        var visible = new HashSet<TValue>();
+        var visible = new HashSet<TValue>(Comparer);
         var next = Value?.ToList() ?? [];
-        var selected = next.ToHashSet();
+        var selected = next.ToHashSet(Comparer);
         var originalCount = next.Count;
         foreach (var item in Options)
         {
@@ -99,8 +104,8 @@ public partial class OmniMultiListBox<TValue> : IAsyncDisposable
         // comparer, which is reference equality for a collection, so mutating in place
         // would be seen as "unchanged" and never notify.
         var list = Value?.ToList() ?? new List<TValue>();
-        if (list.Any(x => EqualityComparer<TValue>.Default.Equals(x, v)))
-            list.RemoveAll(x => EqualityComparer<TValue>.Default.Equals(x, v));
+        if (list.Any(x => Comparer.Equals(x, v)))
+            list.RemoveAll(x => Comparer.Equals(x, v));
         else
             list.Add(v);
         return SetValueAsync(list);

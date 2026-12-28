@@ -369,4 +369,23 @@ public class OmniSelectTests : TestContextBase
         Assert.InRange(count, 1, 38);
         Assert.Single(cut.FindAll("[role=listbox]"));
     }
+
+    [Fact]
+    public void Open_RehydratedObjectsSL09_UsesLogicalIdentityWithoutRepublishing()
+    {
+        var changes = 0;
+        var current = new Uri("https://example.org/old");
+        var cut = Render<OmniSelect<Uri>>(p => p
+            .Add(c => c.Items, new[] { new Uri("https://other.org/"), new Uri("https://example.org/new") })
+            .Add(c => c.Value, current)
+            .Add(c => c.ValueComparer, EqualityComparer<Uri>.Create(
+                (x, y) => x?.Host == y?.Host, x => x.Host.GetHashCode()))
+            .Add(c => c.ValueChanged, _ => changes++));
+        var trigger = cut.Find(".omni-select-trigger");
+        Assert.Contains("/new", trigger.TextContent);
+        trigger.Click();
+        cut.Find(".omni-active[aria-selected=true]").Click();
+        Assert.Same(current, cut.Instance.Value);
+        Assert.Equal(0, changes);
+    }
 }

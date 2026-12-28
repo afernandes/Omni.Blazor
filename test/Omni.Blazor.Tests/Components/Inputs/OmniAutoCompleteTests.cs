@@ -468,4 +468,16 @@ public class OmniAutoCompleteTests : TestContextBase
         input.Input("1000");
         Assert.Equal("Item 1000", Assert.Single(cut.FindAll("[role=option]")).TextContent.Trim());
     }
+
+    [Fact]
+    public void Input_EquivalentSuggestionSL09_PreservesBoundIdentity()
+    {
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.Items, new[] { "ANA" })
+            .Add(c => c.Value, "Ana")
+            .Add(c => c.ValueComparer, StringComparer.OrdinalIgnoreCase));
+        cut.Find("input").Input("an");
+        cut.Find("[role=option][aria-selected=true]").Click();
+        Assert.Equal("Ana", cut.Instance.Value);
+    }
 }

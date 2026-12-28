@@ -6,7 +6,7 @@
 
 <div @ref="_choiceRoot" class="@RootCss" style="@Style" @attributes="Attributes"
      aria-label="@((string?)null)" aria-labelledby="@((string?)null)">
-    @{ var selectedValues = Value?.Distinct().ToArray() ?? []; }
+    @{ var selectedValues = Value?.Distinct(Comparer).ToArray() ?? []; }
     <OmniPopover @ref="_popover" @key="(Disabled || ReadOnly)" Position="PopoverPosition.Bottom"
                  Width="@PopoverWidth"
                  Open="@_open"
@@ -102,6 +102,7 @@
                                  aria-labelledby="@(Attributes?.GetValueOrDefault("aria-labelledby"))"
                                  Value="@(Value ?? Array.Empty<TValue>())"
                                  ValueChanged="OnListChangedAsync"
+                                 ValueComparer="@ValueComparer"
                                  ValueSelector="@ValueSelector"
                                  TextSelector="@TextSelector"
                                  DescriptionSelector="@DescriptionSelector"

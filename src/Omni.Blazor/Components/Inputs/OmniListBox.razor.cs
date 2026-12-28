@@ -7,6 +7,13 @@ namespace Omni.Blazor.Components;
 
 public partial class OmniListBox<TValue> : IAsyncDisposable
 {
+    /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
+    [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
+
+    private IEqualityComparer<TValue> Comparer => ValueComparer ?? EqualityComparer<TValue>.Default;
+
+    protected override bool IsSameValue(TValue? current, TValue? next) => Comparer.Equals(current, next);
+
     [Inject] private IOmniInputsJsModule Inputs { get; set; } = default!;
     private readonly ElementRegistration _keys = new();
     private ElementReference _choiceRoot;
@@ -69,7 +76,7 @@ public partial class OmniListBox<TValue> : IAsyncDisposable
             .Build();
 
     private bool IsSelected(TValue? v) =>
-        v is not null && EqualityComparer<TValue>.Default.Equals(Value, v);
+        v is not null && Comparer.Equals(Value, v);
 
     private async Task OnItemClickAsync(TValue? v, bool itemDisabled, int idx)
     {
@@ -80,7 +87,7 @@ public partial class OmniListBox<TValue> : IAsyncDisposable
 
     // SetValueAsync (de FormComponent) integra com EditContext + Validation.
     private Task SelectAsync(TValue v) =>
-        EqualityComparer<TValue>.Default.Equals(Value, v) ? Task.CompletedTask : SetValueAsync(v);
+        Comparer.Equals(Value, v) ? Task.CompletedTask : SetValueAsync(v);
 
     private async Task OnKey(KeyboardEventArgs e)
     {

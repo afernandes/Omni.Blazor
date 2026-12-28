@@ -11,6 +11,13 @@ namespace Omni.Blazor.Components;
 /// <summary>Single-choice select with bounded local or cancellable server-side options.</summary>
 public partial class OmniSelect<TValue>
 {
+    /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
+    [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
+
+    private IEqualityComparer<TValue> Comparer => ValueComparer ?? EqualityComparer<TValue>.Default;
+
+    protected override bool IsSameValue(TValue? current, TValue? next) => Comparer.Equals(current, next);
+
     private readonly string _id = $"sel-{Guid.NewGuid():N}";
     private readonly ItemsProviderCoordinator<TValue> _providerCoordinator = new();
     private DotNetObjectReference<OmniSelect<TValue>>? _dotnetReference;
@@ -178,7 +185,7 @@ public partial class OmniSelect<TValue>
     private int IndexOfValue(TValue? value)
     {
         if (value is null) return 0;
-        var index = _items.FindIndex(item => EqualityComparer<TValue>.Default.Equals(ValueOf(item), value));
+        var index = _items.FindIndex(item => Comparer.Equals(ValueOf(item), value));
         return Math.Max(0, index);
     }
 
@@ -209,7 +216,7 @@ public partial class OmniSelect<TValue>
             foreach (var item in _items)
             {
                 var value = ValueOf(item);
-                if (EqualityComparer<TValue>.Default.Equals(value, Value)) return TextOf(item);
+                if (Comparer.Equals(value, Value)) return TextOf(item);
             }
             return TextOf(Value);
         }

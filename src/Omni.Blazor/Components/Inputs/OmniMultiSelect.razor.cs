@@ -10,6 +10,11 @@ namespace Omni.Blazor.Components;
 /// <summary>Multiple selection with chips and bounded local or cancellable server-side options.</summary>
 public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 {
+    /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
+    [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
+
+    private IEqualityComparer<TValue> Comparer => ValueComparer ?? EqualityComparer<TValue>.Default;
+
     [Inject] private IOmniInputsJsModule Inputs { get; set; } = default!;
     private readonly ElementRegistration _keys = new();
     private ElementReference _choiceRoot;
@@ -183,7 +188,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             foreach (var item in source)
             {
                 var selectedValue = ValueSelector is not null ? ValueSelector(item) : item;
-                if (EqualityComparer<TValue>.Default.Equals(selectedValue, value))
+                if (Comparer.Equals(selectedValue, value))
                     return ItemText(item);
             }
         }
@@ -225,7 +230,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     private Task RemoveAsync(TValue value)
     {
-        var next = Value?.Where(item => !EqualityComparer<TValue>.Default.Equals(item, value)).ToArray()
+        var next = Value?.Where(item => !Comparer.Equals(item, value)).ToArray()
             ?? [];
         return OnListChangedAsync(next);
     }

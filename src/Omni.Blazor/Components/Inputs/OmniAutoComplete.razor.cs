@@ -12,6 +12,13 @@ namespace Omni.Blazor.Components;
 /// <summary>Search-as-you-type selection with bounded local or cancellable server-side data.</summary>
 public partial class OmniAutoComplete<TItem>
 {
+    /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
+    [Parameter] public IEqualityComparer<TItem>? ValueComparer { get; set; }
+
+    private IEqualityComparer<TItem> Comparer => ValueComparer ?? EqualityComparer<TItem>.Default;
+
+    protected override bool IsSameValue(TItem? current, TItem? next) => Comparer.Equals(current, next);
+
     private readonly string _id = $"ac-{Guid.NewGuid():N}";
     private readonly ItemsProviderCoordinator<TItem> _providerCoordinator = new();
     private readonly ParameterState<TItem?> _valueState;

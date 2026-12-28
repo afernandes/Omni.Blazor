@@ -214,10 +214,14 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
         CancelSafely(validation);
     }
 
+    /// <summary>Determines whether a user edit commits a different bound value.</summary>
+    protected virtual bool IsSameValue(TValue? current, TValue? next) =>
+        EqualityComparer<TValue>.Default.Equals(current, next);
+
     /// <summary>Atualiza o valor + notifica EditContext + dispara <see cref="Validation"/> per-input.</summary>
     protected async Task SetValueAsync(TValue? value)
     {
-        if (EqualityComparer<TValue?>.Default.Equals(Value, value)) return;
+        if (IsSameValue(Value, value)) return;
 
         InvalidateValue();
         Value = value;

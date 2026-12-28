@@ -334,4 +334,17 @@ public class OmniMultiSelectTests : TestContextBase
         list.KeyDown("Enter");
         Assert.Equal([1000], cut.Instance.Value);
     }
+
+    [Fact]
+    public void Toggle_EquivalentValuesSL09_MatchesChipsAndOptions()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "ana", "bia" })
+            .Add(c => c.Value, new[] { "Ana", "ANA" })
+            .Add(c => c.ValueComparer, StringComparer.OrdinalIgnoreCase));
+        Assert.Single(cut.FindAll(".omni-multiselect-chip"));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("[role=option][aria-selected=true]").Click();
+        Assert.Empty(cut.Instance.Value!);
+    }
 }

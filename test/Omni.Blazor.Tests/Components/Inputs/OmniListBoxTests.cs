@@ -123,4 +123,15 @@ public class OmniListBoxTests : TestContextBase
         list.KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter", IsComposing = true });
         Assert.Null(cut.Instance.Value);
     }
+
+    [Fact]
+    public void Click_EquivalentChoiceSL09_PreservesBoundIdentity()
+    {
+        var cut = Render<OmniListBox<string>>(p => p
+            .Add(c => c.Items, new[] { "ANA" })
+            .Add(c => c.Value, "Ana")
+            .Add(c => c.ValueComparer, StringComparer.OrdinalIgnoreCase));
+        cut.Find("[role=option][aria-selected=true]").Click();
+        Assert.Equal("Ana", cut.Instance.Value);
+    }
 }
