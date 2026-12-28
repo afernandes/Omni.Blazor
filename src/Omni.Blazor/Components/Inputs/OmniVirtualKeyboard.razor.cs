@@ -53,7 +53,7 @@ public partial class OmniVirtualKeyboard
             .WithParameter(() => FormattingCulture.NumberFormat.NumberDecimalSeparator)
             .WithChangeHandler(() =>
             {
-                if (Layout is null && Type is VirtualKeyboardType.Decimal or VirtualKeyboardType.Combined)
+                if (Layout is null && Type is VirtualKeyboardType.Decimal or VirtualKeyboardType.Combined or VirtualKeyboardType.Quantity)
                     ResolveLayout();
             })
             .Attach();
@@ -73,6 +73,7 @@ public partial class OmniVirtualKeyboard
         _layout = Layout ?? Type switch
         {
             VirtualKeyboardType.Decimal => VirtualKeyboardLayouts.DecimalPad(FormattingCulture.NumberFormat.NumberDecimalSeparator),
+            VirtualKeyboardType.Quantity => VirtualKeyboardLayouts.Quantity(FormattingCulture.NumberFormat.NumberDecimalSeparator),
             VirtualKeyboardType.Combined => VirtualKeyboardLayouts.Combined(FormattingCulture.NumberFormat.NumberDecimalSeparator),
             _ => VirtualKeyboardLayouts.For(Type)
         };

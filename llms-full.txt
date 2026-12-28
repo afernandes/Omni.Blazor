@@ -2713,7 +2713,7 @@ Parameters:
 - `AriaLabel`: string — Accessible name of the keyboard as a whole. Defaults to the localized text.
 - `Layout`: VirtualKeyboardLayout — A layout of your own. Takes precedence over Type.
 - `MaxLength`: int — Stop accepting characters past this length. Null (default) means no limit.
-- `Type`: VirtualKeyboardType {Standard | Numeric | Email | Decimal | Qwertz | Azerty | Combined} = Standard — Which built-in layout to draw. Ignored when Layout is set.
+- `Type`: VirtualKeyboardType {Standard | Numeric | Email | Decimal | Qwertz | Azerty | Combined | Barcode | Quantity} = Standard — Which built-in layout to draw. Ignored when Layout is set.
 Events:
 - `OnEnter`: EventCallback — Raised when an Enter key is pressed. The value is left untouched.
 - `OnKeyPress`: EventCallback<VirtualKeyboardKeyEventArgs> — Raised for every key press, after the value has been updated.
@@ -2730,7 +2730,7 @@ Parameters:
 - `RepeatOnHold`: bool = false — Allow holding a character, space, Backspace or cursor key to repeat it. Off by default.
 - `ShowEditingKeys`: bool = false — Show Caps Lock, cursor movement and previous/next field keys.
 - `SuppressNativeKeyboard`: bool = false — Request inputmode="none" on eligible fields while mounted. The browser decides whether to hide its keyboard.
-- `Type`: VirtualKeyboardType {Standard | Numeric | Email | Decimal | Qwertz | Azerty | Combined} = Standard — Default keyboard for text fields.
+- `Type`: VirtualKeyboardType {Standard | Numeric | Email | Decimal | Qwertz | Azerty | Combined | Barcode | Quantity} = Standard — Default keyboard for text fields.
 
 ## Layout
 

@@ -22,7 +22,13 @@ public enum VirtualKeyboardType
     Azerty,
 
     /// <summary>Standard keyboard with a separate decimal pad.</summary>
-    Combined
+    Combined,
+
+    /// <summary>Digit pad for product identifiers with double and triple zero shortcuts and Clear.</summary>
+    Barcode,
+
+    /// <summary>Quantity pad with a localized decimal separator, double and triple zeros and Clear.</summary>
+    Quantity
 }
 
 /// <summary>

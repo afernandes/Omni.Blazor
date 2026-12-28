@@ -189,5 +189,14 @@
                 <VirtualKeyboardIntegration />
             }
         </ShowcaseSection>
+        <ShowcaseSection Title="LEITURA NO PDV"
+                         Description="Digite o código ou use um leitor em modo teclado. Enter confirma a leitura e mantém os zeros iniciais.">
+            <OmniButton Text="@(_terminalOpen ? "Fechar terminal" : "Abrir terminal")"
+                        OnClick="@(() => _terminalOpen = !_terminalOpen)" />
+            @if (_terminalOpen)
+            {
+                <VirtualKeyboardTerminal />
+            }
+        </ShowcaseSection>
     </ChildContent>
 </ShowcasePage>
