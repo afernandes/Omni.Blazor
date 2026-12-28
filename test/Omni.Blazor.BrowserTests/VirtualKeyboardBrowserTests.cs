@@ -1,3 +1,4 @@
+using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -61,11 +62,11 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await scope.Locator("[data-vk-pad=decimal] [data-vk-text='2']").ClickAsync();
         var mask = scope.Locator("[data-omni-mask]");
         await mask.FocusAsync();
-        await Expect(scope.Locator("output")).ToContainTextAsync("2 |");
+        await Expect(scope.Locator("[data-vk-result]")).ToContainTextAsync("2 |");
         foreach (char digit in "0123")
             await scope.Locator($"[data-vk-text='{digit}']:visible").ClickAsync();
         await Expect(mask).ToHaveValueAsync("01-23");
-        await Expect(scope.Locator("output")).ToContainTextAsync("0123");
+        await Expect(scope.Locator("[data-vk-result]")).ToContainTextAsync("0123");
     }
 
     [Fact]
@@ -81,6 +82,15 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await field.PressAsync("Escape");
         await Expect(panel).ToBeHiddenAsync();
         await Expect(field).ToBeFocusedAsync();
+        await field.EvaluateAsync("""
+            async input => {
+                const sibling = document.createElement('span');
+                input.after(sibling);
+                await new Promise(requestAnimationFrame);
+                sibling.remove();
+            }
+            """);
+        await Expect(panel).ToBeHiddenAsync();
         await field.ClickAsync();
         await panel.Locator("[data-vk-action=Close]").ClickAsync();
         await Expect(panel).ToBeHiddenAsync();
@@ -185,5 +195,194 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await field.FocusAsync();
         await rows.Nth(1).Locator("button").First.ClickAsync();
         await Expect(field).ToHaveValueAsync("1a");
+    }
+
+    [Theory]
+    [InlineData("Abrir diálogo")]
+    [InlineData("Abrir painel lateral")]
+    public async Task Escape_NestedPopover_ClosesKeyboardBeforeParent(string trigger)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = (await OpenAsync(context)).Page;
+        await page.GetByRole(AriaRole.Button, new() { Name = trigger, Exact = true }).ClickAsync();
+        var field = page.GetByPlaceholder("Referência", new() { Exact = true });
+        await field.ClickAsync();
+        var panel = page.Locator(".omni-vkb-panel[data-open]");
+        await Expect(panel).ToBeVisibleAsync();
+        await panel.Locator("[data-vk-text=a]:visible").ClickAsync();
+        await field.PressAsync("Escape");
+        await Expect(panel).ToHaveCountAsync(0);
+        await Expect(field).ToBeFocusedAsync();
+        await page.GetByText("Adicionar detalhe", new() { Exact = true }).ClickAsync();
+        var detail = page.GetByPlaceholder("Detalhe", new() { Exact = true });
+        await detail.ClickAsync();
+        await panel.Locator("[data-vk-text=b]:visible").ClickAsync();
+        await detail.PressAsync("Escape");
+        await Expect(panel).ToHaveCountAsync(0);
+        await Expect(detail).ToHaveValueAsync("b");
+        await detail.PressAsync("Escape");
+        await Expect(detail).ToBeHiddenAsync();
+        await Expect(field).ToHaveValueAsync("a");
+    }
+
+    [Fact]
+    public async Task Suppression_Toggle_RestoresModeAndKeepsDecimalPad()
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true);
+        var scope = await OpenAsync(context);
+        var number = scope.Locator(".omni-numeric-input");
+        var toggle = scope.Page.GetByText("Solicitar ocultação do teclado nativo", new() { Exact = true });
+        await Expect(number).ToHaveAttributeAsync("inputmode", "decimal");
+        await toggle.ClickAsync();
+        await Expect(number).ToHaveAttributeAsync("inputmode", "none");
+        await number.FocusAsync();
+        await Expect(scope.Locator("[data-vk-pad=decimal]")).ToBeVisibleAsync();
+        await Expect(scope.Page.Locator(".omni-vkb-scope").Nth(1).Locator("input"))
+            .Not.ToHaveAttributeAsync("inputmode", "none");
+        await toggle.ClickAsync();
+        await Expect(number).ToHaveAttributeAsync("inputmode", "decimal");
+    }
+
+    [Fact]
+    public async Task Press_RapidEdits_DeliversOrderedTextAndOnlyOneInputPerKey()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var scope = await OpenAsync(context);
+        var field = scope.Locator("input").First;
+        await field.FocusAsync();
+        const string text = "abc123abc123abc123";
+        var edits = await scope.EvaluateAsync<int>("""
+            (root, text) => {
+                let count = 0;
+                const onInput = () => count++;
+                root.addEventListener('input', onInput);
+                try {
+                    for (const ch of text)
+                        root.querySelector('[data-vk-pad=text] [data-vk-text="' + ch + '"]').click();
+                    return count;
+                } finally {
+                    root.removeEventListener('input', onInput);
+                }
+            }
+            """, text);
+        Assert.Equal(text.Length, edits);
+        await Expect(scope.Locator("[data-vk-name]")).ToHaveTextAsync(text);
+        await Expect(field).ToHaveValueAsync(text);
+    }
+
+    [Fact]
+    public async Task Hold_Backspace_RepeatsAndStopsOnReleaseWithoutExtraClick()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var scope = await OpenAsync(context);
+        var field = scope.Locator("input").First;
+        await field.FillAsync("abcdefghijklmnopqrst");
+        var key = scope.Locator("[data-vk-action=Backspace]:visible");
+        await key.HoverAsync();
+        await scope.Page.Mouse.DownAsync();
+        try
+        {
+            await scope.Page.WaitForFunctionAsync("el => el.value.length <= 18", await field.ElementHandleAsync());
+            await field.EvaluateAsync("""
+                el => window.addEventListener('pointerup', () => el.dataset.released = el.value, { once: true })
+                """);
+        }
+        finally
+        {
+            await scope.Page.Mouse.UpAsync();
+        }
+        var released = await field.GetAttributeAsync("data-released");
+        Assert.False(string.IsNullOrEmpty(released));
+        await Expect(scope.Locator("[data-vk-name]")).ToHaveTextAsync(released!);
+        await key.ClickAsync();
+        await Expect(field).ToHaveValueAsync(released![..^1]);
+    }
+
+    [Fact]
+    public async Task EditingKeys_CapsArrowsAndTab_RespectGraphemesAndFieldBoundaries()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var scope = await OpenAsync(context);
+        var field = scope.Locator("input").First;
+        var caps = scope.Locator("[data-vk-action=Caps]");
+        await field.FillAsync("a👩‍💻");
+        await scope.Locator("[data-vk-action=Left]").ClickAsync();
+        await caps.ClickAsync();
+        await Expect(caps).ToHaveAttributeAsync("aria-pressed", "true");
+        await scope.Locator("[data-vk-text=b]:visible").ClickAsync();
+        await scope.Locator("[data-vk-action=Right]").ClickAsync();
+        await scope.Locator("[data-vk-text=c]:visible").ClickAsync();
+        await Expect(field).ToHaveValueAsync("aB👩‍💻C");
+        await scope.Locator("[data-vk-action=Next]").ClickAsync();
+        await Expect(scope.Locator("textarea")).ToBeFocusedAsync();
+        await Expect(caps).ToHaveAttributeAsync("aria-pressed", "false");
+        await scope.Locator("[data-vk-action=Previous]").ClickAsync();
+        await Expect(field).ToBeFocusedAsync();
+    }
+
+    [Theory]
+    [InlineData("light", "ltr")]
+    [InlineData("dark", "rtl")]
+    public async Task Panel_ThemesDensitiesAndDirection_PreservesContrastFocusAndKeyBounds(string theme, string direction)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 1024, height: 960);
+        var scope = await OpenAsync(context);
+        var panel = scope.Locator(".omni-vkb-panel");
+        var field = scope.Locator("input").First;
+        await field.FillAsync("abc");
+        await scope.EvaluateAsync("""
+            (el, args) => {
+                document.documentElement.dataset.theme = args.theme;
+                el.dir = args.direction;
+            }
+            """, new { theme, direction });
+        var arrow = direction == "rtl" ? "Right" : "Left";
+        await scope.Locator($"[data-vk-action={arrow}]").ClickAsync();
+        Assert.Equal(2, await field.EvaluateAsync<int>("el => el.selectionStart"));
+        var caps = scope.Locator("[data-vk-action=Caps]");
+        await caps.PressAsync("Space");
+        await Expect(caps).ToBeFocusedAsync();
+        await Expect(caps).ToHaveAttributeAsync("aria-pressed", "true");
+        foreach (var density in new[] { "compact", "comfortable", "spacious" })
+        {
+            await panel.EvaluateAsync("(_, density) => document.documentElement.dataset.density = density", density);
+            await BrowserFixture.PositionControlAsync(caps);
+            await Expect(panel).ToHaveCSSAsync("direction", direction);
+            var clipped = await panel.Locator("button:visible").EvaluateAllAsync<string[]>("""
+                keys => keys.filter(key => {
+                    const r = key.getBoundingClientRect();
+                    return r.width < 24 || r.height < 44 || r.left < 0 || r.right > innerWidth ||
+                        key.scrollWidth > key.clientWidth + 1;
+                }).map(key => key.textContent)
+                """);
+            Assert.Empty(clipped);
+            if (Environment.GetEnvironmentVariable("OMNI_VK_SCREENSHOTS") is { Length: > 0 } folder)
+                await panel.ScreenshotAsync(new() { Path = Path.Combine(folder, $"{theme}-{direction}-{density}.png") });
+        }
+        var row = panel.Locator("[data-vk-pad=text] .omni-vkb-row").Nth(1);
+        await Expect(row).ToHaveCSSAsync("direction", "ltr");
+        Assert.True(await row.EvaluateAsync<bool>(
+            "el => el.firstElementChild.getBoundingClientRect().x < el.lastElementChild.getBoundingClientRect().x"));
+        var report = await panel.RunAxe();
+        Assert.Empty(report.Violations.Select(rule => rule.Id));
+    }
+
+    [Fact]
+    public async Task Hold_CancelledBeforeDelay_LeavesBothFieldsUntouched()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var scope = await OpenAsync(context);
+        var field = scope.Locator("input").First;
+        await field.FillAsync("abc");
+        await scope.Locator("[data-vk-action=Backspace]:visible").EvaluateAsync("""
+            async key => {
+                const init = { bubbles: true, pointerId: 8, isPrimary: true, button: 0 };
+                key.dispatchEvent(new PointerEvent('pointerdown', init));
+                key.dispatchEvent(new PointerEvent('pointercancel', init));
+                await new Promise(resolve => setTimeout(resolve, 650));
+            }
+            """);
+        await Expect(field).ToHaveValueAsync("abc");
+        await Expect(scope.Locator("textarea")).ToHaveValueAsync("");
     }
 }

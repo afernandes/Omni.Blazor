@@ -22955,6 +22955,30 @@
           "summary": "Inline is always visible. Other placements open when an editable field receives focus."
         },
         {
+          "name": "RepeatOnHold",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Allow holding a character, space, Backspace or cursor key to repeat it. Off by default."
+        },
+        {
+          "name": "ShowEditingKeys",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Show Caps Lock, cursor movement and previous/next field keys."
+        },
+        {
+          "name": "SuppressNativeKeyboard",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Request inputmode=\"none\" on eligible fields while mounted. The browser decides whether to hide its keyboard."
+        },
+        {
           "name": "Type",
           "kind": "parameter",
           "type": "VirtualKeyboardType",

@@ -121,12 +121,13 @@
             </div>
         </ShowcaseSection>
         <ShowcaseSection Title="TECLADO COMPARTILHADO"
-                         Description="Escolha um campo e edite no cursor. Em observações, Enter insere uma nova linha."
+                         Description="Edite no cursor, use ⇪ para maiúsculas e ⇤ ou ⇥ para trocar de campo. Mantenha uma tecla pressionada para repetir. Em observações, Enter insere uma nova linha."
                          Code="@(@"<OmniVirtualKeyboardScope>
     <OmniTextBox @bind-Value=""nome"" />
     <OmniTextArea @bind-Value=""notas"" />
 </OmniVirtualKeyboardScope>")">
-            <OmniVirtualKeyboardScope Class="vkb-demo">
+            <OmniSwitch Label="Solicitar ocultação do teclado nativo" @bind-Value="_suppressNative" />
+            <OmniVirtualKeyboardScope Class="vkb-demo" RepeatOnHold="true" ShowEditingKeys="true" SuppressNativeKeyboard="_suppressNative">
                 <OmniTextBox @bind-Value="_nome" aria-label="Nome" Placeholder="Nome" />
                 <OmniTextArea @bind-Value="_notas" aria-label="Observações" Placeholder="Observações" />
                 <label class="omni-visually-hidden" for="vk-password">Senha de exemplo</label>
@@ -134,6 +135,7 @@
                 <label for="vk-quantity">Quantidade</label>
                 <OmniNumeric InputId="vk-quantity" TValue="decimal" @bind-Value="_quantidade" />
                 <OmniMaskedTextBox Mask="99-99" @bind-Value="_codigo" aria-label="Código" Placeholder="00-00" />
+                <output data-vk-name aria-label="Nome recebido">@_nome</output>
                 <output data-vk-result>@_quantidade | @_codigo</output>
             </OmniVirtualKeyboardScope>
         </ShowcaseSection>
@@ -159,6 +161,21 @@
             <OmniVirtualKeyboardScope Type="_layout" Placement="_position" AutoLayout="false">
                 <OmniTextBox @bind-Value="_texto" aria-label="Teste de layout" Placeholder="Experimente o teclado" />
             </OmniVirtualKeyboardScope>
+        </ShowcaseSection>
+        <ShowcaseSection Title="TECLADO EM SOBREPOSIÇÕES"
+                         Description="Edite uma referência e abra o detalhe. Escape fecha primeiro o teclado."
+                         Code="@(@"<OmniVirtualKeyboardScope Placement=""VirtualKeyboardPlacement.Auto"">
+    <OmniTextBox @bind-Value=""referencia"" />
+</OmniVirtualKeyboardScope>")">
+            <OmniButton Text="Abrir diálogo" OnClick="OpenKeyboardDialogAsync" />
+            <OmniButton Text="Abrir painel lateral" OnClick="@(() => _drawerOpen = true)" />
+            @if (_drawerOpen)
+            {
+                <OmniDrawer Variant="DrawerVariant.Temporary" @bind-Open="_drawerOpen" Width="320px">
+                    <VirtualKeyboardOverlay />
+                    <OmniButton Text="Fechar painel lateral" OnClick="@(() => _drawerOpen = false)" />
+                </OmniDrawer>
+            }
         </ShowcaseSection>
     </ChildContent>
 </ShowcasePage>

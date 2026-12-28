@@ -78,8 +78,51 @@ export function mountVirtualKeyboard(root) {
     panel.style.top = Math.max(y + 6, Math.min(top, y + height - h - 6)) + 'px';
   }
 
+  let hold;
+  let repeatedKey;
+
+  function stopRepeat() {
+    if (!hold) return;
+    clearTimeout(hold.timer);
+    hold.events.abort();
+    hold = null;
+  }
+
+  function startRepeat(e, key) {
+    stopRepeat();
+    repeatedKey = null;
+    if (root.dataset.vkRepeat !== 'true' || e.button !== 0 || !e.isPrimary ||
+        !['Character', 'Space', 'Backspace', 'Left', 'Right'].includes(key.dataset.vkAction)) return;
+    const events = new AbortController();
+    const opts = { signal: events.signal, capture: true };
+    if (!hadTarget && panel.dataset.placement === 'Inline')
+      activate(Array.from(root.querySelectorAll('input,textarea')).find(eligible));
+    const target = field;
+    if (!eligible(target)) return;
+    const tick = () => {
+      if (field !== target || !eligible(target) || !panel.contains(key) || key.disabled ||
+          !key.getClientRects().length || root.dataset.vkRepeat !== 'true') return stopRepeat();
+      repeatedKey = key;
+      press({ target: key, detail: 1 });
+      if (!events.signal.aborted) hold.timer = setTimeout(tick, 90);
+    };
+    hold = { events, timer: setTimeout(tick, 500) };
+    const released = event => {
+      if (event.pointerId === e.pointerId) stopRepeat();
+    };
+    window.addEventListener('pointerup', released, opts);
+    window.addEventListener('pointercancel', released, opts);
+    window.addEventListener('blur', stopRepeat, opts);
+    document.addEventListener('visibilitychange', stopRepeat, opts);
+    window.addEventListener('pointermove', event => {
+      if (event.pointerId === e.pointerId && !key.contains(document.elementFromPoint(event.clientX, event.clientY)))
+        stopRepeat();
+    }, opts);
+  }
+
   function close(restore = false) {
     if (!floating) return;
+    stopRepeat();
     floating.abort();
     floating = null;
     commit();
@@ -113,8 +156,10 @@ export function mountVirtualKeyboard(root) {
       };
       document.addEventListener('pointerdown', outside, { ...opts, capture: true });
       document.addEventListener('focusin', outside, opts);
-      document.addEventListener('keydown', e => {
-        if (e.key !== 'Escape') return;
+      // Handle the innermost panel before the document-level overlay registry.
+      window.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented ||
+            (e.target !== field && !panel.contains(e.target))) return;
         e.preventDefault();
         e.stopPropagation();
         close(true);
@@ -132,19 +177,51 @@ export function mountVirtualKeyboard(root) {
     field.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  function eligible(el) {
+  // Set inputmode before focus. Keep the author's mode for pad selection and disposal.
+  const originalModes = new Map();
+
+  function restoreMode(el, mode) {
+    if (el.getAttribute('inputmode') !== 'none') return;
+    if (mode === null) el.removeAttribute('inputmode');
+    else el.setAttribute('inputmode', mode);
+  }
+
+  function syncModes() {
+    const suppress = root.dataset.vkSuppress === 'true';
+    for (const [el, mode] of originalModes) {
+      if (!suppress || !acceptsInput(el) || !root.contains(el)) {
+        restoreMode(el, mode);
+        originalModes.delete(el);
+      }
+    }
+    if (!suppress) return;
+    for (const el of root.querySelectorAll('input,textarea')) {
+      if (!acceptsInput(el) || el.inputMode === 'none') continue;
+      originalModes.set(el, el.getAttribute('inputmode'));
+      el.inputMode = 'none';
+    }
+  }
+
+  function acceptsInput(el) {
     return el?.matches('textarea,input') && el.closest(scope) === root &&
       !el.matches(':disabled,[readonly]') && !el.closest('[inert],[hidden],[data-vk-ignore]') &&
       (el.tagName === 'TEXTAREA' || ['text', 'password', 'search', 'email', 'tel', 'url'].includes(el.type)) &&
-      el.getClientRects().length > 0;
+      el.isConnected;
   }
 
+  function eligible(el) {
+    return acceptsInput(el) && el.getClientRects().length > 0;
+  }
+
+  let caps = false;
   let shift = false;
   let symbols = false;
 
   function resolve(key) {
     const data = key.dataset;
     if (symbols && data.vkSymbol) return data.vkSymbol;
+    if (caps && data.vkText.toUpperCase() !== data.vkText.toLowerCase())
+      return shift ? data.vkText.toLowerCase() : data.vkText.toUpperCase();
     return shift && data.vkShift ? data.vkShift : data.vkText;
   }
 
@@ -161,12 +238,39 @@ export function mountVirtualKeyboard(root) {
           key.dataset.baseAria ??= key.getAttribute('aria-label');
           if (key.dataset.baseAria === key.dataset.vkText) key.setAttribute('aria-label', text);
         }
-      } else if (action === 'Shift' || action === 'Symbols') {
-        const active = action === 'Shift' ? shift : symbols;
+      } else if (action === 'Shift' || action === 'Symbols' || action === 'Caps') {
+        const active = action === 'Caps' ? caps : action === 'Shift' ? shift : symbols;
         key.setAttribute('aria-pressed', String(active));
         key.classList.toggle('omni-vkb-key-active', active);
       }
     }
+  }
+
+  function moveCursor(right) {
+    const { selectionStart: start, selectionEnd: end, value } = field;
+    if (start === null) return;
+    const forward = getComputedStyle(field).direction === 'rtl' ? !right : right;
+    let index = forward ? end : start;
+    if (start === end) {
+      if (forward && index < value.length) {
+        const next = graphemes?.segment(value).containing(index);
+        index = next ? next.index + next.segment.length : index + Array.from(value.slice(index))[0].length;
+      } else if (!forward && index > 0) {
+        index = graphemes?.segment(value).containing(index - 1).index ??
+          index - Array.from(value.slice(0, index)).pop().length;
+      }
+    }
+    field.setSelectionRange(index, index);
+  }
+
+  function moveField(next) {
+    const fields = Array.from(root.querySelectorAll('input,textarea'))
+      .filter(el => eligible(el) && el.tabIndex >= 0);
+    if (!fields.length) return;
+    const index = fields.indexOf(field);
+    const target = index < 0 ? (next ? 0 : fields.length - 1)
+      : (index + (next ? 1 : -1) + fields.length) % fields.length;
+    fields[target].focus();
   }
 
   function press(e) {
@@ -193,6 +297,12 @@ export function mountVirtualKeyboard(root) {
       return;
     }
     const action = key.dataset.vkAction;
+    if (action === 'Left' || action === 'Right') return moveCursor(action === 'Right');
+    if (action === 'Previous' || action === 'Next') return moveField(action === 'Next');
+    if (action === 'Caps') {
+      caps = !caps;
+      return modifiers(false, symbols);
+    }
     if (action === 'Shift') return modifiers(!shift, symbols);
     if (action === 'Symbols') return modifiers(shift, !symbols);
     if (action === 'Character') {
@@ -207,11 +317,16 @@ export function mountVirtualKeyboard(root) {
 
   function activate(el) {
     if (restoring || !eligible(el)) return;
-    const mode = ['numeric', 'decimal'].includes(el.inputMode) ? el.inputMode : 'text';
+    const hint = (originalModes.get(el) ?? el.inputMode).toLowerCase();
+    const mode = ['numeric', 'decimal'].includes(hint) ? hint : 'text';
     const selected = panel.querySelector('[data-vk-pad="' + mode + '"]') || panel.querySelector('[data-vk-pad="text"]');
     for (const pad of panel.querySelectorAll('[data-vk-pad]')) pad.hidden = pad !== selected;
-    if (field !== el && (shift || symbols)) modifiers(false, false);
+    if (field !== el && (shift || symbols || caps)) {
+      caps = false;
+      modifiers(false, false);
+    }
     if (field !== el) {
+      stopRepeat();
       commit();
       dirty = false;
       field = el;
@@ -224,35 +339,55 @@ export function mountVirtualKeyboard(root) {
     if (e.target === field) dirty = false;
   }, options);
   root.addEventListener('focusout', e => {
-    if (e.target === field) commit();
+    if (e.target === field) {
+      stopRepeat();
+      commit();
+    }
   }, options);
   root.addEventListener('click', e => activate(e.target), options);
   root.addEventListener('focusin', e => activate(e.target), options);
-  panel.addEventListener('click', press, options);
+  panel.addEventListener('click', e => {
+    const consumed = e.detail && repeatedKey === e.target.closest('[data-vk-action]');
+    repeatedKey = null;
+    if (!consumed) press(e);
+  }, options);
   panel.addEventListener('pointerdown', e => {
-    if (e.target.closest('button')) e.preventDefault();
+    const key = e.target.closest('[data-vk-action]');
+    if (!key) return;
+    e.preventDefault();
+    startRepeat(e, key);
   }, options);
   const observer = new MutationObserver(records => {
-    if ((shift || symbols) && records.some(record =>
-      Array.from(record.removedNodes).some(node => node.classList?.contains('omni-vkb')))) {
+    if (records.some(r => !panel.contains(r.target))) syncModes();
+    if (hold && root.dataset.vkRepeat !== 'true') stopRepeat();
+    if ((shift || symbols || caps) && records.some(record =>
+      Array.from(record.removedNodes).some(node => node.classList?.contains('omni-vkb') || node.classList?.contains('omni-vkb-editing')))) {
+      caps = false;
       modifiers(false, false);
     }
     if (field && !eligible(field)) {
+      stopRepeat();
       close();
       field = null;
       dirty = false;
-    } else if (field && (floating || field === document.activeElement)) {
+    } else if (field && (floating || panel.dataset.placement === 'Inline')) {
+      // Rendering a sibling after Escape must not reopen a dismissed panel.
+      // Only a user click or a fresh focus event may reopen it.
       activate(field);
     }
   });
   observer.observe(root, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: ['disabled', 'readonly', 'inputmode', 'data-placement']
+    attributeFilter: ['disabled', 'readonly', 'inputmode', 'data-placement', 'data-vk-suppress', 'data-vk-repeat', 'type', 'inert', 'data-vk-ignore']
   });
+  syncModes();
   activate(document.activeElement);
   return {
     dispose() {
+      stopRepeat();
       observer.disconnect();
+      for (const [el, mode] of originalModes) restoreMode(el, mode);
+      originalModes.clear();
       listeners.abort();
       dirty = false;
       close();

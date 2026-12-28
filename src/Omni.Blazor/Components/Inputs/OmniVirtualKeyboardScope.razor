@@ -3,7 +3,9 @@
 @inherits OmniComponentWithChildren
 @using Omni.Blazor.Models
 
-<div @ref="Element" class="@RootCss" style="@Style" @attributes="Attributes">
+<div @ref="Element" class="@RootCss" style="@Style"
+     data-vk-repeat="@(RepeatOnHold ? "true" : null)"
+     data-vk-suppress="@(SuppressNativeKeyboard ? "true" : null)" @attributes="Attributes">
     @ChildContent
     <div class="omni-vkb-panel" data-placement="@Placement">
         <CascadingValue Name="OmniKeyboardPanel" Value="true" IsFixed="true">
@@ -20,8 +22,18 @@
                 </div>
             }
         </CascadingValue>
+        @if (ShowEditingKeys)
+        {
+            <div class="omni-vkb-actions omni-vkb-editing" dir="ltr">
+                <button type="button" class="omni-vkb-key" data-vk-action="Caps" aria-label="@Texts.KeyboardCapsLock" aria-pressed="false">⇪</button>
+                <button type="button" class="omni-vkb-key" data-vk-action="Left" aria-label="← @Texts.Previous">←</button>
+                <button type="button" class="omni-vkb-key" data-vk-action="Right" aria-label="→ @Texts.Next">→</button>
+                <button type="button" class="omni-vkb-key" data-vk-action="Previous" aria-label="@Texts.Previous (Shift + Tab)">⇤</button>
+                <button type="button" class="omni-vkb-key" data-vk-action="Next" aria-label="@Texts.Next (Tab)">⇥</button>
+            </div>
+        }
         <div class="omni-vkb-actions">
-            <button type="button" class="omni-vkb-key" data-vk-action="Enter">@Texts.Confirm ↵</button>
+            <button type="button" class="omni-vkb-key" data-vk-action="Enter">@Texts.Confirm <span aria-hidden="true">↵</span></button>
             @if (Placement != VirtualKeyboardPlacement.Inline)
             {
                 <button type="button" class="omni-vkb-key" data-vk-action="Close">@Texts.Close</button>

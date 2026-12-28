@@ -81,6 +81,9 @@
   <data name="NoCards" xml:space="preserve">
     <value>No cards</value>
   </data>
+  <data name="KeyboardCapsLock" xml:space="preserve">
+    <value>Caps Lock</value>
+  </data>
   <data name="KeyboardSpace" xml:space="preserve">
     <value>Space</value>
   </data>
