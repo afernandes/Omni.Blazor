@@ -168,6 +168,21 @@
                 </div>
             </OmniForm>
         </ShowcaseSection>
+        <ShowcaseSection Title="SELEÇÃO HIERÁRQUICA"
+                         Description="Marque Sul para incluir a região e seus dois estados. Use as setas para navegar e Espaço para alternar a seleção."
+                         Code="@(@"<OmniTreeSelect TValue=""string"" @bind-Value=""locations"" aria-label=""Locais"">
+    <OmniTreeItem Text=""Paraná"" Value=""@(""PR"")"" />
+</OmniTreeSelect>")">
+            <OmniStack Gap="12" data-testid="location-tree">
+                <OmniTreeSelect TValue="string" @bind-Value="locations" aria-label="Locais de entrega">
+                    <OmniTreeItem Text="Sul" Value="@("Sul")" Expanded>
+                        <OmniTreeItem Text="Paraná" Value="@("PR")" />
+                        <OmniTreeItem Text="Rio Grande do Sul" Value="@("RS")" />
+                    </OmniTreeItem>
+                </OmniTreeSelect>
+                <output aria-live="polite">Locais selecionados @(locations?.Count() ?? 0)</output>
+            </OmniStack>
+        </ShowcaseSection>
         <ShowcaseSection Title="PESQUISA EM COLUNAS"
                          Description="Pesquise por cidade, UF ou região. O DataGrid devolve a UF da linha escolhida."
                          Code="@(@"<OmniEntityPicker TItem=""Cidade"" TKey=""string"" Items=""cidadesTodas""

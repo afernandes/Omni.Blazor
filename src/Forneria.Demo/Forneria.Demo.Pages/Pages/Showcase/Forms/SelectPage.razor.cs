@@ -162,4 +162,6 @@ public partial class SelectPage
     }
 
     private OptionResultSelection<string>? codeSelection;
+
+    private IEnumerable<string>? locations;
 }

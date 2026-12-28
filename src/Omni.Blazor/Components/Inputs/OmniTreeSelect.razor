@@ -1,0 +1,16 @@
+@namespace Omni.Blazor.Components
+@typeparam TValue where TValue : notnull
+@inherits FormComponent<IEnumerable<TValue>>
+
+@* Form-bound hierarchical selection with typed checked values and parent and child propagation. *@
+<OmniTree Class="@RootCss" Style="@Style" @attributes="Attributes"
+          id="@(InputId ?? Attributes?.GetValueOrDefault("id"))"
+          aria-label="@(Attributes?.GetValueOrDefault("aria-label") ?? Name)"
+          aria-required="@(Required ? "true" : null)"
+          aria-invalid="@(IsInvalid ? "true" : null)"
+          aria-disabled="@(Disabled ? "true" : null)"
+          aria-readonly="@(ReadOnly ? "true" : null)"
+          inert="@(Disabled || ReadOnly)"
+          AllowCheckboxes AllowCheckChildren="@AllowCheckChildren" AllowCheckParents="@AllowCheckParents"
+          CheckedValues="@(Value?.Cast<object>())" CheckedValuesChanged="OnCheckedAsync"
+          Data="@Data" ChildContent="@ChildContent" />

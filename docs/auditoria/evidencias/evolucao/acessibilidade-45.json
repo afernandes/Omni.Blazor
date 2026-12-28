@@ -1036,7 +1036,8 @@
         "OmniAutoComplete",
         "OmniLookup",
         "OmniMultiLookup",
-        "OmniSelect"
+        "OmniSelect",
+        "OmniTreeSelect"
       ],
       "before": {},
       "after": {},

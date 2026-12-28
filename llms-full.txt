@@ -1,6 +1,6 @@
 # Omni.Blazor — full API reference
 
-> 222 components. NuGet `AndersonN.Omni.Blazor`, namespace `Omni.Blazor`. Every component inherits the common Omni surface: `Class` (string), `Style` (string) and `Attributes` (HTML splat) — these are omitted per-component below and apply everywhere. Form inputs (FormComponent<T>) also expose `Value`/`ValueChanged`/`ValueExpression`, `Disabled`, `ReadOnly`, `Name`, `Required`.
+> 223 components. NuGet `AndersonN.Omni.Blazor`, namespace `Omni.Blazor`. Every component inherits the common Omni surface: `Class` (string), `Style` (string) and `Attributes` (HTML splat) — these are omitted per-component below and apply everywhere. Form inputs (FormComponent<T>) also expose `Value`/`ValueChanged`/`ValueExpression`, `Disabled`, `ReadOnly`, `Name`, `Required`.
 
 ## Ai
 
@@ -431,6 +431,7 @@ Parameters:
 - `RowTone`: Func<TItem, GridTone> — Select a semantic tone for each data row.
 - `Schema`: DataGridSchema<TItem> — Optional immutable typed schema. Schema columns are rendered before declarative Columns and its structural feature defaults take precedence while supplied.
 - `SearchCursorNavigation`: bool — Lets the search box drive a row cursor: arrows move it, Enter activates the row, and focus never leaves the input — so typing keeps filtering no matter where the cursor is. This is the WAI-ARIA combobox pattern, and it is what a lookup dialog needs: AllowKeyboardNavigation moves DOM focus onto the rows instead, which is right for a standalone grid but would swallow the next keystroke here.
+- `SearchOptions`: OptionSearch<TItem> — Local search fields and culture-aware operators. Provider queries retain their original search term.
 - `SearchPlaceholder`: string — Placeholder do campo de busca. Default "Buscar...".
 - `SelectedItem`: TItem — Single selected item used by keyboard navigation and row clicks.
 - `SelectedItems`: HashSet<TItem> — Itens selecionados. Quando setado pelo consumidor (via @bind-SelectedItems), o DataGrid usa essa referência diretamente.
@@ -2097,6 +2098,7 @@ Parameters:
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} — Visual size of the input.
 - `TextSelector`: Func<TItem, string> *required* — Required mapping from an option to its display text.
 - `ValueComparer`: IEqualityComparer<TItem> — Compares bound values for selection. Defaults to the type's equality comparer.
+- `VirtualizeProvider`: bool — Load fixed-height remote rows by absolute offset. Requires an accurate total and room for at least 38 items.
 Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
 - `SearchTextCommitted`: EventCallback<string> — Reports manually entered text when the input commits a change. Selecting an option uses ValueChanged.
@@ -2252,6 +2254,7 @@ Parameters:
 - `Presentation`: EntityPickerPresentation {Dialog | Drawer} — Dialog or drawer presentation.
 - `ResolveItem`: EntityPickerResolver<TItem, TKey> — Resolves an externally supplied key not present in local Items.
 - `ResolveItems`: Func<IReadOnlyList<TKey>, CancellationToken, ValueTask<IReadOnlyList<TItem>>> — Resolve a remote selection in a single cancellable operation. Unresolved keys retain their labels as keys.
+- `SearchOptions`: OptionSearch<TItem> — Optional local search across arbitrary fields or displayed column text.
 - `SearchPlaceholder`: string — DataGrid search placeholder.
 - `SelectedItem`: TItem — Optional externally supplied entity corresponding to Value.
 - `SelectedKeys`: IReadOnlyList<TKey> — Ordered stable keys selected across pages in multiple mode.
@@ -2320,6 +2323,7 @@ _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inpu
 
 Parameters:
 - `AriaLabel`: string — Accessible name for the combobox.
+- `CascadeKey`: object — Stable parent identity. A change closes the child and clears its selection. Initial values are preserved.
 - `Clearable`: bool — Offer a clear action. Use a nullable key for empty selections.
 - `GroupSelector`: Func<TItem, string> — Names consecutive option groups in source order. Group headers are not selectable.
 - `Items`: IEnumerable<TItem> — Local objects. Mutually exclusive with ItemsProvider.
@@ -2395,6 +2399,7 @@ _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inpu
 
 Parameters:
 - `AriaLabel`: string — Accessible name for the combobox.
+- `CascadeKey`: object — Stable parent identity. A change closes the child and clears its selection. Initial values are preserved.
 - `CompactChips`: bool — Use the compact chip layout.
 - `GroupSelector`: Func<TItem, string> — Names consecutive option groups in source order. Group headers are not selectable.
 - `Items`: IEnumerable<TItem> — Local objects. Mutually exclusive with ItemsProvider.
@@ -2413,6 +2418,7 @@ Parameters:
 - `TextSelector`: Func<TItem, string> *required* — Returns the visible label for a loaded object.
 - `ValueComparer`: IEqualityComparer<TValue> — Equality comparer for projected keys.
 - `ValueSelector`: Func<TItem, TValue> *required* — Projects the stable key stored by the parent form.
+- `VirtualizeProvider`: bool — Load remote options by absolute offset using fixed-height rows.
 Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Reports an active page load failure.
 - `ResolveFailed`: EventCallback<Exception> — Reports an active key resolution failure.
@@ -2426,6 +2432,7 @@ Multiple selection with chips and bounded local or cancellable server-side optio
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor · role: form-input · showcase: /showcase/selection-extras_
 
 Parameters:
+- `AllowSelectAllResults`: bool — Enable query-wide selection for providers without disabled rows or selection limits. Requires ResultSelectionChanged.
 - `CompactChips`: bool — Use compact chip styling without shrinking the remove action.
 - `DebounceMs`: int — Debounce applied to provider-backed searches.
 - `DescriptionSelector`: Func<TValue, string> — Maps an option to secondary text.
@@ -2456,9 +2463,11 @@ Parameters:
 - `TextSelector`: Func<TValue, string> — Maps an option to primary text.
 - `ValueComparer`: IEqualityComparer<TValue> — Compares bound values for selection. Defaults to the type's equality comparer.
 - `ValueSelector`: Func<TValue, TValue> — Extracts the bound value from an option.
+- `VirtualizeProvider`: bool — Load fixed-height remote rows by absolute offset. Requires an accurate total and room for at least 38 items.
 Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
 - `ResolveFailed`: EventCallback<Exception> — Receives failures from the active resolution. Unresolved values retain their fallback text.
+- `ResultSelectionChanged`: EventCallback<OptionResultSelection<TValue>> — Receives query snapshots, or null when cleared. Value contains explicit keys only.
 Slots:
 - `ChipTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive content for the selected key. The text selector still provides its accessible label.
 - `GroupHeaderTemplate`: RenderFragment<string> (context: string) — Custom visual group heading. The selector still supplies the accessible name.
@@ -2804,6 +2813,17 @@ Parameters:
 - `TimeExpression`: Expression<Func<TimeOnly>> — Expression pra integração com EditContext + validators irmãos.
 Events:
 - `TimeChanged`: EventCallback<TimeOnly> — Fires when the time changes. Two-way via @bind-Time.
+
+### OmniTreeSelect
+Form-bound hierarchical selection with typed checked values and parent and child propagation.
+_base: FormComponent<T> · accepts ChildContent · form input · source: src/Omni.Blazor/Components/Inputs/OmniTreeSelect.razor · role: form-input · showcase: /showcase/select_
+
+Parameters:
+- `AllowCheckChildren`: bool — Propagate checks to descendants.
+- `AllowCheckParents`: bool — Check a parent when all its descendants are checked.
+- `Data`: IEnumerable<TValue> — Root items for a data-bound tree. Nodes must be assignable to TValue.
+Slots:
+- `ChildContent`: RenderFragment — Inline OmniTreeItem nodes with typed values, or OmniTreeLevel definitions.
 
 ### OmniVirtualKeyboard
 OmniVirtualKeyboard — an on-screen keyboard for touch terminals (self-checkout, kiosk, PDV) where there is no physical keyboard.
