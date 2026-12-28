@@ -49,6 +49,8 @@ public static class OmniTranslationKeys
     public const string Select = nameof(OmniTexts.Select);
     /// <summary>Translation key for <see cref="OmniTexts.NoCards"/>.</summary>
     public const string NoCards = nameof(OmniTexts.NoCards);
+    /// <summary>Translation key for <see cref="OmniTexts.KeyboardCapsLock"/>.</summary>
+    public const string KeyboardCapsLock = nameof(OmniTexts.KeyboardCapsLock);
     /// <summary>Translation key for <see cref="OmniTexts.KeyboardSpace"/>.</summary>
     public const string KeyboardSpace = nameof(OmniTexts.KeyboardSpace);
     /// <summary>Translation key for <see cref="OmniTexts.KeyboardBackspace"/>.</summary>
@@ -1136,6 +1138,7 @@ public static class OmniTranslationKeys
         Navigate,
         Select,
         NoCards,
+        KeyboardCapsLock,
         KeyboardSpace,
         KeyboardBackspace,
         KeyboardSymbols,
@@ -1694,6 +1697,7 @@ public static class OmniTranslationKeys
         "Navigate",
         "Select",
         "NoCards",
+        "KeyboardCapsLock",
         "KeyboardSpace",
         "KeyboardBackspace",
         "KeyboardSymbols",
