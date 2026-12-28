@@ -15,6 +15,7 @@
                 ResolveItems="@(ResolveItems is null ? null : ResolveOptionsAsync)"
                 ResolveFailed="@ResolveFailed" ItemsProviderFailed="@ItemsProviderFailed" RetryPolicy="@RetryPolicy"
                 GroupSelector="@(GroupSelector is null ? null : GroupOf)"
+                ItemTemplate="@ProjectedItem" GroupHeaderTemplate="@GroupHeaderTemplate" ValueTemplate="@ProjectedKey"
                 TextSelector="Label" InputId="@InputId" Placeholder="@Placeholder"
                 AriaLabel="@(AriaLabel ?? Name)" Disabled="@Disabled" ReadOnly="@ReadOnly"
                 Required="@Required" Clearable="@Clearable" />

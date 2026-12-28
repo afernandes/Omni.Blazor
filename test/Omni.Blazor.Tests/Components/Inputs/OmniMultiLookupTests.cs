@@ -62,4 +62,27 @@ public class OmniMultiLookupTests : TestContextBase
         cut.Find(".omni-multiselect-search input").Input("sp");
         Assert.Contains("São Paulo", Assert.Single(cut.FindAll("[role=option]")).TextContent);
     }
+
+    [Fact]
+    public void Render_CustomTemplatesSL23_KeepsAccessibleNamesAndRemoval()
+    {
+        var cut = Render<OmniMultiLookup<string, int>>(p => p
+            .Add(c => c.Items, new[] { "Ana" })
+            .Add(c => c.Value, new[] { 3 })
+            .Add(c => c.ValueSelector, item => item.Length)
+            .Add(c => c.TextSelector, item => item)
+            .Add(c => c.GroupSelector, _ => "Equipe")
+            .Add(c => c.GroupHeaderTemplate, group => builder => builder.AddContent(0, $"Grupo {group}"))
+            .Add(c => c.ItemTemplate, item => builder => builder.AddContent(0, $"Pessoa {item}"))
+            .Add(c => c.ChipTemplate, key => builder => builder.AddContent(0, $"ID {key}")));
+        Assert.Contains("ID 3", cut.Find(".omni-multiselect-chip").TextContent);
+        cut.Find(".omni-multiselect-trigger").Click();
+        Assert.Equal("Equipe", cut.Find("[role=group]").GetAttribute("aria-label"));
+        Assert.Contains("Grupo Equipe", cut.Find(".omni-option-heading").TextContent);
+        Assert.Contains("Pessoa Ana", cut.Find("[role=option]").TextContent);
+        Assert.Equal("Ana", cut.Find("[role=option]").GetAttribute("aria-label"));
+        Assert.Contains("Ana", cut.Find(".omni-multiselect-chip-x").GetAttribute("aria-label"));
+        cut.Find(".omni-multiselect-chip-x").Click();
+        Assert.Empty(cut.Instance.Value!);
+    }
 }

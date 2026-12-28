@@ -23,6 +23,15 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
     [Parameter] public Func<TValue, string?>? GroupSelector { get; set; }
 
+    /// <summary>Custom visual group heading. The selector still supplies the accessible name.</summary>
+    [Parameter] public RenderFragment<string>? GroupHeaderTemplate { get; set; }
+
+    /// <summary>Non-interactive option content. Custom rows use sequential rendering.</summary>
+    [Parameter] public RenderFragment<TValue>? ItemTemplate { get; set; }
+
+    /// <summary>Non-interactive content for the selected key. The text selector still provides its accessible label.</summary>
+    [Parameter] public RenderFragment<TValue>? ChipTemplate { get; set; }
+
     /// <summary>Optional local search fields, operator, accent and case sensitivity. Remote filtering belongs to the provider.</summary>
     [Parameter] public OptionSearch<TValue>? SearchOptions { get; set; }
 
@@ -204,7 +213,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     private bool IsDisposed => Volatile.Read(ref _disposeState) != 0;
     private bool HasFixedPages => LoadMoreOnScroll && ItemsProvider is not null
-        && GroupSelector is null && DescriptionSelector is null
+        && GroupSelector is null && DescriptionSelector is null && ItemTemplate is null
         && _providerTotalCount > OptionWindow.Threshold;
 
     private bool CanLoadMore => ItemsProvider is not null

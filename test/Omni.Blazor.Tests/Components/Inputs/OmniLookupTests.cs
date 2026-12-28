@@ -49,4 +49,19 @@ public class OmniLookupTests : TestContextBase
         Assert.Equal(5, cut.Instance.Value);
         Assert.Equal(1, pages);
     }
+
+    [Fact]
+    public void Select_CustomTemplatesSL23_PresentsItemThenBoundKey()
+    {
+        var cut = Render<OmniLookup<string, int?>>(p => p
+            .Add(c => c.Items, new[] { "Ana" })
+            .Add(c => c.ValueSelector, item => item.Length)
+            .Add(c => c.TextSelector, item => item)
+            .Add(c => c.ValueTemplate, key => builder => builder.AddContent(0, $"ID {key}"))
+            .Add(c => c.ItemTemplate, item => builder => builder.AddContent(0, $"Pessoa {item}")));
+        cut.Find(".omni-select-trigger").Click();
+        Assert.Contains("Pessoa Ana", cut.Find("[role=option]").TextContent);
+        cut.Find("[role=option]").Click();
+        Assert.Equal("ID 3", cut.Find(".omni-select-value").TextContent.Trim());
+    }
 }

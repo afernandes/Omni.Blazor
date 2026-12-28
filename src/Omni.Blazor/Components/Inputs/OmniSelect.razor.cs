@@ -22,6 +22,15 @@ public partial class OmniSelect<TValue>
     /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
     [Parameter] public Func<TValue, string?>? GroupSelector { get; set; }
 
+    /// <summary>Custom visual group heading. The selector still supplies the accessible name.</summary>
+    [Parameter] public RenderFragment<string>? GroupHeaderTemplate { get; set; }
+
+    /// <summary>Non-interactive option content. Custom rows use sequential rendering.</summary>
+    [Parameter] public RenderFragment<TValue>? ItemTemplate { get; set; }
+
+    /// <summary>Non-interactive content for the selected key. The text selector still provides its accessible label.</summary>
+    [Parameter] public RenderFragment<TValue>? ValueTemplate { get; set; }
+
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 
@@ -39,7 +48,7 @@ public partial class OmniSelect<TValue>
     private (int PageSize, int Limit, bool Range) _lastLimits;
     private int _windowStart;
     private bool RangeMode => VirtualizeProvider && ItemsProvider is not null
-        && GroupSelector is null && MaxProviderItems >= OptionWindow.MaxRows;
+        && GroupSelector is null && ItemTemplate is null && MaxProviderItems >= OptionWindow.MaxRows;
     private int OptionCount => RangeMode ? _providerTotalCount : _items.Count;
     private bool _open;
     private bool _loading;
@@ -48,7 +57,7 @@ public partial class OmniSelect<TValue>
     private ElementReference _trigger;
     private int _highlightedIndex;
 
-    private bool HasFixedRows => RangeMode || GroupSelector is null
+    private bool HasFixedRows => RangeMode || GroupSelector is null && ItemTemplate is null
         && (ItemsProvider is null
             ? _items.Count > OptionWindow.Threshold
             : LoadMoreOnScroll && Math.Max(_items.Count, _providerTotalCount) > OptionWindow.Threshold);
@@ -153,7 +162,7 @@ public partial class OmniSelect<TValue>
     [Parameter] public RenderFragment<OmniItemsProviderErrorContext>? ErrorTemplate { get; set; }
 
     private bool IsDisposed => Volatile.Read(ref _disposeState) != 0;
-    /// <summary>Request fixed-height options by absolute offset. Requires an accurate total and at least 38 retained items. Groups use sequential paging.</summary>
+    /// <summary>Request fixed-height options by absolute offset. Requires an accurate total and at least 38 retained items. Groups and custom items use sequential paging.</summary>
     [Parameter] public bool VirtualizeProvider { get; set; }
 
     private bool CanLoadMore => !RangeMode && ItemsProvider is not null

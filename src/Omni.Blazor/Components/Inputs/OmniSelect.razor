@@ -28,7 +28,10 @@
             @onkeydown="OnKeyDownAsync">
         @if (selectedText is not null)
         {
-            <span class="omni-select-value">@selectedText</span>
+            <span class="omni-select-value">
+                @if (ValueTemplate is not null && Value is not null) { @ValueTemplate(Value) }
+                else { @selectedText }
+            </span>
         }
         else
         {
@@ -79,10 +82,14 @@
                                 id="@OptionId(index)"
                                 tabindex="-1"
                                 role="option"
+                                aria-label="@(ItemTemplate is null ? null : TextOf(item))"
                                 aria-selected="@(selected ? "true" : "false")"
                                 class="@OptionCss(active, selected)"
                                 @onclick="@(_ => SelectAsync(value))">
-                            <span class="omni-select-option-text">@TextOf(item)</span>
+                            <span class="omni-select-option-text">
+                                @if (ItemTemplate is null) { @TextOf(item) }
+                                else { @ItemTemplate(item) }
+                            </span>
                             @if (selected) { <OmniIcon Name="check" Size="ComponentSize.Sm" /> }
                         </button>;
                     };
@@ -93,7 +100,10 @@
                             <div @key="group.Start" role="@(group.Label.Length == 0 ? "presentation" : "group")" aria-label="@(group.Label.Length == 0 ? null : group.Label)">
                                 @if (group.Label.Length > 0)
                                 {
-                                    <div class="omni-option-heading" aria-hidden="true">@group.Label</div>
+                                    <div class="omni-option-heading" aria-hidden="true">
+                                        @if (GroupHeaderTemplate is null) { @group.Label }
+                                        else { @GroupHeaderTemplate(group.Label) }
+                                    </div>
                                 }
                                 @for (var index = group.Start; index < group.End; index++)
                                 {

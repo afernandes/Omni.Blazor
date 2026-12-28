@@ -48,6 +48,15 @@ public partial class OmniLookup<TItem, TValue> where TItem : class
     /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
     [Parameter] public Func<TItem, string?>? GroupSelector { get; set; }
 
+    /// <summary>Custom visual group heading. The selector still supplies the accessible name.</summary>
+    [Parameter] public RenderFragment<string>? GroupHeaderTemplate { get; set; }
+
+    /// <summary>Non-interactive option content. Custom rows use sequential rendering.</summary>
+    [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
+
+    /// <summary>Non-interactive content for the selected key. The text selector still provides its accessible label.</summary>
+    [Parameter] public RenderFragment<TValue>? ValueTemplate { get; set; }
+
     /// <summary>Equality comparer for projected keys.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 
@@ -86,6 +95,12 @@ public partial class OmniLookup<TItem, TValue> where TItem : class
 
     /// <summary>Text shown while the key is null.</summary>
     [Parameter] public string? Placeholder { get; set; }
+
+    private RenderFragment<LookupOption<TItem, TValue>>? ProjectedItem =>
+        ItemTemplate is { } itemTemplate ? option => itemTemplate(option.Item!) : null;
+
+    private RenderFragment<LookupOption<TItem, TValue>>? ProjectedKey =>
+        ValueTemplate is { } keyTemplate ? option => keyTemplate(option.Key) : null;
 
     private string RootCss => CssBuilder.Default("omni-lookup")
         .AddClass("omni-invalid", IsInvalid)

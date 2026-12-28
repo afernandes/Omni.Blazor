@@ -187,7 +187,10 @@
             <OmniStack Gap="12" data-testid="typed-states">
                 <OmniMultiLookup TItem="Cidade" TValue="string" Items="@cidadesTodas" AriaLabel="Cidades de destino"
                                  ValueSelector="@(c => c.Uf)" TextSelector="@(c => c.Nome)" Searchable
-                                 SearchOptions="@CitySearch" MaxSelectedItems="3" @bind-Value="estados" />
+                                 SearchOptions="@CitySearch" MaxSelectedItems="3" @bind-Value="estados">
+                    <ItemTemplate Context="city">@city.Nome · @city.Uf</ItemTemplate>
+                    <ChipTemplate Context="state"><strong>@state</strong></ChipTemplate>
+                </OmniMultiLookup>
                 <output aria-live="polite">UFs → @string.Join(", ", estados ?? [])</output>
             </OmniStack>
         </ShowcaseSection>
