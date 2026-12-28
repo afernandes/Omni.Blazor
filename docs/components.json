@@ -22771,6 +22771,14 @@
             {
               "name": "Combined",
               "summary": "Standard keyboard with a separate decimal pad."
+            },
+            {
+              "name": "Barcode",
+              "summary": "Digit pad for product identifiers with double and triple zero shortcuts and Clear."
+            },
+            {
+              "name": "Quantity",
+              "summary": "Quantity pad with a localized decimal separator, double and triple zeros and Clear."
             }
           ],
           "default": "Standard",
@@ -23010,6 +23018,14 @@
             {
               "name": "Combined",
               "summary": "Standard keyboard with a separate decimal pad."
+            },
+            {
+              "name": "Barcode",
+              "summary": "Digit pad for product identifiers with double and triple zero shortcuts and Clear."
+            },
+            {
+              "name": "Quantity",
+              "summary": "Quantity pad with a localized decimal separator, double and triple zeros and Clear."
             }
           ],
           "default": "Standard",

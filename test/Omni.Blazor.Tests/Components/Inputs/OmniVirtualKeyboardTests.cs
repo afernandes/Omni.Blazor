@@ -433,4 +433,34 @@ public class OmniVirtualKeyboardTests : TestContextBase
         Assert.Equal(".", cut.FindAll(".omni-vkb-row")[3].QuerySelector("button")!.TextContent);
         Assert.Equal("12", cut.FindComponent<OmniVirtualKeyboard>().Instance.Value);
     }
+
+    [Fact]
+    public void Barcode_ZeroShortcutsAndClear_PreservesLeadingZerosUntilCleared()
+    {
+        var cut = RenderKeyboard(p => p.Add(c => c.Type, VirtualKeyboardType.Barcode));
+        Key(cut, "00").Click();
+        Key(cut, "7").Click();
+        Key(cut, "000").Click();
+        Assert.Equal("007000", cut.Instance.Value);
+        Key(cut, "⌫").Click();
+        Assert.Equal("00700", cut.Instance.Value);
+        Key(cut, "⌧").Click();
+        Assert.Equal(string.Empty, cut.Instance.Value);
+    }
+
+    [Fact]
+    public void Quantity_CultureSwitch_UpdatesSeparatorAndPreservesDigits()
+    {
+        var cut = Render<OmniCultureScope>(p => p
+            .Add(c => c.Culture, CultureInfo.GetCultureInfo("pt-BR"))
+            .AddChildContent<OmniVirtualKeyboard>(keyboard => keyboard
+                .Add(c => c.Type, VirtualKeyboardType.Quantity)
+                .Add(c => c.Value, "12")));
+        var keyboard = cut.FindComponent<OmniVirtualKeyboard>();
+        Key(keyboard, ",").Click();
+        Key(keyboard, "000").Click();
+        Assert.Equal("12,000", keyboard.Instance.Value);
+        cut.Render(p => p.Add(c => c.Culture, CultureInfo.GetCultureInfo("en-US")));
+        Assert.NotNull(Key(cut.FindComponent<OmniVirtualKeyboard>(), "."));
+    }
 }

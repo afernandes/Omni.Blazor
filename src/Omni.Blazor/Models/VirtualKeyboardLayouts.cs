@@ -16,6 +16,8 @@ public static class VirtualKeyboardLayouts
         VirtualKeyboardType.Qwertz => Qwertz(),
         VirtualKeyboardType.Azerty => Azerty(),
         VirtualKeyboardType.Combined => Combined(),
+        VirtualKeyboardType.Barcode => Barcode(),
+        VirtualKeyboardType.Quantity => Quantity(),
         _ => Standard()
     };
 
@@ -150,6 +152,31 @@ public static class VirtualKeyboardLayouts
                     new() { Kind = VirtualKeyboardKeyKind.Backspace }
                 ]
             }
+        ]
+    };
+
+    /// <summary>Code entry with leading zeros preserved as text.</summary>
+    public static VirtualKeyboardLayout Barcode() => new()
+    {
+        Name = "Barcode",
+        Rows =
+        [
+            Row("1", "2", "3"),
+            Row("4", "5", "6"),
+            Row("7", "8", "9"),
+            Row("00", "0", "000"),
+            new() { Keys = [new() { Kind = VirtualKeyboardKeyKind.Clear }, new() { Kind = VirtualKeyboardKeyKind.Backspace }] }
+        ]
+    };
+
+    /// <summary>Entry pad for fractional quantities. The receiving field handles numeric validation.</summary>
+    public static VirtualKeyboardLayout Quantity(string? separator = null) => new()
+    {
+        Name = "Quantity",
+        Rows =
+        [
+            .. DecimalPad(separator).Rows,
+            new() { Keys = [Char("00"), Char("000"), new() { Kind = VirtualKeyboardKeyKind.Clear }] }
         ]
     };
 

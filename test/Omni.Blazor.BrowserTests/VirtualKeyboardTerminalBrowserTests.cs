@@ -95,4 +95,24 @@ public sealed class VirtualKeyboardTerminalBrowserTests(BrowserFixture fixture)
         await terminal.Locator("[data-vk-text='0']").TapAsync();
         await Expect(terminal.Locator("input")).ToHaveValueAsync("0");
     }
+
+    [Fact]
+    public async Task Barcode_ShortcutsRespectSelectionAndLength_CommitOnlyCompleteGroups()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var terminal = await OpenAsync(context);
+        var input = terminal.Locator("input");
+        await input.EvaluateAsync("el => el.maxLength = 4");
+        await input.FillAsync("17");
+        await terminal.Locator("[data-vk-text='000']").ClickAsync();
+        await Expect(input).ToHaveValueAsync("17");
+        await input.EvaluateAsync("el => el.setSelectionRange(0, 1)");
+        await terminal.Locator("[data-vk-text='000']").ClickAsync();
+        await Expect(input).ToHaveValueAsync("0007");
+        await terminal.Locator("[data-vk-action=Clear]").ClickAsync();
+        await Expect(input).ToHaveValueAsync("");
+        await terminal.Locator("[data-vk-text='00']").ClickAsync();
+        await terminal.Locator("[data-vk-action=Enter]").ClickAsync();
+        await Expect(terminal.Locator("output strong").Last).ToHaveTextAsync("00");
+    }
 }
