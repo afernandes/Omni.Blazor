@@ -158,5 +158,20 @@
                 <OmniTextBox @bind-Value="_texto" aria-label="Teste de layout" Placeholder="Experimente o teclado" />
             </OmniVirtualKeyboardScope>
         </ShowcaseSection>
+        <ShowcaseSection Title="TECLADO EM SOBREPOSIÇÕES"
+                         Description="Edite uma referência e abra o detalhe. Escape fecha primeiro o teclado."
+                         Code="@(@"<OmniVirtualKeyboardScope Placement=""VirtualKeyboardPlacement.Auto"">
+    <OmniTextBox @bind-Value=""referencia"" />
+</OmniVirtualKeyboardScope>")">
+            <OmniButton Text="Abrir diálogo" OnClick="OpenKeyboardDialogAsync" />
+            <OmniButton Text="Abrir painel lateral" OnClick="@(() => _drawerOpen = true)" />
+            @if (_drawerOpen)
+            {
+                <OmniDrawer Variant="DrawerVariant.Temporary" @bind-Open="_drawerOpen" Width="320px">
+                    <VirtualKeyboardOverlay />
+                    <OmniButton Text="Fechar painel lateral" OnClick="@(() => _drawerOpen = false)" />
+                </OmniDrawer>
+            }
+        </ShowcaseSection>
     </ChildContent>
 </ShowcasePage>

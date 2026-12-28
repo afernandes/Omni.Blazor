@@ -183,4 +183,32 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await rows.Nth(1).Locator("button").First.ClickAsync();
         await Expect(field).ToHaveValueAsync("1a");
     }
+
+    [Theory]
+    [InlineData("Abrir diálogo")]
+    [InlineData("Abrir painel lateral")]
+    public async Task Escape_NestedPopover_ClosesKeyboardBeforeParent(string trigger)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = (await OpenAsync(context)).Page;
+        await page.GetByRole(AriaRole.Button, new() { Name = trigger, Exact = true }).ClickAsync();
+        var field = page.GetByPlaceholder("Referência", new() { Exact = true });
+        await field.ClickAsync();
+        var panel = page.Locator(".omni-vkb-panel[data-open]");
+        await Expect(panel).ToBeVisibleAsync();
+        await panel.Locator("[data-vk-text=a]:visible").ClickAsync();
+        await field.PressAsync("Escape");
+        await Expect(panel).ToHaveCountAsync(0);
+        await Expect(field).ToBeFocusedAsync();
+        await page.GetByText("Adicionar detalhe", new() { Exact = true }).ClickAsync();
+        var detail = page.GetByPlaceholder("Detalhe", new() { Exact = true });
+        await detail.ClickAsync();
+        await panel.Locator("[data-vk-text=b]:visible").ClickAsync();
+        await detail.PressAsync("Escape");
+        await Expect(panel).ToHaveCountAsync(0);
+        await Expect(detail).ToHaveValueAsync("b");
+        await detail.PressAsync("Escape");
+        await Expect(detail).ToBeHiddenAsync();
+        await Expect(field).ToHaveValueAsync("a");
+    }
 }

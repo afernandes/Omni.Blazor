@@ -113,8 +113,10 @@ export function mountVirtualKeyboard(root) {
       };
       document.addEventListener('pointerdown', outside, { ...opts, capture: true });
       document.addEventListener('focusin', outside, opts);
-      document.addEventListener('keydown', e => {
-        if (e.key !== 'Escape') return;
+      // Handle the innermost panel before the document-level overlay registry.
+      window.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented ||
+            (e.target !== field && !panel.contains(e.target))) return;
         e.preventDefault();
         e.stopPropagation();
         close(true);

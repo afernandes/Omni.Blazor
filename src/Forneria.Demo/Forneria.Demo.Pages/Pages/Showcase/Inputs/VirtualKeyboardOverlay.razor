@@ -1,0 +1,13 @@
+<OmniVirtualKeyboardScope Placement="VirtualKeyboardPlacement.Auto" Class="vkb-demo">
+    <OmniTextBox @bind-Value="_reference" aria-label="Referência" Placeholder="Referência" />
+    <OmniPopover Width="260px">
+        <Trigger>
+            <OmniButton Text="Adicionar detalhe" />
+        </Trigger>
+        <ChildContent>
+            <OmniVirtualKeyboardScope Placement="VirtualKeyboardPlacement.Bottom">
+                <OmniTextBox @bind-Value="_detail" aria-label="Detalhe" Placeholder="Detalhe" />
+            </OmniVirtualKeyboardScope>
+        </ChildContent>
+    </OmniPopover>
+</OmniVirtualKeyboardScope>
