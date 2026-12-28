@@ -214,4 +214,63 @@ public class DateEntryTests : TestContextBase
         cut.Find("input").Input("0001-01-01 00:00");
         Assert.Equal(2026, cut.Instance.Value?.Year);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApplyPreset_PendingCallback_PublishesOnePairAndRespectsNewPopup(bool reopen)
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var start = new DateOnly(2026, 12, 31);
+        var preset = new OmniDateRangePicker.DateRangePreset("Virada", () => (start, start.AddDays(1)));
+        var values = new List<DateOnly?>();
+        var token = Xunit.TestContext.Current.CancellationToken;
+        var cut = Render<OmniDateRangePicker>(p => p
+            .Add(c => c.Presets, new[] { preset })
+            .Add(c => c.FromChanged, async from =>
+            {
+                values.Add(from);
+                entered.TrySetResult();
+                await release.Task.WaitAsync(token);
+            })
+            .Add(c => c.ToChanged, values.Add));
+        cut.Find(".omni-daterange-input").Click();
+        var pending = cut.Find(".omni-daterange-preset").ClickAsync(new());
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), token);
+            Assert.True(cut.Find(".omni-daterange-preset").HasAttribute("disabled"));
+            Assert.Equal("true", cut.Find("[role=dialog]").GetAttribute("aria-busy"));
+            if (reopen)
+            {
+                await cut.InvokeAsync(cut.Instance.OnClickOutsideAsync);
+                cut.Find(".omni-daterange-input").Click();
+            }
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+        await pending.WaitAsync(TimeSpan.FromSeconds(5), token);
+        Assert.Equal([start, start.AddDays(1)], values);
+        Assert.Equal(reopen ? "true" : "false", cut.Find(".omni-daterange-input").GetAttribute("aria-expanded"));
+    }
+
+    [Fact]
+    public void SelectRange_ReverseAcrossNewYear_PublishesChronologicalEndpoints()
+    {
+        var values = new List<DateOnly?>();
+        var cut = Render<OmniDateRangePicker>(p => p
+            .Add(c => c.From, new DateOnly(2026, 12, 1)).Add(c => c.To, new DateOnly(2026, 12, 2))
+            .Add(c => c.AutoApply, true)
+            .Add(c => c.FromChanged, values.Add).Add(c => c.ToChanged, values.Add));
+        cut.Find(".omni-daterange-input").Click();
+        var grids = cut.FindAll(".omni-calendar-grid");
+        grids[1].QuerySelectorAll(".omni-calendar-day:not(.omni-calendar-day-out)")
+            .Single(day => day.TextContent.Trim() == "2").Click();
+        cut.Find(".omni-calendar-grid").QuerySelectorAll(".omni-calendar-day:not(.omni-calendar-day-out)")
+            .Single(day => day.TextContent.Trim() == "31").Click();
+        Assert.Equal([new DateOnly(2026, 12, 31), new DateOnly(2027, 1, 2)], values);
+    }
 }

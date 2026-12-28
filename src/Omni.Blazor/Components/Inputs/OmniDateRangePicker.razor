@@ -54,6 +54,7 @@
     {
         <div id="@PopoverId"
              class="omni-daterange-popover"
+             aria-busy="@(_publishing ? "true" : null)"
              popover="manual"
              role="dialog"
              aria-label="@EffectivePlaceholder"
@@ -66,6 +67,7 @@
                     var preset = p;
                     <button type="button"
                             class="omni-daterange-preset"
+                            disabled="@(_publishing || Disabled)"
                             @onclick="@(_ => ApplyPresetAsync(preset))">@preset.Label</button>
                 }
             </aside>
@@ -114,13 +116,13 @@
                         <div class="omni-row omni-row-gap-8">
                             @if (ShowClearButton)
                             {
-                                <OmniButton Text="@EffClearText" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm" OnClick="ClearAsync" />
+                                <OmniButton Text="@EffClearText" Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm" Disabled="@(_publishing || Disabled)" OnClick="ClearAsync" />
                             }
                             @if (!AutoApply)
                             {
                                 <OmniButton Text="@EffCancelText" Variant="ButtonVariant.Ghost"  Size="ComponentSize.Sm" OnClick="CancelAsync" />
                                 <OmniButton Text="@EffApplyText"  Variant="ButtonVariant.Primary" Size="ComponentSize.Sm"
-                                             Disabled="@(_pendingFrom is null || _pendingTo is null)"
+                                             Disabled="@(_publishing || Disabled || _pendingFrom is null || _pendingTo is null)"
                                              OnClick="CommitAsync" />
                             }
                         </div>
@@ -329,6 +331,7 @@
 
     private async Task OnDayClick(DateOnly day)
     {
+        if (!CanEditRange) return;
         _invalidRange = false;
         if (_pendingFrom is null || _pendingTo is not null)
         {
@@ -366,17 +369,6 @@
         if (_pendingFrom is null || _pendingTo is not null) { _hover = null; return Task.CompletedTask; }
         _hover = day;
         return Task.CompletedTask;
-    }
-
-    private async Task ClearAsync()
-    {
-        _pendingFrom = null;
-        _pendingTo   = null;
-        _hover       = null;
-        if (FromChanged.HasDelegate) await FromChanged.InvokeAsync(null);
-        if (ToChanged.HasDelegate)   await ToChanged.InvokeAsync(null);
-        NotifyEditContext();
-        StateHasChanged();
     }
 
     private void NotifyEditContext()
@@ -443,6 +435,7 @@
 
     public void Dispose()
     {
+        _disposed = true;
         FormRegistry?.UnregisterComponent(this);
         var wasOpen = _open;
         _open = false;
