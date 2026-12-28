@@ -1155,6 +1155,14 @@
     /// </summary>
     private bool HasFillerColumn => AllowColumnResize || HasWindow;
 
+    private RenderFragment CellEditAction(TItem item, OmniDataGridColumn<TItem> column, int index = -1) =>
+        @<span @onclick:stopPropagation @onkeydown:stopPropagation>
+            <OmniButton Icon="edit" IconOnly Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
+                        aria-label="@($"{Texts.Edit} {column.Title}")"
+                        Disabled="@(_savingRow || _editingRowIndex.HasValue || _editor.HasValue || _pasting)"
+                        OnClick="@(_ => BeginEdit(item, index, column))" />
+        </span>;
+
     /// <summary>Colspan that spans every column including the resize filler.</summary>
     private int FullColSpan => _slots.Count + PrefixCount + (EditMode != DataGridEditMode.None ? 1 : 0) + (HasFillerColumn ? 1 : 0);
 
@@ -2420,7 +2428,7 @@
                                 <span class="omni-grid-tree-chevron-spacer"></span>
                             }
                             <span class="omni-grid-tree-content">
-                                @if (isEditing && c.EditTemplate is not null) { @c.EditTemplate(row) }
+                                @if (isEditing && ShowsEditor(c)) { @(c.EditTemplate!(row)) }
                                 else if (c.Template is not null) { @c.Template(row) }
                                 else { @c.GetCellText(row) }
                             </span>
@@ -2428,9 +2436,13 @@
                     }
                     else
                     {
-                        @if (isEditing && c.EditTemplate is not null) { @c.EditTemplate(row) }
+                        @if (isEditing && ShowsEditor(c)) { @(c.EditTemplate!(row)) }
                         else if (c.Template is not null) { @c.Template(row) }
                         else { @c.GetCellText(row) }
+                    }
+                    @if (EditMode == DataGridEditMode.Cell && c.EditTemplate is not null && !isEditing)
+                    {
+                        @CellEditAction(row, c, -1)
                     }
                 </td>
             }
@@ -2446,7 +2458,7 @@
                                      aria-label="@Texts.Cancel" Disabled="@_savingRow"
                                      OnClick="@(_ => CancelEdit())" />
                     }
-                    else
+                    else if (EditMode == DataGridEditMode.Row)
                     {
                         <OmniButton Icon="edit" IconOnly Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
                                      aria-label="@Texts.Edit" Disabled="@(_savingRow || _editingRowIndex.HasValue || _editor.HasValue || _pasting)"
@@ -2535,8 +2547,8 @@
                     headers="@CellHeaders(slot.Index, span)" aria-colindex="@LogicalIndex(slot.Index)"
                     data-range-row="@(RangeEnabled ? rowIndex : null)" data-range-column="@(RangeEnabled ? slot.Index : null)"
                     aria-selected="@(RangeEnabled ? (Selected(rowIndex, slot.Index) ? "true" : "false") : null)"
-                    @onkeydown:stopPropagation="@(c.Template is not null || (isEditing && c.EditTemplate is not null))"
-                    @onfocusin="@EditorFocus(c, isEditing)"
+                    @onkeydown:stopPropagation="@(c.Template is not null || (isEditing && ShowsEditor(c)))"
+                    @onfocusin="@EditorFocus(c, isEditing && ShowsEditor(c))"
                     data-tone="@ToneName(format?.Tone)"
                     data-draft="@(_draft.Count == 0 || _draft[rowIndex, slot.Index] is null ? null : "true")"
                     tabindex="@(error is not null ? "-1" : null)"
@@ -2557,7 +2569,7 @@
                                @onkeydown="EditKeyAsync" @onkeydown:stopPropagation @onblur="FinishEditAsync" @onclick:stopPropagation />
                     }
                     else if (_draft[rowIndex, slot.Index] is { } pending) { @pending }
-                    else if (isEditing && c.EditTemplate is not null) { @c.EditTemplate(row) }
+                    else if (isEditing && ShowsEditor(c)) { @(c.EditTemplate!(row)) }
                     else if (c.Template is not null) { @c.Template(row) }
                     else { @c.GetCellText(row) }
                     @if (CanPaste && AllowFillHandle && _range is { } rect && rect.Bottom == rowIndex && rect.Right == slot.Index)
@@ -2567,6 +2579,10 @@
                     @if (error is not null)
                     {
                         <span id="@errorId" role="alert" class="omni-grid-cell-error">@error</span>
+                    }
+                    @if (EditMode == DataGridEditMode.Cell && c.EditTemplate is not null && !isEditing)
+                    {
+                        @CellEditAction(row, c, editIndex)
                     }
                 </td>
             }
@@ -2582,7 +2598,7 @@
                                      aria-label="@Texts.Cancel" Disabled="@_savingRow"
                                      OnClick="@(_ => CancelEdit())" />
                     }
-                    else
+                    else if (EditMode == DataGridEditMode.Row)
                     {
                         <OmniButton Icon="edit" IconOnly Variant="ButtonVariant.Ghost" Size="ComponentSize.Sm"
                                      aria-label="@Texts.Edit" Disabled="@(_savingRow || _editingRowIndex.HasValue || _editor.HasValue || _pasting)"

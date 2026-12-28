@@ -1,0 +1,21 @@
+<section data-testid="vk-grid">
+    <OmniSwitch Label="Editar linha inteira" @bind-Value="_rowMode" />
+    <OmniVirtualKeyboardScope Placement="VirtualKeyboardPlacement.Inline" ShowEditingKeys>
+        <OmniDataGrid @key="_rowMode" TItem="int" Data="@Rows" RowUpdated="Save"
+                      EditMode="@(_rowMode ? DataGridEditMode.Row : DataGridEditMode.Cell)">
+            <Columns>
+                <OmniDataGridColumn TItem="int" Title="Produto" Property="@(_ => _product)">
+                    <EditTemplate>
+                        <VirtualKeyboardGridEditor @ref="_productEditor" Label="Produto" Initial="@_product" />
+                    </EditTemplate>
+                </OmniDataGridColumn>
+                <OmniDataGridColumn TItem="int" Title="Lote" Property="@(_ => _batch)">
+                    <EditTemplate>
+                        <VirtualKeyboardGridEditor @ref="_batchEditor" Label="Lote" Initial="@_batch" />
+                    </EditTemplate>
+                </OmniDataGridColumn>
+            </Columns>
+        </OmniDataGrid>
+    </OmniVirtualKeyboardScope>
+    <output data-vk-stock>@_product | @_batch</output>
+</section>

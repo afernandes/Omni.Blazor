@@ -10,6 +10,7 @@ public partial class VirtualKeyboardPage
     private static readonly VirtualKeyboardPlacement[] Positions = Enum.GetValues<VirtualKeyboardPlacement>();
     private VirtualKeyboardType _layout = VirtualKeyboardType.Combined;
     private VirtualKeyboardPlacement _position = VirtualKeyboardPlacement.Inline;
+    private bool _integrationOpen;
     private string? _texto;
     private string? _consulta;
     private decimal _quantidade;

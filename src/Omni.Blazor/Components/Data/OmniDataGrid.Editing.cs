@@ -11,16 +11,22 @@ public partial class OmniDataGrid<TItem>
 
     private int? _editingRowIndex;
     private bool _editingGroupedRow;
+    private OmniDataGridColumn<TItem>? _editingColumn;
+
+    private bool ShowsEditor(OmniDataGridColumn<TItem> column) =>
+        column.EditTemplate is not null && (EditMode == DataGridEditMode.Row || ReferenceEquals(column, _editingColumn));
 
     private bool IsEditingRow(TItem row, int index = -1) =>
         _editingRowIndex == index && (typeof(TItem).IsValueType
             ? EqualityComparer<TItem>.Default.Equals(_editingRow, row)
             : ReferenceEquals(_editingRow, row));
 
-    private void BeginEdit(TItem row, int index = -1)
+    private void BeginEdit(TItem row, int index = -1, OmniDataGridColumn<TItem>? column = null)
     {
         if (_savingRow || _editingRowIndex.HasValue || _editor.HasValue || _pasting || IsDataLoading) return;
+        if (EditMode == DataGridEditMode.None || (EditMode == DataGridEditMode.Cell) != (column is not null)) return;
         _focusedEditor = null;
+        _editingColumn = column;
         _editingRow = row;
         _editingRowIndex = index;
         _editingGroupedRow = IsGroupMode;
@@ -30,13 +36,16 @@ public partial class OmniDataGrid<TItem>
     {
         if (_savingRow) return;
         _editingRow = default;
+        _editingColumn = null;
         _editingRowIndex = null;
     }
 
     private void ReconcileRowEdit()
     {
         if (_editingRowIndex is not { } index || _savingRow) return;
-        if (EditMode == DataGridEditMode.None || _editingGroupedRow != IsGroupMode)
+        if (EditMode == DataGridEditMode.None || _editingGroupedRow != IsGroupMode ||
+            (EditMode == DataGridEditMode.Cell) != (_editingColumn is not null) ||
+            _editingColumn is not null && (_editingColumn.EditTemplate is null || !VisibleColumns.Contains(_editingColumn)))
         {
             CancelEdit();
             return;
@@ -62,6 +71,7 @@ public partial class OmniDataGrid<TItem>
         {
             await RowUpdated.InvokeAsync(row);
             _editingRow = default;
+            _editingColumn = null;
             _editingRowIndex = null;
         }
         catch (OperationCanceledException)
