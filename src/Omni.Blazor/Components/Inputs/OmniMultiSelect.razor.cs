@@ -190,33 +190,43 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     private TValue? BoundValue(TValue item) => ValueSelector is null ? item : ValueSelector(item);
 
-    private void RefreshSelectedOptions(TValue[] values)
+    private string[] ResolveLabels(TValue[] values)
     {
-        if (ItemsProvider is null) return;
-        var remaining = values.ToHashSet(Comparer);
-        var matches = new List<TValue>(remaining.Count);
-        foreach (var item in _availableItems.Concat(_selectedOptions))
+        if (values.Length == 0)
         {
-            if (remaining.Count == 0) break;
-            if (BoundValue(item) is { } key && remaining.Remove(key)) matches.Add(item);
+            _selectedOptions.Clear();
+            return [];
         }
-        _selectedOptions.Clear();
-        _selectedOptions.AddRange(matches);
-    }
 
-    private string ItemTextFor(TValue? value)
-    {
-        var source = ItemsProvider is null ? Items : _selectedOptions;
+        // Nullable component values are valid but null is never a dictionary key.
+#pragma warning disable CS8714
+        var positions = new Dictionary<TValue, int>(values.Length, Comparer);
+#pragma warning restore CS8714
+        var labels = new string[values.Length];
+        for (var index = 0; index < values.Length; index++)
+        {
+            if (values[index] is { } key) positions.Add(key, index);
+            else labels[index] = ItemText(values[index]);
+        }
+
+        // Prefer the newest page. Retain only options that still back a chip.
+        var remote = ItemsProvider is not null;
+        var matches = remote ? new List<TValue>(values.Length) : null;
+        var source = remote ? _availableItems.Concat(_selectedOptions) : Items;
         if (source is not null)
         {
             foreach (var item in source)
             {
-                var selectedValue = ValueSelector is not null ? ValueSelector(item) : item;
-                if (Comparer.Equals(selectedValue, value))
-                    return ItemText(item);
+                if (BoundValue(item) is not { } key || !positions.Remove(key, out var index)) continue;
+                labels[index] = ItemText(item);
+                matches?.Add(item);
+                if (positions.Count == 0) break;
             }
         }
-        return ItemText(value);
+        foreach (var entry in positions) labels[entry.Value] = ItemText(entry.Key);
+        _selectedOptions.Clear();
+        if (matches is not null) _selectedOptions.AddRange(matches);
+        return labels;
     }
 
     // Before the isolated module is mounted, Blazor can already receive keyboard events.
