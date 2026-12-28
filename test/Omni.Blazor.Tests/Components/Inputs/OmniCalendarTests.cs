@@ -174,4 +174,47 @@ public class OmniCalendarTests : TestContextBase
         // DOM observation: at least one cell now carries the selected modifier.
         Assert.NotEmpty(cut.FindAll("button.omni-calendar-day-selected"));
     }
+
+    [Fact]
+    public void Move_JanuaryToFebruary_EnterSelectsVisibleLeapDay()
+    {
+        var selected = new List<DateOnly>();
+        var cut = Render<OmniCalendar>(p => p
+            .Add(c => c.Selected, new DateOnly(2024, 1, 31))
+            .Add(c => c.OnDateSelected, selected.Add));
+        cut.FindAll(".omni-calendar-nav")[1].Click();
+        cut.Find(".omni-calendar-grid").KeyDown("Enter");
+        Assert.Equal(new DateOnly(2024, 2, 29), Assert.Single(selected));
+        cut.Find(".omni-calendar-title-btn").Click();
+        cut.FindAll(".omni-calendar-year").Single(button => button.TextContent == "2025").Click();
+        cut.Find(".omni-calendar-grid").KeyDown("Enter");
+        Assert.Equal(new DateOnly(2025, 2, 28), selected.Last());
+    }
+
+    [Fact]
+    public void Render_ControlledMonthWithEarlierRange_FocusesVisibleMonthAndComputesOnce()
+    {
+        var selected = new List<DateOnly>();
+        var cut = Render<OmniCalendar>(p => p
+            .Add(c => c.ViewMonth, new DateOnly(2027, 1, 1))
+            .Add(c => c.RangeStart, new DateOnly(2026, 12, 20))
+            .Add(c => c.OnDateSelected, selected.Add));
+        Assert.Equal(1, cut.Instance.RecomputeCount);
+        cut.Find(".omni-calendar-grid").KeyDown("Enter");
+        Assert.Equal(1, Assert.Single(selected).Month);
+        Assert.Equal(2027, selected[0].Year);
+    }
+
+    [Fact]
+    public void KeyDown_ComposingEnter_DoesNotSelectDate()
+    {
+        var selected = new List<DateOnly>();
+        var cut = Render<OmniCalendar>(p => p.Add(c => c.OnDateSelected, selected.Add));
+        cut.Find(".omni-calendar-grid").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs
+        {
+            Key = "Enter",
+            IsComposing = true
+        });
+        Assert.Empty(selected);
+    }
 }

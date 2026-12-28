@@ -73,4 +73,36 @@ public partial class OmniCalendar : IAsyncDisposable
         Tooltip.CloseFor(this);
         return ReleaseKeysAsync();
     }
+
+    private bool _focusAfterYear;
+    private DateOnly? _lastSelected;
+    private DateOnly? _lastRangeStart;
+
+    private void RecomputeView()
+    {
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.LocalDateTime);
+        var selectionChanged = _lastSelected != Selected || _lastRangeStart != RangeStart;
+        var seed = ViewMonth ?? (!_initialApplied ? InitialViewDate : null)
+            ?? (!_initialApplied || selectionChanged ? Selected ?? RangeStart ?? today : _view);
+        _view = new DateOnly(seed.Year, seed.Month, 1);
+        if (!_initialApplied || selectionChanged)
+        {
+            var candidate = Selected ?? RangeStart ?? today;
+            _focusedDay = candidate.Year == _view.Year && candidate.Month == _view.Month
+                ? candidate : _view;
+        }
+        _initialApplied = true;
+        _lastSelected = Selected;
+        _lastRangeStart = RangeStart;
+        AlignFocus();
+        BuildWeekdays();
+        BuildDays();
+        RecomputeCount++;
+    }
+
+    private void AlignFocus()
+    {
+        var last = DateTime.DaysInMonth(_view.Year, _view.Month);
+        _focusedDay = new DateOnly(_view.Year, _view.Month, Math.Min(_focusedDay?.Day ?? 1, last));
+    }
 }

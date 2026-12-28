@@ -188,4 +188,24 @@ public sealed class CalendarInteractionBrowserTests(BrowserFixture fixture)
         await input.BlurAsync();
         await Expect(input).ToHaveValueAsync("2028-03-01 02:30 +00:00");
     }
+
+    [Fact]
+    public async Task Navigate_MonthButtonThenEnter_SelectsVisibleLeapDay()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datepicker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var date = page.Locator("#date-d1");
+        await date.FillAsync("31/01/2024");
+        await date.PressAsync("Enter");
+        await Expect(date).ToHaveAttributeAsync("aria-expanded", "false");
+        await date.ClickAsync();
+        var popup = page.Locator("[data-omni-dpid]:has(#date-d1) :popover-open");
+        await popup.Locator(".omni-calendar-nav").Last.ClickAsync();
+        await Expect(popup.Locator(".omni-calendar-day-focused")).ToHaveTextAsync("29");
+        await popup.Locator(".omni-calendar-grid").PressAsync("Enter");
+        await Expect(date).ToHaveValueAsync("29/02/2024");
+        await Expect(date).ToBeFocusedAsync();
+    }
 }
