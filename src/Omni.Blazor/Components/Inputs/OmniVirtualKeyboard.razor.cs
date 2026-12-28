@@ -1,8 +1,8 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Models;
 using Omni.Blazor.State;
 using Omni.Blazor.Utilities;
-using System.Globalization;
 
 namespace Omni.Blazor.Components;
 
