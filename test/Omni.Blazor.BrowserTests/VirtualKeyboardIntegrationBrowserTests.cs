@@ -139,6 +139,7 @@ public sealed class VirtualKeyboardIntegrationBrowserTests(BrowserFixture fixtur
         Assert.InRange(cycles, 2, 1000);
         var session = cycles > 2 ? await context.NewCDPSessionAsync(page) : null;
         var samples = new List<object>();
+        var retained = new List<int>();
         var times = new List<double>();
         var start = page.GetByText("Iniciar atendimento", new() { Exact = true });
         var stop = page.GetByText("Encerrar atendimento", new() { Exact = true });
@@ -153,15 +154,41 @@ public sealed class VirtualKeyboardIntegrationBrowserTests(BrowserFixture fixtur
             await form.Locator("[data-vk-text=a]:visible").ClickAsync();
             await Expect(input).ToHaveValueAsync("a");
             times.Add(timer.Elapsed.TotalMilliseconds);
+            if (session is not null)
+            {
+                await form.EvaluateAsync("""
+                    el => {
+                        const refs = window.vkProbes ??= [];
+                        refs.push([el.querySelector('.omni-vkb-scope'), el.querySelector('input'),
+                            el.querySelector('.omni-vkb-panel')].map(node => new WeakRef(node)));
+                    }
+                    """);
+            }
             // Trigger removal without blurring the input or sending outside pointerdown.
             await stop.EvaluateAsync("el => el.click()");
             await Expect(form).ToHaveCountAsync(0);
             await Expect(page.Locator(".omni-vkb-panel[data-open]")).ToHaveCountAsync(0);
             if (session is null || (i != 10 && i != cycles / 2 && i != cycles)) continue;
             await session.SendAsync("HeapProfiler.collectGarbage");
+            var survivors = await page.EvaluateAsync<int[]>("""
+                () => window.vkProbes.flatMap((group, index) =>
+                    group.some(ref => ref.deref() !== undefined) ? [index + 1] : [])
+                """);
+            // The last render may still own the detached tree until the next paint.
+            await page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))");
+            await session.SendAsync("HeapProfiler.collectGarbage");
+            var afterPaint = await page.EvaluateAsync<int[]>("""
+                () => {
+                    const expired = window.vkProbes;
+                    window.vkProbes = [];
+                    return expired.flatMap((group, index) =>
+                        group.some(ref => ref.deref() !== undefined) ? [index + 1] : []);
+                }
+                """);
+            retained.AddRange(afterPaint);
             var dom = (await session.SendAsync("Memory.getDOMCounters"))!.Value;
             var heap = (await session.SendAsync("Runtime.getHeapUsage"))!.Value;
-            samples.Add(new { cycle = i, dom, bytes = heap.GetProperty("usedSize").GetInt64() });
+            samples.Add(new { cycle = i, survivors, afterPaint, dom, bytes = heap.GetProperty("usedSize").GetInt64() });
         }
         if (session is not null)
         {
@@ -170,6 +197,7 @@ public sealed class VirtualKeyboardIntegrationBrowserTests(BrowserFixture fixtur
             var output = new { samples, medianMs = times[cycles / 2], p95Ms = times[(int)Math.Ceiling(cycles * .95) - 1] };
             await File.WriteAllTextAsync(Path.Combine(Path.GetTempPath(), "omni-vk-metrics.json"),
                 JsonSerializer.Serialize(output, new JsonSerializerOptions { WriteIndented = true }), TestContext.Current.CancellationToken);
+            Assert.Empty(retained);
         }
     }
 
