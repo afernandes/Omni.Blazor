@@ -198,6 +198,10 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     [Parameter] public string? LoadMoreText { get; set; }
 
     private bool IsDisposed => Volatile.Read(ref _disposeState) != 0;
+    private bool HasFixedPages => LoadMoreOnScroll && ItemsProvider is not null
+        && GroupSelector is null && DescriptionSelector is null
+        && _providerTotalCount > OptionWindow.Threshold;
+
     private bool CanLoadMore => ItemsProvider is not null
         && _availableItems.Count < Math.Min(_providerTotalCount, Math.Max(1, MaxProviderItems));
     private string EffectiveLoadingText => LoadingText ?? Texts.Loading;

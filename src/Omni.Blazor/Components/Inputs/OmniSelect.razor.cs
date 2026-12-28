@@ -1,7 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.Virtualization;
 using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 using Omni.Blazor.Utilities;
@@ -44,10 +43,12 @@ public partial class OmniSelect<TValue>
     private ElementReference _trigger;
     private int _highlightedIndex;
 
-    private bool IsVirtual => GroupSelector is null && (ItemsProvider is null || LoadMoreOnScroll) && _items.Count > OptionWindow.Threshold;
+    private bool HasFixedRows => GroupSelector is null
+        && (ItemsProvider is null
+            ? _items.Count > OptionWindow.Threshold
+            : LoadMoreOnScroll && Math.Max(_items.Count, _providerTotalCount) > OptionWindow.Threshold);
 
-    private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request) =>
-        OptionWindow.LoadAsync(request, _items.Count);
+    private bool IsVirtual => HasFixedRows && _items.Count > OptionWindow.Threshold;
 
     private string OptionId(int index) => $"{_id}-option-{index}";
 

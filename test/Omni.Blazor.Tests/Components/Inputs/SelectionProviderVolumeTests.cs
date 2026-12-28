@@ -1,0 +1,107 @@
+using System.Diagnostics;
+using Bunit;
+using Omni.Blazor.Components;
+using Omni.Blazor.Models;
+
+namespace Omni.Blazor.Tests.Components.Inputs;
+
+public class SelectionProviderVolumeTests : TestContextBase
+{
+    [Fact]
+    public void Search_RepeatedRemoteQueriesSL18_RetainsOnlyTheLatestWindow()
+    {
+        var count = 0;
+        var rows = Enumerable.Range(1, 1000).Select(n => $"Item {n}").ToArray();
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) =>
+            {
+                count++;
+                return ValueTask.FromResult(new OmniItemsPage<string>(rows, 100000));
+            })
+            .Add(c => c.LoadMoreOnScroll, true)
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.ProviderPageSize, 1000)
+            .Add(c => c.MaxProviderItems, 1000));
+        var input = cut.Find("input");
+        input.Input("warm");
+        var initial = cut.FindAll("[role=option]").Count;
+        var start = GC.GetTotalAllocatedBytes(true);
+        var timer = Stopwatch.StartNew();
+        for (var n = 0; n < 30; n++)
+            input.Input($"query {n}");
+        timer.Stop();
+        var bytes = GC.GetTotalAllocatedBytes(true) - start;
+        var final = cut.FindAll("[role=option]").Count;
+        Xunit.TestContext.Current.TestOutputHelper!.WriteLine(
+            $"SL18 initial={initial} final={final} calls={count} bytes={bytes} elapsed={timer.Elapsed.TotalMilliseconds:F2}ms");
+        Assert.Equal(31, count);
+        Assert.InRange(initial, 1, 38);
+        Assert.InRange(final, 1, 38);
+        Assert.Empty(cut.FindAll(".omni-autocomplete-load-more"));
+        input.KeyDown("Escape");
+        Assert.Empty(cut.FindAll("[role=option]"));
+    }
+
+    [Fact]
+    public async Task Search_OverlappingRemoteQueriesSL18_IgnoresAllLateResponses()
+    {
+        const int rounds = 100;
+        var tokens = new List<CancellationToken>();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async ValueTask<OmniItemsPage<string>> Provider(OmniItemsRequest request, CancellationToken token)
+        {
+            tokens.Add(token);
+            if (request.Search != "latest")
+                await gate.Task;
+            return new([request.Search!], 1);
+        }
+
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.ItemsProvider, Provider)
+            .Add(c => c.LoadMoreOnScroll, true)
+            .Add(c => c.DebounceMs, 0));
+        var input = cut.Find("input");
+        var pending = Enumerable.Range(0, rounds).Select(n => input.InputAsync($"old {n}")).ToArray();
+        try
+        {
+            await input.InputAsync("latest");
+            Assert.Equal(rounds + 1, tokens.Count);
+            Assert.Equal(rounds, tokens.Count(t => t.IsCancellationRequested));
+            Assert.Equal("latest", cut.Find("[role=option]").TextContent.Trim());
+        }
+        finally
+        {
+            gate.TrySetResult();
+            await Task.WhenAll(pending).WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal("latest", Assert.Single(cut.FindAll("[role=option]")).TextContent.Trim());
+    }
+
+    [Fact]
+    public void Search_RepeatedOpenCloseSL18_ReleasesEveryVisibleWindow()
+    {
+        const int cycles = 500;
+        var calls = 0;
+        var rows = Enumerable.Range(1, 1000).Select(n => $"Item {n}").ToArray();
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) =>
+            {
+                calls++;
+                return ValueTask.FromResult(new OmniItemsPage<string>(rows, 100000));
+            })
+            .Add(c => c.LoadMoreOnScroll, true)
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.ProviderPageSize, 1000)
+            .Add(c => c.MaxProviderItems, 1000));
+        var input = cut.Find("input");
+        for (var cycle = 0; cycle < cycles; cycle++)
+        {
+            input.Input($"search {cycle}");
+            Assert.InRange(cut.FindAll("[role=option]").Count, 1, 38);
+            input.KeyDown("Escape");
+            Assert.Empty(cut.FindAll("[role=option]"));
+        }
+        Assert.Equal(cycles, calls);
+    }
+}

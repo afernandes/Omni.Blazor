@@ -110,6 +110,7 @@
                     }
                     <OmniMultiListBox TValue="TValue"
                                  Items="@choices"
+                                 Class="@(HasFixedPages ? "omni-listbox-paged" : null)"
                                  AriaLabel="@ChoiceLabel"
                                  aria-labelledby="@(Attributes?.GetValueOrDefault("aria-labelledby"))"
                                  Value="@(Value ?? Array.Empty<TValue>())"

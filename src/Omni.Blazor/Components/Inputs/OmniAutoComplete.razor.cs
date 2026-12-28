@@ -1,7 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.Virtualization;
 using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 using Omni.Blazor.State;
@@ -36,10 +35,13 @@ public partial class OmniAutoComplete<TItem>
     private readonly ElementRegistration _triggerKeys = new();
 
     // A consumer template can have variable height.
-    private bool IsVirtual => GroupSelector is null && (ItemsProvider is null || LoadMoreOnScroll) && ItemTemplate is null && _filtered.Count > OptionWindow.Threshold;
+    private bool HasFixedRows => GroupSelector is null
+        && ItemTemplate is null
+        && (ItemsProvider is null
+            ? _filtered.Count > OptionWindow.Threshold
+            : LoadMoreOnScroll && Math.Max(_filtered.Count, _providerTotalCount) > OptionWindow.Threshold);
 
-    private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request) =>
-        OptionWindow.LoadAsync(request, _filtered.Count);
+    private bool IsVirtual => HasFixedRows && _filtered.Count > OptionWindow.Threshold;
 
     private string OptionId(int index) => $"{_id}-option-{index}";
 

@@ -97,8 +97,7 @@
         }
         else if (windowed)
         {
-            <Virtualize @key="options.Count" TItem="int" Context="rowIndex"
-                        ItemsProvider="@(request => OptionWindow.LoadAsync(request, options.Count))"
+            <Virtualize TItem="int" Context="rowIndex" Items="OptionWindow.Indices(options.Count)"
                         ItemSize="@OptionWindow.RowHeight" MaxItemCount="32">
                 @option(rowIndex)
             </Virtualize>

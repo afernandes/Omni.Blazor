@@ -52,6 +52,7 @@
     {
         <div class="omni-autocomplete-panel"
              data-virtual-active="@(IsVirtual ? _highlightedIndex : null)"
+             data-scroll-active="@(LoadMoreOnScroll && ItemsProvider is not null && !IsVirtual ? _highlightedIndex : null)"
              data-row-height="@(IsVirtual ? OptionWindow.RowHeight : null)"
              @onclick:stopPropagation>
             <div id="@($"{_id}-listbox")" role="listbox" aria-label="@EffectivePlaceholder"
@@ -66,7 +67,7 @@
                         return @<button @key="(item, index)"
                                 aria-posinset="@(IsVirtual ? index + 1 : null)"
                                 aria-setsize="@(IsVirtual ? _filtered.Count : null)"
-                                style="@(IsVirtual ? $"height:{OptionWindow.RowHeight}px" : null)"
+                                style="@(HasFixedRows ? $"height:{OptionWindow.RowHeight}px" : null)"
                                 type="button"
                                 id="@OptionId(index)"
                                 tabindex="-1"
@@ -97,7 +98,7 @@
                     }
                     else if (IsVirtual)
                     {
-                        <Virtualize @key="(_filtered, _filtered.Count)" TItem="int" ItemsProvider="LoadIndicesAsync"
+                        <Virtualize @key="(ItemsProvider is null ? _filtered.Count : 0)" TItem="int" Items="OptionWindow.Indices(_filtered.Count)"
                                     ItemSize="@OptionWindow.RowHeight" MaxItemCount="32" Context="rowIndex">
                             @option(rowIndex)
                         </Virtualize>

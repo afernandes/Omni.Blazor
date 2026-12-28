@@ -124,4 +124,57 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await submit.TapAsync();
         await Assertions.Expect(terminal.GetByText("Escolha pelo menos um destino.")).ToBeVisibleAsync();
     }
+
+    [Fact]
+    public async Task Scroll_RemoteOptionsSL18_AppendsPagesAndPreservesSelection()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("remote-selection");
+        var input = demo.Locator(".omni-autocomplete-input");
+        await input.ScrollIntoViewIfNeededAsync();
+        await input.FocusAsync();
+        var panel = demo.Locator(".omni-autocomplete-panel");
+        await LoadPagesAsync(panel);
+        await input.PressAsync("End");
+        await Assertions.Expect(panel.GetByText("Produto 0300")).ToBeInViewportAsync();
+        await input.PressAsync("Escape");
+
+        var overflow = demo.Locator(".omni-multiselect-overflow");
+        await Assertions.Expect(overflow).ToHaveTextAsync("+1");
+        await Assertions.Expect(demo.Locator(".omni-multiselect-chip").First).ToContainTextAsync("Produto 0998");
+        await demo.GetByRole(AriaRole.Combobox, new() { Name = "Produtos do pedido", Exact = true }).ClickAsync();
+        var list = demo.Locator(".omni-listbox-multi");
+        await LoadPagesAsync(list);
+        await list.PressAsync("End");
+        await Assertions.Expect(list.GetByText("Produto 0300")).ToBeInViewportAsync();
+        await list.PressAsync("Enter");
+        await Assertions.Expect(overflow).ToHaveTextAsync("+2");
+        await Assertions.Expect(demo.Locator("output")).ToContainTextAsync("0300");
+        await list.PressAsync("Escape");
+
+        var lookup = page.GetByRole(AriaRole.Combobox, new() { Name = "Cidade de referência", Exact = true });
+        await lookup.ClickAsync();
+        await page.GetByRole(AriaRole.Group, new() { Name = "Nordeste" }).GetByText("Salvador").ClickAsync();
+        await Assertions.Expect(page.GetByText("UF → BA")).ToBeVisibleAsync();
+
+        static async Task LoadPagesAsync(ILocator panel)
+        {
+            var suggestions = panel.GetByRole(AriaRole.Option);
+            await Assertions.Expect(suggestions).ToHaveCountAsync(50);
+            for (var previous = 50; previous < 300; previous += 50)
+            {
+                await panel.EvaluateAsync("el => el.scrollTop = el.scrollHeight");
+                var next = previous + 50;
+                if (next <= 200)
+                    await Assertions.Expect(suggestions).ToHaveCountAsync(next);
+                else
+                    await Assertions.Expect(suggestions.First).ToHaveAttributeAsync("aria-setsize", next.ToString());
+                await Assertions.Expect(panel.GetByText($"Produto {previous:0000}")).ToBeInViewportAsync();
+            }
+            Assert.InRange(await suggestions.CountAsync(), 1, 38);
+        }
+    }
 }

@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Components.Web.Virtualization;
-
 namespace Omni.Blazor.Components;
 
 internal static class OptionWindow
@@ -7,10 +5,11 @@ internal static class OptionWindow
     internal const int Threshold = 200;
     internal const int RowHeight = 36;
 
-    internal static ValueTask<ItemsProviderResult<int>> LoadAsync(ItemsProviderRequest request, int total)
+    // Virtualize updates Items in place, preserving the viewport when another page arrives.
+    // On .NET 10 Range exposes an indexed collection without allocating one entry per option.
+    internal static ICollection<int> Indices(int count)
     {
-        var count = Math.Clamp(total - request.StartIndex, 0, request.Count);
-        return ValueTask.FromResult(new ItemsProviderResult<int>(
-            Enumerable.Range(request.StartIndex, count), total));
+        var indices = Enumerable.Range(0, count);
+        return indices as ICollection<int> ?? indices.ToArray();
     }
 }
