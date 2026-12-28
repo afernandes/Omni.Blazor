@@ -137,6 +137,32 @@ export function mountVirtualKeyboard(root) {
     }
   }
 
+  // Re-expose the field on viewport changes only. Doing this on scroll would
+  // fight manual scrolling in nested dialogs and scrollable grids.
+  function fitViewport() {
+    position();
+    if (!floating || !field) return;
+    const rect = field.getBoundingClientRect();
+    const box = panel.getBoundingClientRect();
+    const top = window.visualViewport?.offsetTop ?? 0;
+    const bottom = top + (window.visualViewport?.height ?? window.innerHeight);
+    if (rect.top >= top && rect.bottom <= bottom &&
+        (rect.bottom <= box.top || rect.top >= box.bottom)) return;
+
+    const edge = panel.dataset.placement;
+    const margin = edge === 'Top' ? 'scroll-margin-top' : 'scroll-margin-bottom';
+    const style = field.style;
+    const previous = style.getPropertyValue(margin);
+    const priority = style.getPropertyPriority(margin);
+    try {
+      if (edge !== 'Auto') style.setProperty(margin, (box.height + 12) + 'px');
+      field.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    } finally {
+      if (edge !== 'Auto') style.setProperty(margin, previous, priority);
+    }
+    position();
+  }
+
   function show() {
     if (panel.dataset.placement === 'Inline') return close();
     if (!floating) {
@@ -147,8 +173,14 @@ export function mountVirtualKeyboard(root) {
         panel.setAttribute('popover', 'manual');
         panel.showPopover();
       }
-      window.addEventListener('resize', position, opts);
-      window.visualViewport?.addEventListener('resize', position, opts);
+      // The docked panel can reach its new height after the viewport event.
+      const size = new ResizeObserver(() => {
+        if (panel.dataset.placement !== 'Auto') fitViewport();
+      });
+      size.observe(panel);
+      floating.signal.addEventListener('abort', () => size.disconnect(), { once: true });
+      window.addEventListener('resize', fitViewport, opts);
+      window.visualViewport?.addEventListener('resize', fitViewport, opts);
       window.visualViewport?.addEventListener('scroll', position, opts);
       document.addEventListener('scroll', position, { ...opts, capture: true });
       const outside = e => {
@@ -165,10 +197,7 @@ export function mountVirtualKeyboard(root) {
         close(true);
       }, { ...opts, capture: true });
     }
-    position();
-    const rect = field.getBoundingClientRect();
-    const box = panel.getBoundingClientRect();
-    if (rect.bottom > box.top && rect.top < box.bottom) field.scrollIntoView({ block: 'center' });
+    fitViewport();
   }
 
   function commit() {

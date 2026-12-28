@@ -98,4 +98,31 @@ public sealed class VirtualKeyboardIntegrationBrowserTests(BrowserFixture fixtur
         await days.Nth(9).ClickAsync();
         await Expect(output).ToHaveTextAsync("5 | 7 – 10 | 08:30");
     }
+
+    [Fact]
+    public async Task Rotate_DockedKeyboard_KeepsFieldAndPanelVisibleWithoutLosingInput()
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true, width: 390, height: 844);
+        var page = await OpenAsync(context);
+        var field = page.Locator("#vk-reference");
+        await field.TapAsync();
+        var form = page.GetByTestId("vk-form");
+        var key = form.Locator("[data-vk-text=a]:visible");
+        await key.TapAsync();
+        foreach (var (width, height) in new[] { (844, 390), (390, 844) })
+        {
+            await page.SetViewportSizeAsync(width, height);
+            await page.WaitForFunctionAsync("""
+                () => {
+                    const input = document.querySelector('#vk-reference').getBoundingClientRect();
+                    const panel = document.querySelector('[data-testid=vk-form] [data-open]').getBoundingClientRect();
+                    return input.top >= 0 && input.bottom <= panel.top && panel.width > 0 &&
+                        panel.left >= 0 && panel.right <= innerWidth && panel.bottom <= innerHeight;
+                }
+                """, null, new() { Timeout = 5000 });
+            await Expect(field).ToBeFocusedAsync();
+            await key.TapAsync();
+        }
+        await Expect(field).ToHaveValueAsync("aaa");
+    }
 }
