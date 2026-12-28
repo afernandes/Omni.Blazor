@@ -241,4 +241,45 @@ public sealed class CircuitRecoveryBrowserTests(BrowserFixture fixture)
         await Expect(cell).ToHaveAttributeAsync("data-draft", "true");
         await Expect(cell).ToContainTextAsync("123");
     }
+
+    [Fact]
+    public async Task VirtualKeyboard_BufferedBurstAndReconnect_PreservesModelAndSingleDelivery()
+    {
+        if (!IsServer) Assert.Skip("Requires a Blazor Server circuit.");
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "virtual-keyboard");
+        var scope = page.Locator(".omni-vkb-scope").First;
+        var field = scope.Locator("input").First;
+        await field.FocusAsync();
+        const string burst = "teclado123teclado456";
+        // Hold outbound WebSocket frames until all edits have been applied locally.
+        // This creates a deterministic backlog without depending on machine timing.
+        var local = await scope.EvaluateAsync<string>("""
+            (root, text) => {
+                const socket = window.circuitSocket;
+                const send = socket.send;
+                const queue = [];
+                socket.send = data => queue.push(data);
+                try {
+                    for (const ch of text) {
+                        root.querySelector('[data-vk-pad=text] [data-vk-text="' + ch + '"]').click();
+                    }
+                    if (!queue.length) throw Error('No pending circuit messages');
+                    return root.querySelector('input').value;
+                } finally {
+                    socket.send = send;
+                    for (const data of queue) send.call(socket, data);
+                }
+            }
+            """, burst);
+        Assert.Equal(burst, local);
+        var model = scope.Locator("[data-vk-name]");
+        await Expect(model).ToHaveTextAsync(burst);
+        await Expect(field).ToHaveValueAsync(burst);
+        await InterruptAsync(page);
+        await field.FocusAsync();
+        await scope.Locator("[data-vk-text=z]:visible").ClickAsync();
+        await Expect(model).ToHaveTextAsync(burst + "z");
+        await Expect(field).ToHaveValueAsync(burst + "z");
+    }
 }

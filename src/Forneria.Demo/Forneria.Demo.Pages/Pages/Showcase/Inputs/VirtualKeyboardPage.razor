@@ -133,6 +133,7 @@
                 <OmniPassword @bind-Value="_senha" aria-label="Senha de exemplo" Placeholder="Senha de exemplo" />
                 <OmniNumeric TValue="decimal" @bind-Value="_quantidade" aria-label="Quantidade" />
                 <OmniMaskedTextBox Mask="99-99" @bind-Value="_codigo" aria-label="Código" Placeholder="00-00" />
+                <output data-vk-name aria-label="Nome recebido">@_nome</output>
                 <output data-vk-result>@_quantidade | @_codigo</output>
             </OmniVirtualKeyboardScope>
         </ShowcaseSection>

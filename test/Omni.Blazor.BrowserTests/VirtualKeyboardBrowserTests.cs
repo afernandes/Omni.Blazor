@@ -58,11 +58,11 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await scope.Locator("[data-vk-pad=decimal] [data-vk-text='2']").ClickAsync();
         var mask = scope.Locator("[data-omni-mask]");
         await mask.FocusAsync();
-        await Expect(scope.Locator("output")).ToContainTextAsync("2 |");
+        await Expect(scope.Locator("[data-vk-result]")).ToContainTextAsync("2 |");
         foreach (char digit in "0123")
             await scope.Locator($"[data-vk-text='{digit}']:visible").ClickAsync();
         await Expect(mask).ToHaveValueAsync("01-23");
-        await Expect(scope.Locator("output")).ToContainTextAsync("0123");
+        await Expect(scope.Locator("[data-vk-result]")).ToContainTextAsync("0123");
     }
 
     [Fact]
@@ -228,5 +228,32 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
             .Not.ToHaveAttributeAsync("inputmode", "none");
         await toggle.ClickAsync();
         await Expect(number).ToHaveAttributeAsync("inputmode", "decimal");
+    }
+
+    [Fact]
+    public async Task Press_RapidEdits_DeliversOrderedTextAndOnlyOneInputPerKey()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var scope = await OpenAsync(context);
+        var field = scope.Locator("input").First;
+        await field.FocusAsync();
+        const string text = "abc123abc123abc123";
+        var edits = await scope.EvaluateAsync<int>("""
+            (root, text) => {
+                let count = 0;
+                const onInput = () => count++;
+                root.addEventListener('input', onInput);
+                try {
+                    for (const ch of text)
+                        root.querySelector('[data-vk-pad=text] [data-vk-text="' + ch + '"]').click();
+                    return count;
+                } finally {
+                    root.removeEventListener('input', onInput);
+                }
+            }
+            """, text);
+        Assert.Equal(text.Length, edits);
+        await Expect(scope.Locator("[data-vk-name]")).ToHaveTextAsync(text);
+        await Expect(field).ToHaveValueAsync(text);
     }
 }
