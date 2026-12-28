@@ -8,6 +8,7 @@
      aria-label="@((string?)null)" aria-labelledby="@((string?)null)">
     @{
         var selectedValues = Value?.Distinct(Comparer).ToArray() ?? [];
+        var visibleCount = Math.Clamp(MaxVisibleChips ?? selectedValues.Length, 0, selectedValues.Length);
         var labels = ResolveLabels(selectedValues);
     }
     <OmniPopover @ref="_popover" @key="(Disabled || ReadOnly)" Position="PopoverPosition.Bottom"
@@ -39,7 +40,7 @@
                     }
                     else
                     {
-                        @for (var index = 0; index < selectedValues.Length; index++)
+                        @for (var index = 0; index < visibleCount; index++)
                         {
                             var value = selectedValues[index];
                             var label = labels[index];
@@ -56,6 +57,13 @@
                                         <OmniIcon Name="x" Size="ComponentSize.Sm" />
                                     </button>
                                 }
+                            </span>
+                        }
+                        @if (visibleCount < selectedValues.Length)
+                        {
+                            <span class="omni-multiselect-overflow" role="status"
+                                  aria-label="@string.Format(FormattingCulture, Texts.DataGridFormSelectedCount, selectedValues.Length)">
+                                +@(selectedValues.Length - visibleCount)
                             </span>
                         }
                     }
@@ -106,6 +114,7 @@
                                  aria-labelledby="@(Attributes?.GetValueOrDefault("aria-labelledby"))"
                                  Value="@(Value ?? Array.Empty<TValue>())"
                                  ValueChanged="OnListChangedAsync"
+                                 MaxSelectedItems="@MaxSelectedItems"
                                  GroupSelector="@GroupSelector"
                                  ValueComparer="@ValueComparer"
                                  ValueSelector="@ValueSelector"

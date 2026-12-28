@@ -431,4 +431,27 @@ public class OmniMultiSelectTests : TestContextBase
         cut.Find("[role=option]").Click();
         Assert.Equal(["B2"], cut.Instance.Value);
     }
+
+    [Fact]
+    public void Render_CompactChipsSL17_OnlyLimitsUserAdditions()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "a", "b", "c", "d" })
+            .Add(c => c.Value, new[] { "a", "b", "c" })
+            .Add(c => c.MaxSelectedItems, 2)
+            .Add(c => c.MaxVisibleChips, 1)
+            .Add(c => c.CompactChips, true));
+        Assert.Single(cut.FindAll(".omni-multiselect-compact .omni-multiselect-chip"));
+        Assert.Equal("+2", cut.Find(".omni-multiselect-overflow").TextContent.Trim());
+        cut.Find(".omni-multiselect-trigger").Click();
+        var last = cut.FindAll("[role=option]").Last();
+        Assert.Equal("true", last.GetAttribute("aria-disabled"));
+        last.Click();
+        Assert.Equal(["a", "b", "c"], cut.Instance.Value);
+        cut.Find(".omni-multiselect-chip-x").Click();
+        Assert.Equal("+1", cut.Find(".omni-multiselect-overflow").TextContent.Trim());
+        cut.Find(".omni-multiselect-clear").Click();
+        Assert.Empty(cut.Instance.Value!);
+        Assert.Empty(cut.FindAll(".omni-multiselect-overflow"));
+    }
 }

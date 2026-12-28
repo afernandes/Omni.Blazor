@@ -18,6 +18,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     /// <summary>Receives failures from the active resolution. Unresolved values retain their fallback text.</summary>
     [Parameter] public EventCallback<Exception> ResolveFailed { get; set; }
 
+    /// <summary>Maximum distinct values a user may select. Null means unlimited. Existing values are never truncated.</summary>
+    [Parameter] public int? MaxSelectedItems { get; set; }
+
     /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
     [Parameter] public Func<TValue, string?>? GroupSelector { get; set; }
 
@@ -202,8 +205,15 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     private string EffectiveRetryText => RetryText ?? Texts.Retry;
     private string EffectiveLoadMoreText => LoadMoreText ?? Texts.LoadMore;
 
+    /// <summary>Maximum chips displayed before the overflow counter. Null shows all chips.</summary>
+    [Parameter] public int? MaxVisibleChips { get; set; }
+
+    /// <summary>Use compact chip styling without shrinking the remove action.</summary>
+    [Parameter] public bool CompactChips { get; set; }
+
     private string RootCss => CssBuilder.Default("omni-multiselect")
         .AddClass("omni-multiselect-disabled", Disabled)
+        .AddClass("omni-multiselect-compact", CompactChips)
         .AddClass(Class)
         .Build();
 

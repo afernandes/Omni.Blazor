@@ -240,4 +240,24 @@ public class OmniMultiListBoxTests : TestContextBase
         list.KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter", IsComposing = true });
         Assert.Empty(cut.Instance.Value ?? []);
     }
+
+    [Fact]
+    public void KeyDown_CappedBulkSelectionSL17_RespectsHiddenAndDisabledValues()
+    {
+        var changes = 0;
+        var cut = Render<OmniMultiListBox<string>>(p => p
+            .Add(c => c.Items, new[] { "blocked", "a", "b" })
+            .Add(c => c.DisabledSelector, item => item == "blocked")
+            .Add(c => c.Value, new[] { "hidden" })
+            .Add(c => c.MaxSelectedItems, 2)
+            .Add(c => c.ValueChanged, _ => changes++));
+        var list = cut.Find("[role=listbox]");
+        list.KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a", CtrlKey = true });
+        Assert.Equal(["hidden", "a"], cut.Instance.Value);
+        list.KeyDown("End");
+        list.KeyDown("Enter");
+        Assert.Equal(1, changes);
+        cut.Find("[aria-selected=true]").Click();
+        Assert.Equal(["hidden"], cut.Instance.Value);
+    }
 }

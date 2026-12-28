@@ -53,6 +53,7 @@
             var desc = DescriptionSelector is not null ? DescriptionSelector(item) : null;
             var itemDisabled = Disabled || (DisabledSelector is not null && DisabledSelector(item));
             var selected = v is not null && selectedValues?.Contains(v) == true;
+            itemDisabled |= !selected && (selectedValues?.Count ?? 0) >= SelectionLimit;
             return @<div @key="(item, localIdx)" id="@OptionId(localIdx)"
                  class="@ItemCss(selected, itemDisabled, _focusedIndex == localIdx)"
                  role="option"

@@ -11015,6 +11015,22 @@ button.omni-upload-file-remove:hover {
   font-weight: 500;
 }
 
+.omni-multiselect-compact .omni-multiselect-chip {
+  padding-block: 0;
+  gap: 2px;
+  border-radius: var(--omni-radius-sm);
+}
+
+.omni-multiselect-overflow {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 6px;
+  background: var(--omni-bg-sunken);
+  border-radius: var(--omni-radius-sm);
+  color: var(--omni-fg);
+  font: 12px/1.5 var(--omni-font-ui);
+}
+
 .omni-multiselect-chip-x {
   appearance: none;
   background: transparent;
