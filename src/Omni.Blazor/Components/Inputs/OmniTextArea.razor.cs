@@ -12,9 +12,14 @@ public partial class OmniTextArea
     /// <summary>Maximum number of characters allowed (via <c>maxlength</c>). Default null (no limit).</summary>
     [Parameter] public int? MaxLength { get; set; }
 
+    private ElementReference _input;
+
     private string RootCss => CssBuilder.Default("omni-input")
         .AddClass("omni-textarea")
         .AddClass("omni-invalid", IsInvalid)
         .AddClass(Class)
         .Build();
+
+    /// <summary>Moves focus to the native editor after the component has rendered.</summary>
+    public ValueTask FocusAsync() => _input.FocusAsync();
 }

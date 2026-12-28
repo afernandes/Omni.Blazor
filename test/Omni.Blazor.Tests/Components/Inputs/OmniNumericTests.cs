@@ -269,4 +269,76 @@ public class OmniNumericTests : TestContextBase
 
         Assert.Equal("num1", cut.Find("div.omni-numeric").GetAttribute("data-testid"));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Change_FractionalInteger_RejectsInsteadOfRounding(bool immediate)
+    {
+        var changes = new List<int>();
+        var cut = Render<OmniNumeric<int>>(p => p.Add(c => c.Value, 5)
+            .Add(c => c.Immediate, immediate).Add(c => c.ValueChanged, changes.Add));
+        cut.Find("input").Change("15e-1");
+        Assert.Empty(changes);
+        Assert.Equal(5, cut.Instance.Value);
+    }
+
+    [Theory]
+    [InlineData("ArrowUp", 100, 0)]
+    [InlineData("ArrowDown", 0, 100)]
+    public void StepAsync_FractionalWrap_StaysInsideBounds(string key, int cents, int expected)
+    {
+        var cut = Render<OmniNumeric<decimal>>(p => p.Add(c => c.Value, cents / 100m)
+            .Add(c => c.Min, 0m).Add(c => c.Max, 1m).Add(c => c.Step, 0.25m).Add(c => c.Wrap, true));
+        cut.Find("input").KeyDown(key);
+        Assert.Equal(expected / 100m, cut.Instance.Value);
+    }
+
+    [Theory]
+    [InlineData(1005, 100)]
+    [InlineData(1015, 102)]
+    [InlineData(-1005, -100)]
+    public void Render_Midpoint_RoundsDisplayToEvenWithoutMutatingModel(int mills, int cents)
+    {
+        var cut = Render<OmniNumeric<decimal>>(p => p.Add(c => c.Value, mills / 1000m)
+            .Add(c => c.Decimals, 2).Add(c => c.Prefix, "R$"));
+        var display = cut.Find("input").GetAttribute("value")!;
+        Assert.Equal(cents / 100m, decimal.Parse(display.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(mills / 1000m, cut.Instance.Value);
+    }
+
+    [Fact]
+    public void Enter_ConsumerRejectsCommit_PropagatesException()
+    {
+        JSInterop.Setup<string>("omniBlazor.getInputValue", _ => true).SetResult("42");
+        var cut = Render<OmniNumeric<int>>(p => p
+            .Add(c => c.ValueChanged, (int _) => throw new InvalidOperationException("Rejected edit")));
+        var failure = Assert.Throws<InvalidOperationException>(() => cut.Find("input").KeyDown("Enter"));
+        Assert.Equal("Rejected edit", failure.Message);
+    }
+
+    [Fact]
+    public void Render_ChangingScaleOrFormat_RefreshesDisplayWithoutPublishing()
+    {
+        var values = new List<decimal>();
+        var cut = Render<OmniNumeric<decimal>>(p => p.Add(c => c.Value, 12.345m)
+            .Add(c => c.Decimals, 3).Add(c => c.ValueChanged, values.Add));
+        cut.Render(p => p.Add(c => c.Decimals, 2));
+        Assert.Equal("12.34", cut.Find("input").GetAttribute("value")!.Replace(',', '.'));
+        cut.Render(p => p.Add(c => c.Format, "000"));
+        Assert.Equal("012", cut.Find("input").GetAttribute("value"));
+        Assert.Equal(12.345m, cut.Instance.Value);
+        Assert.Empty(values);
+    }
+
+    [Fact]
+    public void Render_ChangingCulture_RefreshesDecimalSeparator()
+    {
+        var cut = Render<OmniCultureScope>(p => p
+            .Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))
+            .AddChildContent<OmniNumeric<decimal>>(number => number.Add(c => c.Value, 12.5m)));
+        Assert.Equal("12,50", cut.Find("input").GetAttribute("value"));
+        cut.Render(p => p.Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo("en-US")));
+        Assert.Equal("12.50", cut.Find("input").GetAttribute("value"));
+    }
 }

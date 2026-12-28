@@ -69,6 +69,15 @@ public partial class OmniNumeric<TValue>
 
     public OmniNumeric()
     {
+        RegisterParameter<(int Scale, string? Format, System.Globalization.CultureInfo Culture)>("DisplayFormat")
+            .WithParameter(() => (EffectiveDecimals, Format, Culture))
+            .WithChangeHandler(() =>
+            {
+                _editRevision++;
+                _displayValue = FormatDisplay(Value);
+            })
+            .Attach();
+
         _valueState = RegisterParameter<TValue?>(nameof(Value))
             .WithParameter(() => Value)
             .WithChangeHandler(async args =>
@@ -143,8 +152,11 @@ public partial class OmniNumeric<TValue>
         {
             var dec = Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
             // Custom Format wins (e.g. "00" for zero-padded clock fields).
-            var fmt = !string.IsNullOrEmpty(Format) ? Format : "N" + EffectiveDecimals;
-            return dec.ToString(fmt, Culture);
+            if (!string.IsNullOrEmpty(Format)) return dec.ToString(Format, Culture);
+            var scale = EffectiveDecimals;
+            if (scale is >= 0 and <= 28)
+                dec = decimal.Round(dec, scale, MidpointRounding.ToEven);
+            return dec.ToString("N" + scale, Culture);
         }
         catch { return value.ToString() ?? ""; }
     }
@@ -214,7 +226,8 @@ public partial class OmniNumeric<TValue>
                 if (revision != _editRevision) return;
                 await OnChangeAsync(new ChangeEventArgs { Value = raw });
             }
-            catch { }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) when (_disposed) { }
         }
     }
 
@@ -267,12 +280,8 @@ public partial class OmniNumeric<TValue>
             var raw = current + sign * Step;
             if (Wrap && Min is { } min && Max is { } max)
             {
-                var span = max - min + 1;
-                if (span > 0)
-                {
-                    var offset = (raw - min) % span;
-                    raw = min + (offset < 0 ? offset + span : offset);
-                }
+                if (raw > max) raw = min;
+                else if (raw < min) raw = max;
             }
             else
             {
@@ -317,7 +326,7 @@ public partial class OmniNumeric<TValue>
             || decimal.TryParse(normalized.Replace(',', '.'), System.Globalization.NumberStyles.Any,
                                 System.Globalization.CultureInfo.InvariantCulture, out dec))
         {
-            if (Immediate && IsIntegerType && decimal.Truncate(dec) != dec)
+            if (IsIntegerType && decimal.Truncate(dec) != dec)
                 return false;
             try
             {
@@ -364,4 +373,7 @@ public partial class OmniNumeric<TValue>
             operation: "OmniNumeric.Dispose");
         _jsAttached = false;
     }
+
+    /// <summary>Moves focus to the native editor after the component has rendered.</summary>
+    public ValueTask FocusAsync() => _input.FocusAsync();
 }

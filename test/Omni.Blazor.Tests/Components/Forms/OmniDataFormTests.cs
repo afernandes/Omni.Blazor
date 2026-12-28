@@ -1383,4 +1383,53 @@ public class OmniDataFormTests : TestContextBase
         cut.Find(".omni-select-option").Click();
         Assert.Equal(22, model.EstadoId);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FocusFirstInvalidAsync_UneditableFirstError_FocusesNextInvalidEditor(bool disabled)
+    {
+        var schema = DataFormSchema<Cadastro>.Create(form => form.AutoGenerateFields(false)
+            .Field(item => item.Nome, field => field.Disabled(disabled).ReadOnly(!disabled))
+            .Field(item => item.Idade));
+        var cut = Render<OmniDataForm<Cadastro>>(p => p.Add(c => c.Model, new Cadastro { Idade = 12 })
+            .Add(c => c.Schema, schema));
+        cut.Instance.Validate();
+        Assert.True(await cut.Instance.FocusFirstInvalidAsync());
+        var expected = cut.Find(".omni-numeric-input").Id;
+        Assert.False(string.IsNullOrWhiteSpace(expected));
+        var focus = JSInterop.VerifyInvoke("omniBlazor.focusElement");
+        Assert.Equal(expected, focus.Arguments[0]);
+        Assert.Equal(false, focus.Arguments[1]);
+    }
+
+    [Fact]
+    public async Task FocusFirstInvalidAsync_OnlyDisabledError_DoesNotMoveFocus()
+    {
+        var schema = DataFormSchema<Cadastro>.Create(form => form.AutoGenerateFields(false)
+            .Field(item => item.Nome, field => field.Disabled()));
+        var cut = Render<OmniDataForm<Cadastro>>(p => p.Add(c => c.Model, new Cadastro())
+            .Add(c => c.Schema, schema));
+        cut.Instance.Validate();
+        Assert.False(await cut.Instance.FocusFirstInvalidAsync());
+        Assert.False(await cut.Instance.FocusFieldAsync(item => item.Nome));
+        Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.focusElement");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FocusFirstInvalidAsync_ContextChangesDuringScroll_DoesNotStealFocus(bool dispose)
+    {
+        var scroll = JSInterop.SetupVoid("omniBlazor.scrollIntoView", _ => true);
+        var cut = Render<OmniDataForm<Cadastro>>(p => p.Add(c => c.Model, new Cadastro()));
+        cut.Instance.Validate();
+        var focus = cut.Instance.FocusFirstInvalidAsync();
+        Assert.Single(scroll.Invocations);
+        if (dispose) await cut.Instance.DisposeAsync();
+        else cut.Render(p => p.Add(c => c.Model, new Cadastro { Nome = "Ana" }));
+        scroll.SetVoidResult();
+        Assert.False(await focus);
+        Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.focusElement");
+    }
 }

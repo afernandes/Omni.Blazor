@@ -57,9 +57,16 @@ function listenCommittedInput(el, format) {
   // try to restore the original selection range (clamped).
   function isMaskSlot(m) { return m === '9' || m === 'A' || m === '*'; }
   function maskSlotAccepts(slot, c) {
-    if (slot === '9') return c >= '0' && c <= '9';
-    if (slot === 'A') return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
-    if (slot === '*') return /[0-9A-Za-z]/.test(c);
+    // Keep the common ASCII path inexpensive while matching .NET Char categories.
+    if (c.charCodeAt(0) < 128) {
+      const digit = c >= '0' && c <= '9';
+      if (slot === '9') return digit;
+      const letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+      return slot === 'A' ? letter : slot === '*' && (digit || letter);
+    }
+    if (slot === '9') return /\p{Nd}/u.test(c);
+    if (slot === 'A') return /\p{L}/u.test(c);
+    if (slot === '*') return /[\p{L}\p{Nd}]/u.test(c);
     return false;
   }
   function maskAcceptsAny(c, mask) {
@@ -124,13 +131,34 @@ function listenCommittedInput(el, format) {
       el.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
+    function deleteAcrossLiteral(event) {
+      const mask = el.dataset.omniMask;
+      if (!mask || !event.cancelable || event.defaultPrevented || event.isComposing ||
+          el.disabled || el.readOnly || el.selectionStart !== el.selectionEnd) return;
+      const backward = event.inputType === 'deleteContentBackward';
+      if (!backward && event.inputType !== 'deleteContentForward') return;
+
+      const caret = el.selectionStart;
+      let index = backward ? caret - 1 : caret;
+      if (isMaskSlot(mask[index])) return;
+      // Removing a separator alone would simply restore it and trap the caret.
+      while (index >= 0 && index < el.value.length && !isMaskSlot(mask[index]))
+        index += backward ? -1 : 1;
+      if (index < 0 || index >= el.value.length) return;
+      event.preventDefault();
+      el.setRangeText('', Math.min(index, caret), Math.max(index + 1, caret), 'start');
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: event.inputType }));
+    }
+
     const releaseInput = listenCommittedInput(el, format);
+    el.addEventListener('beforeinput', deleteAcrossLiteral);
     el.dataset.omniMaskReady = 'true';
     el.addEventListener('paste', paste);
     return {
       dispose() {
         releaseInput();
         delete el.dataset.omniMaskReady;
+        el.removeEventListener('beforeinput', deleteAcrossLiteral);
         el.removeEventListener('paste', paste);
       }
     };
@@ -202,15 +230,19 @@ function listenCommittedInput(el, format) {
         k === 'Home' || k === 'End') return;
 
     if (e.code === 'NumpadDecimal' && !isInteger) {
-      var t = e.target;
-      var s = t.selectionStart, en = t.selectionEnd;
-      // Only insert if not already at the cursor (avoid duplicate)
-      if (t.value.indexOf(decimalSeparator) === -1) {
-        t.value = t.value.slice(0, s) + decimalSeparator + t.value.slice(en);
-        var pos = s + decimalSeparator.length;
-        try { t.setSelectionRange(pos, pos); } catch {}
-      }
+      if (e.defaultPrevented) return;
       e.preventDefault();
+      const input = e.target;
+      if (input.disabled || input.readOnly || autoDecimalSeparator) return;
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      const value = input.value;
+      if ((value.slice(0, start) + value.slice(end)).includes(decimalSeparator)) return;
+      const init = { bubbles: true, data: decimalSeparator, inputType: 'insertText' };
+      if (!input.dispatchEvent(new InputEvent('beforeinput', { ...init, cancelable: true }))) return;
+      if (!input.isConnected || input.disabled || input.readOnly || input.value !== value) return;
+      input.setRangeText(decimalSeparator, start, end, 'end');
+      input.dispatchEvent(new InputEvent('input', init));
       return;
     }
 

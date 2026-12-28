@@ -132,4 +132,7 @@ public partial class OmniMaskedTextBox : IAsyncDisposable
         foreach (var c in mask) if (c == 'A' || c == '*') return false;
         return true;
     }
+
+    /// <summary>Moves focus to the native editor after the component has rendered.</summary>
+    public ValueTask FocusAsync() => _input.FocusAsync();
 }
