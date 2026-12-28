@@ -1,7 +1,7 @@
 using System.Globalization;
-using Omni.Blazor.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Omni.Blazor.Services;
 
 namespace Omni.Blazor.Components;
 
