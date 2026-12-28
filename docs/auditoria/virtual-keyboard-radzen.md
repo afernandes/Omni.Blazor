@@ -95,3 +95,17 @@ São 11 cenários em cinco ambientes, com resultados consolidados por caso. A pr
 A implementação deixa o controle de teclado nativo, a repetição e a barra de edição desligados por padrão. Os layouts latinos predefinidos preservam a ordem visual das teclas no contexto RTL. O movimento das setas segue a direção do campo, sem tentar reproduzir a ordem visual de cada trecho em textos bidirecionais mistos.
 
 A simulação de atraso verifica a ordem e a entrega das mensagens, sem medir a latência de uma rede externa. A reconexão recupera um circuito existente. O teste não abrange reinício do servidor ou perda definitiva do circuito. A automação de inputmode comprova o atributo solicitado, sem demonstrar o comportamento de cada sistema operacional móvel.
+
+### Evidências dos lotes VK11–VK16
+
+O teclado padrão tinha a sequência numérica invertida em contexto RTL. As capturas finais do Chromium mostram a ordem corrigida, com Caps Lock ativo e foco visível.
+
+| Densidade | Claro, LTR | Escuro, RTL |
+| --- | --- | --- |
+| Compacta | [Captura](evidencias/virtual-keyboard-vk16/light-ltr-compact.png) | [Captura](evidencias/virtual-keyboard-vk16/dark-rtl-compact.png) |
+| Confortável | [Captura](evidencias/virtual-keyboard-vk16/light-ltr-comfortable.png) | [Captura](evidencias/virtual-keyboard-vk16/dark-rtl-comfortable.png) |
+| Espaçosa | [Captura](evidencias/virtual-keyboard-vk16/light-ltr-spacious.png) | [Captura](evidencias/virtual-keyboard-vk16/dark-rtl-spacious.png) |
+
+A análise da rota pelo axe-core 4.10.3 apontou um campo numérico sem nome e duas ocorrências de aria-label em contêineres genéricos. A página passou a associar rótulos aos campos por InputId. A nova medição local no Chrome em Server não apresentou violações nem itens pendentes de revisão. Para conferir a comparação de 134 rotas com --require-clean, substituímos apenas a medição do teclado no artefato da execução 52296634000. Os dados das outras 133 rotas vieram do CI. No inventário de referência só mudou a lista de componentes cobertos pela rota, sem relaxar nenhuma regra.
+
+A suíte Omni.Blazor.Tests em Release passou com 3.365 casos. A matriz consolidada do teclado teve 21 cenários aprovados por motor em Server (Chromium, Firefox e WebKit) e 20 por motor em WebAssembly (Chromium e Firefox), somando 103 combinações. Apenas o Server executa o cenário de reconexão do circuito. Na primeira rodada, um caso no WebKit encontrou a reabertura do painel ao renderizar o popover aninhado. Após corrigir o observador, os quatro casos de sobreposição foram repetidos nos cinco ambientes. O teste de número e máscara com as novas asserções de nome acessível também passou novamente nos cinco ambientes. Os resultados são consolidados por cenário e não representam uma execução única.
