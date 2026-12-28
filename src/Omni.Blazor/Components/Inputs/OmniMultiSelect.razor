@@ -83,6 +83,7 @@
                     <div class="omni-multiselect-search">
                         <OmniTextBox Value="@_searchText"
                                      ValueChanged="OnSearchChangedAsync"
+                                     InputAttributes="@SearchAttributes"
                                      Placeholder="@(SearchPlaceholder ?? Texts.SearchPlaceholder)"
                                      LeadingIcon="search"
                                      Class="omni-autofocus" />

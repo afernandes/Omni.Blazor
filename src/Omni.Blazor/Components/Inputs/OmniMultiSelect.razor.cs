@@ -61,6 +61,11 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     private OmniPopover? _popover;
     private string ChoiceLabel => Attributes?.GetValueOrDefault("aria-label")?.ToString()
         ?? Placeholder ?? Texts.SelectOption;
+    private IReadOnlyDictionary<string, object> SearchAttributes => new Dictionary<string, object>
+    {
+        ["aria-label"] = $"{SearchPlaceholder ?? Texts.SearchPlaceholder} {ChoiceLabel}"
+    };
+
     private bool _open;
     private bool _loading;
     private string? _searchText;

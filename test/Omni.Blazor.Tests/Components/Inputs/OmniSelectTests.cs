@@ -531,9 +531,9 @@ public class OmniSelectTests : TestContextBase
         }
 
         var pending = coordinator.LoadAsync(Fail, new("old", 0, 10), TimeSpan.Zero,
-            retryPolicy: new OptionRetryPolicy { Delay = TimeSpan.FromSeconds(5) });
+            Xunit.TestContext.Current.CancellationToken, retryPolicy: new OptionRetryPolicy { Delay = TimeSpan.FromSeconds(5) });
         var page = await coordinator.LoadAsync((_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["new"], 1)),
-            new("new", 0, 10), TimeSpan.Zero);
+            new("new", 0, 10), TimeSpan.Zero, Xunit.TestContext.Current.CancellationToken);
         Assert.Null(await pending.WaitAsync(TimeSpan.FromSeconds(2), Xunit.TestContext.Current.CancellationToken));
         Assert.Equal(1, calls);
         Assert.Equal("new", Assert.Single(page!.Items));
@@ -548,7 +548,27 @@ public class OmniSelectTests : TestContextBase
         {
             calls++;
             throw new InvalidOperationException();
-        }, new(null, 0, 5), TimeSpan.Zero, retryPolicy: new OptionRetryPolicy()));
+        }, new(null, 0, 5), TimeSpan.Zero, Xunit.TestContext.Current.CancellationToken, retryPolicy: new OptionRetryPolicy()));
         Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public void Refresh_NewRangeVersionSL24_ReplacesRowsAndTotal()
+    {
+        var total = 100000;
+        OmniItemsProvider<string> provider = (request, _) =>
+            ValueTask.FromResult(new OmniItemsPage<string>(
+                Enumerable.Range(request.Skip, Math.Min(request.Take, total - request.Skip))
+                    .Select(n => $"{total}-{n}").ToArray(), total));
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.VirtualizeProvider, true)
+            .Add(c => c.ItemsProvider, provider));
+        cut.Find(".omni-select-trigger").Click();
+        Assert.Equal("100000", cut.Find("[role=option]").GetAttribute("aria-setsize"));
+        total = 2;
+        cut.Render(p => p.Add(c => c.ProviderVersion, 1));
+        Assert.Equal(2, cut.FindAll("[role=option]").Count);
+        Assert.Equal("2", cut.Find("[role=option]").GetAttribute("aria-setsize"));
+        Assert.Contains("2-0", cut.Find("[role=option]").TextContent);
     }
 }

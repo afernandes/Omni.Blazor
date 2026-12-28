@@ -46,6 +46,7 @@ public partial class OmniSelect<TValue>
     private OmniItemsProvider<TValue>? _lastItemsProvider;
     private long _lastProviderVersion;
     private (int PageSize, int Limit, bool Range) _lastLimits;
+    private long _windowGeneration;
     private int _windowStart;
     private bool RangeMode => VirtualizeProvider && ItemsProvider is not null
         && GroupSelector is null && ItemTemplate is null && MaxProviderItems >= OptionWindow.MaxRows;
@@ -468,6 +469,7 @@ public partial class OmniSelect<TValue>
         var version = Interlocked.Increment(ref _providerVersion);
         if (!append)
         {
+            _windowGeneration++;
             _windowStart = 0;
             _items.Clear();
             _providerTotalCount = 0;
@@ -514,7 +516,7 @@ public partial class OmniSelect<TValue>
             return new([], 0);
 
         var start = request.StartIndex;
-        var count = Math.Clamp(_providerTotalCount - start, 0, request.Count);
+        var count = Math.Clamp(_providerTotalCount - start, 0, Math.Min(request.Count, OptionWindow.MaxRows));
         if (start >= _windowStart && start + count <= _windowStart + _items.Count)
             return new(Enumerable.Range(start, count), _providerTotalCount);
 
@@ -527,7 +529,8 @@ public partial class OmniSelect<TValue>
             var total = _providerTotalCount;
             while (rows.Count < count && start + rows.Count < total)
             {
-                var take = Math.Min(count - rows.Count, Math.Clamp(ProviderPageSize, 1, 1000));
+                var remaining = Math.Min(count - rows.Count, total - start - rows.Count);
+                var take = Math.Min(remaining, Math.Clamp(ProviderPageSize, 1, 1000));
                 var page = await _providerCoordinator.LoadAsync(provider,
                     new OmniItemsRequest(null, start + rows.Count, take), TimeSpan.Zero, request.CancellationToken, RetryPolicy);
                 if (page is null || version != _providerVersion || IsDisposed) return new([], 0);

@@ -1,6 +1,6 @@
 # Omni.Blazor — full API reference
 
-> 221 components. NuGet `AndersonN.Omni.Blazor`, namespace `Omni.Blazor`. Every component inherits the common Omni surface: `Class` (string), `Style` (string) and `Attributes` (HTML splat) — these are omitted per-component below and apply everywhere. Form inputs (FormComponent<T>) also expose `Value`/`ValueChanged`/`ValueExpression`, `Disabled`, `ReadOnly`, `Name`, `Required`.
+> 222 components. NuGet `AndersonN.Omni.Blazor`, namespace `Omni.Blazor`. Every component inherits the common Omni surface: `Class` (string), `Style` (string) and `Attributes` (HTML splat) — these are omitted per-component below and apply everywhere. Form inputs (FormComponent<T>) also expose `Value`/`ValueChanged`/`ValueExpression`, `Disabled`, `ReadOnly`, `Name`, `Required`.
 
 ## Ai
 
@@ -2091,7 +2091,9 @@ Parameters:
 - `MinSearchLength`: int — Minimum characters required before searching.
 - `Placeholder`: string — Placeholder text shown in the search input.
 - `ProviderPageSize`: int — Maximum number of options requested per provider page.
+- `RetryPolicy`: OptionRetryPolicy — Optional bounded retries for transient page failures. Disabled by default.
 - `RetryText`: string — Text of the provider retry action.
+- `SearchOptions`: OptionSearch<TItem> — Optional local search fields, operator, accent and case sensitivity. Remote filtering belongs to the provider.
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} — Visual size of the input.
 - `TextSelector`: Func<TItem, string> *required* — Required mapping from an option to its display text.
 - `ValueComparer`: IEqualityComparer<TItem> — Compares bound values for selection. Defaults to the type's equality comparer.
@@ -2099,6 +2101,7 @@ Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
 - `SearchTextCommitted`: EventCallback<string> — Reports manually entered text when the input commits a change. Selecting an option uses ValueChanged.
 Slots:
+- `GroupHeaderTemplate`: RenderFragment<string> (context: string) — Custom visual group heading. The selector still supplies the accessible name.
 - `ItemTemplate`: RenderFragment<TItem> (context: TItem) — Optional option template.
 
 ### OmniCalendar
@@ -2327,12 +2330,18 @@ Parameters:
 - `ProviderPageSize`: int — Requested number of rows per page.
 - `ProviderVersion`: long — Invalidates retained provider data and labels.
 - `ResolveItems`: Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TItem>>> — Resolves external keys that are not in the available page.
+- `RetryPolicy`: OptionRetryPolicy — Optional bounded retries for transient page failures. Disabled by default.
 - `TextSelector`: Func<TItem, string> *required* — Returns the visible label for a loaded object.
 - `ValueComparer`: IEqualityComparer<TValue> — Equality comparer for projected keys.
 - `ValueSelector`: Func<TItem, TValue> *required* — Projects the stable key stored by the parent form.
+- `VirtualizeProvider`: bool — Use absolute remote ranges for fixed-height options without grouping.
 Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Reports an active page load failure.
 - `ResolveFailed`: EventCallback<Exception> — Reports an active key resolution failure.
+Slots:
+- `GroupHeaderTemplate`: RenderFragment<string> (context: string) — Custom visual group heading. The selector still supplies the accessible name.
+- `ItemTemplate`: RenderFragment<TItem> (context: TItem) — Non-interactive option content. Custom rows use sequential rendering.
+- `ValueTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive content for the selected key. The text selector still provides its accessible label.
 
 ### OmniMaskedTextBox
 Input with runtime mask.
@@ -2376,6 +2385,41 @@ Parameters:
 - `TextSelector`: Func<TValue, string> — Primary text per item. Default = item.ToString().
 - `ValueComparer`: IEqualityComparer<TValue> — Compares bound values for selection. Defaults to the type's equality comparer.
 - `ValueSelector`: Func<TValue, TValue> — Extracts each item's bound value. Default = the item itself (identity).
+Slots:
+- `GroupHeaderTemplate`: RenderFragment<string> (context: string) — Custom visual group heading. The selector still supplies the accessible name.
+- `ItemTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive option content. Custom rows use sequential rendering.
+
+### OmniMultiLookup
+Selects multiple local or remote objects and binds their ordered keys.
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMultiLookup.razor · role: form-input · showcase: /showcase/select_
+
+Parameters:
+- `AriaLabel`: string — Accessible name for the combobox.
+- `CompactChips`: bool — Use the compact chip layout.
+- `GroupSelector`: Func<TItem, string> — Names consecutive option groups in source order. Group headers are not selectable.
+- `Items`: IEnumerable<TItem> — Local objects. Mutually exclusive with ItemsProvider.
+- `ItemsProvider`: OmniItemsProvider<TItem> — Loads a cancellable page of objects.
+- `LoadMoreOnScroll`: bool — Request another page at the scroll boundary.
+- `MaxProviderItems`: int — Maximum number of retained page results.
+- `MaxSelectedItems`: int — Maximum number of distinct keys the user can select.
+- `MaxVisibleChips`: int — Maximum number of visible chips before the overflow counter.
+- `Placeholder`: string — Text shown when no keys are selected.
+- `ProviderPageSize`: int — Requested number of rows per page.
+- `ProviderVersion`: long — Invalidates retained provider data and labels.
+- `ResolveItems`: Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TItem>>> — Resolves external keys that are not in the available page.
+- `RetryPolicy`: OptionRetryPolicy — Optional bounded retries for transient page failures. Disabled by default.
+- `SearchOptions`: OptionSearch<TItem> — Optional local search fields, operator, accent and case sensitivity. Remote filtering belongs to the provider.
+- `Searchable`: bool — Show a filter input inside the popup.
+- `TextSelector`: Func<TItem, string> *required* — Returns the visible label for a loaded object.
+- `ValueComparer`: IEqualityComparer<TValue> — Equality comparer for projected keys.
+- `ValueSelector`: Func<TItem, TValue> *required* — Projects the stable key stored by the parent form.
+Events:
+- `ItemsProviderFailed`: EventCallback<Exception> — Reports an active page load failure.
+- `ResolveFailed`: EventCallback<Exception> — Reports an active key resolution failure.
+Slots:
+- `ChipTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive content for the selected key. The text selector still provides its accessible label.
+- `GroupHeaderTemplate`: RenderFragment<string> (context: string) — Custom visual group heading. The selector still supplies the accessible name.
+- `ItemTemplate`: RenderFragment<TItem> (context: TItem) — Non-interactive option content. Custom rows use sequential rendering.
 
 ### OmniMultiSelect
 Multiple selection with chips and bounded local or cancellable server-side options.
@@ -2403,7 +2447,9 @@ Parameters:
 - `ProviderPageSize`: int — Maximum options requested per provider page.
 - `ProviderVersion`: long — Changing this version invalidates provider pages and resolved labels.
 - `ResolveItems`: Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TValue>>> — Resolves missing bound values to full options in one cancellable batch without opening the menu.
+- `RetryPolicy`: OptionRetryPolicy — Optional bounded retries for transient page failures. Disabled by default.
 - `RetryText`: string — Provider retry action text.
+- `SearchOptions`: OptionSearch<TValue> — Optional local search fields, operator, accent and case sensitivity. Remote filtering belongs to the provider.
 - `SearchPlaceholder`: string — Search input placeholder.
 - `Searchable`: bool — Whether to display a search input.
 - `ShowClearAll`: bool — Whether to display the clear-all action.
@@ -2413,6 +2459,10 @@ Parameters:
 Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
 - `ResolveFailed`: EventCallback<Exception> — Receives failures from the active resolution. Unresolved values retain their fallback text.
+Slots:
+- `ChipTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive content for the selected key. The text selector still provides its accessible label.
+- `GroupHeaderTemplate`: RenderFragment<string> (context: string) — Custom visual group heading. The selector still supplies the accessible name.
+- `ItemTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive option content. Custom rows use sequential rendering.
 
 ### OmniNumeric
 Generic numeric input.
@@ -2573,18 +2623,23 @@ Parameters:
 - `ProviderPageSize`: int — Maximum options requested per provider page.
 - `ProviderVersion`: long — Explicit provider invalidation version. Changing it cancels the current request and clears retained provider items.
 - `ResolveItems`: Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TValue>>> — Resolves missing bound values to full options in one cancellable batch without opening the menu.
+- `RetryPolicy`: OptionRetryPolicy — Optional bounded retries for transient page failures. Disabled by default.
 - `RetryText`: string — Provider retry action text.
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} — Visual size of the input.
 - `TextSelector`: Func<TValue, string> — Maps an option to display text.
 - `ValueComparer`: IEqualityComparer<TValue> — Compares bound values for selection. Defaults to the type's equality comparer.
 - `ValueSelector`: Func<TValue, TValue> — Extracts the bound value from an option.
+- `VirtualizeProvider`: bool — Request fixed-height options by absolute offset. Requires an accurate total and at least 38 retained items. Groups and custom items use sequential paging.
 Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
 - `ResolveFailed`: EventCallback<Exception> — Receives failures from the active resolution. Unresolved values retain their fallback text.
 Slots:
 - `EmptyTemplate`: RenderFragment — Custom content shown when the provider has no options.
 - `ErrorTemplate`: RenderFragment<OmniItemsProviderErrorContext> (context: OmniItemsProviderErrorContext) — Custom retry-capable content shown after a provider failure.
+- `GroupHeaderTemplate`: RenderFragment<string> (context: string) — Custom visual group heading. The selector still supplies the accessible name.
+- `ItemTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive option content. Custom rows use sequential rendering.
 - `LoadingTemplate`: RenderFragment — Custom content shown while the first provider page is loading.
+- `ValueTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive content for the selected key. The text selector still provides its accessible label.
 
 ### OmniSignaturePad
 Canvas-based signature input with undo, clear and PNG/JPEG/SVG export.

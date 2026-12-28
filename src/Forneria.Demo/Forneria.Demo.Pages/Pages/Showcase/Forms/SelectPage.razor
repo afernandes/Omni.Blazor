@@ -216,6 +216,16 @@
 
     <Api>
         <ShowcaseApiTable Title="Seletores — Fontes e limites">
+            <ShowcaseApiRow Name="VirtualizeProvider" Type="bool" Default="false"
+                            Description="Select e Lookup solicitam intervalos por posição. Informe o total correto e reserve pelo menos 38 itens. Grupos e templates de item usam paginação sequencial." />
+            <ShowcaseApiRow Name="SearchOptions" Type="OptionSearch&lt;T&gt;" Default="null"
+                            Description="AutoComplete, MultiSelect e MultiLookup podem pesquisar em vários campos locais, por conteúdo, prefixo, sufixo ou igualdade. O provedor remoto aplica a própria busca." />
+            <ShowcaseApiRow Name="RetryPolicy" Type="OptionRetryPolicy" Default="null"
+                            Description="Ative somente em consultas idempotentes. Permite até três novas tentativas com espera progressiva e cancelamento." />
+            <ShowcaseApiRow Name="ItemTemplate / GroupHeaderTemplate" Type="RenderFragment" Default="null"
+                            Description="Personalize a apresentação das opções e grupos sem incluir controles interativos. Mantenha o seletor de texto para o nome acessível." />
+            <ShowcaseApiRow Name="ValueTemplate / ChipTemplate" Type="RenderFragment" Default="null"
+                            Description="Personalize a chave selecionada no Select ou Lookup e os chips no MultiSelect ou MultiLookup." />
             <ShowcaseApiRow Name="LoadMoreOnScroll" Type="bool" Default="false"
                             Description="Select, AutoComplete, Lookup e MultiSelect carregam outra página ao atingir o fim da rolagem. O botão permanece disponível." />
             <ShowcaseApiRow Name="ResolveItems" Type="Func" Default="null"

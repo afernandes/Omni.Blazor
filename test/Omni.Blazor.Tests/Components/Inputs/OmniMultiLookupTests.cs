@@ -85,4 +85,22 @@ public class OmniMultiLookupTests : TestContextBase
         cut.Find(".omni-multiselect-chip-x").Click();
         Assert.Empty(cut.Instance.Value!);
     }
+
+    [Fact]
+    public void Open_SearchableLookupSL24_LabelsInputAndPreservesBoundKey()
+    {
+        var cut = Render<OmniMultiLookup<string, string>>(p => p
+            .Add(c => c.AriaLabel, "Destinos")
+            .Add(c => c.Items, new[] { "São Paulo" })
+            .Add(c => c.TextSelector, item => item)
+            .Add(c => c.ValueSelector, item => item)
+            .Add(c => c.Searchable, true)
+            .Add(c => c.Value, new[] { "São Paulo" }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        var input = cut.Find(".omni-multiselect-search input");
+        Assert.Contains("Destinos", input.GetAttribute("aria-label"));
+        input.Input("inexistente");
+        Assert.Empty(cut.FindAll("[role=option]"));
+        Assert.Equal("São Paulo", Assert.Single(cut.Instance.Value!));
+    }
 }
