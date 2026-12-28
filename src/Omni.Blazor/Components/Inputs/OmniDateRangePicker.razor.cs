@@ -6,6 +6,9 @@ namespace Omni.Blazor.Components;
 public partial class OmniDateRangePicker
 {
     private bool _invalidRange;
+    private bool _publishing;
+    private bool _disposed;
+    private bool CanEditRange => _open && !_disposed && !Disabled && !_publishing;
 
     private void OnLeftMonthChanged(DateOnly value)
     {
@@ -30,7 +33,7 @@ public partial class OmniDateRangePicker
 
     private async Task ApplyPresetAsync(DateRangePreset preset)
     {
-        if (Disabled) return;
+        if (!CanEditRange) return;
         var (from, to) = preset.Resolve();
         await CommitRangeAsync(from, to);
     }
@@ -39,16 +42,37 @@ public partial class OmniDateRangePicker
 
     private async Task CommitRangeAsync(DateOnly? from, DateOnly? to)
     {
-        if (Disabled) return;
+        if (!CanEditRange) return;
         _invalidRange = !CanCommit(from, to);
-        if (_invalidRange) return;
+        if (!_invalidRange) await PublishRangeAsync(from, to, close: true);
+    }
 
+    private Task ClearAsync() =>
+        CanEditRange ? PublishRangeAsync(null, null, close: false) : Task.CompletedTask;
+
+    private async Task PublishRangeAsync(DateOnly? from, DateOnly? to, bool close)
+    {
+        var generation = _floatingGeneration;
+        _publishing = true;
         _pendingFrom = from;
         _pendingTo = to;
-        if (FromChanged.HasDelegate) await FromChanged.InvokeAsync(from);
-        if (ToChanged.HasDelegate) await ToChanged.InvokeAsync(to);
-        NotifyEditContext();
-        await CloseAndFocusAsync();
+        _hover = null;
+        _invalidRange = false;
+        try
+        {
+            // Finish the same pair even if the user dismisses the original popup.
+            await FromChanged.InvokeAsync(from);
+            if (_disposed) return;
+            await ToChanged.InvokeAsync(to);
+            if (_disposed) return;
+            NotifyEditContext();
+            if (close && _open && generation == _floatingGeneration)
+                await CloseAndFocusAsync();
+        }
+        finally
+        {
+            _publishing = false;
+        }
     }
 
     private Task HandlePopupKeyAsync(KeyboardEventArgs args) =>

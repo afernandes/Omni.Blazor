@@ -1,11 +1,42 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Omni.Blazor.Services;
 
 namespace Omni.Blazor.Components;
 
-public partial class OmniDatePicker<TValue>
+public partial class OmniDatePicker<TValue> : IAsyncDisposable
 {
+    [Inject] private IOmniInputsJsModule Inputs { get; set; } = default!;
+    private ElementRegistration? _editor;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (Inline)
+        {
+            await ReleaseEditorAsync();
+        }
+        else if (_editor is null)
+        {
+            _editor = new ElementRegistration();
+            await _editor.AttachAsync(Inputs, "mountDateEditor", _dateInput);
+        }
+    }
+
+    private ValueTask ReleaseEditorAsync()
+    {
+        var editor = _editor;
+        _editor = null;
+        return editor?.DisposeAsync() ?? ValueTask.CompletedTask;
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        Dispose();
+        await ReleaseEditorAsync();
+    }
+
     private ElementReference _dateInput;
     private bool _restoringInputFocus;
 
@@ -23,7 +54,7 @@ public partial class OmniDatePicker<TValue>
 
     private async Task HandleDialogKeyAsync(KeyboardEventArgs args)
     {
-        if (!_open || args.Key != "Escape") return;
+        if (!_open || args.IsComposing || args.Key != "Escape") return;
 
         await CloseAndFocusAsync();
     }
@@ -43,12 +74,17 @@ public partial class OmniDatePicker<TValue>
         }
     }
 
-    private Task HandlePopupKeyAsync(KeyboardEventArgs args) => args.Key switch
+    private Task HandlePopupKeyAsync(KeyboardEventArgs args)
     {
-        "Escape" when _open => CloseAsync(),
-        "ArrowDown" when !_open => OpenAsync(),
-        _ => Task.CompletedTask
-    };
+        if (args.IsComposing || Disabled || ReadOnly) return Task.CompletedTask;
+        if (args.Key == "ArrowDown" && !_open) return OpenAsync(focusGrid: true);
+        if (args.Key is "Escape" or "Enter" && _open)
+        {
+            _textValue = FormatValue(Value);
+            return CloseAsync();
+        }
+        return Task.CompletedTask;
+    }
 
     private Task OnInput(string? textValue)
     {
@@ -56,6 +92,16 @@ public partial class OmniDatePicker<TValue>
         _textValue = textValue ?? "";
         if (TryParseUserInput(_textValue, out var parsed))
         {
+            if (parsed is DateTimeOffset instant)
+            {
+                var local = InDisplayZone(instant);
+                var selected = DateOnly.FromDateTime(local.DateTime);
+                if (DateSelectionRules.IsBlocked(selected, MinDate, MaxDate, DisableWeekends, DisabledDates, DateRender))
+                    return Task.CompletedTask;
+                _selected = selected;
+                _time = TimeOnly.FromDateTime(local.DateTime);
+                return SetValueAsync((TValue)(object)local);
+            }
             if (parsed is DateTime dt)
             {
                 var day = DateOnly.FromDateTime(dt);
@@ -72,7 +118,7 @@ public partial class OmniDatePicker<TValue>
             }
             var kind = parsed is DateTime { Kind: not DateTimeKind.Unspecified } timestamp
                 ? timestamp.Kind : (DateTimeKind?)null;
-            return SetValueAsync(BuildValue(kind));
+            return PublishEditorAsync(kind);
         }
         return Task.CompletedTask;
     }
@@ -88,21 +134,35 @@ public partial class OmniDatePicker<TValue>
             if (custom.HasValue) { parsed = custom.Value; return true; }
             return false;
         }
+        // Never retry an invalid day/month using a different culture order or
+        // inject the current year while the user is still typing.
+        text = text.Trim();
         var ci = EffectiveCulture;
         if (IsTimeOnlyMode)
         {
-            if (TimeOnly.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var t) ||
-                TimeOnly.TryParse(text, ci, DateTimeStyles.None, out t))
+            if (TimeOnly.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var t))
             { parsed = t; return true; }
             return false;
         }
-        // Try the exact format first (with our effective culture so "PM" parses back),
-        // then fall back to a permissive parse.
         if (IsDateOnlyType)
         {
-            if (!DateOnly.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var date)
-                && !DateOnly.TryParse(text, ci, DateTimeStyles.None, out date)) return false;
+            if (!DateOnly.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var date)) return false;
             parsed = date.ToDateTime(TimeOnly.MinValue);
+            return true;
+        }
+        if (IsOffsetType)
+        {
+            // RoundtripKind distinguishes a bare wall time from an explicit offset.
+            if (!DateTime.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.RoundtripKind, out var wall))
+                return false;
+            if (wall.Kind == DateTimeKind.Unspecified)
+            {
+                parsed = wall;
+                return true;
+            }
+            if (!DateTimeOffset.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var instant))
+                return false;
+            parsed = instant;
             return true;
         }
         // Convert an explicit offset before validating the calendar day. A bare
@@ -113,10 +173,6 @@ public partial class OmniDatePicker<TValue>
         {
             parsed = exact; return true;
         }
-        if (DateTime.TryParse(text, ci, styles, out var fuzzy))
-        {
-            parsed = fuzzy; return true;
-        }
         return false;
     }
 
@@ -125,5 +181,56 @@ public partial class OmniDatePicker<TValue>
         _restoringInputFocus = false;
         _textValue = FormatValue(Value);
         return Task.CompletedTask;
+    }
+
+    private static bool IsOffsetType => UnderlyingType == typeof(DateTimeOffset);
+
+    private DateTimeOffset InDisplayZone(DateTimeOffset value) =>
+        TimeZone is null ? value : TimeZoneInfo.ConvertTime(value, TimeZone);
+
+    private void SyncEditor()
+    {
+        if (Value is DateTimeOffset instant)
+        {
+            var local = InDisplayZone(instant).DateTime;
+            _selected = DateOnly.FromDateTime(local);
+            _time = TimeOnly.FromDateTime(local);
+        }
+        else
+        {
+            _selected = ToDateOnly(Value);
+            _time = ToTimeOnly(Value) ?? TimeOnly.MinValue;
+        }
+        _textValue = FormatValue(Value);
+    }
+
+    private Task PublishEditorAsync(DateTimeKind? inputKind = null)
+    {
+        if (Disabled || ReadOnly) return Task.CompletedTask;
+        if (IsTimeOnlyType) return SetValueAsync((TValue)(object)_time);
+        if (_selected is null && !IsTimeOnlyMode) return Task.CompletedTask;
+        var day = _selected ?? DateOnly.FromDateTime(InDisplayZone(DateTimeOffset.UtcNow).DateTime);
+        if (IsDateOnlyType) return SetValueAsync((TValue)(object)day);
+        if (IsDateTimeType)
+        {
+            var kind = inputKind ?? (Value is DateTime current ? current.Kind : DateTimeKind.Unspecified);
+            return SetValueAsync((TValue)(object)day.ToDateTime(_time, kind));
+        }
+        if (!IsOffsetType) return Task.CompletedTask;
+
+        var wall = day.ToDateTime(_time);
+        if (TimeZone is not null && (TimeZone.IsInvalidTime(wall) || TimeZone.IsAmbiguousTime(wall)))
+        {
+            SyncEditor();
+            return Task.CompletedTask;
+        }
+        var offset = TimeZone?.GetUtcOffset(wall) ?? (Value is DateTimeOffset prior ? prior.Offset : TimeSpan.Zero);
+        var ticks = wall.Ticks - offset.Ticks;
+        if (ticks < DateTime.MinValue.Ticks || ticks > DateTime.MaxValue.Ticks)
+        {
+            SyncEditor();
+            return Task.CompletedTask;
+        }
+        return SetValueAsync((TValue)(object)new DateTimeOffset(wall, offset));
     }
 }

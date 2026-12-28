@@ -26,7 +26,7 @@ function listenCommittedInput(el, format) {
       event.stopPropagation();
       return;
     }
-    format(event);
+    format?.(event);
   }
   function finish() {
     if (!pending) return;
@@ -761,13 +761,38 @@ function listenCommittedInput(el, format) {
     });
   };
 
+ns.mountDateEditor = function (input) {
+  const release = listenCommittedInput(input);
+  const onKeyDown = event => {
+    if (event.defaultPrevented || event.isComposing || input.disabled || input.readOnly ||
+        input.getAttribute('aria-expanded') !== 'true') return;
+    if (event.key === 'Enter') event.preventDefault();
+    if (event.key !== 'ArrowDown' || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const popup = document.getElementById(input.getAttribute('aria-controls'));
+    const grid = popup?.querySelector('.omni-calendar-grid');
+    if (grid) {
+      event.preventDefault();
+      grid.focus({ preventScroll: true });
+    }
+  };
+  input.addEventListener('keydown', onKeyDown);
+  input.dataset.omniDateReady = 'true';
+  return {
+    dispose() {
+      release();
+      input.removeEventListener('keydown', onKeyDown);
+      delete input.dataset.omniDateReady;
+    }
+  };
+};
+
 // Decide on the current key before Blazor dispatch. A render after ArrowDown must never block Tab.
 ns.mountCalendarKeys = function (grid) {
   if (!grid) return null;
   const keys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End',
     'PageUp', 'PageDown', 'Enter', ' ', 'Spacebar']);
   const onKey = e => {
-    if (!e.altKey && !e.ctrlKey && !e.metaKey && keys.has(e.key)) e.preventDefault();
+    if (!e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey && keys.has(e.key)) e.preventDefault();
   };
   grid.addEventListener('keydown', onKey);
   return { dispose: () => grid.removeEventListener('keydown', onKey) };

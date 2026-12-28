@@ -236,7 +236,10 @@ ns.viewportHeight = function () {
     if (!anchor || !floating) return false;
     ns.floatingPopoverClose(floating);
 
-    floating.style.visibility = 'hidden';
+    // An autofocus target must be visible on the first layout. Otherwise
+    // inherited visibility can still be hidden when the grid receives focus.
+    // Positioning finishes synchronously before the browser can paint.
+    floating.style.visibility = autofocusSelector ? 'visible' : 'hidden';
     if (typeof floating.showPopover === 'function' && !floatingPopoverIsOpen(floating)) {
       floating.showPopover();
     }

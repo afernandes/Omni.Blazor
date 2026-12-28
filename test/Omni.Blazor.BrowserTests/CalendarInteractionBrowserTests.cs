@@ -139,4 +139,102 @@ public sealed class CalendarInteractionBrowserTests(BrowserFixture fixture)
         await Expect(trigger).ToBeFocusedAsync();
         await Expect(dialog).ToBeHiddenAsync();
     }
+
+    [Fact]
+    public async Task Input_ManualTypingAndComposition_PreservesFocusAndCommitsOnlyCompletedDate()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datepicker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.Locator("#date-d1");
+        await Expect(input).ToHaveAttributeAsync("data-omni-date-ready", "true");
+        await input.ClickAsync();
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(input).ToBeFocusedAsync();
+        await input.PressSequentiallyAsync("29/02/2024");
+        await input.PressAsync("Enter");
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(input).ToHaveValueAsync("29/02/2024");
+        await input.ClickAsync();
+        await input.EvaluateAsync("""
+            el => {
+                el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+                el.value = '01/01/2025';
+                el.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+                el.value = '31/02/2025';
+                el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+                el.dispatchEvent(new InputEvent('input', { bubbles: true }));
+            }
+            """);
+        await input.PressAsync("Escape");
+        await Expect(input).ToHaveValueAsync("29/02/2024");
+        await input.PressAsync("ArrowDown");
+        var grid = page.Locator("[data-omni-dpid]:has(#date-d1) .omni-calendar-grid");
+        await Expect(grid).ToBeFocusedAsync();
+        Assert.True(await grid.EvaluateAsync<bool>("""
+            el => el.dispatchEvent(new KeyboardEvent('keydown', {
+                key: 'Enter', isComposing: true, bubbles: true, cancelable: true
+            }))
+            """));
+        await Expect(grid).ToBeVisibleAsync();
+        await grid.PressAsync("Escape");
+        await Expect(input).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public async Task Input_PastedOffset_DisplaysUtcDayAfterBlur()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datepicker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.Locator("#date-instant");
+        await input.FillAsync("2028-02-29 23:30 -03:00");
+        await input.BlurAsync();
+        await Expect(input).ToHaveValueAsync("2028-03-01 02:30 +00:00");
+    }
+
+    [Fact]
+    public async Task Navigate_MonthButtonThenEnter_SelectsVisibleLeapDay()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datepicker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var date = page.Locator("#date-d1");
+        await date.FillAsync("31/01/2024");
+        await date.PressAsync("Enter");
+        await Expect(date).ToHaveAttributeAsync("aria-expanded", "false");
+        await date.ClickAsync();
+        var popup = page.Locator("[data-omni-dpid]:has(#date-d1) :popover-open");
+        await popup.Locator(".omni-calendar-nav").Last.ClickAsync();
+        await Expect(popup.Locator(".omni-calendar-day-focused")).ToHaveTextAsync("29");
+        await popup.Locator(".omni-calendar-grid").PressAsync("Enter");
+        await Expect(date).ToHaveValueAsync("29/02/2024");
+        await Expect(date).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public async Task VirtualKeyboard_EightDigits_PublishesOnlyCompleteLeapDate()
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datepicker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var scope = page.GetByTestId("date-terminal");
+        var input = scope.Locator("input");
+        await Expect(input).ToHaveAttributeAsync("data-omni-date-ready", "true");
+        await input.FocusAsync();
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+        await input.PressAsync("Escape");
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
+        foreach (var digit in "2902202")
+            await scope.Locator($"[data-vk-text='{digit}']:visible").First.TapAsync();
+        await Expect(scope.Locator("output")).ToHaveTextAsync("—");
+        await scope.Locator("[data-vk-text='4']:visible").First.TapAsync();
+        await scope.Locator("[data-vk-action=Enter]:visible").First.TapAsync();
+        await Expect(scope.Locator("output")).ToHaveTextAsync("29/02/2024");
+        await Expect(input).ToHaveValueAsync("29022024");
+    }
 }

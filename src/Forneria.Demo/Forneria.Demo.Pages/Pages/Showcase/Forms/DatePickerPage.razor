@@ -63,6 +63,13 @@
                 d1=@(d1?.ToString() ?? "—") | d2=@(d2?.ToString("dd/MM/yyyy") ?? "—") | d3=@(d3?.ToString() ?? "—")
             </p>
         </ShowcaseSection>
+        <ShowcaseSection Title="Data e hora com deslocamento"
+                         Description="Digite uma data com deslocamento. Ao sair do campo, o mesmo instante aparece em UTC."
+                         Code="@(@"<OmniDatePicker TValue=""DateTimeOffset?"" @bind-Value=""instant"" TimeZone=""TimeZoneInfo.Utc"" DateFormat=""yyyy-MM-dd HH:mm zzz"" />")">
+            <label for="date-instant" class="omni-field-label">Instante em UTC</label>
+            <OmniDatePicker InputId="date-instant" TValue="DateTimeOffset?" @bind-Value="instant"
+                            TimeZone="TimeZoneInfo.Utc" DateFormat="yyyy-MM-dd HH:mm zzz" />
+        </ShowcaseSection>
 
         <ShowcaseSection Title="MIN / MAX & DIAS BLOQUEADOS"
                          Description="Limite a partir de hoje e bloqueio de finais de semana."
@@ -199,16 +206,30 @@
                                    DateRender="OnHolidayRender"
                                    ShowWeekNumbers="true" />
         </ShowcaseSection>
+        <ShowcaseSection Title="Data no teclado virtual"
+                         Description="Informe os oito dígitos de dia, mês e ano. O teclado só confirma datas completas."
+                         Code="@(@"<OmniVirtualKeyboardScope Type=""VirtualKeyboardType.Numeric"" AutoLayout=""false"">
+    <OmniDatePicker TValue=""DateOnly?"" DateFormat=""ddMMyyyy"" @bind-Value=""terminalDate"" />
+</OmniVirtualKeyboardScope>")">
+            <OmniVirtualKeyboardScope Type="VirtualKeyboardType.Numeric" AutoLayout="false" data-testid="date-terminal">
+                <label for="date-terminal-input" class="omni-field-label">Data (DDMMAAAA)</label>
+                <OmniDatePicker InputId="date-terminal-input" TValue="DateOnly?" DateFormat="ddMMyyyy"
+                                @bind-Value="terminalDate" />
+                <output for="date-terminal-input">@(terminalDate?.ToString("dd/MM/yyyy") ?? "—")</output>
+            </OmniVirtualKeyboardScope>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>
         <ShowcaseApiTable Title="OmniDatePicker — Parâmetros">
             <ShowcaseApiRow Name="Value" Type="TValue?" Default="default"
-                            Description="Data bound — DateOnly?, DateTime? ou TimeOnly?. Suporta bind-Value." />
+                            Description="Data bound — DateOnly?, DateTime?, DateTimeOffset? ou TimeOnly?. Suporta bind-Value." />
             <ShowcaseApiRow Name="Placeholder" Type="string?" Default="null"
                             Description="Texto de dica. Inferido do formato se omitido." />
-            <ShowcaseApiRow Name="DateFormat" Type="string" Default="dd/MM/yyyy"
-                            Description="Formato de exibição e parsing do texto." />
+            <ShowcaseApiRow Name="DateFormat" Type="string" Default="Cultura atual"
+                            Description="Formato exato de exibição e leitura. Use ParseInput para aceitar alternativas." />
+            <ShowcaseApiRow Name="TimeZone" Type="TimeZoneInfo?" Default="null"
+                            Description="Fuso de exibição de DateTimeOffset. Sem fuso, mantém o deslocamento atual ou usa UTC para novos valores." />
             <ShowcaseApiRow Name="Clearable" Type="bool" Default="true"
                             Description="Exibe o botão x para limpar a data selecionada." />
             <ShowcaseApiRow Name="MinDate" Type="DateOnly?" Default="null"

@@ -202,89 +202,22 @@
     private string WeekdaysCss => ShowWeekNumbers ? "omni-calendar-weekdays omni-calendar-weekdays-with-weeks" : "omni-calendar-weekdays";
     private string GridCss     => ShowWeekNumbers ? "omni-calendar-grid omni-calendar-grid-with-weeks" : "omni-calendar-grid";
 
-    // ParameterStates: split the original OnParametersSet into focused
-    // handlers so a parent re-render that doesn't touch any of these
-    // parameters won't trigger a view rebuild.
-    private readonly ParameterState<DateOnly?> _viewMonthState;
-    private readonly ParameterState<DateOnly?> _selectedState;
-    private readonly ParameterState<DateOnly?> _rangeStartState;
-    private readonly ParameterState<DateOnly?> _initialViewDateState;
-    private readonly ParameterState<DayOfWeek?> _firstDowState;
-
-    // Test-only counter: increments every time the view recompute fires.
     internal int RecomputeCount { get; private set; }
 
     public OmniCalendar()
     {
-        _viewMonthState = RegisterParameter<DateOnly?>(nameof(ViewMonth))
-            .WithParameter(() => ViewMonth)
+        RegisterParameter<(DateOnly? Month, DateOnly? Date, DateOnly? Start, DayOfWeek? First, CultureInfo Culture)>("CalendarView")
+            .WithParameter(() => (ViewMonth, Selected, RangeStart, FirstDayOfWeek, FormattingCulture))
             .WithChangeHandler(RecomputeView)
             .Attach();
-        _selectedState = RegisterParameter<DateOnly?>(nameof(Selected))
-            .WithParameter(() => Selected)
-            .WithChangeHandler(RecomputeView)
-            .Attach();
-        _rangeStartState = RegisterParameter<DateOnly?>(nameof(RangeStart))
-            .WithParameter(() => RangeStart)
-            .WithChangeHandler(RecomputeView)
-            .Attach();
-        _initialViewDateState = RegisterParameter<DateOnly?>(nameof(InitialViewDate))
-            .WithParameter(() => InitialViewDate)
-            .WithChangeHandler(RecomputeView)
-            .Attach();
-        _firstDowState = RegisterParameter<DayOfWeek?>(nameof(FirstDayOfWeek))
-            .WithParameter(() => FirstDayOfWeek)
-            .WithChangeHandler(RecomputeWeekdaysAndDays)
-            .Attach();
-    }
-
-    private void RecomputeView()
-    {
-        // InitialViewDate is a one-shot seed: it sets the opening month on the
-        // first render but never overrides later user navigation.
-        DateOnly seed;
-        if (!_initialApplied && InitialViewDate.HasValue)
-        {
-            seed = InitialViewDate.Value;
-            _initialApplied = true;
-        }
-        else
-        {
-            seed = ViewMonth ?? Selected ?? RangeStart ?? DateOnly.FromDateTime(DateTime.Today);
-        }
-        _view = new DateOnly(seed.Year, seed.Month, 1);
-        // Initialize keyboard focus on a sensible day so the first arrow press
-        // moves from somewhere meaningful (the selected date if present, else
-        // today if it's in the visible month, else the 1st of the month).
-        if (_focusedDay is null)
-        {
-            _focusedDay = Selected ?? RangeStart ??
-                (DateOnly.FromDateTime(DateTime.Today).Year == _view.Year &&
-                 DateOnly.FromDateTime(DateTime.Today).Month == _view.Month
-                    ? DateOnly.FromDateTime(DateTime.Today)
-                    : _view);
-        }
-        // Weekdays only need to be built when FirstDayOfWeek changes, but the
-        // first detect cycle always fires on every state, so the initial
-        // render builds them. Day grid depends on _view; rebuild here so
-        // initial render and later view changes both refresh.
-        BuildWeekdays();
-        BuildDays();
-        RecomputeCount++;
-    }
-
-    private void RecomputeWeekdaysAndDays()
-    {
-        BuildWeekdays();
-        BuildDays();
-        RecomputeCount++;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await SyncKeysAsync();
-        if (firstRender && AutoFocus)
+        if ((firstRender && AutoFocus) || _focusAfterYear)
         {
+            _focusAfterYear = false;
             try { await _gridRef.FocusAsync(); }
             catch { /* SSR or detached ref — ignore */ }
         }
@@ -324,6 +257,7 @@
     {
         if (!CanMove(_view, monthsDelta)) return;
         _view = _view.AddMonths(monthsDelta);
+        AlignFocus();
         BuildDays();
         if (ViewMonthChanged.HasDelegate) await ViewMonthChanged.InvokeAsync(_view);
     }
@@ -333,6 +267,8 @@
     private void SelectYear(int year)
     {
         _view = new DateOnly(year, _view.Month, 1);
+        AlignFocus();
+        _focusAfterYear = true;
         _showYears = false;
         BuildDays();
         if (ViewMonthChanged.HasDelegate)
@@ -344,7 +280,7 @@
         // Mirrors Radzen's calendar keymap: arrows move focus a day/week at a
         // time, Page navigates a month, Home/End jump to week boundaries,
         // Enter commits, Esc closes via the OnEscape callback.
-        if (_showYears || e.AltKey || e.CtrlKey || e.MetaKey) return;
+        if (_showYears || e.IsComposing || e.AltKey || e.CtrlKey || e.MetaKey) return;
         var focus = _focusedDay ?? _view;
         DateOnly? next = null;
         switch (e.Key)
