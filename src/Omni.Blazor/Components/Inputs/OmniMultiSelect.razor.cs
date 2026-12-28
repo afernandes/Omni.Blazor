@@ -54,8 +54,8 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 }
             })
             .Attach();
-        RegisterParameter<OmniItemsProvider<TValue>?>(nameof(ItemsProvider))
-            .WithParameter(() => ItemsProvider)
+        RegisterParameter<(OmniItemsProvider<TValue>?, int, int)>("SearchSource")
+            .WithParameter(() => (ItemsProvider, ProviderPageSize, MaxProviderItems))
             .WithChangeHandler(_ => RefreshSourceAsync())
             .Attach();
     }

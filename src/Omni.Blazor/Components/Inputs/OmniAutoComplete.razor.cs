@@ -55,8 +55,8 @@ public partial class OmniAutoComplete<TItem>
             .WithParameter(() => Disabled || ReadOnly)
             .WithChangeHandler(_ => Disabled || ReadOnly ? CloseAsync() : Task.CompletedTask)
             .Attach();
-        RegisterParameter<(IEnumerable<TItem>?, OmniItemsProvider<TItem>?, int)>("SearchSource")
-            .WithParameter(() => (Items, ItemsProvider, MinSearchLength))
+        RegisterParameter<(IEnumerable<TItem>?, OmniItemsProvider<TItem>?, int, int, int)>("SearchSource")
+            .WithParameter(() => (Items, ItemsProvider, MinSearchLength, ProviderPageSize, MaxProviderItems))
             .WithChangeHandler(_ => RefreshSourceAsync())
             .Attach();
     }

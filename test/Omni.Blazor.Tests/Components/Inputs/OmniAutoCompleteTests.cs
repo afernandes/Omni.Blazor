@@ -431,4 +431,29 @@ public class OmniAutoCompleteTests : TestContextBase
         cut.Find("input").Input(" SAO ");
         Assert.Equal(2, cut.FindAll("[role=option]").Count);
     }
+
+    [Fact]
+    public async Task Search_LowerLimitDuringRequestSL03_CancelsAndReplacesPendingPage()
+    {
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken token = default;
+        ValueTask<OmniItemsPage<string>> Load(OmniItemsRequest request, CancellationToken cancellation)
+        {
+            if (request.Take == 1)
+                return ValueTask.FromResult(new OmniItemsPage<string>(["new"], 1));
+            token = cancellation;
+            return new(pending.Task);
+        }
+
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.ItemsProvider, Load)
+            .Add(c => c.DebounceMs, 0));
+        var search = cut.Find("input").InputAsync("n");
+        cut.WaitForAssertion(() => Assert.True(token.CanBeCanceled));
+        cut.Render(p => p.Add(c => c.MaxProviderItems, 1));
+        pending.SetResult(new(["old", "obsolete"], 2));
+        await search;
+        Assert.True(token.IsCancellationRequested);
+        Assert.Equal("new", Assert.Single(cut.FindAll("[role=option]")).TextContent.Trim());
+    }
 }

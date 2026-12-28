@@ -17,6 +17,7 @@ public partial class OmniSelect<TValue>
     private List<TValue> _items = [];
     private OmniItemsProvider<TValue>? _lastItemsProvider;
     private long _lastProviderVersion;
+    private (int PageSize, int Limit) _lastLimits;
     private bool _open;
     private bool _loading;
     private bool _suppressNextTriggerClick;
@@ -131,7 +132,8 @@ public partial class OmniSelect<TValue>
             ObserveTask(CloseAsync(), "OmniSelect.Close");
 
         if (!ReferenceEquals(_lastItemsProvider, ItemsProvider)
-            || _lastProviderVersion != ProviderVersion)
+            || _lastProviderVersion != ProviderVersion
+            || (ItemsProvider is not null && _lastLimits != (ProviderPageSize, MaxProviderItems)))
         {
             CancelProviderRequest();
             _items.Clear();
@@ -139,6 +141,7 @@ public partial class OmniSelect<TValue>
             _providerError = null;
             _lastItemsProvider = ItemsProvider;
             _lastProviderVersion = ProviderVersion;
+            _lastLimits = (ProviderPageSize, MaxProviderItems);
             _highlightedIndex = 0;
             if (_open && ItemsProvider is not null)
                 ObserveTask(LoadProviderPageAsync(append: false), "OmniSelect.RefreshSource");

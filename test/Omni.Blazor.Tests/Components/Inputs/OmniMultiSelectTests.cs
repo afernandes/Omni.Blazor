@@ -292,4 +292,16 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Contains("Sé", Assert.Single(cut.FindAll("[role=option]")).TextContent);
         Assert.Contains("Centro", cut.Find(".omni-multiselect-chip").TextContent);
     }
+
+    [Fact]
+    public void Render_LowerLimitWhileOpenSL03_ReloadsBoundedPage()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["a", "b"], 2))));
+        cut.Find(".omni-multiselect-trigger").Click();
+        Assert.Equal(2, cut.FindAll("[role=option]").Count);
+        cut.Render(p => p.Add(c => c.MaxProviderItems, 1));
+        Assert.Single(cut.FindAll("[role=option]"));
+        Assert.Empty(cut.FindAll(".omni-select-load-more"));
+    }
 }
