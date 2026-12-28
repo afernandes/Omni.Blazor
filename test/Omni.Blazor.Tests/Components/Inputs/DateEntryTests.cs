@@ -100,4 +100,61 @@ public class DateEntryTests : TestContextBase
         cut.FindAll(".omni-time-ampm-btn")[0].Click();
         Assert.Equal(new TimeOnly(0, 34, 56, 789), time);
     }
+
+    [Theory]
+    [InlineData("12/31/2026")]
+    [InlineData("03/04")]
+    [InlineData("02/29/2024")]
+    [InlineData("03/04/26")]
+    public void Input_ExplicitDayFirst_RejectsFallbackToAmericanOrderOrIncompleteDate(string raw)
+    {
+        var values = new List<DateOnly?>();
+        var cut = Render<OmniCultureScope>(p => p
+            .Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo("en-US"))
+            .AddChildContent<OmniDatePicker<DateOnly?>>(d => d
+                .Add(c => c.DateFormat, "dd/MM/yyyy").Add(c => c.ValueChanged, values.Add)));
+        cut.Find("input").Input(raw);
+        Assert.Empty(values);
+        cut.Find("input").Input("29/02/2024");
+        Assert.Equal(new DateOnly(2024, 2, 29), Assert.Single(values));
+    }
+
+    [Fact]
+    public void Render_FormatAndCultureChange_RefreshesTextWithoutPublishing()
+    {
+        var values = new List<DateOnly?>();
+        var cut = Render<OmniCultureScope>(p => p
+            .Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo("en-US"))
+            .AddChildContent<OmniDatePicker<DateOnly?>>(d => d
+                .Add(c => c.Value, new DateOnly(2026, 4, 3)).Add(c => c.ValueChanged, values.Add)));
+        Assert.Equal("4/3/2026", cut.Find("input").GetAttribute("value"));
+        cut.Render(p => p.Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo("pt-BR")));
+        Assert.Equal("03/04/2026", cut.Find("input").GetAttribute("value"));
+        cut.FindComponent<OmniDatePicker<DateOnly?>>().Render(p => p.Add(c => c.DateFormat, "yyyy-MM-dd"));
+        Assert.Equal("2026-04-03", cut.Find("input").GetAttribute("value"));
+        Assert.Empty(values);
+    }
+
+    [Fact]
+    public void Input_IncompleteTimeOrDateTime_DoesNotInventDateOrMinutes()
+    {
+        var times = Render<OmniDatePicker<TimeOnly?>>(p => p.Add(c => c.DateFormat, "HH:mm:ss"));
+        times.Find("input").Input("10:15");
+        Assert.Null(times.Instance.Value);
+        var dates = Render<OmniDatePicker<DateTime?>>(p => p.Add(c => c.DateFormat, "yyyy-MM-dd HH:mm"));
+        dates.Find("input").Input("10:15");
+        Assert.Null(dates.Instance.Value);
+    }
+
+    [Fact]
+    public void Input_CustomParser_OverridesExactFormatWithoutFallback()
+    {
+        var cut = Render<OmniDatePicker<DateOnly?>>(p => p
+            .Add(c => c.DateFormat, "yyyy-MM-dd")
+            .Add(c => c.ParseInput, text => text == "custom" ? new DateTime(2028, 2, 29) : null));
+        cut.Find("input").Input("2026-03-04");
+        Assert.Null(cut.Instance.Value);
+        cut.Find("input").Input("custom");
+        Assert.Equal(new DateOnly(2028, 2, 29), cut.Instance.Value);
+    }
 }

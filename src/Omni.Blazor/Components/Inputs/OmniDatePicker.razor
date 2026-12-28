@@ -206,6 +206,10 @@ else
     public OmniDatePicker()
     {
         _dotnetRef = DotNetObjectReference.Create(this);
+        RegisterParameter<(string Format, CultureInfo Culture, string Clock)>("DisplayFormat")
+            .WithParameter(() => (ResolvedDateFormat, FormattingCulture, HourFormat))
+            .WithChangeHandler(() => { _textValue = FormatValue(Value); })
+            .Attach();
         _valueState = RegisterParameter<TValue?>(nameof(Value))
             .WithParameter(() => Value)
             .WithChangeHandler(RecomputeFromValue)

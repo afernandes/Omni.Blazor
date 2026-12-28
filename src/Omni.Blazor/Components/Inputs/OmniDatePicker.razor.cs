@@ -88,20 +88,19 @@ public partial class OmniDatePicker<TValue>
             if (custom.HasValue) { parsed = custom.Value; return true; }
             return false;
         }
+        // Never retry an invalid day/month using a different culture order or
+        // inject the current year while the user is still typing.
+        text = text.Trim();
         var ci = EffectiveCulture;
         if (IsTimeOnlyMode)
         {
-            if (TimeOnly.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var t) ||
-                TimeOnly.TryParse(text, ci, DateTimeStyles.None, out t))
+            if (TimeOnly.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var t))
             { parsed = t; return true; }
             return false;
         }
-        // Try the exact format first (with our effective culture so "PM" parses back),
-        // then fall back to a permissive parse.
         if (IsDateOnlyType)
         {
-            if (!DateOnly.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var date)
-                && !DateOnly.TryParse(text, ci, DateTimeStyles.None, out date)) return false;
+            if (!DateOnly.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var date)) return false;
             parsed = date.ToDateTime(TimeOnly.MinValue);
             return true;
         }
@@ -112,10 +111,6 @@ public partial class OmniDatePicker<TValue>
         if (DateTime.TryParseExact(text, ResolvedDateFormat, ci, styles, out var exact))
         {
             parsed = exact; return true;
-        }
-        if (DateTime.TryParse(text, ci, styles, out var fuzzy))
-        {
-            parsed = fuzzy; return true;
         }
         return false;
     }
