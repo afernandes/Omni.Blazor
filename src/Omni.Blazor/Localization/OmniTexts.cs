@@ -162,6 +162,9 @@ public class OmniTexts
     // Shift and Enter are not here on purpose: they read the same in pt-BR and English,
     // and a locale that does differ (German "Umschalt") is served by the per-key
     // VirtualKeyboardKey.AriaLabel, which belongs to the layout rather than to a global set.
+    /// <summary>Accessible label for the virtual keyboard caps lock toggle.</summary>
+    private string _valueForKeyboardCapsLock = "Fixar maiúsculas";
+    public string KeyboardCapsLock { get => Resolve(nameof(KeyboardCapsLock), _valueForKeyboardCapsLock); set => _valueForKeyboardCapsLock = value; }
     /// <summary>Space bar of the virtual keyboard. Default "Espaço".</summary>
     private string _valueForKeyboardSpace = "Espaço";
     public string KeyboardSpace { get => Resolve(nameof(KeyboardSpace), _valueForKeyboardSpace); set => _valueForKeyboardSpace = value; }
@@ -2178,6 +2181,7 @@ public class OmniTexts
         SqlExpectedAndInRange = "expected AND in the range",
         KeyboardSpace = "Space",
         KeyboardBackspace = "Backspace",
+        KeyboardCapsLock = "Caps Lock",
         KeyboardSymbols = "Symbols",
         KeyboardLabel = "Virtual keyboard",
     };
