@@ -275,11 +275,72 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var demo = page.GetByTestId("city-grid");
-        await demo.Locator(".omni-entity-picker-trigger").ClickAsync();
+        await demo.GetByRole(AriaRole.Combobox, new() { Name = "Cidade de entrega" }).ClickAsync();
         var panel = page.Locator(".omni-entity-picker-panel");
         await panel.Locator("input.omni-input").First.FillAsync("rj");
         await Assertions.Expect(panel.Locator("tbody tr")).ToHaveCountAsync(1);
         await panel.GetByText("Rio de Janeiro", new() { Exact = true }).ClickAsync();
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("UF escolhida RJ");
+    }
+
+    [Fact]
+    public async Task Change_RegionSL26_ResetsDependentKey()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("region-cascade");
+        var triggers = demo.Locator(".omni-select-trigger");
+        await triggers.First.ClickAsync();
+        await demo.GetByRole(AriaRole.Option, new() { Name = "Sul", Exact = true }).ClickAsync();
+        await triggers.Last.ClickAsync();
+        await demo.GetByRole(AriaRole.Option, new() { Name = "Curitiba" }).ClickAsync();
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Destino PR");
+        await triggers.First.ClickAsync();
+        await demo.GetByRole(AriaRole.Option, new() { Name = "Sudeste" }).ClickAsync();
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Destino —");
+    }
+
+    [Fact]
+    public async Task Exclude_LastRemoteKeySL28_PreservesScopeBetweenWindows()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("code-ranges");
+        await demo.Locator(".omni-multiselect-trigger").ClickAsync();
+        await demo.Locator(".omni-multiselect-clear").ClickAsync();
+        var list = demo.GetByRole(AriaRole.Listbox);
+        await list.PressAsync("End");
+        var last = list.GetByText("100000", new() { Exact = true });
+        await Assertions.Expect(last).ToBeInViewportAsync();
+        await list.PressAsync("Enter");
+        await Assertions.Expect(demo.Locator("output")).ToContainTextAsync("99999");
+        await list.PressAsync("Home");
+        await Assertions.Expect(list.GetByText("000001")).ToBeInViewportAsync();
+        await list.PressAsync("End");
+        await Assertions.Expect(last).ToBeInViewportAsync();
+        await list.PressAsync("Enter");
+        await Assertions.Expect(demo.Locator("output")).ToContainTextAsync("100000");
+    }
+
+    [Fact]
+    public async Task Check_TreeSL29_UsesKeyboardAndReportsPartialParent()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("location-tree");
+        var tree = demo.GetByRole(AriaRole.Tree, new() { Name = "Locais de entrega" });
+        var root = tree.GetByRole(AriaRole.Treeitem).First;
+        await root.PressAsync("Enter");
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Locais selecionados 3");
+        await root.PressAsync("ArrowDown");
+        await page.Keyboard.PressAsync("Space");
+        await Assertions.Expect(tree.GetByRole(AriaRole.Checkbox).First).ToHaveAttributeAsync("aria-checked", "mixed");
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Locais selecionados 1");
     }
 }

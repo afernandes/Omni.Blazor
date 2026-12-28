@@ -185,10 +185,12 @@
         </ShowcaseSection>
         <ShowcaseSection Title="PESQUISA EM COLUNAS"
                          Description="Pesquise por cidade, UF ou região. O DataGrid devolve a UF da linha escolhida."
-                         Code="@(@"<OmniEntityPicker TItem=""Cidade"" TKey=""string"" Items=""cidadesTodas""
+                         Code="@(@"<OmniLabel For=""city-grid-trigger"">Cidade de entrega</OmniLabel>
+<OmniEntityPicker InputId=""city-grid-trigger"" TItem=""Cidade"" TKey=""string"" Items=""cidadesTodas""
     SearchOptions=""GridSearch"" KeySelector=""@(c => c.Uf)"" TextSelector=""@(c => c.Nome)"" @bind-Value=""gridState"" />")">
             <OmniStack Gap="12" data-testid="city-grid">
-                <OmniEntityPicker TItem="Cidade" TKey="string" Items="cidadesTodas" SearchOptions="GridSearch"
+                <OmniLabel For="city-grid-trigger">Cidade de entrega</OmniLabel>
+                <OmniEntityPicker InputId="city-grid-trigger" TItem="Cidade" TKey="string" Items="cidadesTodas" SearchOptions="GridSearch"
                                   KeySelector="@(c => c.Uf)" TextSelector="@(c => c.Nome)" Title="Pesquisar cidades"
                                   Placeholder="Escolha no DataGrid" @bind-Value="gridState">
                     <Columns>

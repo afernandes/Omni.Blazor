@@ -10,6 +10,7 @@ public sealed class InputValidationStateTests : TestContextBase
     [Fact]
     public void Validation_ChangesInEditContext_UpdatesFocusableControls()
     {
+        Check<OmniTreeSelect<int>, IEnumerable<int>>("[role=tree]", []);
         Check<OmniTextBox, string>("input", "");
         Check<OmniPassword, string>("input", "");
         Check<OmniTextArea, string>("textarea", "");
