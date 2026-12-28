@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Omni.Blazor.Models;
@@ -23,6 +22,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
     [Parameter] public Func<TValue, string?>? GroupSelector { get; set; }
+
+    /// <summary>Optional local search fields, operator, accent and case sensitivity. Remote filtering belongs to the provider.</summary>
+    [Parameter] public OptionSearch<TValue>? SearchOptions { get; set; }
 
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
@@ -235,8 +237,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             if (string.IsNullOrWhiteSpace(_searchText)) return Items;
             var search = _searchText.Trim();
             var compare = FormattingCulture.CompareInfo;
-            return Items.Where(item => compare.IndexOf(
-                ItemText(item), search, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
+            var options = SearchOptions ?? OptionSearch<TValue>.Default;
+            Func<TValue, string> label = ItemText;
+            return Items.Where(item => options.Matches(item, search, compare, label));
         }
     }
 

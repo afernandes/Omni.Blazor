@@ -48,4 +48,18 @@ public class OmniMultiLookupTests : TestContextBase
         Assert.Equal(1, pages);
         Assert.Equal("true", cut.Find("[role=option]").GetAttribute("aria-disabled"));
     }
+
+    [Fact]
+    public void Input_SecondaryFieldSL20_FindsKeyAbsentFromLabel()
+    {
+        var cut = Render<OmniMultiLookup<string, string>>(p => p
+            .Add(c => c.Items, new[] { "SP:São Paulo", "RJ:Rio" })
+            .Add(c => c.ValueSelector, item => item[..2])
+            .Add(c => c.TextSelector, item => item[3..])
+            .Add(c => c.Searchable, true)
+            .Add(c => c.SearchOptions, new OptionSearch<string> { Fields = item => item.Split(':') }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find(".omni-multiselect-search input").Input("sp");
+        Assert.Contains("São Paulo", Assert.Single(cut.FindAll("[role=option]")).TextContent);
+    }
 }

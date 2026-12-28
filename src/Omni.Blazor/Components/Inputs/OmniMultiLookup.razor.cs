@@ -48,6 +48,9 @@ public partial class OmniMultiLookup<TItem, TValue> where TItem : class
     /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
     [Parameter] public Func<TItem, string?>? GroupSelector { get; set; }
 
+    /// <summary>Optional local search fields, operator, accent and case sensitivity. Remote filtering belongs to the provider.</summary>
+    [Parameter] public OptionSearch<TItem>? SearchOptions { get; set; }
+
     /// <summary>Equality comparer for projected keys.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 
@@ -89,6 +92,16 @@ public partial class OmniMultiLookup<TItem, TValue> where TItem : class
 
     /// <summary>Text shown when no keys are selected.</summary>
     [Parameter] public string? Placeholder { get; set; }
+
+    private OptionSearch<LookupOption<TItem, TValue>>? ProjectedSearch => SearchOptions is { } search
+        ? new()
+        {
+            Mode = search.Mode,
+            MatchCase = search.MatchCase,
+            MatchAccents = search.MatchAccents,
+            Fields = search.Fields is { } fields ? option => option.Item is { } item ? fields(item) : [] : null
+        }
+        : null;
 
     private string RootCss => CssBuilder.Default("omni-multilookup")
         .AddClass("omni-invalid", IsInvalid)

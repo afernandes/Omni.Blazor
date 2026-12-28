@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
@@ -13,6 +12,9 @@ public partial class OmniAutoComplete<TItem>
 {
     /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
     [Parameter] public Func<TItem, string?>? GroupSelector { get; set; }
+
+    /// <summary>Optional local search fields, operator, accent and case sensitivity. Remote filtering belongs to the provider.</summary>
+    [Parameter] public OptionSearch<TItem>? SearchOptions { get; set; }
 
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TItem>? ValueComparer { get; set; }
@@ -74,8 +76,8 @@ public partial class OmniAutoComplete<TItem>
             .WithParameter(() => Disabled || ReadOnly)
             .WithChangeHandler(_ => Disabled || ReadOnly ? CloseAsync() : Task.CompletedTask)
             .Attach();
-        RegisterParameter<(IEnumerable<TItem>?, OmniItemsProvider<TItem>?, int, int, int)>("SearchSource")
-            .WithParameter(() => (Items, ItemsProvider, MinSearchLength, ProviderPageSize, MaxProviderItems))
+        RegisterParameter<(IEnumerable<TItem>?, OmniItemsProvider<TItem>?, int, int, int, OptionSearch<TItem>?)>("SearchSource")
+            .WithParameter(() => (Items, ItemsProvider, MinSearchLength, ProviderPageSize, MaxProviderItems, ItemsProvider is null ? SearchOptions : null))
             .WithChangeHandler(_ => RefreshSourceAsync())
             .Attach();
     }
@@ -227,10 +229,10 @@ public partial class OmniAutoComplete<TItem>
         }
 
         var compare = FormattingCulture.CompareInfo;
+        var options = SearchOptions ?? OptionSearch<TItem>.Default;
         _filtered = search.Length == 0
             ? [.. Items]
-            : [.. Items.Where(item => compare.IndexOf(
-                TextSelector(item), search, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)];
+            : [.. Items.Where(item => options.Matches(item, search, compare, TextSelector))];
     }
 
     private Task LoadMoreAsync() =>

@@ -514,4 +514,26 @@ public class OmniAutoCompleteTests : TestContextBase
         input.KeyDown("Enter");
         Assert.Equal("B1", cut.Instance.Value);
     }
+
+    [Theory]
+    [InlineData(OptionMatchMode.Contains, "ao", false, false, 2)]
+    [InlineData(OptionMatchMode.StartsWith, "sao", false, false, 1)]
+    [InlineData(OptionMatchMode.EndsWith, "sao", false, false, 1)]
+    [InlineData(OptionMatchMode.Exact, "sao", false, false, 0)]
+    [InlineData(OptionMatchMode.StartsWith, "sao", true, false, 0)]
+    [InlineData(OptionMatchMode.StartsWith, "são", true, true, 0)]
+    public void Input_LocalOperatorsSL20_HonorsCaseAndAccents(
+        OptionMatchMode mode, string query, bool accents, bool casing, int expected)
+    {
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.Items, new[] { "São Paulo", "Vila São" })
+            .Add(c => c.SearchOptions, new OptionSearch<string>
+            {
+                Mode = mode,
+                MatchAccents = accents,
+                MatchCase = casing
+            }));
+        cut.Find("input").Input(query);
+        Assert.Equal(expected, cut.FindAll("[role=option]").Count);
+    }
 }

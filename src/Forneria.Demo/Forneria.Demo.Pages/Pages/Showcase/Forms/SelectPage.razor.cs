@@ -47,6 +47,11 @@ public partial class SelectPage
     };
     private Cidade? cidadeSel;
     private string? estado;
+    private static readonly OptionSearch<Cidade> CitySearch = new()
+    {
+        Fields = city => [city.Nome, city.Uf],
+        Mode = OptionMatchMode.StartsWith
+    };
     private IEnumerable<string>? estados = ["SP"];
 
     private IEnumerable<Cidade> citiesByRegion => cidadesTodas.OrderBy(city => Region(city.Uf));
