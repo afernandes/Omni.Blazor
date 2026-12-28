@@ -168,6 +168,18 @@
                 </div>
             </OmniForm>
         </ShowcaseSection>
+        <ShowcaseSection Title="MÚLTIPLAS CIDADES POR UF"
+                         Description="Selecione até três cidades. O formulário recebe somente as siglas dos estados."
+                         Code="@(@"<OmniMultiLookup TItem=""Cidade"" TValue=""string"" Items=""@cidadesTodas""
+    ValueSelector=""@(c => c.Uf)"" TextSelector=""@(c => c.Nome)"" Searchable
+    MaxSelectedItems=""3"" @bind-Value=""estados"" />")">
+            <OmniStack Gap="12" data-testid="typed-states">
+                <OmniMultiLookup TItem="Cidade" TValue="string" Items="@cidadesTodas" AriaLabel="Cidades de destino"
+                                 ValueSelector="@(c => c.Uf)" TextSelector="@(c => c.Nome)" Searchable
+                                 MaxSelectedItems="3" @bind-Value="estados" />
+                <output aria-live="polite">UFs → @string.Join(", ", estados ?? [])</output>
+            </OmniStack>
+        </ShowcaseSection>
         <ShowcaseSection Title="PESQUISA REMOTA E LIMITES"
                          Description="A fonte simulada responde em páginas de 50 produtos. Role até o fim para carregar mais, até 300 por pesquisa. A seleção aceita quatro produtos e mostra dois chips."
                          Code="@(@"<OmniMultiSelect TValue=""string"" ItemsProvider=""LoadProductsAsync""

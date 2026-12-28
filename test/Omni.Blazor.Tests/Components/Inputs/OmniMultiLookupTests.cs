@@ -1,0 +1,51 @@
+using Bunit;
+using Omni.Blazor.Components;
+using Omni.Blazor.Models;
+
+namespace Omni.Blazor.Tests.Components.Inputs;
+
+public class OmniMultiLookupTests : TestContextBase
+{
+    [Fact]
+    public void Select_MultipleObjectsSL19_EmitsDistinctOrderedKeys()
+    {
+        var changes = new List<int[]>();
+        var cut = Render<OmniMultiLookup<string, int>>(p => p
+            .Add(c => c.Class, "test")
+            .Add(c => c.Style, "width:100%")
+            .AddUnmatched("data-source", "states")
+            .Add(c => c.Items, new[] { "Ana", "Bruno", "Bia" })
+            .Add(c => c.Value, new[] { 3 })
+            .Add(c => c.ValueSelector, item => item.Length)
+            .Add(c => c.TextSelector, item => item)
+            .Add(c => c.ValueChanged, (IEnumerable<int>? keys) => changes.Add(keys!.ToArray())));
+        Assert.Equal("width:100%", cut.Find(".omni-multilookup.test[data-source=states]").GetAttribute("style"));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.FindAll("[role=option]")[1].Click();
+        Assert.Equal([3, 5], Assert.Single(changes));
+        cut.FindAll(".omni-multiselect-chip-x")[0].Click();
+        Assert.Equal([5], changes.Last());
+    }
+
+    [Fact]
+    public void Render_RemoteKeysSL19_ResolvesWithoutPagingAndHonorsLimit()
+    {
+        var pages = 0;
+        var cut = Render<OmniMultiLookup<string, int>>(p => p
+            .Add(c => c.Value, new[] { 3 })
+            .Add(c => c.MaxSelectedItems, 1)
+            .Add(c => c.ValueSelector, item => item.Length)
+            .Add(c => c.TextSelector, item => item)
+            .Add(c => c.ResolveItems, (_, _) => ValueTask.FromResult<IReadOnlyList<string>>(["Ana"]))
+            .Add(c => c.ItemsProvider, (_, _) =>
+            {
+                pages++;
+                return ValueTask.FromResult(new OmniItemsPage<string>(["Bruno"], 1));
+            }));
+        Assert.Contains("Ana", cut.Find(".omni-multiselect-chip").TextContent);
+        Assert.Equal(0, pages);
+        cut.Find(".omni-multiselect-trigger").Click();
+        Assert.Equal(1, pages);
+        Assert.Equal("true", cut.Find("[role=option]").GetAttribute("aria-disabled"));
+    }
+}

@@ -1,0 +1,21 @@
+@namespace Omni.Blazor.Components
+@typeparam TItem where TItem : class
+@typeparam TValue
+@inherits FormComponent<IEnumerable<TValue>>
+
+@* Selects multiple local or remote objects and binds their ordered keys. *@
+
+<div class="@RootCss" style="@Style" @attributes="Attributes">
+    <OmniMultiSelect TValue="LookupOption<TItem, TValue>"
+                Value="@Selection" ValueChanged="CommitAsync" ValueComparer="@_optionComparer"
+                Items="@LocalOptions" ItemsProvider="@(ItemsProvider is null ? null : LoadOptionsAsync)"
+                ProviderVersion="@_sourceVersion" ProviderPageSize="@ProviderPageSize"
+                MaxProviderItems="@MaxProviderItems" LoadMoreOnScroll="@LoadMoreOnScroll"
+                ResolveItems="@(ResolveItems is null ? null : ResolveOptionsAsync)"
+                ResolveFailed="@ResolveFailed" ItemsProviderFailed="@ItemsProviderFailed"
+                GroupSelector="@(GroupSelector is null ? null : GroupOf)"
+                TextSelector="Label" InputId="@InputId" Placeholder="@Placeholder"
+                aria-label="@(AriaLabel ?? Name)" Disabled="@Disabled" ReadOnly="@ReadOnly"
+                Required="@Required" Searchable="@Searchable"
+                MaxSelectedItems="@MaxSelectedItems" MaxVisibleChips="@MaxVisibleChips" CompactChips="@CompactChips" />
+</div>

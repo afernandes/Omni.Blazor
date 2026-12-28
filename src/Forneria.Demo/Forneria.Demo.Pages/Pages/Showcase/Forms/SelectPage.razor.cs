@@ -47,6 +47,7 @@ public partial class SelectPage
     };
     private Cidade? cidadeSel;
     private string? estado;
+    private IEnumerable<string>? estados = ["SP"];
 
     private IEnumerable<Cidade> citiesByRegion => cidadesTodas.OrderBy(city => Region(city.Uf));
 

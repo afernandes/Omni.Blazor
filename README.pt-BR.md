@@ -6,7 +6,7 @@
 
 ### Entregue aplicações de negócio caprichadas em Blazor. Tudo o que você precisa, com licença MIT e em um único design system.
 
-**221 componentes** · **um único stylesheet, sem Bootstrap** · **temas em tempo de execução por tokens** · **feita para agentes de IA** · **verificações de compatibilidade com Native AOT**
+**222 componentes** · **um único stylesheet, sem Bootstrap** · **temas em tempo de execução por tokens** · **feita para agentes de IA** · **verificações de compatibilidade com Native AOT**
 
 [![NuGet](https://img.shields.io/nuget/v/AndersonN.Omni.Blazor.svg?logo=nuget&color=004880)](https://www.nuget.org/packages/AndersonN.Omni.Blazor)
 [![Downloads](https://img.shields.io/nuget/dt/AndersonN.Omni.Blazor.svg?logo=nuget&color=004880)](https://www.nuget.org/packages/AndersonN.Omni.Blazor)
@@ -326,7 +326,7 @@ mensagem que diz o que fazer, quando não há suporte a código dinâmico.
 
 ## Catálogo de componentes
 
-_221 componentes, gerados a partir de [`docs/components.json`](docs/components.json). Rode `dotnet run --project tools/Omni.Blazor.ManifestGen` depois de alterar a superfície pública._
+_222 componentes, gerados a partir de [`docs/components.json`](docs/components.json). Rode `dotnet run --project tools/Omni.Blazor.ManifestGen` depois de alterar a superfície pública._
 
 <details>
 <summary><strong>Layout</strong> (34)</summary>
@@ -343,7 +343,7 @@ OmniBreadcrumb, OmniExitPrompt, OmniGlobalSearch, OmniHotkey, OmniMenuBar, OmniM
 <details>
 <summary><strong>Entradas</strong> (38)</summary>
 
-OmniAutoComplete, OmniCalendar, OmniCheckBox, OmniCheckBoxList, OmniColorPicker, OmniDatePicker, OmniDateRangePicker, OmniEntityPicker, OmniFileUpload, OmniFormField, OmniListBox, OmniLookup, OmniMaskedTextBox, OmniMentionInput, OmniMultiListBox, OmniMultiSelect, OmniNumeric, OmniPassword, OmniPasswordStrength, OmniPickList, OmniQtyStepper, OmniRadio, OmniRadioGroup, OmniRating, OmniRecurrenceEditor, OmniSecurityCode, OmniSelect, OmniSignaturePad, OmniSlider, OmniSpeechToText, OmniSpeechToTextButton, OmniSwitch, OmniTagInput, OmniTextArea, OmniTextBox, OmniTimePicker, OmniVirtualKeyboard, OmniVirtualKeyboardScope
+OmniAutoComplete, OmniCalendar, OmniCheckBox, OmniCheckBoxList, OmniColorPicker, OmniDatePicker, OmniDateRangePicker, OmniEntityPicker, OmniFileUpload, OmniFormField, OmniListBox, OmniLookup, OmniMaskedTextBox, OmniMentionInput, OmniMultiListBox, OmniMultiLookup, OmniMultiSelect, OmniNumeric, OmniPassword, OmniPasswordStrength, OmniPickList, OmniQtyStepper, OmniRadio, OmniRadioGroup, OmniRating, OmniRecurrenceEditor, OmniSecurityCode, OmniSelect, OmniSignaturePad, OmniSlider, OmniSpeechToText, OmniSpeechToTextButton, OmniSwitch, OmniTagInput, OmniTextArea, OmniTextBox, OmniTimePicker, OmniVirtualKeyboard, OmniVirtualKeyboardScope
 </details>
 
 <details>

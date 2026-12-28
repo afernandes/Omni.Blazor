@@ -103,19 +103,11 @@ public partial class OmniLookup<TItem, TValue> where TItem : class
     private Task CommitAsync(LookupOption<TItem, TValue>? option) =>
         Disabled || ReadOnly ? Task.CompletedTask : SetValueAsync(option is null ? default : option.Key);
 
-    private async ValueTask<OmniItemsPage<LookupOption<TItem, TValue>>> LoadOptionsAsync(
-        OmniItemsRequest request, CancellationToken token)
-    {
-        var page = await ItemsProvider!(request, token);
-        token.ThrowIfCancellationRequested();
-        return new(page.Items.Take(request.Take).Select(Project).ToArray(), page.TotalCount);
-    }
+    private ValueTask<OmniItemsPage<LookupOption<TItem, TValue>>> LoadOptionsAsync(
+        OmniItemsRequest request, CancellationToken token) =>
+        LookupOption<TItem, TValue>.LoadOptionsAsync(ItemsProvider!, Project, request, token);
 
-    private async ValueTask<IReadOnlyList<LookupOption<TItem, TValue>>> ResolveOptionsAsync(
-        IReadOnlyList<LookupOption<TItem, TValue>> keys, CancellationToken token)
-    {
-        var items = await ResolveItems!(keys.Select(option => option.Key).ToArray(), token);
-        token.ThrowIfCancellationRequested();
-        return items.Select(Project).ToArray();
-    }
+    private ValueTask<IReadOnlyList<LookupOption<TItem, TValue>>> ResolveOptionsAsync(
+        IReadOnlyList<LookupOption<TItem, TValue>> keys, CancellationToken token) =>
+        LookupOption<TItem, TValue>.ResolveOptionsAsync(ResolveItems!, Project, keys, token);
 }
