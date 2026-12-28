@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
@@ -38,7 +39,7 @@ public partial class OmniSelect<TValue>
 
     private int _providerTotalCount;
     private string _typeBuffer = string.Empty;
-    private DateTime _lastTypeUtc = DateTime.MinValue;
+    private DateTimeOffset _lastTypeUtc;
     private Exception? _providerError;
     private long _providerVersion;
     private long _opening;
@@ -238,6 +239,7 @@ public partial class OmniSelect<TValue>
         if (Disabled || ReadOnly || _open || IsDisposed) return;
         if (ItemsProvider is not null) _items.Clear();
         _highlightedIndex = IndexOfValue(Value);
+        _typeBuffer = string.Empty;
         var opening = ++_opening;
         var version = Volatile.Read(ref _providerVersion);
         _open = true;
@@ -351,12 +353,13 @@ public partial class OmniSelect<TValue>
 
     private void TypeAhead(string key)
     {
-        var now = DateTime.UtcNow;
+        var now = DateTimeOffset.UtcNow;
         if ((now - _lastTypeUtc).TotalMilliseconds > 700) _typeBuffer = string.Empty;
         _lastTypeUtc = now;
-        _typeBuffer += char.ToLowerInvariant(key[0]);
-        var match = _items.FindIndex(item => TextOf(item)
-            .StartsWith(_typeBuffer, StringComparison.OrdinalIgnoreCase));
+        _typeBuffer += key;
+        var compare = FormattingCulture.CompareInfo;
+        var match = _items.FindIndex(item => compare.IsPrefix(
+            TextOf(item), _typeBuffer, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace));
         if (match >= 0) _highlightedIndex = match;
     }
 

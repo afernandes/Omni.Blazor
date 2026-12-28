@@ -422,4 +422,13 @@ public class OmniAutoCompleteTests : TestContextBase
         Assert.Equal("false", cut.Find("input").GetAttribute("aria-busy"));
         if (reason == "value") Assert.Equal("selected", cut.Find("input").GetAttribute("value"));
     }
+
+    [Fact]
+    public void Search_AccentsAndSpacesSL02_MatchesComposedAndDecomposedLabels()
+    {
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.Items, new[] { "São Paulo", "Sa\u0303o José", "Porto" }));
+        cut.Find("input").Input(" SAO ");
+        Assert.Equal(2, cut.FindAll("[role=option]").Count);
+    }
 }

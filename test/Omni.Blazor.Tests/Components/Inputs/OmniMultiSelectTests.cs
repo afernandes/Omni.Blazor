@@ -279,4 +279,17 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Empty(cut.FindAll(".omni-multiselect-popover"));
         Assert.Equal("false", cut.Find(".omni-multiselect-trigger").GetAttribute("aria-busy"));
     }
+
+    [Fact]
+    public void Search_AccentSL02_MatchesLabelWithoutChangingChip()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "Sé", "Centro" })
+            .Add(c => c.Searchable, true)
+            .Add(c => c.Value, new[] { "Centro" }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find(".omni-multiselect-search input").Input("se");
+        Assert.Contains("Sé", Assert.Single(cut.FindAll("[role=option]")).TextContent);
+        Assert.Contains("Centro", cut.Find(".omni-multiselect-chip").TextContent);
+    }
 }

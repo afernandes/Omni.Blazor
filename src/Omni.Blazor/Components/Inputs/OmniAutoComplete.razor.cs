@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
@@ -180,7 +181,8 @@ public partial class OmniAutoComplete<TItem>
 
     private async Task TriggerSearchAsync()
     {
-        if (_searchText.Length < Math.Max(0, MinSearchLength))
+        var search = _searchText.Trim();
+        if (search.Length < Math.Max(0, MinSearchLength))
         {
             CancelProviderRequest();
             _filtered.Clear();
@@ -202,10 +204,11 @@ public partial class OmniAutoComplete<TItem>
             return;
         }
 
-        _filtered = string.IsNullOrWhiteSpace(_searchText)
+        var compare = FormattingCulture.CompareInfo;
+        _filtered = search.Length == 0
             ? [.. Items]
-            : [.. Items.Where(item => TextSelector(item)
-                .Contains(_searchText, StringComparison.OrdinalIgnoreCase))];
+            : [.. Items.Where(item => compare.IndexOf(
+                TextSelector(item), search, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)];
     }
 
     private Task LoadMoreAsync() => LoadProviderPageAsync(append: true, applyDebounce: false);

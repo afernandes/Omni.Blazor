@@ -333,4 +333,18 @@ public class OmniSelectTests : TestContextBase
         Assert.Equal(3, cut.FindAll("[role=option]").Select(option => option.Id).Distinct().Count());
         Assert.Empty(cut.FindAll("[aria-selected=true]"));
     }
+
+    [Fact]
+    public void TypeAhead_AccentAndReopeningSL02_FindsNewPrefix()
+    {
+        var cut = Render<OmniSelect<string>>(p => p.Add(c => c.Items, new[] { "B", "Água", "C" }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        trigger.KeyDown("a");
+        Assert.Equal("Água", cut.Find(".omni-active").TextContent.Trim());
+        trigger.KeyDown("Escape");
+        trigger.Click();
+        trigger.KeyDown("c");
+        Assert.Equal("C", cut.Find(".omni-active").TextContent.Trim());
+    }
 }
