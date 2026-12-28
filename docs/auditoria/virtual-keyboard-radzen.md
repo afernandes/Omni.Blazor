@@ -109,3 +109,51 @@ O teclado padrão tinha a sequência numérica invertida em contexto RTL. As cap
 A análise da rota pelo axe-core 4.10.3 apontou um campo numérico sem nome e duas ocorrências de aria-label em contêineres genéricos. A página passou a associar rótulos aos campos por InputId. A nova medição local no Chrome em Server não apresentou violações nem itens pendentes de revisão. Para conferir a comparação de 134 rotas com --require-clean, substituímos apenas a medição do teclado no artefato da execução 52296634000. Os dados das outras 133 rotas vieram do CI. No inventário de referência só mudou a lista de componentes cobertos pela rota, sem relaxar nenhuma regra.
 
 A suíte Omni.Blazor.Tests em Release passou com 3.365 casos. A matriz consolidada do teclado teve 21 cenários aprovados por motor em Server (Chromium, Firefox e WebKit) e 20 por motor em WebAssembly (Chromium e Firefox), somando 103 combinações. Apenas o Server executa o cenário de reconexão do circuito. Na primeira rodada, um caso no WebKit encontrou a reabertura do painel ao renderizar o popover aninhado. Após corrigir o observador, os quatro casos de sobreposição foram repetidos nos cinco ambientes. O teste de número e máscara com as novas asserções de nome acessível também passou novamente nos cinco ambientes. Os resultados são consolidados por cenário e não representam uma execução única.
+
+## VK17 a VK22 — integração em atendimento
+
+O exemplo é carregado sob demanda em `/showcase/virtual-keyboard`. A ação de encerrar remove toda a árvore do atendimento. O Playground permanece pausado.
+
+| Lote | Comportamento e regressão |
+| --- | --- |
+| VK17 | O DataGrid abria todos os templates editáveis no modo Cell. Agora o comando de cada célula seleciona a coluna. O teste cancela Produto, grava Lote e percorre os dois editores em Row. O exemplo mantém a cópia temporária no editor até a confirmação. |
+| VK18 | O formulário rejeita o campo vazio e uma referência indisponível, limpa a mensagem ao corrigir o valor e exibe o valor aceito. O validador assíncrono é local. |
+| VK19 | A troca do horário para data e intervalo confirma a hora e deixa o calendário livre. O exemplo exclui os dois calendários do escopo via `data-vk-ignore`. O teste seleciona os dias 5, 7 e 10 do mês exibido. |
+| VK20 | Na rotação de 390 × 844 para 844 × 390 e de volta, o painel fixo podia cobrir o campo após a mudança de altura. O teclado acompanha o tamanho efetivo do painel enquanto aberto. O teste verifica geometria, foco e três entradas por toque. Em formulários curtos, o ajuste considera também o botão de envio, que ficava encoberto no Firefox. |
+| VK21 | O teste desmonta o escopo durante a digitação sem clicar fora e verifica que uma nova sessão abre vazia. O axe inspeciona as três seções montadas. |
+| VK22 | O [guia de atendimento](../virtual-keyboard.md) descreve o uso em PDV e autoatendimento, confirmação e encerramento. |
+
+### Ensaio de descarte no Chromium
+
+Com o host Server compilado em Release, execute em PowerShell a partir da raiz do repositório.
+
+```powershell
+$env:OMNI_BROWSER_HOST = 'server'
+$env:OMNI_BROWSER_ENGINE = 'chromium'
+$env:OMNI_BROWSER_CONFIGURATION = 'Release'
+$env:OMNI_VK_CYCLES = '500'
+try {
+    dotnet test test/Omni.Blazor.BrowserTests -c Release --filter 'FullyQualifiedName~VirtualKeyboardIntegrationBrowserTests.Unmount'
+    if ($LASTEXITCODE -eq 0) { Get-Content "$env:TEMP/omni-vk-metrics.json" }
+} finally {
+    Remove-Item Env:OMNI_VK_CYCLES
+}
+```
+
+A execução normal faz dois ciclos em cada navegador. O modo prolongado usa o protocolo de depuração do Chromium para solicitar coleta antes de cada amostra. O tempo medido vai do pedido de foco até a confirmação do primeiro caractere pelo Playwright e inclui o custo de automação. A medição cobre o navegador, sem avaliar a memória gerenciada do circuito Server ou dispositivos físicos.
+
+Resultados locais em execuções independentes. O ensaio de 500 ciclos foi iniciado antes do ajuste final para formulários curtos. A execução intermediária inclui a observação do tamanho do painel. As execuções finais incluem também a reserva de espaço e a correção de rotação no Firefox.
+
+| Execução | Ciclos amostrados | Nós DOM | Ouvintes JS | Heap JS em bytes | Mediana / p95 |
+| --- | --- | --- | --- | --- | --- |
+| Inicial | 10, 50, 100 | 3735, 3957, 3735 | 86, 86, 86 | 4383180, 4694196, 4821940 | 71,8 / 110,3 ms |
+| Prolongada | 10, 250, 500 | 3735, 3957, 3735 | 86, 86, 86 | 4384040, 4980044, 5025936 | 73,0 / 134,7 ms |
+| Intermediária | 10, 50, 100 | 3735, 3957, 3735 | 86, 86, 86 | 4384572, 4701288, 4889104 | 85,9 / 133,5 ms |
+| Final A | 10, 50, 100 | 3735, 3735, 4507 | 86, 86, 86 | 4396644, 4676904, 4925852 | 83,8 / 128,5 ms |
+| Final B | 10, 50, 100 | 3735, 3735, 3735 | 86, 86, 86 | 4399752, 4669020, 4818392 | 67,1 / 120,6 ms |
+
+Os ouvintes ficaram estáveis. A alta de 772 nós na última amostra A não se repetiu na execução B. No ensaio prolongado, a contagem de nós retornou ao valor inicial. O heap cresceu 596.004 bytes entre os ciclos 10 e 250 e 45.892 bytes entre 250 e 500. A variação merece acompanhamento. As amostras não identificam quais objetos permaneceram vivos. Houve concorrência com outras tarefas locais, portanto os tempos servem como referência exploratória.
+
+### Regressões locais
+
+Os seis cenários de `VirtualKeyboardIntegrationBrowserTests` passaram em Server com Chromium, Firefox e WebKit e em WebAssembly com Chromium e Firefox. São 30 combinações, com toque e rotação simulados. No Chromium Server, os 21 cenários anteriores também passaram em uma execução separada. A suíte `Omni.Blazor.Tests` passou com 3.365 testes. A verificação de formato dos arquivos C# modificados terminou com código zero e avisos de carregamento do workspace.
