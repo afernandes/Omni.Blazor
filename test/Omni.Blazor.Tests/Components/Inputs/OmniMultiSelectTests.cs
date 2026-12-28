@@ -381,4 +381,40 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Equal(2, cut.FindAll("[role=option]").Count);
         Assert.Empty(cut.FindAll("button[class$='-load-more']"));
     }
+
+    [Fact]
+    public void Render_ExternalKeysSL14_BatchesOnlyMissingValuesInSelectionOrder()
+    {
+        var requests = new List<string>();
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "1:Ana" })
+            .Add(c => c.ValueSelector, item => item?.Split(':')[0])
+            .Add(c => c.Value, new[] { "1", "3", "2", "3" })
+            .Add(c => c.ResolveItems, (keys, _) =>
+            {
+                requests.Add(string.Join(",", keys));
+                return ValueTask.FromResult<IReadOnlyList<string>>(["4:Unknown", "2:Bia", "3:Caio"]);
+            }));
+        cut.Render(p => p.Add(c => c.Placeholder, "new"));
+        Assert.Equal(["3,2"], requests);
+        Assert.Equal(["1:Ana", "3:Caio", "2:Bia"],
+            cut.FindAll(".omni-multiselect-chip > span").Select(el => el.TextContent));
+    }
+
+    [Fact]
+    public void Dispose_PendingResolutionSL14_CancelsToken()
+    {
+        var pending = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken cancellation = default;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Value, new[] { "1" })
+            .Add(c => c.ResolveItems, (_, token) =>
+            {
+                cancellation = token;
+                return new ValueTask<IReadOnlyList<string>>(pending.Task);
+            }));
+        cut.Instance.Dispose();
+        Assert.True(cancellation.IsCancellationRequested);
+        pending.SetResult(["1"]);
+    }
 }

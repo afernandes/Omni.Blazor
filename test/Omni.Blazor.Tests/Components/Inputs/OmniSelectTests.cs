@@ -424,4 +424,39 @@ public class OmniSelectTests : TestContextBase
         Assert.Equal(2, cut.FindAll("[role=option]").Count);
         Assert.Empty(cut.FindAll("button[class$='-load-more']"));
     }
+
+    [Fact]
+    public void Render_ReplacedKeySL14_CancelsStaleResolutionWithoutPublishing()
+    {
+        var first = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var changes = 0;
+        CancellationToken previous = default;
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.Value, "1")
+            .Add(c => c.ValueChanged, _ => changes++)
+            .Add(c => c.ValueSelector, item => item?.Split(':')[0])
+            .Add(c => c.ResolveItems, (keys, token) =>
+            {
+                if (keys[0] == "2") return ValueTask.FromResult<IReadOnlyList<string>>(["2:Bia"]);
+                previous = token;
+                return new ValueTask<IReadOnlyList<string>>(first.Task);
+            }));
+        cut.Render(p => p.Add(c => c.Value, "2"));
+        Assert.True(previous.IsCancellationRequested);
+        first.SetResult(["1:Ana"]);
+        Assert.Equal("2:Bia", cut.Find(".omni-select-value").TextContent);
+        Assert.Equal(0, changes);
+    }
+
+    [Fact]
+    public void Render_ActiveResolverFailsSL14_ReportsFailureAndKeepsKey()
+    {
+        Exception? failure = null;
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.Value, "unresolved")
+            .Add(c => c.ResolveFailed, error => failure = error)
+            .Add(c => c.ResolveItems, (_, _) => throw new InvalidOperationException()));
+        Assert.IsType<InvalidOperationException>(failure);
+        Assert.Equal("unresolved", cut.Find(".omni-select-value").TextContent);
+    }
 }

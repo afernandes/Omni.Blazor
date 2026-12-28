@@ -11,6 +11,14 @@ namespace Omni.Blazor.Components;
 /// <summary>Single-choice select with bounded local or cancellable server-side options.</summary>
 public partial class OmniSelect<TValue>
 {
+    private readonly SelectedItemsResolver<TValue> _resolver = new();
+
+    /// <summary>Resolves missing bound values to full options in one cancellable batch without opening the menu.</summary>
+    [Parameter] public Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TValue>>>? ResolveItems { get; set; }
+
+    /// <summary>Receives failures from the active resolution. Unresolved values retain their fallback text.</summary>
+    [Parameter] public EventCallback<Exception> ResolveFailed { get; set; }
+
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 
@@ -165,7 +173,11 @@ public partial class OmniSelect<TValue>
                 ObserveTask(LoadProviderPageAsync(append: false), "OmniSelect.RefreshSource");
         }
 
-        if (ItemsProvider is not null) return;
+        if (ItemsProvider is not null)
+        {
+            ResolveSelection();
+            return;
+        }
 
         var hasActive = _open && (uint)_highlightedIndex < (uint)_items.Count;
         var activeValue = hasActive ? ValueOf(_items[_highlightedIndex]) : Value;
@@ -183,6 +195,19 @@ public partial class OmniSelect<TValue>
         }
 
         if (_open) _highlightedIndex = IndexOfValue(activeValue);
+        ResolveSelection();
+    }
+
+    private void ResolveSelection()
+    {
+        if (ResolveItems is null || Value is null)
+        {
+            _resolver.Reset();
+            return;
+        }
+        ObserveTask(_resolver.RefreshAsync([Value], _items, ValueOf, Comparer, ResolveItems,
+            (ItemsProvider, ProviderVersion, ResolveItems, ValueSelector, Comparer),
+            StateHasChanged, ResolveFailed.InvokeAsync), "OmniSelect.Resolve");
     }
 
     private TValue? ValueOf(TValue item) => ValueSelector is null ? item : ValueSelector(item);
@@ -229,7 +254,8 @@ public partial class OmniSelect<TValue>
                 if (ItemsProvider is not null) _remoteSelection = (value, item);
                 return TextOf(item);
             }
-            return TextOf(_remoteSelection is { } previous ? previous.Item : Value);
+            if (_remoteSelection is { } previous) return TextOf(previous.Item);
+            return TextOf(_resolver.Items.Count == 0 ? Value : _resolver.Items[0]);
         }
     }
 
@@ -312,6 +338,7 @@ public partial class OmniSelect<TValue>
     private async Task SelectAsync(TValue? value)
     {
         if (Disabled || ReadOnly || IsDisposed) return;
+        _resolver.Reset();
         await SetValueAsync(value);
         await CloseAsync();
     }
@@ -319,6 +346,7 @@ public partial class OmniSelect<TValue>
     private async Task ClearAsync()
     {
         if (Disabled || ReadOnly || IsDisposed) return;
+        _resolver.Reset();
         await SetValueAsync(default);
         await CloseAsync();
     }
@@ -488,6 +516,7 @@ public partial class OmniSelect<TValue>
             return false;
         }
 
+        _resolver.Dispose();
         _providerCoordinator.Dispose();
         Interlocked.Increment(ref _providerVersion);
         handle = Interlocked.Exchange(ref _clickOutsideHandle, null);

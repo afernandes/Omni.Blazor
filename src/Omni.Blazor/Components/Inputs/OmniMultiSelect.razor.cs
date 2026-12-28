@@ -10,6 +10,14 @@ namespace Omni.Blazor.Components;
 /// <summary>Multiple selection with chips and bounded local or cancellable server-side options.</summary>
 public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 {
+    private readonly SelectedItemsResolver<TValue> _resolver = new();
+
+    /// <summary>Resolves missing bound values to full options in one cancellable batch without opening the menu.</summary>
+    [Parameter] public Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TValue>>>? ResolveItems { get; set; }
+
+    /// <summary>Receives failures from the active resolution. Unresolved values retain their fallback text.</summary>
+    [Parameter] public EventCallback<Exception> ResolveFailed { get; set; }
+
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 
@@ -59,20 +67,47 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 }
             })
             .Attach();
-        RegisterParameter<(OmniItemsProvider<TValue>?, int, int)>("SearchSource")
-            .WithParameter(() => (ItemsProvider, ProviderPageSize, MaxProviderItems))
+        RegisterParameter<(OmniItemsProvider<TValue>?, int, int, long)>("SearchSource")
+            .WithParameter(() => (ItemsProvider, ProviderPageSize, MaxProviderItems, ProviderVersion))
             .WithChangeHandler(_ => RefreshSourceAsync())
             .Attach();
     }
 
     private OmniItemsProvider<TValue>? _labelSource;
+    private long _labelVersion;
+
+    /// <summary>Changing this version invalidates provider pages and resolved labels.</summary>
+    [Parameter] public long ProviderVersion { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        ResolveSelection();
+    }
+
+    private void ResolveSelection()
+    {
+        if (ResolveItems is null || Value is null)
+        {
+            _resolver.Reset();
+            return;
+        }
+        var sameSource = Equals(_labelSource, ItemsProvider) && _labelVersion == ProviderVersion;
+        IEnumerable<TValue> loaded = ItemsProvider is null ? Items ?? [] :
+            sameSource ? _availableItems.Concat(_selectedOptions) : [];
+        ObserveTask(_resolver.RefreshAsync(Value, loaded, BoundValue, Comparer, ResolveItems,
+            (ItemsProvider, ProviderVersion, ResolveItems, ValueSelector, Comparer),
+            StateHasChanged, ResolveFailed.InvokeAsync), "OmniMultiSelect.Resolve");
+    }
+
     private readonly List<TValue> _selectedOptions = [];
 
     private async Task RefreshSourceAsync()
     {
-        if (!Equals(_labelSource, ItemsProvider))
+        if (!Equals(_labelSource, ItemsProvider) || _labelVersion != ProviderVersion)
         {
             _labelSource = ItemsProvider;
+            _labelVersion = ProviderVersion;
             _selectedOptions.Clear();
         }
         CancelProviderRequest();
@@ -216,6 +251,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         var remote = ItemsProvider is not null;
         var matches = remote ? new List<TValue>(values.Length) : null;
         var source = remote ? _availableItems.Concat(_selectedOptions) : Items;
+
         if (source is not null)
         {
             foreach (var item in source)
@@ -225,6 +261,11 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 matches?.Add(item);
                 if (positions.Count == 0) break;
             }
+        }
+        foreach (var item in _resolver.Items)
+        {
+            if (BoundValue(item) is { } key && positions.Remove(key, out var index))
+                labels[index] = ItemText(item);
         }
         foreach (var entry in positions) labels[entry.Value] = ItemText(entry.Key);
         _selectedOptions.Clear();
@@ -262,8 +303,12 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             await LoadProviderPageAsync(append: false, applyDebounce: true);
     }
 
-    private Task OnListChangedAsync(IEnumerable<TValue>? next)
-        => Disabled || ReadOnly || IsDisposed ? Task.CompletedTask : SetValueAsync(next ?? []);
+    private async Task OnListChangedAsync(IEnumerable<TValue>? next)
+    {
+        if (Disabled || ReadOnly || IsDisposed) return;
+        await SetValueAsync(next ?? []);
+        if (!IsDisposed && ResolveItems is not null) ResolveSelection();
+    }
 
     private Task RemoveAsync(TValue value)
     {
@@ -344,6 +389,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         // handles form-registry removal, EditContext detach and validation cancellation.
         if (Interlocked.Exchange(ref _disposeState, 1) == 0)
         {
+            _resolver.Dispose();
             _providerCoordinator.Dispose();
             Interlocked.Increment(ref _providerVersion);
         }
