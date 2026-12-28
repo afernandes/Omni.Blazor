@@ -211,12 +211,15 @@ export function mountVirtualKeyboard(root) {
     return acceptsInput(el) && el.getClientRects().length > 0;
   }
 
+  let caps = false;
   let shift = false;
   let symbols = false;
 
   function resolve(key) {
     const data = key.dataset;
     if (symbols && data.vkSymbol) return data.vkSymbol;
+    if (caps && data.vkText.toUpperCase() !== data.vkText.toLowerCase())
+      return shift ? data.vkText.toLowerCase() : data.vkText.toUpperCase();
     return shift && data.vkShift ? data.vkShift : data.vkText;
   }
 
@@ -233,12 +236,39 @@ export function mountVirtualKeyboard(root) {
           key.dataset.baseAria ??= key.getAttribute('aria-label');
           if (key.dataset.baseAria === key.dataset.vkText) key.setAttribute('aria-label', text);
         }
-      } else if (action === 'Shift' || action === 'Symbols') {
-        const active = action === 'Shift' ? shift : symbols;
+      } else if (action === 'Shift' || action === 'Symbols' || action === 'Caps') {
+        const active = action === 'Caps' ? caps : action === 'Shift' ? shift : symbols;
         key.setAttribute('aria-pressed', String(active));
         key.classList.toggle('omni-vkb-key-active', active);
       }
     }
+  }
+
+  function moveCursor(right) {
+    const { selectionStart: start, selectionEnd: end, value } = field;
+    if (start === null) return;
+    const forward = getComputedStyle(field).direction === 'rtl' ? !right : right;
+    let index = forward ? end : start;
+    if (start === end) {
+      if (forward && index < value.length) {
+        const next = graphemes?.segment(value).containing(index);
+        index = next ? next.index + next.segment.length : index + Array.from(value.slice(index))[0].length;
+      } else if (!forward && index > 0) {
+        index = graphemes?.segment(value).containing(index - 1).index ??
+          index - Array.from(value.slice(0, index)).pop().length;
+      }
+    }
+    field.setSelectionRange(index, index);
+  }
+
+  function moveField(next) {
+    const fields = Array.from(root.querySelectorAll('input,textarea'))
+      .filter(el => eligible(el) && el.tabIndex >= 0);
+    if (!fields.length) return;
+    const index = fields.indexOf(field);
+    const target = index < 0 ? (next ? 0 : fields.length - 1)
+      : (index + (next ? 1 : -1) + fields.length) % fields.length;
+    fields[target].focus();
   }
 
   function press(e) {
@@ -265,6 +295,12 @@ export function mountVirtualKeyboard(root) {
       return;
     }
     const action = key.dataset.vkAction;
+    if (action === 'Left' || action === 'Right') return moveCursor(action === 'Right');
+    if (action === 'Previous' || action === 'Next') return moveField(action === 'Next');
+    if (action === 'Caps') {
+      caps = !caps;
+      return modifiers(false, symbols);
+    }
     if (action === 'Shift') return modifiers(!shift, symbols);
     if (action === 'Symbols') return modifiers(shift, !symbols);
     if (action === 'Character') {
@@ -283,7 +319,10 @@ export function mountVirtualKeyboard(root) {
     const mode = ['numeric', 'decimal'].includes(hint) ? hint : 'text';
     const selected = panel.querySelector('[data-vk-pad="' + mode + '"]') || panel.querySelector('[data-vk-pad="text"]');
     for (const pad of panel.querySelectorAll('[data-vk-pad]')) pad.hidden = pad !== selected;
-    if (field !== el && (shift || symbols)) modifiers(false, false);
+    if (field !== el && (shift || symbols || caps)) {
+      caps = false;
+      modifiers(false, false);
+    }
     if (field !== el) {
       stopRepeat();
       commit();
@@ -318,8 +357,9 @@ export function mountVirtualKeyboard(root) {
   }, options);
   const observer = new MutationObserver(records => {
     if (records.some(r => !panel.contains(r.target))) syncModes();
-    if ((shift || symbols) && records.some(record =>
-      Array.from(record.removedNodes).some(node => node.classList?.contains('omni-vkb')))) {
+    if ((shift || symbols || caps) && records.some(record =>
+      Array.from(record.removedNodes).some(node => node.classList?.contains('omni-vkb') || node.classList?.contains('omni-vkb-editing')))) {
+      caps = false;
       modifiers(false, false);
     }
     if (field && !eligible(field)) {

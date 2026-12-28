@@ -284,4 +284,26 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await key.ClickAsync();
         await Expect(field).ToHaveValueAsync(released![..^1]);
     }
+
+    [Fact]
+    public async Task EditingKeys_CapsArrowsAndTab_RespectGraphemesAndFieldBoundaries()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var scope = await OpenAsync(context);
+        var field = scope.Locator("input").First;
+        var caps = scope.Locator("[data-vk-action=Caps]");
+        await field.FillAsync("a👩‍💻");
+        await scope.Locator("[data-vk-action=Left]").ClickAsync();
+        await caps.ClickAsync();
+        await Expect(caps).ToHaveAttributeAsync("aria-pressed", "true");
+        await scope.Locator("[data-vk-text=b]:visible").ClickAsync();
+        await scope.Locator("[data-vk-action=Right]").ClickAsync();
+        await scope.Locator("[data-vk-text=c]:visible").ClickAsync();
+        await Expect(field).ToHaveValueAsync("aB👩‍💻C");
+        await scope.Locator("[data-vk-action=Next]").ClickAsync();
+        await Expect(scope.Locator("textarea")).ToBeFocusedAsync();
+        await Expect(caps).ToHaveAttributeAsync("aria-pressed", "false");
+        await scope.Locator("[data-vk-action=Previous]").ClickAsync();
+        await Expect(field).ToBeFocusedAsync();
+    }
 }

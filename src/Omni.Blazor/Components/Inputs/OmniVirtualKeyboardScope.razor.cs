@@ -30,6 +30,9 @@ public partial class OmniVirtualKeyboardScope : IAsyncDisposable
     /// <summary>Allow holding a character, space, Backspace or cursor key to repeat it. Off by default.</summary>
     [Parameter] public bool RepeatOnHold { get; set; }
 
+    /// <summary>Show Caps Lock, cursor movement and previous/next field keys.</summary>
+    [Parameter] public bool ShowEditingKeys { get; set; }
+
     private readonly ElementRegistration _registration = new();
     private string RootCss => CssBuilder.Default("omni-vkb-scope").AddClass(Class).Build();
 
