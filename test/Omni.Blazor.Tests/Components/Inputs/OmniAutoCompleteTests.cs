@@ -500,4 +500,18 @@ public class OmniAutoCompleteTests : TestContextBase
         Assert.Equal(2, cut.FindAll("[role=option]").Count);
         Assert.Empty(cut.FindAll("button[class$='-load-more']"));
     }
+
+    [Fact]
+    public void Search_GroupedSuggestionsSL16_PreservesSourceOrder()
+    {
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.Items, new[] { "A1", "B1", "A12" })
+            .Add(c => c.GroupSelector, value => value[..1]));
+        var input = cut.Find("input");
+        input.Input("1");
+        Assert.Equal(3, cut.FindAll("[role=group]").Count);
+        input.KeyDown("ArrowDown");
+        input.KeyDown("Enter");
+        Assert.Equal("B1", cut.Instance.Value);
+    }
 }

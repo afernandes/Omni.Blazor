@@ -12,6 +12,9 @@ namespace Omni.Blazor.Components;
 /// <summary>Search-as-you-type selection with bounded local or cancellable server-side data.</summary>
 public partial class OmniAutoComplete<TItem>
 {
+    /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
+    [Parameter] public Func<TItem, string?>? GroupSelector { get; set; }
+
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TItem>? ValueComparer { get; set; }
 
@@ -33,7 +36,7 @@ public partial class OmniAutoComplete<TItem>
     private readonly ElementRegistration _triggerKeys = new();
 
     // A consumer template can have variable height.
-    private bool IsVirtual => (ItemsProvider is null || LoadMoreOnScroll) && ItemTemplate is null && _filtered.Count > OptionWindow.Threshold;
+    private bool IsVirtual => GroupSelector is null && (ItemsProvider is null || LoadMoreOnScroll) && ItemTemplate is null && _filtered.Count > OptionWindow.Threshold;
 
     private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request) =>
         OptionWindow.LoadAsync(request, _filtered.Count);

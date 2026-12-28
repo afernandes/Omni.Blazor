@@ -459,4 +459,20 @@ public class OmniSelectTests : TestContextBase
         Assert.IsType<InvalidOperationException>(failure);
         Assert.Equal("unresolved", cut.Find(".omni-select-value").TextContent);
     }
+
+    [Fact]
+    public void KeyDown_GroupHeadersSL16_SkipsHeadingsAndExposesGroupNames()
+    {
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "A1", "A2", "B1" })
+            .Add(c => c.GroupSelector, value => value[..1]));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        Assert.Equal(["A", "B"], cut.FindAll("[role=group]").Select(el => el.GetAttribute("aria-label")));
+        Assert.Equal(3, cut.FindAll("[role=option]").Count);
+        trigger.KeyDown("End");
+        Assert.Equal(cut.FindAll("[role=option]")[2].Id, trigger.GetAttribute("aria-activedescendant"));
+        trigger.KeyDown("Enter");
+        Assert.Equal("B1", cut.Instance.Value);
+    }
 }

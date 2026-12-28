@@ -417,4 +417,18 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.True(cancellation.IsCancellationRequested);
         pending.SetResult(["1"]);
     }
+
+    [Fact]
+    public void Input_FilteredGroupsSL16_RemovesEmptyHeadings()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "A1", "B2" })
+            .Add(c => c.Searchable, true)
+            .Add(c => c.GroupSelector, value => value[..1]));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find(".omni-multiselect-search input").Input("2");
+        Assert.Equal("B", Assert.Single(cut.FindAll("[role=group]")).GetAttribute("aria-label"));
+        cut.Find("[role=option]").Click();
+        Assert.Equal(["B2"], cut.Instance.Value);
+    }
 }

@@ -7,6 +7,9 @@ namespace Omni.Blazor.Components;
 
 public partial class OmniMultiListBox<TValue> : IAsyncDisposable
 {
+    /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
+    [Parameter] public Func<TValue, string?>? GroupSelector { get; set; }
+
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 

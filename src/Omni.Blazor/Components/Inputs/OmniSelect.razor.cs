@@ -19,6 +19,9 @@ public partial class OmniSelect<TValue>
     /// <summary>Receives failures from the active resolution. Unresolved values retain their fallback text.</summary>
     [Parameter] public EventCallback<Exception> ResolveFailed { get; set; }
 
+    /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
+    [Parameter] public Func<TValue, string?>? GroupSelector { get; set; }
+
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 
@@ -41,7 +44,7 @@ public partial class OmniSelect<TValue>
     private ElementReference _trigger;
     private int _highlightedIndex;
 
-    private bool IsVirtual => (ItemsProvider is null || LoadMoreOnScroll) && _items.Count > OptionWindow.Threshold;
+    private bool IsVirtual => GroupSelector is null && (ItemsProvider is null || LoadMoreOnScroll) && _items.Count > OptionWindow.Threshold;
 
     private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request) =>
         OptionWindow.LoadAsync(request, _items.Count);

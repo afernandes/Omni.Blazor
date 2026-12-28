@@ -22,7 +22,7 @@
 
 @{
     var options = Options;
-    var windowed = DescriptionSelector is null && options.Count > OptionWindow.Threshold;
+    var windowed = GroupSelector is null && DescriptionSelector is null && options.Count > OptionWindow.Threshold;
     var activeIndex = !Disabled && (uint)_focusedIndex < (uint)options.Count ? _focusedIndex : -1;
 }
 <div @ref="_choiceRoot" id="@InputId" class="@RootCss" style="@RootStyle"
@@ -78,7 +78,23 @@
                 </span>
             </div>;
         };
-        @if (windowed)
+        @if (GroupSelector is not null)
+        {
+            @foreach (var group in OptionGroup.Runs(options, GroupSelector))
+            {
+                <div @key="group.Start" role="@(group.Label.Length == 0 ? "presentation" : "group")" aria-label="@(group.Label.Length == 0 ? null : group.Label)">
+                    @if (group.Label.Length > 0)
+                    {
+                        <div class="omni-option-heading" aria-hidden="true">@group.Label</div>
+                    }
+                    @for (var index = group.Start; index < group.End; index++)
+                    {
+                        @option(index)
+                    }
+                </div>
+            }
+        }
+        else if (windowed)
         {
             <Virtualize @key="options.Count" TItem="int" Context="rowIndex"
                         ItemsProvider="@(request => OptionWindow.LoadAsync(request, options.Count))"

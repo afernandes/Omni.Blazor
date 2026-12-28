@@ -48,6 +48,15 @@ public partial class SelectPage
     private Cidade? cidadeSel;
     private string? estado;
 
+    private IEnumerable<Cidade> citiesByRegion => cidadesTodas.OrderBy(city => Region(city.Uf));
+
+    private static string Region(string state) => state switch
+    {
+        "SP" or "RJ" or "MG" => "Sudeste",
+        "PR" or "RS" => "Sul",
+        _ => "Nordeste"
+    };
+
     private string? asyncSel;
 
     private async ValueTask<OmniItemsPage<string>> LoadSelectAsync(

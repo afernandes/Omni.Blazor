@@ -106,6 +106,7 @@
                                  aria-labelledby="@(Attributes?.GetValueOrDefault("aria-labelledby"))"
                                  Value="@(Value ?? Array.Empty<TValue>())"
                                  ValueChanged="OnListChangedAsync"
+                                 GroupSelector="@GroupSelector"
                                  ValueComparer="@ValueComparer"
                                  ValueSelector="@ValueSelector"
                                  TextSelector="@TextSelector"

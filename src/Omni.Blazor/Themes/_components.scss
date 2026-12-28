@@ -2476,6 +2476,13 @@ button.omni-calendar-day.omni-calendar-day-range-hover-end {
   > [role="listbox"] > div { transition-property: none; }
 }
 
+.omni-option-heading {
+  padding: 8px 10px 4px;
+  color: var(--omni-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 button.omni-autocomplete-option,
 button.omni-select-option {
   display: flex; align-items: center; justify-content: space-between;

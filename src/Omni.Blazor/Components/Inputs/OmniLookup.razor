@@ -13,6 +13,7 @@
                 MaxProviderItems="@MaxProviderItems" LoadMoreOnScroll="@LoadMoreOnScroll"
                 ResolveItems="@(ResolveItems is null ? null : ResolveOptionsAsync)"
                 ResolveFailed="@ResolveFailed" ItemsProviderFailed="@ItemsProviderFailed"
+                GroupSelector="@(GroupSelector is null ? null : GroupOf)"
                 TextSelector="Label" InputId="@InputId" Placeholder="@Placeholder"
                 AriaLabel="@(AriaLabel ?? Name)" Disabled="@Disabled" ReadOnly="@ReadOnly"
                 Required="@Required" Clearable="@Clearable" />

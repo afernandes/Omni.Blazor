@@ -135,7 +135,8 @@
                          Description="O seletor mostra o nome da cidade e grava apenas a sigla da unidade federativa no formulário."
                          Code="@(@"<OmniLookup TItem=""Cidade"" TValue=""string"" Items=""@cidadesTodas""
             ValueSelector=""@(c => c.Uf)"" TextSelector=""@(c => c.Nome)"" @bind-Value=""estado"" />")">
-            <OmniLookup TItem="Cidade" TValue="string" Items="@cidadesTodas"
+            <OmniLookup TItem="Cidade" TValue="string" Items="@citiesByRegion"
+                        GroupSelector="@(c => Region(c.Uf))"
                         ValueSelector="@(c => c.Uf)" TextSelector="@(c => c.Nome)"
                         AriaLabel="Cidade de referência" Placeholder="Selecione uma cidade" Clearable
                         @bind-Value="estado" />

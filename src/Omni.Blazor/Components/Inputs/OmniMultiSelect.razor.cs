@@ -18,6 +18,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     /// <summary>Receives failures from the active resolution. Unresolved values retain their fallback text.</summary>
     [Parameter] public EventCallback<Exception> ResolveFailed { get; set; }
 
+    /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
+    [Parameter] public Func<TValue, string?>? GroupSelector { get; set; }
+
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 

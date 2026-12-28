@@ -79,7 +79,23 @@
                             @if (selected) { <OmniIcon Name="check" Size="ComponentSize.Sm" /> }
                         </button>;
                     };
-                    @if (IsVirtual)
+                    @if (GroupSelector is not null)
+                    {
+                        @foreach (var group in OptionGroup.Runs(_filtered, GroupSelector))
+                        {
+                            <div @key="group.Start" role="@(group.Label.Length == 0 ? "presentation" : "group")" aria-label="@(group.Label.Length == 0 ? null : group.Label)">
+                                @if (group.Label.Length > 0)
+                                {
+                                    <div class="omni-option-heading" aria-hidden="true">@group.Label</div>
+                                }
+                                @for (var index = group.Start; index < group.End; index++)
+                                {
+                                    @option(index)
+                                }
+                            </div>
+                        }
+                    }
+                    else if (IsVirtual)
                     {
                         <Virtualize @key="(_filtered, _filtered.Count)" TItem="int" ItemsProvider="LoadIndicesAsync"
                                     ItemSize="@OptionWindow.RowHeight" MaxItemCount="32" Context="rowIndex">

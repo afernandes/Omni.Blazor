@@ -45,6 +45,9 @@ public partial class OmniLookup<TItem, TValue> where TItem : class
     /// <summary>Returns the visible label for a loaded object.</summary>
     [Parameter, EditorRequired] public Func<TItem, string> TextSelector { get; set; } = default!;
 
+    /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
+    [Parameter] public Func<TItem, string?>? GroupSelector { get; set; }
+
     /// <summary>Equality comparer for projected keys.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 
@@ -88,6 +91,9 @@ public partial class OmniLookup<TItem, TValue> where TItem : class
     private IEnumerable<LookupOption<TItem, TValue>>? LocalOptions => Items?.Select(Project);
 
     private LookupOption<TItem, TValue> Project(TItem item) => new(ValueSelector(item), item);
+
+    private string? GroupOf(LookupOption<TItem, TValue> option) =>
+        option.Item is { } item ? GroupSelector?.Invoke(item) : null;
 
     private string Label(LookupOption<TItem, TValue>? option) =>
         option?.Item is { } item ? TextSelector(item) : option is null ? string.Empty : option.Key?.ToString() ?? string.Empty;
