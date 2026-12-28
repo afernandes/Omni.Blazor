@@ -145,6 +145,9 @@ public partial class OmniSelect<TValue>
 
         if (ItemsProvider is not null) return;
 
+        var hasActive = _open && (uint)_highlightedIndex < (uint)_items.Count;
+        var activeValue = hasActive ? ValueOf(_items[_highlightedIndex]) : Value;
+
         // Refresh even when the parent mutated the same collection. Reuse only
         // an exact-size buffer so a small replacement never retains a large array.
         if (Items is ICollection<TValue> source && source.Count == _items.Capacity)
@@ -156,6 +159,17 @@ public partial class OmniSelect<TValue>
         {
             _items = Items is null ? [] : [.. Items];
         }
+
+        if (_open) _highlightedIndex = IndexOfValue(activeValue);
+    }
+
+    private TValue? ValueOf(TValue item) => ValueSelector is null ? item : ValueSelector(item);
+
+    private int IndexOfValue(TValue? value)
+    {
+        if (value is null) return 0;
+        var index = _items.FindIndex(item => EqualityComparer<TValue>.Default.Equals(ValueOf(item), value));
+        return Math.Max(0, index);
     }
 
     private string RootCss => CssBuilder.Default("omni-input-group")
@@ -184,7 +198,7 @@ public partial class OmniSelect<TValue>
             if (Value is null) return null;
             foreach (var item in _items)
             {
-                var value = ValueSelector is not null ? ValueSelector(item) : item;
+                var value = ValueOf(item);
                 if (EqualityComparer<TValue>.Default.Equals(value, Value)) return TextOf(item);
             }
             return TextOf(Value);
@@ -223,6 +237,7 @@ public partial class OmniSelect<TValue>
     {
         if (Disabled || ReadOnly || _open || IsDisposed) return;
         if (ItemsProvider is not null) _items.Clear();
+        _highlightedIndex = IndexOfValue(Value);
         var opening = ++_opening;
         var version = Volatile.Read(ref _providerVersion);
         _open = true;
@@ -319,7 +334,7 @@ public partial class OmniSelect<TValue>
                 if ((uint)_highlightedIndex < (uint)_items.Count)
                 {
                     var item = _items[_highlightedIndex];
-                    await SelectAsync(ValueSelector is not null ? ValueSelector(item) : item);
+                    await SelectAsync(ValueOf(item));
                 }
                 return;
             case "Escape":
@@ -375,6 +390,7 @@ public partial class OmniSelect<TValue>
                 TimeSpan.Zero);
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
             _items.AddRange(page.Items);
+            if (!append) _highlightedIndex = IndexOfValue(Value);
             if (advance && _highlightedIndex == skip - 1 && _items.Count > skip)
                 _highlightedIndex = skip;
             _providerTotalCount = Math.Min(maxItems, page.TotalCount);

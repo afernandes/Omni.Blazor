@@ -305,4 +305,32 @@ public class OmniSelectTests : TestContextBase
         Assert.Equal("false", cut.Find(".omni-select-trigger").GetAttribute("aria-expanded"));
         Assert.Empty(cut.FindAll(".omni-select-option"));
     }
+
+    [Fact]
+    public void Open_SelectedIdentifierSL01_HighlightsProjectedOptionAndTracksReplacement()
+    {
+        var items = new List<string> { "a:Ana", "b:Bia" };
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.Items, items)
+            .Add(c => c.ValueSelector, item => item?.Split(':')[0])
+            .Add(c => c.Value, "b"));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        Assert.Equal("b:Bia", cut.Find(".omni-active").TextContent.Trim());
+        items.RemoveAt(0);
+        cut.Render(p => p.Add(c => c.Items, items));
+        Assert.Equal(trigger.GetAttribute("aria-activedescendant"), cut.Find(".omni-active").Id);
+        trigger.KeyDown("Enter");
+        Assert.Equal("b", cut.Instance.Value);
+    }
+
+    [Fact]
+    public void Open_RepeatedNullValuesSL01_KeepsUniqueIdsAndNoSelection()
+    {
+        var cut = Render<OmniSelect<string?>>(p => p
+            .Add(c => c.Items, new string?[] { null, "A", "A" }));
+        cut.Find(".omni-select-trigger").Click();
+        Assert.Equal(3, cut.FindAll("[role=option]").Select(option => option.Id).Distinct().Count());
+        Assert.Empty(cut.FindAll("[aria-selected=true]"));
+    }
 }

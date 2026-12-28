@@ -64,10 +64,10 @@
                     @for (var index = 0; index < _items.Count; index++)
                     {
                         var item = _items[index];
-                        var value = ValueSelector is not null ? ValueSelector(item) : item;
-                        var selected = EqualityComparer<TValue>.Default.Equals(Value, value);
+                        var value = ValueOf(item);
+                        var selected = Value is not null && EqualityComparer<TValue>.Default.Equals(Value, value);
                         var active = index == _highlightedIndex;
-                        <button @key="item"
+                        <button @key="(item, index)"
                                 type="button"
                                 id="@OptionId(index)"
                                 tabindex="-1"
