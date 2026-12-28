@@ -24,6 +24,9 @@ public partial class OmniVirtualKeyboardScope : IAsyncDisposable
     /// <summary>Inline is always visible. Other placements open when an editable field receives focus.</summary>
     [Parameter] public VirtualKeyboardPlacement Placement { get; set; }
 
+    /// <summary>Request inputmode="none" on eligible fields while mounted. The browser decides whether to hide its keyboard.</summary>
+    [Parameter] public bool SuppressNativeKeyboard { get; set; }
+
     private readonly ElementRegistration _registration = new();
     private string RootCss => CssBuilder.Default("omni-vkb-scope").AddClass(Class).Build();
 

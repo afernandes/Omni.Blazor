@@ -3,7 +3,8 @@
 @inherits OmniComponentWithChildren
 @using Omni.Blazor.Models
 
-<div @ref="Element" class="@RootCss" style="@Style" @attributes="Attributes">
+<div @ref="Element" class="@RootCss" style="@Style"
+     data-vk-suppress="@(SuppressNativeKeyboard ? "true" : null)" @attributes="Attributes">
     @ChildContent
     <div class="omni-vkb-panel" data-placement="@Placement">
         <CascadingValue Name="OmniKeyboardPanel" Value="true" IsFixed="true">

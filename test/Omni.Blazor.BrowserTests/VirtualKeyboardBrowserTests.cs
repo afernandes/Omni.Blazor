@@ -211,4 +211,22 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await Expect(detail).ToBeHiddenAsync();
         await Expect(field).ToHaveValueAsync("a");
     }
+
+    [Fact]
+    public async Task Suppression_Toggle_RestoresModeAndKeepsDecimalPad()
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true);
+        var scope = await OpenAsync(context);
+        var number = scope.Locator(".omni-numeric-input");
+        var toggle = scope.Page.GetByText("Solicitar ocultação do teclado nativo", new() { Exact = true });
+        await Expect(number).ToHaveAttributeAsync("inputmode", "decimal");
+        await toggle.ClickAsync();
+        await Expect(number).ToHaveAttributeAsync("inputmode", "none");
+        await number.FocusAsync();
+        await Expect(scope.Locator("[data-vk-pad=decimal]")).ToBeVisibleAsync();
+        await Expect(scope.Page.Locator(".omni-vkb-scope").Nth(1).Locator("input"))
+            .Not.ToHaveAttributeAsync("inputmode", "none");
+        await toggle.ClickAsync();
+        await Expect(number).ToHaveAttributeAsync("inputmode", "decimal");
+    }
 }

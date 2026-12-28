@@ -37,4 +37,16 @@ public class OmniVirtualKeyboardScopeTests : TestContextBase
         Assert.Single(cut.FindAll("[data-placement=Bottom] [data-vk-action=Close]"));
         Assert.Equal("a", cut.FindAll(".omni-vkb-row")[1].QuerySelector("button")!.TextContent);
     }
+
+    [Fact]
+    public void SuppressNativeKeyboard_Toggled_OnlyRequestsSuppressionWhenEnabled()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var cut = Render<OmniVirtualKeyboardScope>();
+        Assert.Empty(cut.FindAll("[data-vk-suppress]"));
+        cut.Render(p => p.Add(c => c.SuppressNativeKeyboard, true));
+        Assert.Single(cut.FindAll("[data-vk-suppress=true]"));
+        cut.Render(p => p.Add(c => c.SuppressNativeKeyboard, false));
+        Assert.Empty(cut.FindAll("[data-vk-suppress]"));
+    }
 }

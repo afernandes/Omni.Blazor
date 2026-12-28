@@ -134,11 +134,40 @@ export function mountVirtualKeyboard(root) {
     field.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  function eligible(el) {
+  // Set inputmode before focus. Keep the author's mode for pad selection and disposal.
+  const originalModes = new Map();
+
+  function restoreMode(el, mode) {
+    if (el.getAttribute('inputmode') !== 'none') return;
+    if (mode === null) el.removeAttribute('inputmode');
+    else el.setAttribute('inputmode', mode);
+  }
+
+  function syncModes() {
+    const suppress = root.dataset.vkSuppress === 'true';
+    for (const [el, mode] of originalModes) {
+      if (!suppress || !acceptsInput(el) || !root.contains(el)) {
+        restoreMode(el, mode);
+        originalModes.delete(el);
+      }
+    }
+    if (!suppress) return;
+    for (const el of root.querySelectorAll('input,textarea')) {
+      if (!acceptsInput(el) || el.inputMode === 'none') continue;
+      originalModes.set(el, el.getAttribute('inputmode'));
+      el.inputMode = 'none';
+    }
+  }
+
+  function acceptsInput(el) {
     return el?.matches('textarea,input') && el.closest(scope) === root &&
       !el.matches(':disabled,[readonly]') && !el.closest('[inert],[hidden],[data-vk-ignore]') &&
       (el.tagName === 'TEXTAREA' || ['text', 'password', 'search', 'email', 'tel', 'url'].includes(el.type)) &&
-      el.getClientRects().length > 0;
+      el.isConnected;
+  }
+
+  function eligible(el) {
+    return acceptsInput(el) && el.getClientRects().length > 0;
   }
 
   let shift = false;
@@ -209,7 +238,8 @@ export function mountVirtualKeyboard(root) {
 
   function activate(el) {
     if (restoring || !eligible(el)) return;
-    const mode = ['numeric', 'decimal'].includes(el.inputMode) ? el.inputMode : 'text';
+    const hint = (originalModes.get(el) ?? el.inputMode).toLowerCase();
+    const mode = ['numeric', 'decimal'].includes(hint) ? hint : 'text';
     const selected = panel.querySelector('[data-vk-pad="' + mode + '"]') || panel.querySelector('[data-vk-pad="text"]');
     for (const pad of panel.querySelectorAll('[data-vk-pad]')) pad.hidden = pad !== selected;
     if (field !== el && (shift || symbols)) modifiers(false, false);
@@ -235,6 +265,7 @@ export function mountVirtualKeyboard(root) {
     if (e.target.closest('button')) e.preventDefault();
   }, options);
   const observer = new MutationObserver(records => {
+    if (records.some(r => !panel.contains(r.target))) syncModes();
     if ((shift || symbols) && records.some(record =>
       Array.from(record.removedNodes).some(node => node.classList?.contains('omni-vkb')))) {
       modifiers(false, false);
@@ -249,12 +280,15 @@ export function mountVirtualKeyboard(root) {
   });
   observer.observe(root, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: ['disabled', 'readonly', 'inputmode', 'data-placement']
+    attributeFilter: ['disabled', 'readonly', 'inputmode', 'data-placement', 'data-vk-suppress', 'type', 'inert', 'data-vk-ignore']
   });
+  syncModes();
   activate(document.activeElement);
   return {
     dispose() {
       observer.disconnect();
+      for (const [el, mode] of originalModes) restoreMode(el, mode);
+      originalModes.clear();
       listeners.abort();
       dirty = false;
       close();

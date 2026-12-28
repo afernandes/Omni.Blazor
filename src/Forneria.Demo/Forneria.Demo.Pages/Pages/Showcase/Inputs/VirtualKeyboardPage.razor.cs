@@ -54,6 +54,7 @@ public partial class VirtualKeyboardPage
 
     [Inject] private DialogService Dialog { get; set; } = default!;
     private bool _drawerOpen;
+    private bool _suppressNative;
 
     private Task OpenKeyboardDialogAsync() => Dialog.OpenAsync<VirtualKeyboardOverlay>("Editar referência");
 }

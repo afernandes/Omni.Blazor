@@ -126,7 +126,8 @@
     <OmniTextBox @bind-Value=""nome"" />
     <OmniTextArea @bind-Value=""notas"" />
 </OmniVirtualKeyboardScope>")">
-            <OmniVirtualKeyboardScope Class="vkb-demo">
+            <OmniSwitch Label="Solicitar ocultação do teclado nativo" @bind-Value="_suppressNative" />
+            <OmniVirtualKeyboardScope Class="vkb-demo" SuppressNativeKeyboard="_suppressNative">
                 <OmniTextBox @bind-Value="_nome" aria-label="Nome" Placeholder="Nome" />
                 <OmniTextArea @bind-Value="_notas" aria-label="Observações" Placeholder="Observações" />
                 <OmniPassword @bind-Value="_senha" aria-label="Senha de exemplo" Placeholder="Senha de exemplo" />
