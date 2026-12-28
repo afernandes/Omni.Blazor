@@ -54,6 +54,9 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync();
         var scope = await OpenAsync(context);
         var number = scope.Locator(".omni-numeric-input");
+        await Expect(number).ToHaveAccessibleNameAsync("Quantidade");
+        await Expect(scope.Locator("input[type=password]")).ToHaveAccessibleNameAsync("Senha de exemplo");
+        await Expect(scope.Locator("div[aria-label='Quantidade'], div[aria-label='Senha de exemplo']")).ToHaveCountAsync(0);
         await number.FocusAsync();
         await number.SelectTextAsync();
         await scope.Locator("[data-vk-pad=decimal] [data-vk-text='2']").ClickAsync();
