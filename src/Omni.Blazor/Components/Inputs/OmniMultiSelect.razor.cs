@@ -77,6 +77,10 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     /// <summary>Tracks remote source changes independently of the selected values.</summary>
     public OmniMultiSelect()
     {
+        RegisterParameter<object>("ResultScope")
+            .WithParameter(() => (ItemsProvider, ProviderVersion, CanSelectResults, ValueSelector, ValueComparer, _excluded is not null && Value?.Any() == true))
+            .WithChangeHandler(_ => ResetResultsAsync())
+            .Attach();
         RegisterParameter<bool>("InteractionBlocked")
             .WithParameter(() => Disabled || ReadOnly)
             .WithChangeHandler(_ =>
@@ -344,6 +348,12 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     private async Task OnSearchChangedAsync(string? search)
     {
         _searchText = search;
+        if (_excluded is not null && Query != ResultSelection?.Search)
+        {
+            CancelProviderRequest();
+            await ResetResultsAsync();
+            if (_searchText != search || IsDisposed) return;
+        }
         if (ItemsProvider is not null && _open)
             await LoadProviderPageAsync(append: false, applyDebounce: true);
     }
@@ -351,6 +361,17 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     private async Task OnListChangedAsync(IEnumerable<TValue>? next)
     {
         if (Disabled || ReadOnly || IsDisposed) return;
+        if (_excluded is not null)
+        {
+            var selected = new HashSet<TValue>(next ?? [], Comparer);
+            foreach (var key in LoadedKeys())
+            {
+                if (selected.Contains(key)) _excluded.Remove(key);
+                else _excluded.Add(key);
+            }
+            await NotifyResultsAsync();
+            return;
+        }
         await SetValueAsync(next ?? []);
         if (!IsDisposed && ResolveItems is not null) ResolveSelection();
     }
@@ -403,6 +424,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 applyDebounce ? TimeSpan.FromMilliseconds(Math.Max(0, DebounceMs)) : TimeSpan.Zero,
                 retryPolicy: RetryPolicy);
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
+            _resultTotal = page.TotalCount;
             _availableItems.AddRange(page.Items);
             _providerTotalCount = RangeMode ? page.TotalCount : Math.Min(maxItems, page.TotalCount);
             if (RangeMode)
@@ -464,5 +486,62 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         }
 
         base.Dispose();
+    }
+
+    /// <summary>Enable query-wide selection for providers without disabled rows or selection limits. Requires ResultSelectionChanged.</summary>
+    [Parameter] public bool AllowSelectAllResults { get; set; }
+
+    /// <summary>Receives query snapshots, or null when cleared. Value contains explicit keys only.</summary>
+    [Parameter] public EventCallback<OptionResultSelection<TValue>?> ResultSelectionChanged { get; set; }
+
+    /// <summary>Active query-wide selection, independent of the currently loaded page.</summary>
+    public OptionResultSelection<TValue>? ResultSelection { get; private set; }
+
+    private int _resultTotal;
+    private HashSet<TValue>? _excluded;
+    private string? Query => string.IsNullOrWhiteSpace(_searchText) ? null : _searchText.Trim();
+    private bool CanSelectResults => AllowSelectAllResults && ItemsProvider is not null
+        && ResultSelectionChanged.HasDelegate && MaxSelectedItems is null && DisabledSelector is null;
+
+    private IEnumerable<TValue> LoadedKeys()
+    {
+        foreach (var item in _availableItems)
+            if (BoundValue(item) is { } key) yield return key;
+    }
+
+    private IEnumerable<TValue> ListSelection => _excluded is { } excluded
+        ? LoadedKeys().Where(key => !excluded.Contains(key)).ToArray()
+        : Value ?? [];
+
+    private async Task ToggleResultsAsync()
+    {
+        if (!CanSelectResults || Disabled || ReadOnly || IsDisposed) return;
+        if (_excluded is not null)
+        {
+            await ResetResultsAsync();
+            return;
+        }
+        if (_loading || _providerError is not null || _resultTotal <= 0) return;
+        var version = _providerVersion;
+        if (Value?.Any() == true) await SetValueAsync([]);
+        if (version != _providerVersion || IsDisposed || !CanSelectResults || Disabled || ReadOnly) return;
+        _excluded = new(Comparer);
+        await NotifyResultsAsync();
+    }
+
+    private Task NotifyResultsAsync()
+    {
+        ResultSelection = new(Query, ProviderVersion, ResultSelection?.TotalCount ?? _resultTotal,
+            Array.AsReadOnly(_excluded!.ToArray()));
+        return ResultSelectionChanged.InvokeAsync(ResultSelection);
+    }
+
+    private Task ResetResultsAsync()
+    {
+        if (_excluded is null) return Task.CompletedTask;
+        _excluded = null;
+        ResultSelection = null;
+        StateHasChanged();
+        return ResultSelectionChanged.InvokeAsync(null);
     }
 }

@@ -217,8 +217,9 @@
                 <OmniAutoComplete TItem="string" Placeholder="Pesquisar código" TextSelector="@(text => text)" ItemsProvider="SearchCodesAsync"
                                   VirtualizeProvider @bind-Value="suggestedCode" />
                 <OmniMultiSelect TValue="string" aria-label="Códigos do lote" ItemsProvider="SearchCodesAsync"
-                                 Searchable VirtualizeProvider @bind-Value="remoteCodes" />
-                <output aria-live="polite">@suggestedCode · @string.Join(", ", remoteCodes ?? [])</output>
+                                 Searchable VirtualizeProvider AllowSelectAllResults
+                                 ResultSelectionChanged="@(scope => codeSelection = scope)" @bind-Value="remoteCodes" />
+                <output aria-live="polite">@suggestedCode · @(codeSelection?.SelectedCount.ToString() ?? string.Join(", ", remoteCodes ?? []))</output>
             </OmniStack>
         </ShowcaseSection>
         <ShowcaseSection Title="MÚLTIPLAS CIDADES POR UF"

@@ -160,4 +160,6 @@ public partial class SelectPage
         return ValueTask.FromResult<IReadOnlyList<string>>(
             keys.Where(code => products.Contains(code)).Select(code => $"Produto {code}").ToArray());
     }
+
+    private OptionResultSelection<string>? codeSelection;
 }

@@ -34,7 +34,11 @@
                  @onkeydown="HandleTriggerKeyAsync"
                  @onclick:stopPropagation="@(Disabled || ReadOnly)">
                 <div class="omni-multiselect-chips">
-                    @if (selectedValues.Length == 0)
+                    @if (ResultSelection is { } results)
+                    {
+                        <span role="status">@string.Format(FormattingCulture, Texts.DataGridFormSelectedCount, results.SelectedCount)</span>
+                    }
+                    else if (selectedValues.Length == 0)
                     {
                         <span class="omni-multiselect-placeholder">@Placeholder</span>
                     }
@@ -117,7 +121,7 @@
                                  Class="@(HasFixedPages ? "omni-listbox-paged" : null)"
                                  AriaLabel="@ChoiceLabel"
                                  aria-labelledby="@(Attributes?.GetValueOrDefault("aria-labelledby"))"
-                                 Value="@(Value ?? Array.Empty<TValue>())"
+                                 Value="@ListSelection"
                                  ValueChanged="OnListChangedAsync"
                                  MaxSelectedItems="@MaxSelectedItems"
                                  GroupSelector="@GroupSelector"
@@ -145,6 +149,15 @@
                     }
                 }
 
+                @if (CanSelectResults && !Disabled && !ReadOnly &&
+                    (_excluded is not null || (!_loading && _providerError is null && _availableItems.Count > 0)))
+                {
+                    <div class="omni-multiselect-footer">
+                        <button type="button" class="omni-multiselect-clear" @onclick="ToggleResultsAsync">
+                            @(_excluded is null ? Texts.GridAllResults : Texts.GridClearResults)
+                        </button>
+                    </div>
+                }
                 @if (ShowClearAll && !Disabled && !ReadOnly && selectedValues.Length > 0)
                 {
                     <div class="omni-multiselect-footer">
