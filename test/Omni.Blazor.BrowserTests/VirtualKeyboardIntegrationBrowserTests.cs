@@ -72,4 +72,30 @@ public sealed class VirtualKeyboardIntegrationBrowserTests(BrowserFixture fixtur
         await Expect(result).ToHaveTextAsync("a");
         await Expect(form.GetByText("Referência indisponível.", new() { Exact = true })).ToHaveCountAsync(0);
     }
+
+    [Fact]
+    public async Task Schedule_SwitchFromTimeToCalendars_CommitsHourAndLeavesCalendarsUnobstructed()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context);
+        var section = page.GetByTestId("vk-schedule");
+        var hour = section.Locator(".omni-numeric-input").First;
+        var digit = section.Locator("[data-vk-text='8']:visible").First;
+        var output = section.Locator("[data-schedule]");
+        await hour.ClickAsync();
+        await hour.SelectTextAsync();
+        await digit.ClickAsync();
+        await section.Locator("#vk-date").ClickAsync();
+        await Expect(digit).ToHaveCountAsync(0);
+        var days = page.Locator(":popover-open .omni-calendar-day:not(.omni-calendar-day-out):visible");
+        await days.Nth(4).ClickAsync();
+        await Expect(output).ToHaveTextAsync("5 | – | 08:30");
+        await hour.ClickAsync();
+        await Expect(digit).ToBeVisibleAsync();
+        await section.Locator(".omni-daterange-input").ClickAsync();
+        await Expect(digit).ToHaveCountAsync(0);
+        await days.Nth(6).ClickAsync();
+        await days.Nth(9).ClickAsync();
+        await Expect(output).ToHaveTextAsync("5 | 7 – 10 | 08:30");
+    }
 }

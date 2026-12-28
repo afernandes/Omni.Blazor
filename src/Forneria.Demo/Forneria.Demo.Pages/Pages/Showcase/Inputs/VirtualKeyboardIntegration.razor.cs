@@ -29,4 +29,9 @@ public partial class VirtualKeyboardIntegration
         if (string.Equals(code, "x", StringComparison.OrdinalIgnoreCase))
             messages.Add(context.Field(nameof(KeyboardReference.Code)), "Referência indisponível.");
     }
+
+    private DateOnly? _date;
+    private DateOnly? _from;
+    private DateOnly? _to;
+    private TimeOnly _time = new(10, 30);
 }

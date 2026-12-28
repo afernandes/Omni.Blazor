@@ -33,3 +33,20 @@
         </OmniForm>
     </OmniVirtualKeyboardScope>
 </section>
+
+<section data-testid="vk-schedule">
+    <OmniVirtualKeyboardScope Placement="VirtualKeyboardPlacement.Auto">
+        <div data-vk-ignore>
+            <OmniFormField Label="Data de retirada" For="vk-date">
+                <OmniDatePicker InputId="vk-date" TValue="DateOnly?" @bind-Value="_date" />
+            </OmniFormField>
+            <OmniFormField Label="Período de entrega">
+                <OmniDateRangePicker @bind-From="_from" @bind-To="_to" />
+            </OmniFormField>
+        </div>
+        <OmniFormField Label="Horário de retirada">
+            <OmniTimePicker @bind-Time="_time" />
+        </OmniFormField>
+        <output data-schedule>@(_date?.Day) | @(_from?.Day) – @(_to?.Day) | @(_time.ToString("HH:mm"))</output>
+    </OmniVirtualKeyboardScope>
+</section>
