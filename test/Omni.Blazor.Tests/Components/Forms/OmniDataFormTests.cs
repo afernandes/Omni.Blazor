@@ -1398,7 +1398,9 @@ public class OmniDataFormTests : TestContextBase
         Assert.True(await cut.Instance.FocusFirstInvalidAsync());
         var expected = cut.Find(".omni-numeric-input").Id;
         Assert.False(string.IsNullOrWhiteSpace(expected));
-        Assert.Equal(expected, JSInterop.VerifyInvoke("omniBlazor.focusElement").Arguments[0]);
+        var focus = JSInterop.VerifyInvoke("omniBlazor.focusElement");
+        Assert.Equal(expected, focus.Arguments[0]);
+        Assert.Equal(false, focus.Arguments[1]);
     }
 
     [Fact]
@@ -1411,6 +1413,23 @@ public class OmniDataFormTests : TestContextBase
         cut.Instance.Validate();
         Assert.False(await cut.Instance.FocusFirstInvalidAsync());
         Assert.False(await cut.Instance.FocusFieldAsync(item => item.Nome));
+        Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.focusElement");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FocusFirstInvalidAsync_ContextChangesDuringScroll_DoesNotStealFocus(bool dispose)
+    {
+        var scroll = JSInterop.SetupVoid("omniBlazor.scrollIntoView", _ => true);
+        var cut = Render<OmniDataForm<Cadastro>>(p => p.Add(c => c.Model, new Cadastro()));
+        cut.Instance.Validate();
+        var focus = cut.Instance.FocusFirstInvalidAsync();
+        Assert.Single(scroll.Invocations);
+        if (dispose) await cut.Instance.DisposeAsync();
+        else cut.Render(p => p.Add(c => c.Model, new Cadastro { Nome = "Ana" }));
+        scroll.SetVoidResult();
+        Assert.False(await focus);
         Assert.DoesNotContain(JSInterop.Invocations, call => call.Identifier == "omniBlazor.focusElement");
     }
 }

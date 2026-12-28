@@ -468,9 +468,16 @@ public partial class OmniDataForm<
             field => StringComparer.Ordinal.Equals(field.Metadata.Property, propertyPath));
         if (field is null || _currentModel is null || Disabled || !field.IsVisible(_currentModel) ||
             field.Metadata.IsDisabled(_currentModel)) return false;
+        return await FocusEditorAsync(field, ScrollBehavior.Smooth);
+    }
+
+    private async ValueTask<bool> FocusEditorAsync(DataFormResolvedField<TModel> field, ScrollBehavior behavior)
+    {
         string selector = $"#{field.EditorId}";
-        await ScrollManager.ScrollIntoViewAsync(selector, ScrollBehavior.Smooth, ScrollBlock.Center);
-        await FocusManager.FocusAsync(field.EditorId);
+        var context = CurrentEditContext;
+        await ScrollManager.ScrollIntoViewAsync(selector, behavior, ScrollBlock.Center);
+        if (Volatile.Read(ref _disposeState) != 0 || !ReferenceEquals(context, CurrentEditContext)) return false;
+        await FocusManager.FocusAsync(field.EditorId, preventScroll: behavior != ScrollBehavior.Instant);
         return true;
     }
 
@@ -481,13 +488,14 @@ public partial class OmniDataForm<
     /// <summary>Focuses the first visible, editable generated field with validation messages.</summary>
     public async ValueTask<bool> FocusFirstInvalidAsync()
     {
-        if (_currentModel is null || CurrentEditContext is not { } context) return false;
+        if (Disabled || ReadOnly || _currentModel is null || CurrentEditContext is not { } context) return false;
         foreach (DataFormResolvedField<TModel> field in _allResolvedFields)
         {
             if (!field.IsVisible(_currentModel)) continue;
             if (!context.GetValidationMessages(field.GetFieldIdentifier(_currentModel)).Any()) continue;
-            if (ReadOnly || field.Metadata.IsReadOnly(_currentModel)) continue;
-            if (await FocusFieldAsync(field.Metadata.Property)) return true;
+            if (field.Metadata.IsDisabled(_currentModel) || field.Metadata.IsReadOnly(_currentModel)) continue;
+            // An animated scroll can be interrupted by focus or validation layout changes.
+            return await FocusEditorAsync(field, ScrollBehavior.Instant);
         }
         return false;
     }

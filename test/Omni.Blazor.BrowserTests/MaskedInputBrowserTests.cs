@@ -70,6 +70,7 @@ public sealed class MaskedInputBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync();
         var page = await OpenAsync(context);
         var input = page.GetByPlaceholder("000.000.000-00", new() { Exact = true }).First;
+        await Expect(input).ToHaveAttributeAsync("data-omni-mask-ready", "true");
         await input.FocusAsync();
         var first = await input.EvaluateAsync<string>("""
             e => {
@@ -94,6 +95,7 @@ public sealed class MaskedInputBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync();
         var page = await OpenAsync(context);
         var input = page.GetByPlaceholder("00.000.000/0000-00", new() { Exact = true }).Last;
+        await Expect(input).ToHaveAttributeAsync("data-omni-mask-ready", "true");
         await input.FocusAsync();
         var handled = await input.EvaluateAsync<bool>("""
             e => {
@@ -113,7 +115,8 @@ public sealed class MaskedInputBrowserTests(BrowserFixture fixture)
     private async Task<IPage> OpenAsync(IBrowserContext context)
     {
         var page = await context.NewPageAsync();
-        await page.GotoAsync($"{fixture.BaseUrl}/showcase/masked");
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/masked",
+            new() { WaitUntil = WaitUntilState.DOMContentLoaded });
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         return page;
     }

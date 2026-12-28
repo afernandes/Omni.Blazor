@@ -316,4 +316,29 @@ public class OmniNumericTests : TestContextBase
         var failure = Assert.Throws<InvalidOperationException>(() => cut.Find("input").KeyDown("Enter"));
         Assert.Equal("Rejected edit", failure.Message);
     }
+
+    [Fact]
+    public void Render_ChangingScaleOrFormat_RefreshesDisplayWithoutPublishing()
+    {
+        var values = new List<decimal>();
+        var cut = Render<OmniNumeric<decimal>>(p => p.Add(c => c.Value, 12.345m)
+            .Add(c => c.Decimals, 3).Add(c => c.ValueChanged, values.Add));
+        cut.Render(p => p.Add(c => c.Decimals, 2));
+        Assert.Equal("12.34", cut.Find("input").GetAttribute("value")!.Replace(',', '.'));
+        cut.Render(p => p.Add(c => c.Format, "000"));
+        Assert.Equal("012", cut.Find("input").GetAttribute("value"));
+        Assert.Equal(12.345m, cut.Instance.Value);
+        Assert.Empty(values);
+    }
+
+    [Fact]
+    public void Render_ChangingCulture_RefreshesDecimalSeparator()
+    {
+        var cut = Render<OmniCultureScope>(p => p
+            .Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))
+            .AddChildContent<OmniNumeric<decimal>>(number => number.Add(c => c.Value, 12.5m)));
+        Assert.Equal("12,50", cut.Find("input").GetAttribute("value"));
+        cut.Render(p => p.Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo("en-US")));
+        Assert.Equal("12.50", cut.Find("input").GetAttribute("value"));
+    }
 }

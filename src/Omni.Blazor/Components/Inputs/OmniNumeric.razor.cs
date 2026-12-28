@@ -69,6 +69,15 @@ public partial class OmniNumeric<TValue>
 
     public OmniNumeric()
     {
+        RegisterParameter<(int Scale, string? Format, System.Globalization.CultureInfo Culture)>("DisplayFormat")
+            .WithParameter(() => (EffectiveDecimals, Format, Culture))
+            .WithChangeHandler(() =>
+            {
+                _editRevision++;
+                _displayValue = FormatDisplay(Value);
+            })
+            .Attach();
+
         _valueState = RegisterParameter<TValue?>(nameof(Value))
             .WithParameter(() => Value)
             .WithChangeHandler(async args =>
