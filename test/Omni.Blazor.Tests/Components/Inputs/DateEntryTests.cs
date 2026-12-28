@@ -273,4 +273,19 @@ public class DateEntryTests : TestContextBase
             .Single(day => day.TextContent.Trim() == "31").Click();
         Assert.Equal([new DateOnly(2026, 12, 31), new DateOnly(2027, 1, 2)], values);
     }
+
+    [Fact]
+    public void KeyDown_EscapeOnCalendarTrigger_ClosesBeforeGridReceivesFocus()
+    {
+        var cut = Render<OmniDatePicker<DateOnly?>>();
+        var trigger = cut.Find(".omni-datepicker-trigger");
+        trigger.Click();
+        Assert.Equal("true", trigger.GetAttribute("aria-expanded"));
+        trigger.KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape", IsComposing = true });
+        Assert.Equal("true", trigger.GetAttribute("aria-expanded"));
+        trigger.KeyDown("Escape");
+        Assert.Equal("false", trigger.GetAttribute("aria-expanded"));
+        Assert.Null(trigger.GetAttribute("aria-controls"));
+        Assert.Empty(cut.FindAll("[role=dialog]"));
+    }
 }

@@ -91,6 +91,7 @@ else
                     aria-haspopup="dialog"
                     aria-expanded="@(_open ? "true" : "false")"
                     aria-controls="@(_open ? PopoverId : null)"
+                    @onkeydown="HandleDialogKeyAsync"
                     @onclick="Toggle">
                 <OmniIcon Name="@TriggerIcon" Size="ComponentSize.Sm" />
             </button>
