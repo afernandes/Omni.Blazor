@@ -131,6 +131,17 @@
             </p>
         </ShowcaseSection>
 
+        <ShowcaseSection Title="LOOKUP — OBJETO E CHAVE"
+                         Description="O seletor mostra o nome da cidade e grava apenas a sigla da unidade federativa no formulário."
+                         Code="@(@"<OmniLookup TItem=""Cidade"" TValue=""string"" Items=""@cidadesTodas""
+            ValueSelector=""@(c => c.Uf)"" TextSelector=""@(c => c.Nome)"" @bind-Value=""estado"" />")">
+            <OmniLookup TItem="Cidade" TValue="string" Items="@cidadesTodas"
+                        ValueSelector="@(c => c.Uf)" TextSelector="@(c => c.Nome)"
+                        AriaLabel="Cidade de referência" Placeholder="Selecione uma cidade" Clearable
+                        @bind-Value="estado" />
+            <output aria-live="polite">UF → @(estado ?? "—")</output>
+        </ShowcaseSection>
+
         <ShowcaseSection Title="SELEÇÃO — PEDIDO NO TERMINAL"
                          Description="Pesquise entre 1.000 códigos pelo teclado virtual e selecione os destinos. Use Ctrl+A ou Meta+A na lista para alternar os destinos filtrados."
                          Code="@(@"<OmniAutoComplete TItem=""string"" Items=""@products"" TextSelector=""@(code => code)"" @bind-Value=""order.Product"" />

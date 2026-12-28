@@ -6,7 +6,7 @@
 
 ### Ship polished business apps in Blazor. Everything you need is MIT-licensed and in one design system.
 
-**220 components** · **one stylesheet, no Bootstrap** · **runtime theming by tokens** · **built for AI coding agents** · **Native AOT compatibility checks**
+**221 components** · **one stylesheet, no Bootstrap** · **runtime theming by tokens** · **built for AI coding agents** · **Native AOT compatibility checks**
 
 [![NuGet](https://img.shields.io/nuget/v/AndersonN.Omni.Blazor.svg?logo=nuget&color=004880)](https://www.nuget.org/packages/AndersonN.Omni.Blazor)
 [![Downloads](https://img.shields.io/nuget/dt/AndersonN.Omni.Blazor.svg?logo=nuget&color=004880)](https://www.nuget.org/packages/AndersonN.Omni.Blazor)
@@ -84,7 +84,7 @@ Components you rarely find in a free Blazor library:
 
 | | |
 |---|---|
-| Components | **220**, across 10 categories ([catalog](#component-catalog)) |
+| Components | **221**, across 10 categories ([catalog](#component-catalog)) |
 | NuGet packages | **8**: core, AI, Spreadsheet, Reporting, 3 Localization packages, MCP tool |
 | Design tokens | **~120** CSS custom properties, 12 accents × light/dark × 3 densities |
 | Page templates | **26** copy-paste starters |
@@ -326,7 +326,7 @@ actionable message when dynamic code isn't supported.
 
 ## Component catalog
 
-_220 components — generated from [`docs/components.json`](docs/components.json). Run `dotnet run --project tools/Omni.Blazor.ManifestGen` after changing the public surface._
+_221 components — generated from [`docs/components.json`](docs/components.json). Run `dotnet run --project tools/Omni.Blazor.ManifestGen` after changing the public surface._
 
 <details>
 <summary><strong>Layout</strong> (34)</summary>
@@ -341,9 +341,9 @@ OmniBreadcrumb, OmniExitPrompt, OmniGlobalSearch, OmniHotkey, OmniMenuBar, OmniM
 </details>
 
 <details>
-<summary><strong>Inputs</strong> (37)</summary>
+<summary><strong>Inputs</strong> (38)</summary>
 
-OmniAutoComplete, OmniCalendar, OmniCheckBox, OmniCheckBoxList, OmniColorPicker, OmniDatePicker, OmniDateRangePicker, OmniEntityPicker, OmniFileUpload, OmniFormField, OmniListBox, OmniMaskedTextBox, OmniMentionInput, OmniMultiListBox, OmniMultiSelect, OmniNumeric, OmniPassword, OmniPasswordStrength, OmniPickList, OmniQtyStepper, OmniRadio, OmniRadioGroup, OmniRating, OmniRecurrenceEditor, OmniSecurityCode, OmniSelect, OmniSignaturePad, OmniSlider, OmniSpeechToText, OmniSpeechToTextButton, OmniSwitch, OmniTagInput, OmniTextArea, OmniTextBox, OmniTimePicker, OmniVirtualKeyboard, OmniVirtualKeyboardScope
+OmniAutoComplete, OmniCalendar, OmniCheckBox, OmniCheckBoxList, OmniColorPicker, OmniDatePicker, OmniDateRangePicker, OmniEntityPicker, OmniFileUpload, OmniFormField, OmniListBox, OmniLookup, OmniMaskedTextBox, OmniMentionInput, OmniMultiListBox, OmniMultiSelect, OmniNumeric, OmniPassword, OmniPasswordStrength, OmniPickList, OmniQtyStepper, OmniRadio, OmniRadioGroup, OmniRating, OmniRecurrenceEditor, OmniSecurityCode, OmniSelect, OmniSignaturePad, OmniSlider, OmniSpeechToText, OmniSpeechToTextButton, OmniSwitch, OmniTagInput, OmniTextArea, OmniTextBox, OmniTimePicker, OmniVirtualKeyboard, OmniVirtualKeyboardScope
 </details>
 
 <details>

@@ -46,6 +46,7 @@ public partial class SelectPage
         new("Recife",        "PE", "1.6M"),   new("Fortaleza",     "CE", "2.7M"),
     };
     private Cidade? cidadeSel;
+    private string? estado;
 
     private string? asyncSel;
 
