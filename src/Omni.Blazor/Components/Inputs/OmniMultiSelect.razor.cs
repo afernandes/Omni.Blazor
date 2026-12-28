@@ -150,6 +150,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     /// <summary>Raised when an uncancelled provider request fails.</summary>
     [Parameter] public EventCallback<Exception> ItemsProviderFailed { get; set; }
 
+    /// <summary>Optional bounded retries for transient page failures. Disabled by default.</summary>
+    [Parameter] public OptionRetryPolicy? RetryPolicy { get; set; }
+
     // Value / ValueChanged / ValueExpression (the selected values), Name, Disabled,
     // Required, Validation and the EditContext wiring all come from
     // FormComponent<IEnumerable<TValue>> — the shared multi-value contract.
@@ -373,7 +376,8 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             var page = await _providerCoordinator.LoadAsync(
                 provider,
                 request,
-                applyDebounce ? TimeSpan.FromMilliseconds(Math.Max(0, DebounceMs)) : TimeSpan.Zero);
+                applyDebounce ? TimeSpan.FromMilliseconds(Math.Max(0, DebounceMs)) : TimeSpan.Zero,
+                retryPolicy: RetryPolicy);
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
             _availableItems.AddRange(page.Items);
             _providerTotalCount = Math.Min(maxItems, page.TotalCount);

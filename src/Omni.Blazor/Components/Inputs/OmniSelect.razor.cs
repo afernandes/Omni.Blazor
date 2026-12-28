@@ -113,6 +113,9 @@ public partial class OmniSelect<TValue>
     /// <summary>Raised when an uncancelled provider request fails.</summary>
     [Parameter] public EventCallback<Exception> ItemsProviderFailed { get; set; }
 
+    /// <summary>Optional bounded retries for transient page failures. Disabled by default.</summary>
+    [Parameter] public OptionRetryPolicy? RetryPolicy { get; set; }
+
     /// <summary>Extracts the bound value from an option.</summary>
     [Parameter] public Func<TValue?, TValue?>? ValueSelector { get; set; }
 
@@ -469,7 +472,7 @@ public partial class OmniSelect<TValue>
             var page = await _providerCoordinator.LoadAsync(
                 provider,
                 new OmniItemsRequest(null, skip, take),
-                TimeSpan.Zero);
+                TimeSpan.Zero, retryPolicy: RetryPolicy);
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
             _items.AddRange(page.Items);
             if (!append) _highlightedIndex = IndexOfValue(Value);
@@ -517,7 +520,7 @@ public partial class OmniSelect<TValue>
             {
                 var take = Math.Min(count - rows.Count, Math.Clamp(ProviderPageSize, 1, 1000));
                 var page = await _providerCoordinator.LoadAsync(provider,
-                    new OmniItemsRequest(null, start + rows.Count, take), TimeSpan.Zero, request.CancellationToken);
+                    new OmniItemsRequest(null, start + rows.Count, take), TimeSpan.Zero, request.CancellationToken, RetryPolicy);
                 if (page is null || version != _providerVersion || IsDisposed) return new([], 0);
                 total = page.TotalCount;
                 if (page.Items.Count == 0) break;

@@ -63,6 +63,9 @@ public partial class OmniMultiLookup<TItem, TValue> where TItem : class
     /// <summary>Reports an active page load failure.</summary>
     [Parameter] public EventCallback<Exception> ItemsProviderFailed { get; set; }
 
+    /// <summary>Optional bounded retries for transient page failures. Disabled by default.</summary>
+    [Parameter] public OptionRetryPolicy? RetryPolicy { get; set; }
+
     /// <summary>Invalidates retained provider data and labels.</summary>
     [Parameter] public long ProviderVersion { get; set; }
 

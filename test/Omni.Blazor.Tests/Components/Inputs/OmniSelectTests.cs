@@ -495,4 +495,60 @@ public class OmniSelectTests : TestContextBase
         Assert.Equal(total, cut.Find("[role=option]").GetAttribute("aria-setsize"));
         Assert.Equal(!ranges, cut.FindAll(".omni-select-load-more").Count > 0);
     }
+
+    [Theory]
+    [InlineData(0, 1, 1)]
+    [InlineData(1, 2, 0)]
+    [InlineData(10, 4, 1)]
+    public void Open_TransientFailuresSL22_RetriesOnlyWithinBudget(int retries, int expected, int errors)
+    {
+        var calls = 0;
+        var failures = 0;
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) =>
+            {
+                if (++calls == 2 && retries == 1)
+                    return ValueTask.FromResult(new OmniItemsPage<string>(["ok"], 1));
+                throw new TimeoutException();
+            })
+            .Add(c => c.RetryPolicy, retries == 0 ? null : new OptionRetryPolicy { MaxRetries = retries, Delay = TimeSpan.Zero })
+            .Add(c => c.ItemsProviderFailed, _ => failures++));
+        cut.Find(".omni-select-trigger").Click();
+        Assert.Equal(expected, calls);
+        Assert.Equal(errors, failures);
+        if (errors == 0) Assert.Contains("ok", cut.Find("[role=option]").TextContent);
+    }
+
+    [Fact]
+    public async Task Load_SupersededDuringBackoffSL22_CancelsRetry()
+    {
+        using var coordinator = new ItemsProviderCoordinator<string>();
+        var calls = 0;
+        ValueTask<OmniItemsPage<string>> Fail(OmniItemsRequest request, CancellationToken token)
+        {
+            calls++;
+            throw new TimeoutException();
+        }
+
+        var pending = coordinator.LoadAsync(Fail, new("old", 0, 10), TimeSpan.Zero,
+            retryPolicy: new OptionRetryPolicy { Delay = TimeSpan.FromSeconds(5) });
+        var page = await coordinator.LoadAsync((_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["new"], 1)),
+            new("new", 0, 10), TimeSpan.Zero);
+        Assert.Null(await pending.WaitAsync(TimeSpan.FromSeconds(2), Xunit.TestContext.Current.CancellationToken));
+        Assert.Equal(1, calls);
+        Assert.Equal("new", Assert.Single(page!.Items));
+    }
+
+    [Fact]
+    public async Task Load_NonTransientErrorSL22_DoesNotRetry()
+    {
+        using var coordinator = new ItemsProviderCoordinator<string>();
+        var calls = 0;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => coordinator.LoadAsync((_, _) =>
+        {
+            calls++;
+            throw new InvalidOperationException();
+        }, new(null, 0, 5), TimeSpan.Zero, retryPolicy: new OptionRetryPolicy()));
+        Assert.Equal(1, calls);
+    }
 }

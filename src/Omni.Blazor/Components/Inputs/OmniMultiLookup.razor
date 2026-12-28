@@ -12,7 +12,7 @@
                 ProviderVersion="@_sourceVersion" ProviderPageSize="@ProviderPageSize"
                 MaxProviderItems="@MaxProviderItems" LoadMoreOnScroll="@LoadMoreOnScroll"
                 ResolveItems="@(ResolveItems is null ? null : ResolveOptionsAsync)"
-                ResolveFailed="@ResolveFailed" ItemsProviderFailed="@ItemsProviderFailed"
+                ResolveFailed="@ResolveFailed" ItemsProviderFailed="@ItemsProviderFailed" RetryPolicy="@RetryPolicy"
                 GroupSelector="@(GroupSelector is null ? null : GroupOf)"
                 TextSelector="Label" InputId="@InputId" Placeholder="@Placeholder"
                 aria-label="@(AriaLabel ?? Name)" Disabled="@Disabled" ReadOnly="@ReadOnly"

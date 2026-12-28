@@ -136,6 +136,9 @@ public partial class OmniAutoComplete<TItem>
     /// <summary>Raised when an uncancelled provider request fails.</summary>
     [Parameter] public EventCallback<Exception> ItemsProviderFailed { get; set; }
 
+    /// <summary>Optional bounded retries for transient page failures. Disabled by default.</summary>
+    [Parameter] public OptionRetryPolicy? RetryPolicy { get; set; }
+
     /// <summary>Required mapping from an option to its display text.</summary>
     [Parameter, EditorRequired]
     public Func<TItem, string> TextSelector { get; set; } = item => item?.ToString() ?? string.Empty;
@@ -270,7 +273,8 @@ public partial class OmniAutoComplete<TItem>
             var page = await _providerCoordinator.LoadAsync(
                 provider,
                 request,
-                applyDebounce ? TimeSpan.FromMilliseconds(Math.Max(0, DebounceMs)) : TimeSpan.Zero);
+                applyDebounce ? TimeSpan.FromMilliseconds(Math.Max(0, DebounceMs)) : TimeSpan.Zero,
+                retryPolicy: RetryPolicy);
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
 
             _filtered.AddRange(page.Items);
