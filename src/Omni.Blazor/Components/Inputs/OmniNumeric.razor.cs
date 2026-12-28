@@ -246,7 +246,8 @@ public partial class OmniNumeric<TValue>
                 Max,
                 AutoDecimalSeparator,
                 EffectiveDecimals,
-                Culture.NumberFormat.NumberGroupSeparator);
+                Culture.NumberFormat.NumberGroupSeparator,
+                Culture.NumberFormat.NumberGroupSizes);
             if (_disposed)
             {
                 await JS.InvokeVoidAsync("numericDetach", _input);
@@ -318,13 +319,10 @@ public partial class OmniNumeric<TValue>
             return Nullable.GetUnderlyingType(typeof(TValue)) is not null;
         }
 
-        var normalized = text.Replace(" ", "")
-                             .Replace(Culture.NumberFormat.NumberGroupSeparator, "")
-                             .Replace(Culture.NumberFormat.CurrencyGroupSeparator, "");
-
-        if (decimal.TryParse(normalized, System.Globalization.NumberStyles.Any, Culture, out var dec)
-            || decimal.TryParse(normalized.Replace(',', '.'), System.Globalization.NumberStyles.Any,
-                                System.Globalization.CultureInfo.InvariantCulture, out dec))
+        var format = Culture.NumberFormat;
+        var raw = text.Trim();
+        if (HasValidGroups(raw, format)
+            && decimal.TryParse(raw, System.Globalization.NumberStyles.Currency, format, out var dec))
         {
             if (IsIntegerType && decimal.Truncate(dec) != dec)
                 return false;
@@ -339,6 +337,47 @@ public partial class OmniNumeric<TValue>
             }
         }
         return false;
+    }
+
+    // Decimal.TryParse accepts misplaced thousands separators. Validate groups
+    // from the least significant end, including variable sizes such as 12,34,567.
+    private static bool HasValidGroups(string raw, System.Globalization.NumberFormatInfo format)
+    {
+        var currency = format.CurrencySymbol.Length > 0 && raw.Contains(format.CurrencySymbol, StringComparison.Ordinal);
+        var group = currency ? format.CurrencyGroupSeparator : format.NumberGroupSeparator;
+        var point = currency ? format.CurrencyDecimalSeparator : format.NumberDecimalSeparator;
+        if (group.Length == 0 || group == point)
+            return true;
+
+        // .NET also accepts an ordinary space for a non-breaking group separator.
+        if (group is "\u00a0" or "\u202f")
+            raw = raw.Replace(" ", group, StringComparison.Ordinal);
+        if (!raw.Contains(group, StringComparison.Ordinal))
+            return true;
+
+        var first = 0;
+        var last = raw.Length - 1;
+        while (first <= last && !char.IsAsciiDigit(raw[first])) first++;
+        while (last >= first && !char.IsAsciiDigit(raw[last])) last--;
+        if (last < first || raw.EndsWith(group, StringComparison.Ordinal))
+            return false;
+
+        var unsigned = raw[first..(last + 1)];
+        var index = unsigned.IndexOf(point, StringComparison.Ordinal);
+        if (index >= 0 && unsigned.IndexOf(group, index, StringComparison.Ordinal) >= 0)
+            return false;
+
+        var parts = (index < 0 ? unsigned : unsigned[..index]).Split(group);
+        var sizes = currency ? format.CurrencyGroupSizes : format.NumberGroupSizes;
+        if (sizes.Length == 0) return false;
+        for (var i = parts.Length - 1; i >= 0; i--)
+        {
+            var size = sizes[Math.Min(parts.Length - 1 - i, sizes.Length - 1)];
+            var length = parts[i].Length;
+            if (length == 0 || (i == 0 ? size != 0 && length > size : length != size))
+                return false;
+        }
+        return true;
     }
 
     private TValue? ConvertToT(decimal value)

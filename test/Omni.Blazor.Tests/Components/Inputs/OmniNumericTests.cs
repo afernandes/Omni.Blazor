@@ -341,4 +341,42 @@ public class OmniNumericTests : TestContextBase
         cut.Render(p => p.Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo("en-US")));
         Assert.Equal("12.50", cut.Find("input").GetAttribute("value"));
     }
+
+    [Theory]
+    [InlineData("pt-BR", "12.34")]
+    [InlineData("en-US", "12,34")]
+    [InlineData("pt-BR", "1,234.56")]
+    [InlineData("en-US", "1.234,56")]
+    [InlineData("pt-BR", "12 34")]
+    [InlineData("en-US", "1,,000")]
+    [InlineData("hi-IN", "123,456,789")]
+    [InlineData("en-US", "1e3")]
+    public void Change_InvalidGroupingOrExponent_PreservesBoundValue(string culture, string raw)
+    {
+        var values = new List<decimal?>();
+        var cut = Render<OmniCultureScope>(p => p
+            .Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo(culture))
+            .AddChildContent<OmniNumeric<decimal?>>(n => n.Add(c => c.Immediate, true)
+                .Add(c => c.Value, 42m).Add(c => c.ValueChanged, values.Add)));
+        cut.Find("input").Input(raw);
+        cut.Find("input").Change(raw);
+        Assert.Empty(values);
+        Assert.Equal(42m, cut.FindComponent<OmniNumeric<decimal?>>().Instance.Value);
+    }
+
+    [Theory]
+    [InlineData("pt-BR", "-1.234,56", -123456)]
+    [InlineData("en-US", "1,234.56", 123456)]
+    [InlineData("fr-FR", "1\u202f234,56", 123456)]
+    [InlineData("hi-IN", "12,34,567.89", 123456789)]
+    [InlineData("pt-BR", " 1234,56 ", 123456)]
+    public void Change_LocalizedGroups_PublishesExactValue(string culture, string raw, int cents)
+    {
+        var values = new List<decimal>();
+        var cut = Render<OmniCultureScope>(p => p
+            .Add(c => c.Culture, System.Globalization.CultureInfo.GetCultureInfo(culture))
+            .AddChildContent<OmniNumeric<decimal>>(n => n.Add(c => c.ValueChanged, values.Add)));
+        cut.Find("input").Change(raw);
+        Assert.Equal(cents / 100m, Assert.Single(values));
+    }
 }

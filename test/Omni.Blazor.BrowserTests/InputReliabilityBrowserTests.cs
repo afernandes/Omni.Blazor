@@ -65,4 +65,30 @@ public sealed class InputReliabilityBrowserTests(BrowserFixture fixture)
         var result = await form.RunAxe();
         Assert.Empty(result.Violations.Select(rule => rule.Id));
     }
+
+    [Fact]
+    public async Task Paste_ForeignSeparators_RejectsMalformedGroupsAndRestoresInvalidCommit()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/numeric");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.Locator("#numeric-dv");
+        await Expect(input).ToHaveAttributeAsync("data-omni-numeric-ready", "true");
+        await input.FillAsync("42");
+        await input.BlurAsync();
+        await Expect(input).ToHaveValueAsync("42,00");
+        var allowed = await input.EvaluateAsync<bool[]>("""
+            el => ['12.34', '1,234.56', '12 34', '12,34'].map(text => {
+                el.select();
+                const event = new Event('paste', { bubbles: true, cancelable: true });
+                Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } });
+                return el.dispatchEvent(event);
+            })
+            """);
+        Assert.Equal([false, false, false, true], allowed);
+        await input.FillAsync("12.34");
+        await input.BlurAsync();
+        await Expect(input).ToHaveValueAsync("42,00");
+    }
 }

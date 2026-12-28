@@ -283,7 +283,26 @@ function listenCommittedInput(el, format) {
     }
   };
 
-  function numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator) {
+  function parseLocalizedDigits(value, point, group, sizes) {
+    const sign = /^[+-]/.test(value) ? value[0] : '';
+    const parts = value.slice(sign.length).split(point);
+    if (parts.length > 2 || (parts.length === 2 && !/^\d*$/.test(parts[1]))) return null;
+    let whole = parts[0];
+    if (group === '\u00a0' || group === '\u202f') whole = whole.replaceAll(' ', group);
+    if (group && whole.includes(group)) {
+      const groups = whole.split(group);
+      for (let i = groups.length - 1; i >= 0; --i) {
+        const size = sizes[Math.min(groups.length - 1 - i, sizes.length - 1)];
+        if (!/^\d+$/.test(groups[i])) return null;
+        if (i ? groups[i].length !== size : size && groups[i].length > size) return null;
+      }
+      whole = groups.join('');
+    }
+    if (!/^\d*$/.test(whole) || (!whole && !parts[1])) return null;
+    return sign + whole + (parts.length === 2 ? '.' + parts[1] : '');
+  }
+
+  function numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator, groupSizes) {
     if (!e.clipboardData) return;
     const text = e.clipboardData.getData('text');
     if (!text) { e.preventDefault(); return; }
@@ -296,9 +315,9 @@ function listenCommittedInput(el, format) {
         .replace(decimalSeparator, '.');
     } else {
       const group = groupSeparator ?? (decimalSeparator === ',' ? '.' : ',');
-      if (group) value = value.split(group).join('');
-      value = value.replace(/[\s\u00a0\u202f]/g, '');
-      if (decimalSeparator !== '.') value = value.split(decimalSeparator).join('.');
+      const normalized = parseLocalizedDigits(value, decimalSeparator, group, groupSizes);
+      if (normalized === null) { e.preventDefault(); return; }
+      value = normalized;
     }
     if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value)) { e.preventDefault(); return; }
     var n = Number(value);
@@ -315,7 +334,7 @@ function listenCommittedInput(el, format) {
 
   const numericRegistry = new WeakMap();
 
-  ns.numericAttach = function (el, isInteger, decimalSeparator, min, max, autoDecimalSeparator, scale, groupSeparator) {
+  ns.numericAttach = function (el, isInteger, decimalSeparator, min, max, autoDecimalSeparator, scale, groupSeparator, groupSizes = [3]) {
     if (!el) return;
     ns.numericDetach(el);
 
@@ -323,7 +342,7 @@ function listenCommittedInput(el, format) {
       numericKeyPress(e, isInteger, decimalSeparator, autoDecimalSeparator);
     };
     const onPaste = function (e) {
-      numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator);
+      numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator, groupSizes);
     };
     const onInput = function () {
       if (!autoDecimalSeparator) return;
