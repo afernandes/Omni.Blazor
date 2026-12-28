@@ -130,10 +130,38 @@
                 VALOR ATUAL → @(asyncSel ?? "—")
             </p>
         </ShowcaseSection>
+
+        <ShowcaseSection Title="SELEÇÃO — PEDIDO NO TERMINAL"
+                         Description="Pesquise entre 1.000 códigos pelo teclado virtual e selecione os destinos. Use Ctrl+A ou Meta+A na lista para alternar os destinos filtrados."
+                         Code="@(@"<OmniAutoComplete TItem=""string"" Items=""@products"" TextSelector=""@(code => code)"" @bind-Value=""order.Product"" />
+<OmniMultiSelect TValue=""int"" Items=""@codigos"" Searchable=""true"" @bind-Value=""order.Destinations"" />")">
+            <OmniForm Model="order" @ref="orderForm" AddDataAnnotationsValidator="false" OnValidSubmit="ConfirmOrder">
+                <div class="omni-stack" data-testid="selection-terminal">
+                    <OmniVirtualKeyboardScope Type="VirtualKeyboardType.Numeric" AutoLayout="false">
+                        <OmniFormField Label="Código do produto" For="terminal-product" Required ValidationFor="@(() => order.Product)">
+                            <OmniAutoComplete TItem="string" InputId="terminal-product" Name="product"
+                                              Placeholder="Pesquisar código" Items="@products" TextSelector="@(code => code)"
+                                              @bind-Value="order.Product" @bind-Value:after="ResetConfirmation" />
+                        </OmniFormField>
+                    </OmniVirtualKeyboardScope>
+                    <OmniRequiredValidator Component="product" Text="Escolha um produto." />
+                    <OmniFormField Label="Destinos" Required ValidationFor="@(() => order.Destinations)">
+                        <OmniMultiSelect TValue="int" Name="destinations" aria-label="Destinos"
+                                         Placeholder="Selecionar destinos" Items="@codigos" Searchable="true"
+                                         @bind-Value="order.Destinations" @bind-Value:after="ResetConfirmation" />
+                    </OmniFormField>
+                    <OmniRequiredValidator Component="destinations" Text="Escolha pelo menos um destino." />
+                    <OmniButton Text="Confirmar seleção" OnClick="@(_ => orderForm!.SubmitAsync())" />
+                    <output aria-live="polite">@confirmation</output>
+                </div>
+            </OmniForm>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>
         <ShowcaseApiTable Title="OmniSelect — Parâmetros">
+            <ShowcaseApiRow Name="ValueComparer" Type="IEqualityComparer&lt;TValue&gt;?" Default="null"
+                            Description="Compara valores selecionados por identidade lógica. Disponível também em AutoComplete, ListBox, MultiListBox e MultiSelect." />
             <ShowcaseApiRow Name="Value" Type="TValue?" Default="default"
                             Description="Valor selecionado. Suporta bind-Value." />
             <ShowcaseApiRow Name="Items" Type="IEnumerable<TValue>?" Default="null"

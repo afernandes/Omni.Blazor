@@ -1,3 +1,4 @@
+using Omni.Blazor.Components;
 using Omni.Blazor.Models;
 
 namespace Forneria.Demo.Pages.Pages.Showcase.Forms;
@@ -6,6 +7,17 @@ public partial class SelectPage
 {
     private static readonly int[] codigos = Enumerable.Range(1, 1000).ToArray();
     private int codigo = 1;
+    private static readonly string[] products = codigos.Select(code => code.ToString("D4")).ToArray();
+    private readonly TerminalOrder order = new();
+    private OmniForm<TerminalOrder>? orderForm;
+    private string? confirmation;
+
+    private void ResetConfirmation() => confirmation = null;
+
+    private void ConfirmOrder()
+    {
+        confirmation = $"Produto {order.Product} · Destinos {string.Join(", ", order.Destinations ?? [])}";
+    }
 
     private bool _interactiveReady;
 
