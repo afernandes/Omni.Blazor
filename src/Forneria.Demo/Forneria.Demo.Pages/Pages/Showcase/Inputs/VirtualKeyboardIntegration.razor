@@ -1,0 +1,54 @@
+<div class="vk-service">
+    <section data-testid="vk-grid">
+        <OmniSwitch Label="Editar linha inteira" @bind-Value="_rowMode" />
+        <OmniVirtualKeyboardScope Placement="VirtualKeyboardPlacement.Inline" ShowEditingKeys>
+            <OmniDataGrid @key="_rowMode" TItem="int" Data="@Rows" RowUpdated="Save"
+                          EditMode="@(_rowMode ? DataGridEditMode.Row : DataGridEditMode.Cell)">
+                <Columns>
+                    <OmniDataGridColumn TItem="int" Title="Produto" Property="@(_ => _product)">
+                        <EditTemplate>
+                            <VirtualKeyboardGridEditor @ref="_productEditor" Label="Produto" Initial="@_product" />
+                        </EditTemplate>
+                    </OmniDataGridColumn>
+                    <OmniDataGridColumn TItem="int" Title="Lote" Property="@(_ => _batch)">
+                        <EditTemplate>
+                            <VirtualKeyboardGridEditor @ref="_batchEditor" Label="Lote" Initial="@_batch" />
+                        </EditTemplate>
+                    </OmniDataGridColumn>
+                </Columns>
+            </OmniDataGrid>
+        </OmniVirtualKeyboardScope>
+        <output data-vk-stock>@_product | @_batch</output>
+    </section>
+
+    <section data-testid="vk-form">
+        <OmniVirtualKeyboardScope Placement="VirtualKeyboardPlacement.Bottom">
+            <OmniForm Model="_reference" @ref="_form" OnValidSubmit="@(() => _confirmed = _reference.Code)"
+                      ValidationAsync="CheckAsync" ValidationDelay="150">
+                <OmniFormField For="vk-reference" Label="Referência" Required ValidationFor="@(() => _reference.Code)"
+                               Hint="Use x para testar uma referência indisponível.">
+                    <OmniTextBox InputId="vk-reference" @bind-Value="_reference.Code" />
+                </OmniFormField>
+                <OmniButton Text="Validar referência" OnClick="@(_ => _form!.SubmitAsync())" />
+                <output data-confirmed>@_confirmed</output>
+            </OmniForm>
+        </OmniVirtualKeyboardScope>
+    </section>
+
+    <section data-testid="vk-schedule">
+        <OmniVirtualKeyboardScope Placement="VirtualKeyboardPlacement.Auto">
+            <div data-vk-ignore>
+                <OmniFormField Label="Data de retirada" For="vk-date">
+                    <OmniDatePicker InputId="vk-date" TValue="DateOnly?" @bind-Value="_date" />
+                </OmniFormField>
+                <OmniFormField Label="Período de entrega">
+                    <OmniDateRangePicker @bind-From="_from" @bind-To="_to" />
+                </OmniFormField>
+            </div>
+            <OmniFormField Label="Horário de retirada">
+                <OmniTimePicker @bind-Time="_time" />
+            </OmniFormField>
+            <output data-schedule>@(_date?.Day) | @(_from?.Day) – @(_to?.Day) | @(_time.ToString("HH:mm"))</output>
+        </OmniVirtualKeyboardScope>
+    </section>
+</div>

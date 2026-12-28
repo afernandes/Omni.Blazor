@@ -177,5 +177,17 @@
                 </OmniDrawer>
             }
         </ShowcaseSection>
+        <ShowcaseSection Title="INTEGRAÇÕES"
+                         Description="Edite o estoque por célula ou linha, valide a referência e escolha a data e o horário. Encerrar descarta os dados deste exemplo."
+                         Code="@(@"<OmniVirtualKeyboardScope Placement=""VirtualKeyboardPlacement.Bottom"">
+    <OmniTextBox @bind-Value=""referencia"" />
+</OmniVirtualKeyboardScope>")">
+            <OmniButton Text="@(_integrationOpen ? "Encerrar atendimento" : "Iniciar atendimento")"
+                        OnClick="@(() => _integrationOpen = !_integrationOpen)" />
+            @if (_integrationOpen)
+            {
+                <VirtualKeyboardIntegration />
+            }
+        </ShowcaseSection>
     </ChildContent>
 </ShowcasePage>

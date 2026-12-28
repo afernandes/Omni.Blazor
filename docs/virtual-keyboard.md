@@ -54,3 +54,24 @@ Os três parâmetros começam desligados. Habilite cada um conforme a operação
 Caps Lock afeta letras e é reiniciado na troca de campo. As setas usam segmentação em grafemas quando o navegador fornece Intl.Segmenter. Os botões de navegação percorrem os campos editáveis e tabuláveis do escopo em ordem de documento, voltando à outra extremidade ao chegar ao fim. A tecla Tab física continua sob controle do navegador. Um escopo aninhado tem seu próprio destino.
 
 Em um diálogo ou painel lateral com popover aberto, Escape fecha primeiro o teclado flutuante ativo e devolve o foco ao campo. O próximo Escape fica disponível para o contêiner. A digitação continua dependendo do circuito para atualizar o modelo no Blazor Server. A reconexão de um circuito existente não equivale a armazenamento persistente ou recuperação de rascunhos.
+
+## Atendimento em PDV e autoatendimento
+
+Abra **Iniciar atendimento** no final do Showcase para montar os três exemplos. **Encerrar atendimento** remove os editores, o formulário e os seletores. Os dados ficam em memória nessa demonstração. A nova sessão começa com os valores iniciais.
+
+| Situação | Configuração e fluxo |
+| --- | --- |
+| Operador corrige um lote | Use `EditMode="DataGridEditMode.Cell"` e um `EditTemplate` em cada coluna editável. O botão da célula abre um editor. Mantenha o valor temporário no editor e copie-o para o registro em `RowUpdated`. Assim, cancelar descarta a edição. |
+| Operador revisa a linha inteira | Escolha `DataGridEditMode.Row` e habilite `ShowEditingKeys`. As teclas anterior e seguinte percorrem os campos elegíveis. Salve pelo comando da linha. |
+| Cliente informa uma referência | Use `OmniForm` com validação obrigatória e assíncrona. No exemplo, envie o campo vazio, depois digite **x** e, por fim, substitua por **a**. Só a terceira tentativa confirma a referência. |
+| Cliente agenda uma retirada | Deixe os calendários no contêiner `data-vk-ignore` para evitar dois painéis sobrepostos. O `OmniTimePicker` permanece no escopo e recebe os dígitos pelo teclado numérico. |
+
+### Escolha do posicionamento
+
+Para um terminal com espaço reservado, prefira `Inline`. Em telas pequenas, `Bottom` mantém o painel na base e `Auto` escolhe o lado do campo. Reserve espaço de rolagem no contêiner. No [CSS do exemplo](../src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Inputs/VirtualKeyboardIntegration.razor.css), a área de atendimento ganha espaço inferior enquanto o teclado fixo está aberto. Isso permite exibir o botão de envio mesmo no fim da página. Ao mudar a orientação, confira o campo ativo, o acesso à confirmação e o retorno ao teclado físico. Habilite `SuppressNativeKeyboard` somente após verificar o comportamento no dispositivo de destino.
+
+### Limites da integração
+
+A tecla de confirmação conclui a entrada conforme o campo. Mantenha uma ação explícita para gravar o formulário e outra para autorizar a operação comercial. Não use este teclado para PIN de pagamento. Mantenha a captura no dispositivo de pagamento homologado. Ao encerrar o atendimento, descarte também os dados mantidos em serviços externos ao componente.
+
+Veja o [exemplo executável](../src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Inputs/VirtualKeyboardIntegration.razor) e os [testes de integração](../test/Omni.Blazor.BrowserTests/VirtualKeyboardIntegrationBrowserTests.cs).

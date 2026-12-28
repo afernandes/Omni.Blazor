@@ -137,6 +137,40 @@ export function mountVirtualKeyboard(root) {
     }
   }
 
+  // Re-expose the field on viewport changes only. Doing this on scroll would
+  // fight manual scrolling in nested dialogs and scrollable grids.
+  function fitViewport() {
+    position();
+    if (!floating || !field) return;
+    const box = panel.getBoundingClientRect();
+    const top = window.visualViewport?.offsetTop ?? 0;
+    const bottom = top + (window.visualViewport?.height ?? window.innerHeight);
+    const edge = panel.dataset.placement;
+    // During responsive layout Firefox may expose the previous top offset
+    // even after the panel has reached its new height.
+    const panelTop = edge === 'Bottom' ? bottom - box.height - 6 : box.top;
+    const panelBottom = edge === 'Top' ? top + box.height + 6 : box.bottom;
+    // Keep the submit button reachable when a short form fits beside the panel.
+    const form = field.closest('form');
+    const room = edge === 'Bottom' ? panelTop - top : bottom - panelBottom;
+    const target = edge !== 'Auto' && form && root.contains(form) &&
+      form.getBoundingClientRect().height + 12 <= room ? form : field;
+    const rect = target.getBoundingClientRect();
+    if (rect.top >= top && rect.bottom <= bottom &&
+        ((edge !== 'Top' && rect.bottom <= panelTop) ||
+         (edge !== 'Bottom' && rect.top >= panelBottom))) return;
+
+    const block = edge === 'Bottom' ? 'start' : edge === 'Top' ? 'end' : 'center';
+    const options = { block, inline: 'nearest', behavior: 'instant' };
+    target.scrollIntoView(options);
+    if (target !== field) {
+      const input = field.getBoundingClientRect();
+      if (edge === 'Bottom' ? input.bottom > panelTop : input.top < panelBottom)
+        field.scrollIntoView(options);
+    }
+    position();
+  }
+
   function show() {
     if (panel.dataset.placement === 'Inline') return close();
     if (!floating) {
@@ -147,8 +181,14 @@ export function mountVirtualKeyboard(root) {
         panel.setAttribute('popover', 'manual');
         panel.showPopover();
       }
-      window.addEventListener('resize', position, opts);
-      window.visualViewport?.addEventListener('resize', position, opts);
+      // The docked panel can reach its new height after the viewport event.
+      const size = new ResizeObserver(() => {
+        if (panel.dataset.placement !== 'Auto') fitViewport();
+      });
+      size.observe(panel);
+      floating.signal.addEventListener('abort', () => size.disconnect(), { once: true });
+      window.addEventListener('resize', fitViewport, opts);
+      window.visualViewport?.addEventListener('resize', fitViewport, opts);
       window.visualViewport?.addEventListener('scroll', position, opts);
       document.addEventListener('scroll', position, { ...opts, capture: true });
       const outside = e => {
@@ -165,10 +205,7 @@ export function mountVirtualKeyboard(root) {
         close(true);
       }, { ...opts, capture: true });
     }
-    position();
-    const rect = field.getBoundingClientRect();
-    const box = panel.getBoundingClientRect();
-    if (rect.bottom > box.top && rect.top < box.bottom) field.scrollIntoView({ block: 'center' });
+    fitViewport();
   }
 
   function commit() {
