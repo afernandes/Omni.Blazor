@@ -20,7 +20,7 @@
     start from VirtualKeyboardLayouts.Standard() and adjust rather than rebuild.
 *@
 
-<div @key="_layout" class="@RootCss" style="@Style" role="group" aria-label="@(AriaLabel ?? Texts.KeyboardLabel)" @attributes="Attributes">
+<div @key="_layout" dir="@(Layout is null ? "ltr" : null)" class="@RootCss" style="@Style" role="group" aria-label="@(AriaLabel ?? Texts.KeyboardLabel)" @attributes="Attributes">
     @foreach ((VirtualKeyboardRow row, int rowIndex) in _layout.Rows.Select((r, i) => (r, i)))
     {
         <div class="omni-vkb-row" @key="rowIndex">

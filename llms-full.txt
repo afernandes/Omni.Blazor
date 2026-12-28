@@ -2727,6 +2727,9 @@ Parameters:
 - `AutoLayout`: bool = true — Choose a numeric or decimal pad from the focused input mode when no custom layout is supplied.
 - `Layout`: VirtualKeyboardLayout — Custom layout for all fields, overriding the built-in keyboard.
 - `Placement`: VirtualKeyboardPlacement {Inline | Bottom | Top | Auto} = Inline — Inline is always visible. Other placements open when an editable field receives focus.
+- `RepeatOnHold`: bool = false — Allow holding a character, space, Backspace or cursor key to repeat it. Off by default.
+- `ShowEditingKeys`: bool = false — Show Caps Lock, cursor movement and previous/next field keys.
+- `SuppressNativeKeyboard`: bool = false — Request inputmode="none" on eligible fields while mounted. The browser decides whether to hide its keyboard.
 - `Type`: VirtualKeyboardType {Standard | Numeric | Email | Decimal | Qwertz | Azerty | Combined} = Standard — Default keyboard for text fields.
 
 ## Layout

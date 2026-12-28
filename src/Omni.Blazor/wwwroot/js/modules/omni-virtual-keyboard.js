@@ -95,6 +95,8 @@ export function mountVirtualKeyboard(root) {
         !['Character', 'Space', 'Backspace', 'Left', 'Right'].includes(key.dataset.vkAction)) return;
     const events = new AbortController();
     const opts = { signal: events.signal, capture: true };
+    if (!hadTarget && panel.dataset.placement === 'Inline')
+      activate(Array.from(root.querySelectorAll('input,textarea')).find(eligible));
     const target = field;
     if (!eligible(target)) return;
     const tick = () => {
@@ -357,22 +359,26 @@ export function mountVirtualKeyboard(root) {
   }, options);
   const observer = new MutationObserver(records => {
     if (records.some(r => !panel.contains(r.target))) syncModes();
+    if (hold && root.dataset.vkRepeat !== 'true') stopRepeat();
     if ((shift || symbols || caps) && records.some(record =>
       Array.from(record.removedNodes).some(node => node.classList?.contains('omni-vkb') || node.classList?.contains('omni-vkb-editing')))) {
       caps = false;
       modifiers(false, false);
     }
     if (field && !eligible(field)) {
+      stopRepeat();
       close();
       field = null;
       dirty = false;
-    } else if (field && (floating || field === document.activeElement)) {
+    } else if (field && (floating || panel.dataset.placement === 'Inline')) {
+      // Rendering a sibling after Escape must not reopen a dismissed panel.
+      // Only a user click or a fresh focus event may reopen it.
       activate(field);
     }
   });
   observer.observe(root, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: ['disabled', 'readonly', 'inputmode', 'data-placement', 'data-vk-suppress', 'type', 'inert', 'data-vk-ignore']
+    attributeFilter: ['disabled', 'readonly', 'inputmode', 'data-placement', 'data-vk-suppress', 'data-vk-repeat', 'type', 'inert', 'data-vk-ignore']
   });
   syncModes();
   activate(document.activeElement);

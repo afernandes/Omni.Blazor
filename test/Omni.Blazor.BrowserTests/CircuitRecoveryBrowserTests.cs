@@ -255,7 +255,7 @@ public sealed class CircuitRecoveryBrowserTests(BrowserFixture fixture)
         // Hold outbound WebSocket frames until all edits have been applied locally.
         // This creates a deterministic backlog without depending on machine timing.
         var local = await scope.EvaluateAsync<string>("""
-            (root, text) => {
+            async (root, text) => {
                 const socket = window.circuitSocket;
                 const send = socket.send;
                 const queue = [];
@@ -264,6 +264,10 @@ public sealed class CircuitRecoveryBrowserTests(BrowserFixture fixture)
                     for (const ch of text) {
                         root.querySelector('[data-vk-pad=text] [data-vk-text="' + ch + '"]').click();
                     }
+                    // SignalR schedules its writes asynchronously after dispatch.
+                    const deadline = performance.now() + 3000;
+                    while (!queue.length && performance.now() < deadline)
+                        await new Promise(requestAnimationFrame);
                     if (!queue.length) throw Error('No pending circuit messages');
                     return root.querySelector('input').value;
                 } finally {

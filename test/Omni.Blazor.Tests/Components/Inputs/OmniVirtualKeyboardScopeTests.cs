@@ -49,4 +49,15 @@ public class OmniVirtualKeyboardScopeTests : TestContextBase
         cut.Render(p => p.Add(c => c.SuppressNativeKeyboard, false));
         Assert.Empty(cut.FindAll("[data-vk-suppress]"));
     }
+
+    [Fact]
+    public void EditingControls_OptIn_LeavesExistingScopeCompactByDefault()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var cut = Render<OmniVirtualKeyboardScope>();
+        Assert.Empty(cut.FindAll("[data-vk-repeat], .omni-vkb-editing"));
+        cut.Render(p => p.Add(c => c.ShowEditingKeys, true).Add(c => c.RepeatOnHold, true));
+        Assert.Single(cut.FindAll("[data-vk-repeat=true] .omni-vkb-editing [data-vk-action=Caps]"));
+        Assert.Equal(5, cut.FindAll(".omni-vkb-editing button").Count);
+    }
 }

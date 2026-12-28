@@ -24,7 +24,7 @@
         </CascadingValue>
         @if (ShowEditingKeys)
         {
-            <div class="omni-vkb-actions omni-vkb-editing">
+            <div class="omni-vkb-actions omni-vkb-editing" dir="ltr">
                 <button type="button" class="omni-vkb-key" data-vk-action="Caps" aria-label="Caps Lock" aria-pressed="false">⇪</button>
                 <button type="button" class="omni-vkb-key" data-vk-action="Left" aria-label="← @Texts.Previous">←</button>
                 <button type="button" class="omni-vkb-key" data-vk-action="Right" aria-label="→ @Texts.Next">→</button>
@@ -33,7 +33,7 @@
             </div>
         }
         <div class="omni-vkb-actions">
-            <button type="button" class="omni-vkb-key" data-vk-action="Enter">@Texts.Confirm ↵</button>
+            <button type="button" class="omni-vkb-key" data-vk-action="Enter">@Texts.Confirm <span aria-hidden="true">↵</span></button>
             @if (Placement != VirtualKeyboardPlacement.Inline)
             {
                 <button type="button" class="omni-vkb-key" data-vk-action="Close">@Texts.Close</button>
