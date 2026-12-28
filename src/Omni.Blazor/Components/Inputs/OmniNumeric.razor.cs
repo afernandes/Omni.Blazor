@@ -364,4 +364,7 @@ public partial class OmniNumeric<TValue>
             operation: "OmniNumeric.Dispose");
         _jsAttached = false;
     }
+
+    /// <summary>Moves focus to the native editor after the component has rendered.</summary>
+    public ValueTask FocusAsync() => _input.FocusAsync();
 }

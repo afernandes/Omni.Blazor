@@ -3,7 +3,8 @@
 
 @* Multi-line text input (<textarea>) bound to a string value. *@
 
-<textarea class="@RootCss"
+<textarea @ref="_input"
+          class="@RootCss"
           aria-invalid="@(IsInvalid ? "true" : null)"
           aria-required="@(Required ? "true" : null)"
           id="@InputId"
