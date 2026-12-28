@@ -91,4 +91,38 @@ public sealed class InputReliabilityBrowserTests(BrowserFixture fixture)
         await input.BlurAsync();
         await Expect(input).ToHaveValueAsync("42,00");
     }
+
+    [Fact]
+    public async Task FixedScale_PasteAndNegativeEdit_PreservesSignScaleAndSelection()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/numeric");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.Locator("#numeric-amount2");
+        await Expect(input).ToHaveAttributeAsync("data-omni-numeric-ready", "true");
+        var accepted = await input.EvaluateAsync<bool[]>("""
+            el => ['-1234', '-12,34', '1.234,56', '12,3', '12.34', 'abc123', '1-2', '0,005'].map(text => {
+                el.select();
+                const event = new Event('paste', { bubbles: true, cancelable: true });
+                Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } });
+                return el.dispatchEvent(event);
+            })
+            """);
+        Assert.Equal([true, true, true, false, false, false, false, false], accepted);
+        await input.PressAsync("Control+a");
+        await input.PressSequentiallyAsync("-1234");
+        await Expect(input).ToHaveValueAsync("-12,34");
+        await input.EvaluateAsync("el => el.setSelectionRange(2, 3)");
+        await input.PressAsync("9");
+        await Expect(input).ToHaveValueAsync("-19,34");
+        await input.EvaluateAsync("el => el.setSelectionRange(4, 4)");
+        await input.PressAsync("Backspace");
+        await Expect(input).ToHaveValueAsync("-1,34");
+        await input.EvaluateAsync("el => el.setSelectionRange(2, 2)");
+        await input.PressAsync("Delete");
+        await Expect(input).ToHaveValueAsync("-0,14");
+        await input.BlurAsync();
+        await Expect(input).ToHaveValueAsync("-0,14");
+    }
 }

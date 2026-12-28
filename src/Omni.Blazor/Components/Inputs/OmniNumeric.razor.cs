@@ -289,6 +289,7 @@ public partial class OmniNumeric<TValue>
                 if (Min.HasValue && raw < Min.Value) raw = Min.Value;
                 if (Max.HasValue && raw > Max.Value) raw = Max.Value;
             }
+            if (IsIntegerType && decimal.Truncate(raw) != raw) return;
             next = ConvertToT(raw);
         }
         catch (OverflowException)
@@ -394,6 +395,7 @@ public partial class OmniNumeric<TValue>
             var dec = Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
             if (Min.HasValue && dec < Min.Value) dec = Min.Value;
             if (Max.HasValue && dec > Max.Value) dec = Max.Value;
+            if (IsIntegerType && decimal.Truncate(dec) != dec) return Value;
             return ConvertToT(dec);
         }
         catch { return value; }

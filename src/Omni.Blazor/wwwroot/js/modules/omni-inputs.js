@@ -311,6 +311,21 @@ function listenCommittedInput(el, format) {
       input.value.slice(input.selectionEnd)).trim();
 
     if (autoDecimalSeparator) {
+      // Bare digits are minor units. Decorated amounts must already match
+      // the active scale: never turn "12,3" into 1,23 or discard a sign.
+      const pasted = normalizeDecimalDigits(text.trim());
+      const group = groupSeparator ?? (decimalSeparator === ',' ? '.' : ',');
+      if (!/^-?\d+$/.test(pasted)) {
+        const localized = parseLocalizedDigits(pasted, decimalSeparator, group, groupSizes);
+        if (localized === null || localized.startsWith('+') ||
+            (scale > 0 && localized.split('.')[1]?.length !== scale) ||
+            (scale === 0 && localized.includes('.')) ||
+            input.selectionStart !== 0 || input.selectionEnd !== input.value.length) {
+          e.preventDefault();
+          return;
+        }
+      }
+      if (value.slice(1).includes('-')) { e.preventDefault(); return; }
       value = formatFixedDecimalInput(value, decimalSeparator, scale)
         .replace(decimalSeparator, '.');
     } else {
@@ -344,6 +359,28 @@ function listenCommittedInput(el, format) {
     const onPaste = function (e) {
       numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator, groupSizes);
     };
+    const beforeFixedEdit = function (event) {
+      if (event.defaultPrevented || event.isComposing || el.disabled || el.readOnly) return;
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      if (event.inputType === 'insertText' && event.data) {
+        const digits = normalizeDecimalDigits(event.data);
+        if (!/^\d+$/.test(digits) && !(digits === '-' && start === 0 && !el.value.slice(end).includes('-')))
+          event.preventDefault();
+        return;
+      }
+      if (!event.cancelable || start !== end || scale === 0) return;
+      const point = el.value.indexOf(decimalSeparator);
+      if (point < 0) return;
+      const after = point + decimalSeparator.length;
+      // WebKit computes the native deletion range before beforeinput.
+      const backward = event.inputType === 'deleteContentBackward' && start === after && point > 0;
+      const forward = event.inputType === 'deleteContentForward' && start === point && after < el.value.length;
+      if (!backward && !forward) return;
+      event.preventDefault();
+      el.setRangeText('', backward ? point - 1 : point, forward ? after + 1 : after, 'start');
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: event.inputType }));
+    };
     const onInput = function () {
       if (!autoDecimalSeparator) return;
       const formatted = formatFixedDecimalInput(el.value, decimalSeparator, scale);
@@ -361,7 +398,8 @@ function listenCommittedInput(el, format) {
     el.addEventListener('keydown', onKeyDown);
     el.addEventListener('paste', onPaste);
     const releaseInput = listenCommittedInput(el, onInput);
-    numericRegistry.set(el, { onKeyDown, onPaste, releaseInput });
+    if (autoDecimalSeparator) el.addEventListener('beforeinput', beforeFixedEdit);
+    numericRegistry.set(el, { onKeyDown, onPaste, releaseInput, beforeFixedEdit });
     el.dataset.omniNumericReady = "true";
   };
 
@@ -372,6 +410,7 @@ function listenCommittedInput(el, format) {
 
     el.removeEventListener('keydown', entry.onKeyDown);
     el.removeEventListener('paste', entry.onPaste);
+    el.removeEventListener('beforeinput', entry.beforeFixedEdit);
     entry.releaseInput();
     numericRegistry.delete(el);
     delete el.dataset.omniNumericReady;

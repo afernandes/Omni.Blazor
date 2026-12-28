@@ -379,4 +379,19 @@ public class OmniNumericTests : TestContextBase
         cut.Find("input").Change(raw);
         Assert.Equal(cents / 100m, Assert.Single(values));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Commit_FractionalStepOrClampOnInteger_DoesNotRoundAcrossBoundary(bool step)
+    {
+        var published = new List<int>();
+        var cut = Render<OmniNumeric<int>>(p => p
+            .Add(c => c.Value, 1).Add(c => c.Step, 0.5m)
+            .Add(c => c.Max, 1.5m).Add(c => c.ValueChanged, published.Add));
+        if (step) cut.Find("input").KeyDown("ArrowUp");
+        else cut.Find("input").Change("2");
+        Assert.Empty(published);
+        Assert.Equal(1, cut.Instance.Value);
+    }
 }
