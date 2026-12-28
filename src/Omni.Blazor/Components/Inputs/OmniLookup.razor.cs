@@ -72,6 +72,9 @@ public partial class OmniLookup<TItem, TValue> where TItem : class
     /// <summary>Request another page at the scroll boundary.</summary>
     [Parameter] public bool LoadMoreOnScroll { get; set; }
 
+    /// <summary>Use absolute remote ranges for fixed-height options without grouping.</summary>
+    [Parameter] public bool VirtualizeProvider { get; set; }
+
     /// <summary>Offer a clear action. Use a nullable key for empty selections.</summary>
     [Parameter] public bool Clearable { get; set; }
 

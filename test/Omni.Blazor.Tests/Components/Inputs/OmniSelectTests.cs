@@ -475,4 +475,24 @@ public class OmniSelectTests : TestContextBase
         trigger.KeyDown("Enter");
         Assert.Equal("B1", cut.Instance.Value);
     }
+
+    [Theory]
+    [InlineData(true, 38, "100000")]
+    [InlineData(false, 50, null)]
+    public void Open_LargeProviderSL21_UsesAbsoluteSizeOnlyWhenEnabled(bool ranges, int size, string? total)
+    {
+        var requests = new List<OmniItemsRequest>();
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.VirtualizeProvider, ranges)
+            .Add(c => c.ItemsProvider, (request, _) =>
+            {
+                requests.Add(request);
+                var rows = Enumerable.Range(request.Skip, request.Take).Select(n => n.ToString()).ToArray();
+                return ValueTask.FromResult(new OmniItemsPage<string>(rows, 100000));
+            }));
+        cut.Find(".omni-select-trigger").Click();
+        Assert.Equal(size, Assert.Single(requests).Take);
+        Assert.Equal(total, cut.Find("[role=option]").GetAttribute("aria-setsize"));
+        Assert.Equal(!ranges, cut.FindAll(".omni-select-load-more").Count > 0);
+    }
 }

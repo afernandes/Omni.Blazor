@@ -47,6 +47,21 @@ public partial class SelectPage
     };
     private Cidade? cidadeSel;
     private string? estado;
+    private string? remoteCode;
+    private int requestedRows;
+    private int largestOffset;
+
+    private ValueTask<OmniItemsPage<string>> LoadRangeAsync(OmniItemsRequest request, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        const int total = 100_000;
+        var count = Math.Clamp(total - request.Skip, 0, request.Take);
+        requestedRows += count;
+        largestOffset = Math.Max(largestOffset, request.Skip);
+        var rows = Enumerable.Range(request.Skip + 1, count).Select(n => n.ToString("D6")).ToArray();
+        return ValueTask.FromResult(new OmniItemsPage<string>(rows, total));
+    }
+
     private static readonly OptionSearch<Cidade> CitySearch = new()
     {
         Fields = city => [city.Nome, city.Uf],

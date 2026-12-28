@@ -168,6 +168,17 @@
                 </div>
             </OmniForm>
         </ShowcaseSection>
+        <ShowcaseSection Title="INTERVALOS REMOTOS"
+                         Description="Abra a lista e pressione End para ir ao último de 100 mil códigos. Confirme com Enter para ver o volume transferido."
+                         Code="@(@"<OmniSelect TValue=""string"" ItemsProvider=""LoadRangeAsync"" VirtualizeProvider @bind-Value=""remoteCode"" />")">
+            <OmniStack Gap="12" data-testid="range-selection">
+                <OmniSelect TValue="string" AriaLabel="Código remoto" ItemsProvider="LoadRangeAsync"
+                            Placeholder="Selecione um código" VirtualizeProvider @bind-Value="remoteCode" />
+                <output data-rows="@requestedRows" data-offset="@largestOffset" aria-live="polite">
+                    Código @(remoteCode ?? "—") · @requestedRows registros recebidos
+                </output>
+            </OmniStack>
+        </ShowcaseSection>
         <ShowcaseSection Title="MÚLTIPLAS CIDADES POR UF"
                          Description="Pesquise pelo início do nome ou pela UF, com ou sem acentos. Selecione até três cidades. O formulário recebe somente as siglas dos estados."
                          Code="@(@"<OmniMultiLookup TItem=""Cidade"" TValue=""string"" Items=""@cidadesTodas""

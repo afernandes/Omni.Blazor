@@ -177,4 +177,31 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
             Assert.InRange(await suggestions.CountAsync(), 1, 38);
         }
     }
+
+    [Fact]
+    public async Task End_DistantRemoteRangeSL21_SkipsIntermediatePages()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("range-selection");
+        var trigger = demo.GetByRole(AriaRole.Combobox);
+        await trigger.ClickAsync();
+        var options = demo.GetByRole(AriaRole.Option);
+        await Assertions.Expect(options.First).ToHaveAttributeAsync("aria-setsize", "100000");
+        await trigger.PressAsync("End");
+        var last = demo.GetByRole(AriaRole.Option, new() { Name = "100000", Exact = true });
+        await Assertions.Expect(last).ToBeInViewportAsync();
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-activedescendant", (await last.GetAttributeAsync("id"))!);
+        Assert.InRange(await options.CountAsync(), 1, 38);
+        await trigger.PressAsync("Enter");
+        var output = demo.Locator("output");
+        await Assertions.Expect(output).ToContainTextAsync("Código 100000");
+        var rows = int.Parse((await output.GetAttributeAsync("data-rows"))!);
+        var offset = int.Parse((await output.GetAttributeAsync("data-offset"))!);
+        Assert.InRange(rows, 1, 152);
+        Assert.InRange(offset, 99962, 99999);
+        Xunit.TestContext.Current.TestOutputHelper!.WriteLine($"SL21 rows={rows} offset={offset}");
+    }
 }

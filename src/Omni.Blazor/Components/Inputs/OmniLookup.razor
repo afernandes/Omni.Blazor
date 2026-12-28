@@ -11,6 +11,7 @@
                 Items="@LocalOptions" ItemsProvider="@(ItemsProvider is null ? null : LoadOptionsAsync)"
                 ProviderVersion="@_sourceVersion" ProviderPageSize="@ProviderPageSize"
                 MaxProviderItems="@MaxProviderItems" LoadMoreOnScroll="@LoadMoreOnScroll"
+                VirtualizeProvider="@VirtualizeProvider"
                 ResolveItems="@(ResolveItems is null ? null : ResolveOptionsAsync)"
                 ResolveFailed="@ResolveFailed" ItemsProviderFailed="@ItemsProviderFailed"
                 GroupSelector="@(GroupSelector is null ? null : GroupOf)"

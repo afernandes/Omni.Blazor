@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.Web.Virtualization;
 using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 using Omni.Blazor.Utilities;
@@ -35,7 +36,11 @@ public partial class OmniSelect<TValue>
     private List<TValue> _items = [];
     private OmniItemsProvider<TValue>? _lastItemsProvider;
     private long _lastProviderVersion;
-    private (int PageSize, int Limit) _lastLimits;
+    private (int PageSize, int Limit, bool Range) _lastLimits;
+    private int _windowStart;
+    private bool RangeMode => VirtualizeProvider && ItemsProvider is not null
+        && GroupSelector is null && MaxProviderItems >= OptionWindow.MaxRows;
+    private int OptionCount => RangeMode ? _providerTotalCount : _items.Count;
     private bool _open;
     private bool _loading;
     private bool _suppressNextTriggerClick;
@@ -43,12 +48,12 @@ public partial class OmniSelect<TValue>
     private ElementReference _trigger;
     private int _highlightedIndex;
 
-    private bool HasFixedRows => GroupSelector is null
+    private bool HasFixedRows => RangeMode || GroupSelector is null
         && (ItemsProvider is null
             ? _items.Count > OptionWindow.Threshold
             : LoadMoreOnScroll && Math.Max(_items.Count, _providerTotalCount) > OptionWindow.Threshold);
 
-    private bool IsVirtual => HasFixedRows && _items.Count > OptionWindow.Threshold;
+    private bool IsVirtual => RangeMode || HasFixedRows && _items.Count > OptionWindow.Threshold;
 
     private string OptionId(int index) => $"{_id}-option-{index}";
 
@@ -145,7 +150,10 @@ public partial class OmniSelect<TValue>
     [Parameter] public RenderFragment<OmniItemsProviderErrorContext>? ErrorTemplate { get; set; }
 
     private bool IsDisposed => Volatile.Read(ref _disposeState) != 0;
-    private bool CanLoadMore => ItemsProvider is not null
+    /// <summary>Request fixed-height options by absolute offset. Requires an accurate total and at least 38 retained items. Groups use sequential paging.</summary>
+    [Parameter] public bool VirtualizeProvider { get; set; }
+
+    private bool CanLoadMore => !RangeMode && ItemsProvider is not null
         && _items.Count < Math.Min(_providerTotalCount, Math.Max(1, MaxProviderItems));
     private string EffectiveEmptyText => EmptyText ?? Texts.NoOptions;
     private string EffectiveLoadingText => LoadingText ?? Texts.Loading;
@@ -161,7 +169,7 @@ public partial class OmniSelect<TValue>
 
         if (!Equals(_lastItemsProvider, ItemsProvider)
             || _lastProviderVersion != ProviderVersion
-            || (ItemsProvider is not null && _lastLimits != (ProviderPageSize, MaxProviderItems)))
+            || (ItemsProvider is not null && _lastLimits != (ProviderPageSize, MaxProviderItems, RangeMode)))
         {
             CancelProviderRequest();
             _items.Clear();
@@ -171,7 +179,8 @@ public partial class OmniSelect<TValue>
                 _remoteSelection = null;
             _lastItemsProvider = ItemsProvider;
             _lastProviderVersion = ProviderVersion;
-            _lastLimits = (ProviderPageSize, MaxProviderItems);
+            _windowStart = 0;
+            _lastLimits = (ProviderPageSize, MaxProviderItems, RangeMode);
             _highlightedIndex = 0;
             if (_open && ItemsProvider is not null)
                 ObserveTask(LoadProviderPageAsync(append: false), "OmniSelect.RefreshSource");
@@ -294,7 +303,12 @@ public partial class OmniSelect<TValue>
     private async Task OpenAsync()
     {
         if (Disabled || ReadOnly || _open || IsDisposed) return;
-        if (ItemsProvider is not null) _items.Clear();
+        if (ItemsProvider is not null)
+        {
+            _items.Clear();
+            _windowStart = 0;
+            _providerTotalCount = 0;
+        }
         _highlightedIndex = IndexOfValue(Value);
         _typeBuffer = string.Empty;
         var opening = ++_opening;
@@ -373,7 +387,7 @@ public partial class OmniSelect<TValue>
                     await LoadProviderPageAsync(append: true, advance: true);
                     return;
                 }
-                _highlightedIndex = Math.Min(_items.Count - 1, _highlightedIndex + 1);
+                _highlightedIndex = Math.Min(OptionCount - 1, _highlightedIndex + 1);
                 break;
             case "ArrowUp":
                 _highlightedIndex = Math.Max(0, _highlightedIndex - 1);
@@ -382,7 +396,7 @@ public partial class OmniSelect<TValue>
                 _highlightedIndex = 0;
                 break;
             case "End":
-                _highlightedIndex = Math.Max(0, _items.Count - 1);
+                _highlightedIndex = Math.Max(0, OptionCount - 1);
                 break;
             case "Enter":
             case " ":
@@ -392,9 +406,10 @@ public partial class OmniSelect<TValue>
                     await RetryProviderAsync();
                     return;
                 }
-                if ((uint)_highlightedIndex < (uint)_items.Count)
+                var local = _highlightedIndex - _windowStart;
+                if ((uint)local < (uint)_items.Count)
                 {
-                    var item = _items[_highlightedIndex];
+                    var item = _items[local];
                     await SelectAsync(ValueOf(item));
                 }
                 return;
@@ -419,7 +434,7 @@ public partial class OmniSelect<TValue>
         var compare = FormattingCulture.CompareInfo;
         var match = _items.FindIndex(item => compare.IsPrefix(
             TextOf(item), _typeBuffer, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace));
-        if (match >= 0) _highlightedIndex = match;
+        if (match >= 0) _highlightedIndex = _windowStart + match;
     }
 
     private Task LoadMoreAsync() =>
@@ -437,9 +452,11 @@ public partial class OmniSelect<TValue>
         var skip = append ? _items.Count : 0;
         if (skip >= maxItems) return;
         var take = Math.Min(Math.Clamp(ProviderPageSize, 1, 1000), maxItems - skip);
+        if (RangeMode) take = Math.Min(take, OptionWindow.MaxRows);
         var version = Interlocked.Increment(ref _providerVersion);
         if (!append)
         {
+            _windowStart = 0;
             _items.Clear();
             _providerTotalCount = 0;
         }
@@ -458,7 +475,7 @@ public partial class OmniSelect<TValue>
             if (!append) _highlightedIndex = IndexOfValue(Value);
             if (advance && _highlightedIndex == skip - 1 && _items.Count > skip)
                 _highlightedIndex = skip;
-            _providerTotalCount = Math.Min(maxItems, page.TotalCount);
+            _providerTotalCount = RangeMode ? page.TotalCount : Math.Min(maxItems, page.TotalCount);
             _highlightedIndex = Math.Clamp(_highlightedIndex, 0, Math.Max(0, _items.Count - 1));
         }
         catch (Exception exception)
@@ -471,6 +488,64 @@ public partial class OmniSelect<TValue>
         finally
         {
             if (version == Volatile.Read(ref _providerVersion) && !IsDisposed)
+            {
+                _loading = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async ValueTask<ItemsProviderResult<int>> LoadRangeAsync(ItemsProviderRequest request)
+    {
+        var provider = ItemsProvider;
+        if (!_open || IsDisposed || !RangeMode || provider is null)
+            return new([], 0);
+
+        var start = request.StartIndex;
+        var count = Math.Clamp(_providerTotalCount - start, 0, request.Count);
+        if (start >= _windowStart && start + count <= _windowStart + _items.Count)
+            return new(Enumerable.Range(start, count), _providerTotalCount);
+
+        var version = Interlocked.Increment(ref _providerVersion);
+        _loading = true;
+        StateHasChanged();
+        try
+        {
+            var rows = new List<TValue>(count);
+            var total = _providerTotalCount;
+            while (rows.Count < count && start + rows.Count < total)
+            {
+                var take = Math.Min(count - rows.Count, Math.Clamp(ProviderPageSize, 1, 1000));
+                var page = await _providerCoordinator.LoadAsync(provider,
+                    new OmniItemsRequest(null, start + rows.Count, take), TimeSpan.Zero, request.CancellationToken);
+                if (page is null || version != _providerVersion || IsDisposed) return new([], 0);
+                total = page.TotalCount;
+                if (page.Items.Count == 0) break;
+                rows.AddRange(page.Items);
+            }
+            request.CancellationToken.ThrowIfCancellationRequested();
+            _items = rows;
+            _windowStart = start;
+            _providerTotalCount = total;
+            _highlightedIndex = Math.Clamp(_highlightedIndex, 0, Math.Max(0, total - 1));
+            return new(Enumerable.Range(start, rows.Count), total);
+        }
+        catch (OperationCanceledException) when (request.CancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception error)
+        {
+            if (version == _providerVersion && !IsDisposed && !request.CancellationToken.IsCancellationRequested)
+            {
+                _providerError = error;
+                await ItemsProviderFailed.InvokeAsync(error);
+            }
+            return new([], 0);
+        }
+        finally
+        {
+            if (version == _providerVersion && !IsDisposed)
             {
                 _loading = false;
                 StateHasChanged();
