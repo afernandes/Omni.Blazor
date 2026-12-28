@@ -1034,6 +1034,7 @@
     "/showcase/select": {
       "components": [
         "OmniAutoComplete",
+        "OmniLookup",
         "OmniSelect"
       ],
       "before": {},
