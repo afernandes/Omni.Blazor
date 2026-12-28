@@ -306,4 +306,14 @@ public class OmniNumericTests : TestContextBase
         Assert.Equal(cents / 100m, decimal.Parse(display.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture));
         Assert.Equal(mills / 1000m, cut.Instance.Value);
     }
+
+    [Fact]
+    public void Enter_ConsumerRejectsCommit_PropagatesException()
+    {
+        JSInterop.Setup<string>("omniBlazor.getInputValue", _ => true).SetResult("42");
+        var cut = Render<OmniNumeric<int>>(p => p
+            .Add(c => c.ValueChanged, (int _) => throw new InvalidOperationException("Rejected edit")));
+        var failure = Assert.Throws<InvalidOperationException>(() => cut.Find("input").KeyDown("Enter"));
+        Assert.Equal("Rejected edit", failure.Message);
+    }
 }

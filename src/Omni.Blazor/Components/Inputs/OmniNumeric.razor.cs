@@ -217,7 +217,8 @@ public partial class OmniNumeric<TValue>
                 if (revision != _editRevision) return;
                 await OnChangeAsync(new ChangeEventArgs { Value = raw });
             }
-            catch { }
+            catch (JSDisconnectedException) { }
+            catch (ObjectDisposedException) when (_disposed) { }
         }
     }
 

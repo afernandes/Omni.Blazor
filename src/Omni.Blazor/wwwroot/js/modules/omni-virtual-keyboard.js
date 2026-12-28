@@ -302,7 +302,10 @@ export function mountVirtualKeyboard(root) {
 
   function moveField(next) {
     const fields = Array.from(root.querySelectorAll('input,textarea'))
-      .filter(el => eligible(el) && el.tabIndex >= 0);
+      .filter(el => eligible(el) && el.tabIndex >= 0)
+      // Positive tabindex precedes the natural order. Stable sort preserves
+      // DOM order for equal values, including the default zero.
+      .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
     if (!fields.length) return;
     const index = fields.indexOf(field);
     const target = index < 0 ? (next ? 0 : fields.length - 1)

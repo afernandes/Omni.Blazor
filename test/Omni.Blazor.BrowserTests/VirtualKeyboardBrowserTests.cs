@@ -385,4 +385,26 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         await Expect(field).ToHaveValueAsync("abc");
         await Expect(scope.Locator("textarea")).ToHaveValueAsync("");
     }
+
+    [Fact]
+    public async Task MoveField_PositiveTabIndex_FollowsNativeOrderInBothDirections()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var scope = await OpenAsync(context);
+        var first = scope.Locator("input").First;
+        var notes = scope.Locator("textarea");
+        var code = scope.GetByPlaceholder("00-00", new() { Exact = true });
+        await first.EvaluateAsync("el => el.tabIndex = 1");
+        await notes.EvaluateAsync("el => el.tabIndex = -1");
+        await code.EvaluateAsync("el => el.tabIndex = 2");
+        await first.FocusAsync();
+        await scope.Page.Keyboard.PressAsync("Tab");
+        await Expect(code).ToBeFocusedAsync();
+        await scope.Page.Keyboard.PressAsync("Shift+Tab");
+        await Expect(first).ToBeFocusedAsync();
+        await scope.Locator("[data-vk-action=Next]").ClickAsync();
+        await Expect(code).ToBeFocusedAsync();
+        await scope.Locator("[data-vk-action=Previous]").ClickAsync();
+        await Expect(first).ToBeFocusedAsync();
+    }
 }
