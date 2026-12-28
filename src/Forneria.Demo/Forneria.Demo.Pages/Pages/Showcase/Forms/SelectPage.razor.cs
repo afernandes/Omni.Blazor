@@ -47,6 +47,10 @@ public partial class SelectPage
     };
     private Cidade? cidadeSel;
     private string? estado;
+    private string? region;
+    private string? dependentState;
+
+    private IEnumerable<Cidade> RegionCities => cidadesTodas.Where(city => Region(city.Uf) == region);
     private string? remoteCode;
     private string? suggestedCode;
     private IEnumerable<string>? remoteCodes;

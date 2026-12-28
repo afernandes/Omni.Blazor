@@ -168,6 +168,19 @@
                 </div>
             </OmniForm>
         </ShowcaseSection>
+        <ShowcaseSection Title="SELETORES EM CASCATA"
+                         Description="Escolha a região e a cidade. Mudar ou limpar a região invalida a cidade anterior."
+                         Code="@(@"<OmniLookup TItem=""Cidade"" TValue=""string"" Items=""RegionCities"" CascadeKey=""@region""
+    ValueSelector=""@(c => c.Uf)"" TextSelector=""@(c => c.Nome)"" @bind-Value=""dependentState"" />")">
+            <OmniStack Gap="12" data-testid="region-cascade">
+                <OmniSelect TValue="string" AriaLabel="Região de entrega" Placeholder="Escolha uma região"
+                            Items="@(cidadesTodas.Select(c => Region(c.Uf)).Distinct())" Clearable @bind-Value="region" />
+                <OmniLookup TItem="Cidade" TValue="string" Items="RegionCities" CascadeKey="@region"
+                            AriaLabel="Cidade de entrega" Placeholder="Escolha uma cidade" Disabled="@(region is null)"
+                            ValueSelector="@(c => c.Uf)" TextSelector="@(c => c.Nome)" @bind-Value="dependentState" />
+                <output aria-live="polite">Destino @(dependentState ?? "—")</output>
+            </OmniStack>
+        </ShowcaseSection>
         <ShowcaseSection Title="INTERVALOS REMOTOS"
                          Description="Abra a lista e pressione End para ir ao último de 100 mil códigos. Confirme com Enter para ver o volume transferido."
                          Code="@(@"<OmniSelect TValue=""string"" ItemsProvider=""LoadRangeAsync"" VirtualizeProvider @bind-Value=""remoteCode"" />")">

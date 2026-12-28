@@ -6,8 +6,8 @@
 @* Selects an object from a local or paged source and binds only its projected key. *@
 
 <div class="@RootCss" style="@Style" @attributes="Attributes">
-    <OmniSelect TValue="LookupOption<TItem, TValue>"
-                Value="@Selection" ValueChanged="CommitAsync" ValueComparer="@_optionComparer"
+    <OmniSelect @key="CascadeKey" TValue="LookupOption<TItem, TValue>"
+                Value="@(ChangingParent ? null : Selection)" ValueChanged="CommitAsync" ValueComparer="@_optionComparer"
                 Items="@LocalOptions" ItemsProvider="@(ItemsProvider is null ? null : LoadOptionsAsync)"
                 ProviderVersion="@_sourceVersion" ProviderPageSize="@ProviderPageSize"
                 MaxProviderItems="@MaxProviderItems" LoadMoreOnScroll="@LoadMoreOnScroll"

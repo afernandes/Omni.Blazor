@@ -9,6 +9,13 @@ public partial class OmniMultiLookup<TItem, TValue> where TItem : class
     private readonly IEqualityComparer<LookupOption<TItem, TValue>> _optionComparer;
     private long _sourceVersion;
     private bool _sourceInitialized;
+    private bool _cascadeInitialized;
+    private object? _previousCascade;
+
+    /// <summary>Stable parent identity. A change closes the child and clears its selection. Initial values are preserved.</summary>
+    [Parameter] public object? CascadeKey { get; set; }
+
+    private bool ChangingParent => _cascadeInitialized && !Equals(_previousCascade, CascadeKey);
 
     /// <summary>Tracks source identity independently of the bound key.</summary>
     public OmniMultiLookup()
@@ -18,6 +25,19 @@ public partial class OmniMultiLookup<TItem, TValue> where TItem : class
                 ? left is null && right is null
                 : Comparer.Equals(left.Key, right.Key),
             option => option.Key is null ? 0 : Comparer.GetHashCode(option.Key));
+        RegisterParameter<object?>(nameof(CascadeKey))
+            .WithParameter(() => CascadeKey)
+            .WithChangeHandler(async _ =>
+            {
+                var reset = ChangingParent;
+                _previousCascade = CascadeKey;
+                _cascadeInitialized = true;
+                if (!reset) return;
+
+                await SetValueAsync([]);
+                StateHasChanged();
+            })
+            .Attach();
         RegisterParameter<object>("LookupSource")
             .WithParameter(() => (ItemsProvider, ResolveItems, ProviderVersion, ValueSelector, ValueComparer))
             .WithChangeHandler(_ =>
