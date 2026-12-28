@@ -1,0 +1,9 @@
+<section data-testid="vk-terminal" aria-label="Leitura de produtos">
+    <OmniVirtualKeyboardScope Type="VirtualKeyboardType.Numeric" AutoLayout="false"
+                              Placement="VirtualKeyboardPlacement.Inline" SuppressNativeKeyboard>
+        <OmniFormField Label="Código do produto" For="vk-product-code">
+            <OmniTextBox InputId="vk-product-code" @bind-Value="_code" OnKeyDown="ReadCode" />
+        </OmniFormField>
+        <output aria-live="polite">Leituras realizadas <strong>@_count</strong> · Última leitura <strong>@_last</strong></output>
+    </OmniVirtualKeyboardScope>
+</section>

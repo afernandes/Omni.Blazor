@@ -11,6 +11,7 @@ public partial class VirtualKeyboardPage
     private VirtualKeyboardType _layout = VirtualKeyboardType.Combined;
     private VirtualKeyboardPlacement _position = VirtualKeyboardPlacement.Inline;
     private bool _integrationOpen;
+    private bool _terminalOpen;
     private string? _texto;
     private string? _consulta;
     private decimal _quantidade;
