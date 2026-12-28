@@ -179,4 +179,88 @@ public sealed class InputReliabilityBrowserTests(BrowserFixture fixture)
             """);
         Assert.Equal("123.456.789-01/4/7", result);
     }
+
+    [Theory]
+    [InlineData(640)]
+    [InlineData(320)]
+    public async Task Numeric_NarrowViewport_KeepsLabelFocusAndEditorVisible(int width)
+    {
+        await using var context = await fixture.CreateContextAsync(width: width, height: 720);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/numeric");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.GetByLabel("2 casas", new() { Exact = true });
+        await Expect(input).ToHaveAttributeAsync("data-omni-numeric-ready", "true");
+        await input.FocusAsync();
+        await Expect(input).ToBeFocusedAsync();
+        await Expect(input).ToBeInViewportAsync(new() { Ratio = 0.99f });
+        await Expect(input).ToHaveAccessibleNameAsync("2 casas");
+        var result = await page.GetByTestId("numeric-auto-2").RunAxe();
+        Assert.Empty(result.Violations.Select(rule => rule.Id));
+    }
+
+    [Fact]
+    public async Task Detach_RepeatedFormattedEditors_ReleaseInputAndHistoryHandlers()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/numeric");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var leaks = await page.EvaluateAsync<int>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-inputs.js', document.baseURI));
+                let retained = 0;
+                for (let i = 0; i < 100; i++) {
+                    const el = document.createElement('input');
+                    el.dataset.omniMask = '99-99';
+                    document.body.append(el);
+                    const mask = i % 2 === 0;
+                    const handle = mask ? invoke('mountMask', [el])
+                        : invoke('numericAttach', [el, false, ',', null, null, true, 2]);
+                    el.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', cancelable: true }));
+                    el.value = '1234';
+                    el.dispatchEvent(new Event('input'));
+                    if (mask) handle.dispose();
+                    else invoke('numericDetach', [el]);
+                    if (!el.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, cancelable: true })))
+                        retained++;
+                    el.value = '4321';
+                    el.dispatchEvent(new Event('input'));
+                    if (el.value !== '4321') retained++;
+                    el.remove();
+                }
+                return retained;
+            }
+            """);
+        Assert.Equal(0, leaks);
+    }
+
+    [Theory]
+    [InlineData("insertFromDrop")]
+    [InlineData("insertReplacementText")]
+    public async Task FixedScale_ExternalReplacement_RejectsForeignDecimalWithoutRescaling(string type)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/numeric");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.Locator("#numeric-amount2");
+        await Expect(input).ToHaveAttributeAsync("data-omni-numeric-ready", "true");
+        var result = await input.EvaluateAsync<string>("""
+            (el, inputType) => {
+                el.select();
+                const accepts = data => el.dispatchEvent(new InputEvent('beforeinput',
+                    { inputType, data, bubbles: true, cancelable: true }));
+                const valid = accepts('12,34');
+                const invalid = accepts('12.34');
+                el.value = '12.34';
+                el.dispatchEvent(new InputEvent('input', { inputType, bubbles: true }));
+                return [valid, invalid, el.value].join('/');
+            }
+            """, type);
+        Assert.Equal("true/false/12.34", result);
+        await input.PressAsync("Enter");
+        await Expect(input).Not.ToHaveValueAsync("12.34");
+        await Expect(input).Not.ToHaveValueAsync("1.234,00");
+    }
 }

@@ -358,6 +358,9 @@ public class OmniNumericTests : TestContextBase
     [InlineData("en-US", "1.234,56")]
     [InlineData("pt-BR", "12 34")]
     [InlineData("en-US", "1,,000")]
+    [InlineData("en-US", "1,-")]
+    [InlineData("en-US", "1,234,")]
+    [InlineData("en-US", "1,234,.56")]
     [InlineData("hi-IN", "123,456,789")]
     [InlineData("en-US", "1e3")]
     public void Change_InvalidGroupingOrExponent_PreservesBoundValue(string culture, string raw)

@@ -389,6 +389,13 @@ function listenCommittedInput(el, format) {
     return sign + whole + (parts.length === 2 ? '.' + parts[1] : '');
   }
 
+  function validFixedAmount(text, point, group, sizes, scale) {
+    if (/^-?\d+$/.test(text)) return true;
+    const parsed = parseLocalizedDigits(text, point, group, sizes);
+    if (parsed === null || parsed.startsWith('+')) return false;
+    return scale === 0 ? !parsed.includes('.') : parsed.split('.')[1]?.length === scale;
+  }
+
   function numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator, groupSizes) {
     if (!e.clipboardData) return;
     const text = e.clipboardData.getData('text');
@@ -403,10 +410,7 @@ function listenCommittedInput(el, format) {
       const pasted = normalizeDecimalDigits(text.trim());
       const group = groupSeparator ?? (decimalSeparator === ',' ? '.' : ',');
       if (!/^-?\d+$/.test(pasted)) {
-        const localized = parseLocalizedDigits(pasted, decimalSeparator, group, groupSizes);
-        if (localized === null || localized.startsWith('+') ||
-            (scale > 0 && localized.split('.')[1]?.length !== scale) ||
-            (scale === 0 && localized.includes('.')) ||
+        if (!validFixedAmount(pasted, decimalSeparator, group, groupSizes, scale) ||
             input.selectionStart !== 0 || input.selectionEnd !== input.value.length) {
           e.preventDefault();
           return;
@@ -446,10 +450,39 @@ function listenCommittedInput(el, format) {
     const onPaste = function (e) {
       numericOnPaste(e, min, max, autoDecimalSeparator, decimalSeparator, scale, groupSeparator, groupSizes);
     };
+    let focusObserver;
+    const stopWatching = () => {
+      focusObserver?.disconnect();
+      focusObserver = null;
+    };
+    const onFocus = () => {
+      stopWatching();
+      // Native focus scrolling can finish after the first frame on WebKit.
+      // Respect intentionally offscreen focus and correct partial clipping only.
+      focusObserver = new IntersectionObserver(([entry], observer) => {
+        if (observer !== focusObserver || !entry.isIntersecting) return;
+        stopWatching();
+        if (entry.intersectionRatio < 0.99 && el.matches(':focus-visible'))
+          el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      }, { threshold: [0, 0.99] });
+      focusObserver.observe(el);
+    };
+    el.addEventListener('focus', onFocus);
+    el.addEventListener('blur', stopWatching);
     const beforeFixedEdit = function (event) {
       if (event.defaultPrevented || event.isComposing || el.disabled || el.readOnly) return;
       const start = el.selectionStart;
       const end = el.selectionEnd;
+      if (event.inputType === 'insertFromDrop' || event.inputType === 'insertReplacementText') {
+        const data = event.data ?? event.dataTransfer?.getData('text/plain');
+        if (data != null) {
+          const text = normalizeDecimalDigits(data.trim());
+          const full = start === 0 && end === el.value.length;
+          if (full ? !validFixedAmount(text, decimalSeparator, groupSeparator, groupSizes, scale)
+                   : !/^\d+$/.test(text)) event.preventDefault();
+        }
+        return;
+      }
       if (event.inputType === 'insertText' && event.data) {
         const digits = normalizeDecimalDigits(event.data);
         if (!/^\d+$/.test(digits) && !(digits === '-' && start === 0 && !el.value.slice(end).includes('-')))
@@ -470,6 +503,11 @@ function listenCommittedInput(el, format) {
     };
     const onInput = function (event) {
       if (!autoDecimalSeparator || event.inputType === 'historyUndo' || event.inputType === 'historyRedo') return;
+      // Non-cancelable autofill/drop can bypass beforeinput. Keep invalid
+      // text intact for the .NET validator instead of extracting arbitrary digits.
+      if ((event.inputType === 'insertFromDrop' || event.inputType === 'insertReplacementText') &&
+          !validFixedAmount(normalizeDecimalDigits(el.value.trim()), decimalSeparator, groupSeparator, groupSizes, scale))
+        return;
       const formatted = formatFixedDecimalInput(el.value, decimalSeparator, scale);
       if (el.value === formatted) return;
       // Preserve the number of digits to the right when the separator moves.
@@ -487,7 +525,7 @@ function listenCommittedInput(el, format) {
     const releaseInput = listenCommittedInput(el, onInput);
     if (autoDecimalSeparator) el.addEventListener('beforeinput', beforeFixedEdit);
     const releaseHistory = autoDecimalSeparator ? trackFormattedEdits(el) : null;
-    numericRegistry.set(el, { onKeyDown, onPaste, releaseInput, beforeFixedEdit, releaseHistory });
+    numericRegistry.set(el, { onKeyDown, onPaste, releaseInput, beforeFixedEdit, releaseHistory, onFocus, stopWatching });
     el.dataset.omniNumericReady = "true";
   };
 
@@ -499,6 +537,9 @@ function listenCommittedInput(el, format) {
     el.removeEventListener('keydown', entry.onKeyDown);
     el.removeEventListener('paste', entry.onPaste);
     el.removeEventListener('beforeinput', entry.beforeFixedEdit);
+    el.removeEventListener('focus', entry.onFocus);
+    el.removeEventListener('blur', entry.stopWatching);
+    entry.stopWatching();
     entry.releaseHistory?.();
     entry.releaseInput();
     numericRegistry.delete(el);

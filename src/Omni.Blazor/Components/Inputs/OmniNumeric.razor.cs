@@ -377,29 +377,35 @@ public partial class OmniNumeric<TValue>
         if (!raw.Contains(group, StringComparison.Ordinal))
             return true;
 
-        var first = 0;
-        var last = raw.Length - 1;
-        while (first <= last && !char.IsAsciiDigit(raw[first])) first++;
-        while (last >= first && !char.IsAsciiDigit(raw[last])) last--;
-        if (last < first || raw.EndsWith(group, StringComparison.Ordinal))
-            return false;
+        // Walk the integer part in place. Splitting it allocates a string per group.
+        var number = raw.AsSpan();
+        var separator = number.IndexOf(point, StringComparison.Ordinal);
+        if (separator >= 0)
+        {
+            if (number[separator..].Contains(group, StringComparison.Ordinal)) return false;
+            number = number[..separator];
+        }
 
-        var unsigned = raw[first..(last + 1)];
-        var index = unsigned.IndexOf(point, StringComparison.Ordinal);
-        if (index >= 0 && unsigned.IndexOf(group, index, StringComparison.Ordinal) >= 0)
-            return false;
+        while (!number.IsEmpty && !char.IsAsciiDigit(number[0])) number = number[1..];
+        while (!number.IsEmpty && !char.IsAsciiDigit(number[^1]))
+        {
+            if (number.EndsWith(group, StringComparison.Ordinal)) return false;
+            number = number[..^1];
+        }
+        if (number.IsEmpty) return false;
 
-        var parts = (index < 0 ? unsigned : unsigned[..index]).Split(group);
         var sizes = currency ? format.CurrencyGroupSizes : format.NumberGroupSizes;
         if (sizes.Length == 0) return false;
-        for (var i = parts.Length - 1; i >= 0; i--)
+        var position = 0;
+        while (true)
         {
-            var size = sizes[Math.Min(parts.Length - 1 - i, sizes.Length - 1)];
-            var length = parts[i].Length;
-            if (length == 0 || (i == 0 ? size != 0 && length > size : length != size))
-                return false;
+            var size = sizes[Math.Min(position, sizes.Length - 1)];
+            var index = number.LastIndexOf(group, StringComparison.Ordinal);
+            if (index < 0) return !number.IsEmpty && (size == 0 || number.Length <= size);
+            if (size == 0 || number.Length - index - group.Length != size) return false;
+            number = number[..index];
+            position++;
         }
-        return true;
     }
 
     private TValue? ConvertToT(decimal value)
