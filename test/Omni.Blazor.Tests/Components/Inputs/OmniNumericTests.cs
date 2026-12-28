@@ -198,6 +198,8 @@ public class OmniNumericTests : TestContextBase
     [InlineData("commit")]
     [InlineData("input")]
     [InlineData("parent")]
+    [InlineData("disabled")]
+    [InlineData("readonly")]
     [InlineData("dispose")]
     public async Task OnChangeAsync_PendingCallbackSuperseded_DoesNotApplyStaleText(string action)
     {
@@ -228,6 +230,12 @@ public class OmniNumericTests : TestContextBase
                 case "parent":
                     cut.Render(p => p.Add(c => c.Value, 23));
                     break;
+                case "disabled":
+                    cut.Render(p => p.Add(c => c.Disabled, true));
+                    break;
+                case "readonly":
+                    cut.Render(p => p.Add(c => c.ReadOnly, true));
+                    break;
                 case "dispose":
                     await DisposeComponentsAsync();
                     break;
@@ -239,7 +247,8 @@ public class OmniNumericTests : TestContextBase
         }
         await pending.WaitAsync(TimeSpan.FromSeconds(5), cancellation);
 
-        if (action != "dispose") Assert.Equal(23, cut.Instance.Value);
+        if (action != "dispose")
+            Assert.Equal(action is "disabled" or "readonly" ? 12 : 23, cut.Instance.Value);
         var commits = JSInterop.Invocations.Where(call => call.Identifier == "omniBlazor.numericCommit");
         if (action == "commit")
             Assert.Equal("23", Assert.Single(commits).Arguments[2]);
@@ -393,5 +402,44 @@ public class OmniNumericTests : TestContextBase
         else cut.Find("input").Change("2");
         Assert.Empty(published);
         Assert.Equal(1, cut.Instance.Value);
+    }
+
+    [Fact]
+    public void Render_UnchangedEditorOptions_AttachesOnceAndRefreshesOnlyOnChange()
+    {
+        var cut = Render<OmniNumeric<decimal>>(p => p.Add(c => c.AutoDecimalSeparator, true));
+        for (var i = 1; i <= 100; i++)
+            cut.Render(p => p.Add(c => c.Value, i));
+        JSInterop.VerifyInvoke("omniBlazor.numericAttach");
+        cut.Render(p => p.Add(c => c.Decimals, 3));
+        cut.Render(p => p.Add(c => c.Max, 1000m));
+        cut.Render(p => p.Add(c => c.ShowSpinButtons, false));
+        Assert.Equal(3, JSInterop.Invocations.Count(call => call.Identifier == "omniBlazor.numericAttach"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Commit_BindingEchoAndBlur_ValidatesAndPublishesOnce(bool immediate)
+    {
+        var validations = 0;
+        var values = new List<int>();
+        var model = new { Quantity = 0 };
+        var context = new Microsoft.AspNetCore.Components.Forms.EditContext(model);
+        var changes = 0;
+        context.OnFieldChanged += (_, _) => changes++;
+        var cut = Render<OmniNumeric<int>>(p => p
+            .AddCascadingValue(context)
+            .Add(c => c.ValueExpression, () => model.Quantity)
+            .Add(c => c.Immediate, immediate)
+            .Add(c => c.Validation, new Func<int, string?>(_ => { validations++; return null; }))
+            .Add(c => c.ValueChanged, values.Add));
+        if (immediate) cut.Find("input").Input("12");
+        cut.Find("input").Change("12");
+        cut.Render(p => p.Add(c => c.Value, 12));
+        cut.Find("input").Change("12");
+        Assert.Equal(12, Assert.Single(values));
+        Assert.Equal(1, changes);
+        Assert.Equal(1, validations);
     }
 }

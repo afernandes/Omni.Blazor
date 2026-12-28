@@ -60,6 +60,9 @@ public partial class OmniNumeric<TValue>
     // Only external changes and explicit step commands own the rendered attribute.
     private string _displayValue = "";
     private bool _jsAttached;
+    private (string Input, string Point, string Group, decimal? Min, decimal? Max, bool Fixed, int Scale) _attachedOptions;
+    private int[] _attachedGroupSizes = [];
+    private int _attachmentRevision;
     private bool _disposed;
 
     // ParameterState fires only on consumer-driven changes, so blur reformat /
@@ -69,6 +72,11 @@ public partial class OmniNumeric<TValue>
 
     public OmniNumeric()
     {
+        RegisterParameter<(bool Disabled, bool ReadOnly)>("Editability")
+            .WithParameter(() => (Disabled, ReadOnly))
+            .WithChangeHandler(() => { _editRevision++; })
+            .Attach();
+
         RegisterParameter<(int Scale, string? Format, System.Globalization.CultureInfo Culture)>("DisplayFormat")
             .WithParameter(() => (EffectiveDecimals, Format, Culture))
             .WithChangeHandler(() =>
@@ -235,6 +243,16 @@ public partial class OmniNumeric<TValue>
     {
         await base.OnAfterRenderAsync(firstRender);
         if (_disposed) return;
+
+        // Reattaching on a binding echo would discard pending composition and undo.
+        var format = Culture.NumberFormat;
+        var options = (_input.Id, JsDecimalSeparator, format.NumberGroupSeparator,
+            Min, Max, AutoDecimalSeparator, EffectiveDecimals);
+        var sizes = format.NumberGroupSizes;
+        if (_jsAttached && _attachedOptions == options && _attachedGroupSizes.SequenceEqual(sizes)) return;
+
+        var revision = ++_attachmentRevision;
+        _jsAttached = false;
         try
         {
             await JS.InvokeVoidAsync(
@@ -246,13 +264,16 @@ public partial class OmniNumeric<TValue>
                 Max,
                 AutoDecimalSeparator,
                 EffectiveDecimals,
-                Culture.NumberFormat.NumberGroupSeparator,
-                Culture.NumberFormat.NumberGroupSizes);
+                format.NumberGroupSeparator,
+                sizes);
             if (_disposed)
             {
                 await JS.InvokeVoidAsync("numericDetach", _input);
                 return;
             }
+            if (revision != _attachmentRevision) return;
+            _attachedOptions = options;
+            _attachedGroupSizes = sizes;
             _jsAttached = true;
         }
         catch (Exception exception) when (exception is InvalidOperationException
@@ -262,7 +283,7 @@ public partial class OmniNumeric<TValue>
         {
             // Static SSR, an interrupted interactive handoff, or a disposed
             // circuit. A later interactive render can retry the attachment.
-            _jsAttached = false;
+            if (revision == _attachmentRevision) _jsAttached = false;
         }
     }
 
