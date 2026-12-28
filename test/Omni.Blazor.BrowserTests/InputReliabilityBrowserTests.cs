@@ -125,4 +125,58 @@ public sealed class InputReliabilityBrowserTests(BrowserFixture fixture)
         await input.BlurAsync();
         await Expect(input).ToHaveValueAsync("-0,14");
     }
+
+    [Theory]
+    [InlineData("numeric", "#numeric-amount2")]
+    [InlineData("masked", "[placeholder='000.000.000-00'][data-omni-mask-ready]")]
+    public async Task History_FormattedEditor_UndoesRedoesAndHonorsCancellation(string route, string selector)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/{route}");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.Locator(selector).First;
+        await Expect(input).ToHaveAttributeAsync(route == "numeric" ? "data-omni-numeric-ready" : "data-omni-mask-ready", "true");
+        await input.PressAsync("Control+a");
+        await input.PressSequentiallyAsync("123");
+        var before = await input.InputValueAsync();
+        await input.PressAsync("4");
+        var after = await input.InputValueAsync();
+        Assert.NotEqual(before, after);
+        await input.EvaluateAsync("el => el.addEventListener('beforeinput', e => e.preventDefault(), { once: true })");
+        await input.PressAsync("Control+z");
+        Assert.Equal(after, await input.InputValueAsync());
+        await input.PressAsync("Control+z");
+        Assert.Equal(before, await input.InputValueAsync());
+        await input.PressAsync("Control+y");
+        Assert.Equal(after, await input.InputValueAsync());
+        await input.PressAsync("Control+z");
+        await input.PressAsync("5");
+        var alternate = await input.InputValueAsync();
+        Assert.NotEqual(after, alternate);
+        await input.PressAsync("Control+Shift+z");
+        Assert.Equal(alternate, await input.InputValueAsync());
+    }
+
+    [Fact]
+    public async Task MaskedPaste_CancelledBeforeInput_PreservesSelectionAndValue()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/masked");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.Locator("[placeholder='000.000.000-00'][data-omni-mask-ready]").First;
+        var result = await input.EvaluateAsync<string>("""
+            el => {
+                el.value = '123.456.789-01';
+                el.setSelectionRange(4, 7);
+                el.addEventListener('beforeinput', e => e.preventDefault(), { once: true });
+                const event = new Event('paste', { bubbles: true, cancelable: true });
+                Object.defineProperty(event, 'clipboardData', { value: { getData: () => ' 987 ' } });
+                el.dispatchEvent(event);
+                return [el.value, el.selectionStart, el.selectionEnd].join('/');
+            }
+            """);
+        Assert.Equal("123.456.789-01/4/7", result);
+    }
 }
