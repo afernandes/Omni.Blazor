@@ -129,8 +129,10 @@
             <OmniVirtualKeyboardScope Class="vkb-demo">
                 <OmniTextBox @bind-Value="_nome" aria-label="Nome" Placeholder="Nome" />
                 <OmniTextArea @bind-Value="_notas" aria-label="Observações" Placeholder="Observações" />
-                <OmniPassword @bind-Value="_senha" aria-label="Senha de exemplo" Placeholder="Senha de exemplo" />
-                <OmniNumeric TValue="decimal" @bind-Value="_quantidade" aria-label="Quantidade" />
+                <label class="omni-visually-hidden" for="vk-password">Senha de exemplo</label>
+                <OmniPassword InputId="vk-password" @bind-Value="_senha" Placeholder="Senha de exemplo" />
+                <label for="vk-quantity">Quantidade</label>
+                <OmniNumeric InputId="vk-quantity" TValue="decimal" @bind-Value="_quantidade" />
                 <OmniMaskedTextBox Mask="99-99" @bind-Value="_codigo" aria-label="Código" Placeholder="00-00" />
                 <output data-vk-result>@_quantidade | @_codigo</output>
             </OmniVirtualKeyboardScope>
