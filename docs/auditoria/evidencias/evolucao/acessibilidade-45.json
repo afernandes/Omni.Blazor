@@ -1338,7 +1338,8 @@
     },
     "/showcase/virtual-keyboard": {
       "components": [
-        "OmniVirtualKeyboard"
+        "OmniVirtualKeyboard",
+        "OmniVirtualKeyboardScope"
       ],
       "before": {},
       "after": {},

@@ -12274,7 +12274,32 @@ span.omni-citation { cursor: default; }
    Touch terminals: keys are sized for a fingertip, not a cursor. Rows share
    their width by flex-grow, so a layout row never has to add up to a fixed
    number of columns. */
+.omni-vkb-panel:not([data-placement="Inline"]) {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: inherit;
+  background: var(--omni-bg);
+  border: 1px solid var(--omni-line);
+  border-radius: var(--omni-radius-lg);
+  box-shadow: var(--omni-shadow-lg);
+  z-index: var(--omni-z-overlay);
+  &:not([data-open]) { display: none; }
+}
+
+.omni-vkb-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  .omni-vkb-key { flex: 1; }
+}
+
 .omni-vkb {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--omni-vkb-gap, 8px);
@@ -12283,6 +12308,29 @@ span.omni-citation { cursor: default; }
   border: 1px solid var(--omni-line);
   border-radius: var(--omni-radius-lg);
   user-select: none;
+}
+
+@media (max-width: 380px) {
+  .omni-vkb {
+    padding-inline: 2px;
+    column-gap: 2px;
+  }
+}
+
+.omni-vkb-combined {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 620px) {
+  .omni-vkb-combined > .omni-vkb-row:nth-child(-n+5) { grid-column: 1; }
+  @for $i from 1 through 4 {
+    .omni-vkb-combined > .omni-vkb-row:nth-child(#{5 + $i}) {
+      grid-column: 2;
+      grid-row: $i;
+      min-width: 160px;
+    }
+  }
 }
 
 .omni-vkb-row {
@@ -12310,10 +12358,35 @@ span.omni-citation { cursor: default; }
   transition: background 120ms ease, transform 60ms ease;
 }
 
+@media (max-width: 380px) {
+  .omni-vkb-row {
+    gap: 2px;
+    .omni-vkb-key { padding-inline: 1px; }
+  }
+}
+
+@media (max-width: 340px) {
+  .omni-vkb { padding-inline: 0; }
+  .omni-vkb-row { gap: 1px; }
+}
+
+// Preserve usable targets when scrollbars or an embedded card leave less than ten keys.
+@container (max-width: 249px) {
+  .omni-vkb-row:has(> :nth-child(9)) {
+    flex-wrap: wrap;
+    gap: 2px;
+    .omni-vkb-key { min-width: 18%; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .omni-vkb-key { transition: none; }
+}
+
 .omni-vkb-key:hover:not(:disabled) { background: var(--omni-bg); }
 
 .omni-vkb-key:active:not(:disabled) {
-  transform: translateY(1px);
+  @media (prefers-reduced-motion: no-preference) { transform: translateY(1px); }
   box-shadow: none;
 }
 

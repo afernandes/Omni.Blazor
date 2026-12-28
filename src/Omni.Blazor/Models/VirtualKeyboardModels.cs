@@ -10,7 +10,19 @@ public enum VirtualKeyboardType
     Numeric,
 
     /// <summary>QWERTY without the digit row, plus <c>@</c>, <c>.</c> and a <c>.com</c> key.</summary>
-    Email
+    Email,
+
+    /// <summary>Number pad with a culture-aware decimal separator.</summary>
+    Decimal,
+
+    /// <summary>QWERTZ alphabetic arrangement.</summary>
+    Qwertz,
+
+    /// <summary>AZERTY alphabetic arrangement.</summary>
+    Azerty,
+
+    /// <summary>Standard keyboard with a separate decimal pad.</summary>
+    Combined
 }
 
 /// <summary>
@@ -82,6 +94,8 @@ public sealed class VirtualKeyboardRow
 /// </summary>
 public sealed class VirtualKeyboardLayout
 {
+    internal bool HasNumberPad { get; init; }
+
     /// <summary>Identifies the layout. Shown in no UI; useful when swapping layouts.</summary>
     public string Name { get; init; } = string.Empty;
 
@@ -103,11 +117,13 @@ public sealed class VirtualKeyboardLayout
 /// <summary>Raised for every key press, after the value has been updated.</summary>
 /// <param name="Key">The key that was pressed.</param>
 /// <param name="Text">
-/// What the key produced after Shift and Symbols were applied — empty for keys that
-/// insert nothing.
+/// Text attempted after modifiers, even when MaxLength blocks insertion. Empty for actions.
 /// </param>
 public sealed record VirtualKeyboardKeyEventArgs(VirtualKeyboardKey Key, string Text)
 {
+    /// <summary>Whether this key applied an edit to the bound value.</summary>
+    public bool ValueChanged { get; init; }
+
     /// <summary>Convenience over <c>Key.Kind</c>.</summary>
     public VirtualKeyboardKeyKind Kind => Key.Kind;
 }

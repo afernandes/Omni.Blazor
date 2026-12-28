@@ -1,6 +1,6 @@
 # Omni.Blazor — full API reference
 
-> 219 components. NuGet `AndersonN.Omni.Blazor`, namespace `Omni.Blazor`. Every component inherits the common Omni surface: `Class` (string), `Style` (string) and `Attributes` (HTML splat) — these are omitted per-component below and apply everywhere. Form inputs (FormComponent<T>) also expose `Value`/`ValueChanged`/`ValueExpression`, `Disabled`, `ReadOnly`, `Name`, `Required`.
+> 220 components. NuGet `AndersonN.Omni.Blazor`, namespace `Omni.Blazor`. Every component inherits the common Omni surface: `Class` (string), `Style` (string) and `Attributes` (HTML splat) — these are omitted per-component below and apply everywhere. Form inputs (FormComponent<T>) also expose `Value`/`ValueChanged`/`ValueExpression`, `Disabled`, `ReadOnly`, `Name`, `Required`.
 
 ## Ai
 
@@ -2713,10 +2713,21 @@ Parameters:
 - `AriaLabel`: string — Accessible name of the keyboard as a whole. Defaults to the localized text.
 - `Layout`: VirtualKeyboardLayout — A layout of your own. Takes precedence over Type.
 - `MaxLength`: int — Stop accepting characters past this length. Null (default) means no limit.
-- `Type`: VirtualKeyboardType {Standard | Numeric | Email} = Standard — Which built-in layout to draw. Ignored when Layout is set.
+- `Type`: VirtualKeyboardType {Standard | Numeric | Email | Decimal | Qwertz | Azerty | Combined} = Standard — Which built-in layout to draw. Ignored when Layout is set.
 Events:
 - `OnEnter`: EventCallback — Raised when an Enter key is pressed. The value is left untouched.
 - `OnKeyPress`: EventCallback<VirtualKeyboardKeyEventArgs> — Raised for every key press, after the value has been updated.
+
+### OmniVirtualKeyboardScope
+OmniVirtualKeyboardScope — shares an on-screen keyboard between editable fields in its content.
+_base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboardScope.razor · role: component · showcase: /showcase/virtual-keyboard_
+
+Parameters:
+- `AriaLabel`: string — Accessible keyboard name. Defaults to the localized name.
+- `AutoLayout`: bool = true — Choose a numeric or decimal pad from the focused input mode when no custom layout is supplied.
+- `Layout`: VirtualKeyboardLayout — Custom layout for all fields, overriding the built-in keyboard.
+- `Placement`: VirtualKeyboardPlacement {Inline | Bottom | Top | Auto} = Inline — Inline is always visible. Other placements open when an editable field receives focus.
+- `Type`: VirtualKeyboardType {Standard | Numeric | Email | Decimal | Qwertz | Azerty | Combined} = Standard — Default keyboard for text fields.
 
 ## Layout
 

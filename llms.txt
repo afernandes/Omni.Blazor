@@ -1,6 +1,6 @@
 # Omni.Blazor
 
-> Modern Blazor component library for .NET 10 — 219 components, warm cream/amber design system, dark mode, runtime accent swap, no Bootstrap/Tailwind. Published on NuGet as `AndersonN.Omni.Blazor` (namespace `Omni.Blazor`).
+> Modern Blazor component library for .NET 10 — 220 components, warm cream/amber design system, dark mode, runtime accent swap, no Bootstrap/Tailwind. Published on NuGet as `AndersonN.Omni.Blazor` (namespace `Omni.Blazor`).
 
 Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.AddOmniComponents();`, and put `<OmniTheme />` in `<head>`. The stylesheet is supplied by `OmniTheme`; isolated JavaScript modules load lazily with no consumer `<script>` tag or browser global. CSS class prefix `omni-`, design-token prefix `--omni-`. Theme via `<html data-theme="light|dark">`, `data-accent="amber|crimson|emerald|blue|violet|teal|cyan|indigo|fuchsia|lime|orange|rose">`, `data-density="compact|comfortable|spacious">`.
 
@@ -168,6 +168,7 @@ Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.
 - [OmniTextBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniTextBox.razor): Single-line text input with optional leading/trailing icons, clear button, and character counter.
 - [OmniTimePicker](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniTimePicker.razor): Time picker.
 - [OmniVirtualKeyboard](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboard.razor): OmniVirtualKeyboard — an on-screen keyboard for touch terminals (self-checkout, kiosk, PDV) where there is no physical keyboard.
+- [OmniVirtualKeyboardScope](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniVirtualKeyboardScope.razor): OmniVirtualKeyboardScope — shares an on-screen keyboard between editable fields in its content.
 
 ## Layout
 

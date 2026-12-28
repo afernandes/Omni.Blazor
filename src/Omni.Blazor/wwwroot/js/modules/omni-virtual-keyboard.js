@@ -1,0 +1,262 @@
+const scope = '.omni-vkb-scope';
+
+const graphemes = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  : null;
+
+function edit(field, text, action) {
+  const value = field.value;
+  let start = field.selectionStart ?? value.length;
+  let end = field.selectionEnd ?? start;
+  const deleting = action === 'Backspace' || action === 'Clear';
+  if (action === 'Clear') {
+    start = 0;
+    end = value.length;
+  } else if (action === 'Backspace' && start === end) {
+    if (!start) return;
+    start = graphemes
+      ? graphemes.segment(value).containing(start - 1).index
+      : start - Array.from(value.slice(0, start)).pop().length;
+  }
+  if (graphemes && start === end && start < value.length) {
+    const segment = graphemes.segment(value).containing(start);
+    if (segment.index < start) start = end = segment.index + segment.segment.length;
+  }
+  if (graphemes && start !== end) {
+    const segments = graphemes.segment(value);
+    start = segments.containing(start).index;
+    const last = segments.containing(end - 1);
+    end = last.index + last.segment.length;
+  }
+  if (deleting && !value) return;
+  const next = value.slice(0, start) + text + value.slice(end);
+  if (!deleting && field.maxLength >= 0 && next.length > field.maxLength) return;
+  const init = {
+    bubbles: true, composed: true, data: deleting ? null : text,
+    inputType: deleting ? 'deleteContentBackward' : text === '\n' ? 'insertLineBreak' : 'insertText'
+  };
+  if (!field.dispatchEvent(new InputEvent('beforeinput', { ...init, cancelable: true }))) return;
+  if (!field.isConnected || field.matches(':disabled,[readonly]') || field.value !== value) return;
+  field.value = next;
+  if (field.selectionStart !== null) field.setSelectionRange(start + text.length, start + text.length);
+  field.dispatchEvent(new InputEvent('input', init));
+  return true;
+}
+
+export function mountVirtualKeyboard(root) {
+  const panel = root.querySelector(':scope > .omni-vkb-panel');
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+  let field;
+  let hadTarget = false;
+  let dirty = false;
+
+  let floating;
+  let restoring = false;
+
+  function position() {
+    if (!eligible(field)) return close();
+    const view = window.visualViewport;
+    const width = view?.width ?? window.innerWidth;
+    const height = view?.height ?? window.innerHeight;
+    const x = view?.offsetLeft ?? 0;
+    const y = view?.offsetTop ?? 0;
+    const rect = field.getBoundingClientRect();
+    const placement = panel.dataset.placement;
+    const auto = placement === 'Auto';
+    const above = placement === 'Bottom' || (auto && rect.top - y > y + height - rect.bottom);
+    const w = Math.min(720, width - 12);
+    const max = Math.max(80, auto
+      ? (above ? rect.top - y : y + height - rect.bottom) - 12
+      : height * 0.48);
+    panel.style.width = w + 'px';
+    panel.style.maxHeight = Math.min(max, height - 12) + 'px';
+    const h = panel.offsetHeight;
+    const left = auto ? Math.min(Math.max(rect.left, x + 6), x + width - w - 6) : x + (width - w) / 2;
+    const top = auto ? (above ? rect.top - h - 6 : rect.bottom + 6) : (above ? y + height - h - 6 : y + 6);
+    panel.style.left = left + 'px';
+    panel.style.top = Math.max(y + 6, Math.min(top, y + height - h - 6)) + 'px';
+  }
+
+  function close(restore = false) {
+    if (!floating) return;
+    floating.abort();
+    floating = null;
+    commit();
+    if (panel.matches('[popover]') && panel.hidePopover) panel.hidePopover();
+    panel.removeAttribute('popover');
+    panel.removeAttribute('data-open');
+    panel.removeAttribute('style');
+    if (restore && eligible(field)) {
+      restoring = true;
+      field.focus({ preventScroll: true });
+      restoring = false;
+    }
+  }
+
+  function show() {
+    if (panel.dataset.placement === 'Inline') return close();
+    if (!floating) {
+      floating = new AbortController();
+      const opts = { signal: floating.signal };
+      panel.setAttribute('data-open', '');
+      if (panel.showPopover) {
+        panel.setAttribute('popover', 'manual');
+        panel.showPopover();
+      }
+      window.addEventListener('resize', position, opts);
+      window.visualViewport?.addEventListener('resize', position, opts);
+      window.visualViewport?.addEventListener('scroll', position, opts);
+      document.addEventListener('scroll', position, { ...opts, capture: true });
+      const outside = e => {
+        if (!panel.contains(e.target) && !eligible(e.target)) close();
+      };
+      document.addEventListener('pointerdown', outside, { ...opts, capture: true });
+      document.addEventListener('focusin', outside, opts);
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        close(true);
+      }, { ...opts, capture: true });
+    }
+    position();
+    const rect = field.getBoundingClientRect();
+    const box = panel.getBoundingClientRect();
+    if (rect.bottom > box.top && rect.top < box.bottom) field.scrollIntoView({ block: 'center' });
+  }
+
+  function commit() {
+    if (!dirty || !eligible(field)) return;
+    dirty = false;
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function eligible(el) {
+    return el?.matches('textarea,input') && el.closest(scope) === root &&
+      !el.matches(':disabled,[readonly]') && !el.closest('[inert],[hidden],[data-vk-ignore]') &&
+      (el.tagName === 'TEXTAREA' || ['text', 'password', 'search', 'email', 'tel', 'url'].includes(el.type)) &&
+      el.getClientRects().length > 0;
+  }
+
+  let shift = false;
+  let symbols = false;
+
+  function resolve(key) {
+    const data = key.dataset;
+    if (symbols && data.vkSymbol) return data.vkSymbol;
+    return shift && data.vkShift ? data.vkShift : data.vkText;
+  }
+
+  function modifiers(nextShift, nextSymbols) {
+    shift = nextShift;
+    symbols = nextSymbols;
+    for (const key of panel.querySelectorAll('[data-vk-action]')) {
+      const action = key.dataset.vkAction;
+      if (action === 'Character') {
+        key.dataset.baseLabel ??= key.textContent;
+        const text = resolve(key);
+        if (key.dataset.baseLabel === key.dataset.vkText) {
+          key.textContent = text;
+          key.dataset.baseAria ??= key.getAttribute('aria-label');
+          if (key.dataset.baseAria === key.dataset.vkText) key.setAttribute('aria-label', text);
+        }
+      } else if (action === 'Shift' || action === 'Symbols') {
+        const active = action === 'Shift' ? shift : symbols;
+        key.setAttribute('aria-pressed', String(active));
+        key.classList.toggle('omni-vkb-key-active', active);
+      }
+    }
+  }
+
+  function press(e) {
+    const key = e.target.closest('[data-vk-action]');
+    if (!key || key.disabled) return;
+    if (key.dataset.vkAction === 'Close') return close(true);
+    if (!hadTarget && !field && panel.dataset.placement === 'Inline') {
+      activate(Array.from(root.querySelectorAll('input,textarea')).find(eligible));
+    }
+    if (!eligible(field)) return;
+    if (e.detail && document.activeElement !== field) {
+      const target = field;
+      target.focus({ preventScroll: true });
+      if (field !== target || document.activeElement !== target) return;
+    }
+    if (key.dataset.vkAction === 'Enter') {
+      if (field.tagName === 'TEXTAREA') {
+        dirty = edit(field, '\n', 'Enter') || dirty;
+      } else {
+        if (field.classList.contains('omni-numeric-input')) dirty = false;
+        else commit();
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
+      }
+      return;
+    }
+    const action = key.dataset.vkAction;
+    if (action === 'Shift') return modifiers(!shift, symbols);
+    if (action === 'Symbols') return modifiers(shift, !symbols);
+    if (action === 'Character') {
+      dirty = edit(field, resolve(key), action) || dirty;
+      if (shift) modifiers(false, symbols);
+    } else if (action === 'Space') {
+      dirty = edit(field, ' ', action) || dirty;
+    } else if (action === 'Backspace' || action === 'Clear') {
+      dirty = edit(field, '', action) || dirty;
+    }
+  }
+
+  function activate(el) {
+    if (restoring || !eligible(el)) return;
+    const mode = ['numeric', 'decimal'].includes(el.inputMode) ? el.inputMode : 'text';
+    const selected = panel.querySelector('[data-vk-pad="' + mode + '"]') || panel.querySelector('[data-vk-pad="text"]');
+    for (const pad of panel.querySelectorAll('[data-vk-pad]')) pad.hidden = pad !== selected;
+    if (field !== el && (shift || symbols)) modifiers(false, false);
+    if (field !== el) {
+      commit();
+      dirty = false;
+      field = el;
+      hadTarget = true;
+    }
+    show();
+  }
+
+  root.addEventListener('change', e => {
+    if (e.target === field) dirty = false;
+  }, options);
+  root.addEventListener('focusout', e => {
+    if (e.target === field) commit();
+  }, options);
+  root.addEventListener('click', e => activate(e.target), options);
+  root.addEventListener('focusin', e => activate(e.target), options);
+  panel.addEventListener('click', press, options);
+  panel.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) e.preventDefault();
+  }, options);
+  const observer = new MutationObserver(records => {
+    if ((shift || symbols) && records.some(record =>
+      Array.from(record.removedNodes).some(node => node.classList?.contains('omni-vkb')))) {
+      modifiers(false, false);
+    }
+    if (field && !eligible(field)) {
+      close();
+      field = null;
+      dirty = false;
+    } else if (field && (floating || field === document.activeElement)) {
+      activate(field);
+    }
+  });
+  observer.observe(root, {
+    subtree: true, childList: true, attributes: true,
+    attributeFilter: ['disabled', 'readonly', 'inputmode', 'data-placement']
+  });
+  activate(document.activeElement);
+  return {
+    dispose() {
+      observer.disconnect();
+      listeners.abort();
+      dirty = false;
+      close();
+      field = null;
+    }
+  };
+}

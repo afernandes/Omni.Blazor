@@ -12,6 +12,10 @@ public static class VirtualKeyboardLayouts
     {
         VirtualKeyboardType.Numeric => Numeric(),
         VirtualKeyboardType.Email => Email(),
+        VirtualKeyboardType.Decimal => DecimalPad(),
+        VirtualKeyboardType.Qwertz => Qwertz(),
+        VirtualKeyboardType.Azerty => Azerty(),
+        VirtualKeyboardType.Combined => Combined(),
         _ => Standard()
     };
 
@@ -127,6 +131,70 @@ public static class VirtualKeyboardLayouts
             }
         ]
     };
+
+    /// <summary>Decimal pad using the requested separator or the current culture.</summary>
+    public static VirtualKeyboardLayout DecimalPad(string? separator = null) => new()
+    {
+        Name = "Decimal",
+        Rows =
+        [
+            Row("1", "2", "3"),
+            Row("4", "5", "6"),
+            Row("7", "8", "9"),
+            new VirtualKeyboardRow
+            {
+                Keys =
+                [
+                    Char(separator ?? System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator),
+                    Char("0"),
+                    new() { Kind = VirtualKeyboardKeyKind.Backspace }
+                ]
+            }
+        ]
+    };
+
+    /// <summary>QWERTZ letter arrangement with the standard symbol layer.</summary>
+    public static VirtualKeyboardLayout Qwertz() => Alphabet("QWERTZ", "qwertzuiop", "asdfghjklö", "yxcvbnm");
+
+    /// <summary>AZERTY letter arrangement with the standard symbol layer.</summary>
+    public static VirtualKeyboardLayout Azerty() => Alphabet("AZERTY", "azertyuiop", "qsdfghjklm", "wxcvbn,");
+
+    /// <summary>Standard keyboard and a decimal keypad sharing one binding.</summary>
+    public static VirtualKeyboardLayout Combined(string? separator = null)
+    {
+        var standard = Standard();
+        return new VirtualKeyboardLayout
+        {
+            Name = "Combined",
+            HasNumberPad = true,
+            Rows = [.. standard.Rows, .. DecimalPad(separator).Rows],
+            ShiftMap = standard.ShiftMap,
+            SymbolsMap = standard.SymbolsMap
+        };
+    }
+
+    private static VirtualKeyboardLayout Alphabet(string name, string top, string middle, string bottom)
+    {
+        var standard = Standard();
+        var modifiers = standard.Rows[3].Keys;
+        return new VirtualKeyboardLayout
+        {
+            Name = name,
+            Rows =
+            [
+                standard.Rows[0],
+                Row(top.Select(ch => ch.ToString()).ToArray()),
+                Row(middle.Select(ch => ch.ToString()).ToArray()),
+                new VirtualKeyboardRow
+                {
+                    Keys = [modifiers[0], .. bottom.Select(ch => Char(ch.ToString())), modifiers[^1]]
+                },
+                standard.Rows[4]
+            ],
+            ShiftMap = standard.ShiftMap,
+            SymbolsMap = standard.SymbolsMap
+        };
+    }
 
     private static VirtualKeyboardRow Row(params string[] characters) =>
         new() { Keys = [.. characters.Select(Char)] };

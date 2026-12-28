@@ -2,7 +2,9 @@
 import { invokeApi } from './omni-module.js';
 import { createMention, destroyMention, setMentionOpen, replaceMention } from './omni-mention.js';
 
-const ns = {};
+import { mountVirtualKeyboard } from './omni-virtual-keyboard.js';
+
+const ns = { mountVirtualKeyboard };
 ns.mentionInputCreate = createMention;
 ns.mentionInputDestroy = destroyMention;
 ns.mentionInputSetOpen = setMentionOpen;

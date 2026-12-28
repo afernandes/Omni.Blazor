@@ -355,4 +355,82 @@ public class OmniVirtualKeyboardTests : TestContextBase
 
         Assert.Equal(afterFirstRender + 1, cut.Instance._layoutRecomputeCount);
     }
+
+    [Fact]
+    public void PressAsync_DirectBinding_WritesWithoutInteropOrFocus()
+    {
+        string? value = null;
+        var cut = RenderKeyboard(p => p.Add(c => c.ValueChanged,
+            EventCallback.Factory.Create<string?>(this, text => value = text)));
+
+        Key(cut, "a").Click();
+
+        Assert.Equal("a", value);
+        Assert.Empty(JSInterop.Invocations);
+    }
+
+    [Theory]
+    [InlineData(".com", 4, false)]
+    [InlineData(".com", 5, true)]
+    [InlineData("a", 1, false)]
+    [InlineData("a", 2, true)]
+    public void OnKeyPress_LengthLimit_DistinguishesAttemptFromEdit(string text, int limit, bool accepted)
+    {
+        var events = new List<VirtualKeyboardKeyEventArgs>();
+        var cut = RenderKeyboard(p => p
+            .Add(c => c.Type, VirtualKeyboardType.Email)
+            .Add(c => c.MaxLength, limit)
+            .Add(c => c.OnKeyPress, EventCallback.Factory.Create<VirtualKeyboardKeyEventArgs>(this, events.Add)), "x");
+
+        Key(cut, text).Click();
+
+        var pressed = Assert.Single(events);
+        Assert.Equal(text, pressed.Text);
+        Assert.Equal(accepted, pressed.ValueChanged);
+        Assert.Equal(accepted ? "x" + text : "x", cut.Instance.Value);
+    }
+
+    [Theory]
+    [InlineData(",")]
+    [InlineData(".")]
+    public void DecimalPad_Separator_InsertsLiteralAndPreservesPinLayout(string separator)
+    {
+        var cut = RenderKeyboard(p => p.Add(c => c.Layout, VirtualKeyboardLayouts.DecimalPad(separator)), "1");
+        Key(cut, separator).Click();
+        Assert.Equal("1" + separator, cut.Instance.Value);
+        Assert.DoesNotContain(VirtualKeyboardLayouts.Numeric().Rows.SelectMany(r => r.Keys), k => k.Text == separator);
+    }
+
+    [Theory]
+    [InlineData(VirtualKeyboardType.Qwertz, "qwertzuiop")]
+    [InlineData(VirtualKeyboardType.Azerty, "azertyuiop")]
+    public void Layout_International_UsesExpectedTopRow(VirtualKeyboardType type, string letters)
+    {
+        var cut = RenderKeyboard(p => p.Add(c => c.Type, type));
+        Assert.Equal(letters, cut.FindAll(".omni-vkb-row")[1].TextContent.Trim().Replace(" ", "").Replace("\n", "").Replace("\r", ""));
+    }
+
+    [Fact]
+    public void Combined_ShiftActive_NumericPadStillWritesDigits()
+    {
+        var cut = RenderKeyboard(p => p.Add(c => c.Type, VirtualKeyboardType.Combined));
+        Key(cut, "⇧").Click();
+        cut.FindAll(".omni-vkb-row")[5].QuerySelector("button")!.Click();
+        Assert.Equal("1", cut.Instance.Value);
+    }
+
+    [Fact]
+    public void DecimalPad_CultureChanges_UpdatesSeparatorWithoutChangingBinding()
+    {
+        var cut = Render<OmniCultureScope>(p => p
+            .Add(c => c.Culture, CultureInfo.GetCultureInfo("pt-BR"))
+            .AddChildContent<OmniVirtualKeyboard>(keyboard => keyboard
+                .Add(c => c.Type, VirtualKeyboardType.Decimal)
+                .Add(c => c.Value, "12")));
+
+        Assert.Equal(",", cut.FindAll(".omni-vkb-row")[3].QuerySelector("button")!.TextContent);
+        cut.Render(p => p.Add(c => c.Culture, CultureInfo.GetCultureInfo("en-US")));
+        Assert.Equal(".", cut.FindAll(".omni-vkb-row")[3].QuerySelector("button")!.TextContent);
+        Assert.Equal("12", cut.FindComponent<OmniVirtualKeyboard>().Instance.Value);
+    }
 }
