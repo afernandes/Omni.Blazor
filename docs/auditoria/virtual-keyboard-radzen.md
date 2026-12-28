@@ -157,3 +157,42 @@ Os ouvintes ficaram estáveis. A alta de 772 nós na última amostra A não se r
 ### Regressões locais
 
 Os seis cenários de `VirtualKeyboardIntegrationBrowserTests` passaram em Server com Chromium, Firefox e WebKit e em WebAssembly com Chromium e Firefox. São 30 combinações, com toque e rotação simulados. No Chromium Server, os 21 cenários anteriores também passaram em uma execução separada. A suíte `Omni.Blazor.Tests` passou com 3.365 testes. A verificação de formato dos arquivos C# modificados terminou com código zero e avisos de carregamento do workspace.
+
+## VK23 a VK28 — leitura no PDV e comparação atualizada
+
+A matriz abaixo atualiza a comparação inicial. A referência externa é o [código do RadzenVirtualKeyboard no commit 71285b2](https://github.com/radzenhq/radzen-blazor/blob/71285b2ca27f72fcd9a993793c367e5a69c39233/Radzen.Blazor/RadzenVirtualKeyboard.razor.cs). A avaliação do Radzen foi por leitura do código público. Os testes de navegador desta rodada executaram o Omni.
+
+| Necessidade | Radzen consultado | Omni após VK27 |
+| --- | --- | --- |
+| Digitar em diferentes campos | O componente delimita os campos com ChildContent. | OmniVirtualKeyboardScope atende campos em seu conteúdo. OmniVirtualKeyboard também aceita vínculo direto a uma string. |
+| Escolher a disposição | Há teclados alfanumérico, numérico e combinado, com layouts personalizados. | Standard, Numeric, Email, Decimal, Qwertz, Azerty, Combined, Barcode e Quantity. Layout tem precedência sobre Type. |
+| Separador decimal | DecimalSeparator no componente. | Decimal e Quantity seguem a cultura. A fábrica Quantity aceita um separador explícito. |
+| Acessibilidade | A API expõe nomes individuais para teclas de comando. | OmniTexts centraliza a tradução. Layouts próprios aceitam AriaLabel por tecla. Os comandos do escopo não expõem todos os mesmos parâmetros individuais. |
+| Leitura no PDV | A API examinada oferece layouts genéricos e personalização. | Barcode preserva a entrada como texto e adiciona atalhos de zeros. O exemplo confirma por Enter e mantém o foco. |
+
+A diferença mais relevante para avaliar em seguida é a personalização dos nomes acessíveis por instância quando dois teclados na mesma página usam vocabulários diferentes. Antes de criar novos parâmetros, verificar a demanda dos consumidores. A prioridade de homologação é testar o leitor e o teclado nativo nos terminais reais.
+
+### Evidências de VK24 a VK27
+
+Em Server com Chromium, Firefox e WebKit e em WebAssembly com Chromium e Firefox, os [quatro cenários do terminal](../../test/Omni.Blazor.BrowserTests/VirtualKeyboardTerminalBrowserTests.cs) passaram, totalizando 20 combinações.
+
+- VK24 envia dez códigos de treze dígitos por execução, sem intervalo entre os cliques virtuais de cada código. Cada rajada termina com Enter e aguarda a confirmação antes da próxima.
+- VK25 simula um leitor em modo teclado. Repete o mesmo código, inclui texto alfanumérico, ignora Enter vazio e alterna entrada física e correção virtual. O teste não mede o firmware nem o transporte do leitor.
+- VK26 verifica as teclas visíveis da demonstração em 320, 390, 768 e 1024 pixels, nas densidades compacta, confortável e espaçosa. Exige pelo menos 44 × 44 pixels CSS e verifica limites horizontais e conteúdo. Essa medição é específica do terminal numérico.
+- VK27 testa seleção, limite de comprimento e atalhos de dois ou três zeros no navegador. Os testes bUnit também verificam o separador decimal com mudança de cultura e o comportamento de apagar e limpar. Os catálogos foram regenerados.
+
+### VK23 — retenção dos elementos removidos
+
+Use o comando do ensaio prolongado acima. Com mais de dois ciclos, o teste acompanha por referências fracas o escopo do formulário, o campo e o painel. O relatório identifica grupos que sobreviveram à primeira coleta em `survivors` e à segunda coleta em `afterPaint`. Os índices começam em 1 a cada janela de amostragem. Após duas chamadas de requestAnimationFrame e uma nova coleta, o teste exige que nenhum grupo observado permaneça vivo.
+
+Em 100 ciclos, o último grupo da janela final ainda estava vivo na coleta imediata. Após a segunda coleta não havia sobreviventes em nenhuma das três amostras, com 3.749 nós DOM e 86 ouvintes nas três. O heap JS foi de 4.428.276 a 4.842.772 bytes. A evidência é compatível com retenção temporária e não exclui retenção em outros objetos ou no circuito .NET.
+
+| Ciclo | Grupos vivos imediatamente | Após duas atualizações e nova coleta | Nós DOM | Ouvintes | Heap JS em bytes |
+| --- | --- | --- | --- | --- | --- |
+| 10 | 0 | 0 | 3.749 | 86 | 4.429.828 |
+| 250 | 0 | 0 | 3.749 | 86 | 5.040.676 |
+| 500 | 1 | 0 | 3.749 | 86 | 5.088.784 |
+
+A repetição de 500 ciclos em Chromium Server terminou em 2 min 27 s. A mediana do foco até a confirmação do primeiro caractere foi 67,6 ms e o p95 foi 118,1 ms. O grupo observado imediatamente no ciclo 500 correspondia ao último atendimento. O crescimento do heap nos últimos 250 ciclos foi de 48.108 bytes. Mantivemos o descarte atual e acrescentamos a regressão de retenção no modo prolongado.
+
+A suíte local da biblioteca passou com 3.367 testes. Os 31 testes de teclado passaram em Chromium Server, incluindo os quatro novos cenários do terminal. As verificações de localização, tokens e espaços em branco passaram. O formatador emitiu um aviso de carregamento do workspace.

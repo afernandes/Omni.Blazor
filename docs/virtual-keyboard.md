@@ -75,3 +75,34 @@ Para um terminal com espaço reservado, prefira `Inline`. Em telas pequenas, `Bo
 A tecla de confirmação conclui a entrada conforme o campo. Mantenha uma ação explícita para gravar o formulário e outra para autorizar a operação comercial. Não use este teclado para PIN de pagamento. Mantenha a captura no dispositivo de pagamento homologado. Ao encerrar o atendimento, descarte também os dados mantidos em serviços externos ao componente.
 
 Veja o [exemplo executável](../src/Forneria.Demo/Forneria.Demo.Pages/Pages/Showcase/Inputs/VirtualKeyboardIntegration.razor) e os [testes de integração](../test/Omni.Blazor.BrowserTests/VirtualKeyboardIntegrationBrowserTests.cs).
+
+## Leitura de produtos e quantidades
+
+No Showcase, escolha **Abrir terminal**. Digite um identificador como `0012` ou envie a sequência por um leitor em modo teclado com sufixo Enter. O exemplo mantém o foco, registra a última leitura e limpa o campo. Repetir o mesmo identificador é uma nova leitura. Enter sem conteúdo é ignorado. Fechar o terminal descarta a sessão. O exemplo não inclui produtos em uma venda.
+
+| Layout | Aplicação | Teclas |
+| --- | --- | --- |
+| `VirtualKeyboardType.Barcode` | Identificadores com zeros à esquerda | Dígitos, 00, 000, limpar e apagar |
+| `VirtualKeyboardType.Quantity` | Quantidade fracionária | Dígitos, separador decimal da cultura, 00, 000, limpar e apagar |
+
+Para manter o layout comercial ao focar campos numéricos, configure `AutoLayout="false"`. A entrada abaixo usa a cultura do componente. O campo de destino continua responsável por aceitar ou rejeitar o valor informado.
+
+```razor
+<OmniVirtualKeyboardScope Type="VirtualKeyboardType.Quantity"
+                          AutoLayout="false"
+                          Placement="VirtualKeyboardPlacement.Inline">
+    <OmniFormField Label="Quantidade" For="qty">
+        <OmniTextBox InputId="qty" @bind-Value="_quantidadeDigitada" />
+    </OmniFormField>
+</OmniVirtualKeyboardScope>
+```
+
+Declare `private string? _quantidadeDigitada;` no arquivo de código da página. Para forçar um separador apenas neste teclado, passe `Layout="@VirtualKeyboardLayouts.Quantity(",")"` em lugar de `Type`. A fábrica `VirtualKeyboardLayouts.Barcode()` também pode servir de ponto de partida para layouts próprios.
+
+### Verificação no equipamento
+
+1. Com o campo em foco, leia um código com zeros iniciais duas vezes. Confira o conteúdo e o contador de leituras.
+2. Misture digitação física, correção virtual e Enter. Verifique se o sufixo configurado no leitor corresponde ao tratamento de Enter.
+3. Confira os alvos de toque, a rotação e o teclado nativo nas densidades usadas no caixa. Registre o dispositivo, o navegador e o modo de emulação do leitor.
+
+A simulação de teclas cobre a entrega de eventos no navegador. Velocidade do firmware, conexão USB ou Bluetooth e comportamento do teclado nativo dependem do equipamento.
