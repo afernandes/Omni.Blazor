@@ -530,4 +530,23 @@ public sealed class OmniEntityPickerTests : TestContextBase
         Assert.True(previous.IsCancellationRequested);
         Assert.Same(Produtos[0], cut.Instance.CurrentItem);
     }
+
+    [Theory]
+    [InlineData(false, "Café", "Café")]
+    [InlineData(true, "cafe", "Café")]
+    [InlineData(true, "2", "Pão")]
+    public async Task Search_LocalColumnsSL27_MatchesLabelAndAdditionalFields(bool fields, string query, string expected)
+    {
+        var cut = Render<OmniEntityPicker<Produto, int>>(p => p
+            .Add(c => c.Items, Produtos)
+            .Add(c => c.KeySelector, item => item.Id)
+            .Add(c => c.TextSelector, item => item.Nome)
+            .Add(c => c.SearchOptions, fields ? new OptionSearch<Produto>
+            {
+                Fields = item => [item.Nome, item.Id.ToString()]
+            } : null));
+        cut.Find(".omni-entity-picker-trigger").Click();
+        await cut.Find(".omni-entity-picker-panel input.omni-input").InputAsync(query);
+        cut.WaitForAssertion(() => Assert.Contains(expected, Assert.Single(cut.FindAll("tbody tr")).TextContent));
+    }
 }

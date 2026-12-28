@@ -49,6 +49,11 @@ public partial class SelectPage
     private string? estado;
     private string? region;
     private string? dependentState;
+    private string? gridState;
+    private static readonly OptionSearch<Cidade> GridSearch = new()
+    {
+        Fields = city => [city.Nome, city.Uf, Region(city.Uf)]
+    };
 
     private IEnumerable<Cidade> RegionCities => cidadesTodas.Where(city => Region(city.Uf) == region);
     private string? remoteCode;

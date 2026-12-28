@@ -168,6 +168,23 @@
                 </div>
             </OmniForm>
         </ShowcaseSection>
+        <ShowcaseSection Title="PESQUISA EM COLUNAS"
+                         Description="Pesquise por cidade, UF ou região. O DataGrid devolve a UF da linha escolhida."
+                         Code="@(@"<OmniEntityPicker TItem=""Cidade"" TKey=""string"" Items=""cidadesTodas""
+    SearchOptions=""GridSearch"" KeySelector=""@(c => c.Uf)"" TextSelector=""@(c => c.Nome)"" @bind-Value=""gridState"" />")">
+            <OmniStack Gap="12" data-testid="city-grid">
+                <OmniEntityPicker TItem="Cidade" TKey="string" Items="cidadesTodas" SearchOptions="GridSearch"
+                                  KeySelector="@(c => c.Uf)" TextSelector="@(c => c.Nome)" Title="Pesquisar cidades"
+                                  Placeholder="Escolha no DataGrid" @bind-Value="gridState">
+                    <Columns>
+                        <OmniDataGridColumn TItem="Cidade" Title="Cidade" Property="@(c => c.Nome)" />
+                        <OmniDataGridColumn TItem="Cidade" Title="UF" Property="@(c => c.Uf)" />
+                        <OmniDataGridColumn TItem="Cidade" Title="Região" Property="@(c => Region(c.Uf))" />
+                    </Columns>
+                </OmniEntityPicker>
+                <output aria-live="polite">UF escolhida @(gridState ?? "—")</output>
+            </OmniStack>
+        </ShowcaseSection>
         <ShowcaseSection Title="SELETORES EM CASCATA"
                          Description="Escolha a região e a cidade. Mudar ou limpar a região invalida a cidade anterior."
                          Code="@(@"<OmniLookup TItem=""Cidade"" TValue=""string"" Items=""RegionCities"" CascadeKey=""@region""

@@ -266,4 +266,20 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await list.PressAsync("Enter");
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("100000 · 100000, 000001");
     }
+
+    [Fact]
+    public async Task Search_CityGridSL27_SelectsBySecondaryColumn()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("city-grid");
+        await demo.Locator(".omni-entity-picker-trigger").ClickAsync();
+        var panel = page.Locator(".omni-entity-picker-panel");
+        await panel.Locator("input.omni-input").First.FillAsync("rj");
+        await Assertions.Expect(panel.Locator("tbody tr")).ToHaveCountAsync(1);
+        await panel.GetByText("Rio de Janeiro", new() { Exact = true }).ClickAsync();
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("UF escolhida RJ");
+    }
 }

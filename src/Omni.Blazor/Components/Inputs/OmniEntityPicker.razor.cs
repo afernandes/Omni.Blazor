@@ -116,6 +116,9 @@ public partial class OmniEntityPicker<TItem, TKey>
     [Parameter]
     public bool AllowSearch { get; set; } = true;
 
+    /// <summary>Optional local search across arbitrary fields or displayed column text.</summary>
+    [Parameter] public OptionSearch<TItem>? SearchOptions { get; set; }
+
     /// <summary>Whether the entity grid exposes paging. Default true.</summary>
     [Parameter]
     public bool AllowPaging { get; set; } = true;
