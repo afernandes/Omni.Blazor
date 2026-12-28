@@ -19,3 +19,17 @@
     </OmniVirtualKeyboardScope>
     <output data-vk-stock>@_product | @_batch</output>
 </section>
+
+<section data-testid="vk-form">
+    <OmniVirtualKeyboardScope Placement="VirtualKeyboardPlacement.Bottom">
+        <OmniForm Model="_reference" @ref="_form" OnValidSubmit="@(() => _confirmed = _reference.Code)"
+                  ValidationAsync="CheckAsync" ValidationDelay="150">
+            <OmniFormField For="vk-reference" Label="Referência" Required ValidationFor="@(() => _reference.Code)"
+                           Hint="Use x para testar uma referência indisponível.">
+                <OmniTextBox InputId="vk-reference" @bind-Value="_reference.Code" />
+            </OmniFormField>
+            <OmniButton Text="Validar referência" OnClick="@(_ => _form!.SubmitAsync())" />
+            <output data-confirmed>@_confirmed</output>
+        </OmniForm>
+    </OmniVirtualKeyboardScope>
+</section>

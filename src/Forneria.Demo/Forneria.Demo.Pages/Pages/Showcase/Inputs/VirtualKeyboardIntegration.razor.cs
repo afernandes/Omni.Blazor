@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Components.Forms;
+using Omni.Blazor.Components;
+
 namespace Forneria.Demo.Pages.Pages.Showcase.Inputs;
 
 public partial class VirtualKeyboardIntegration
@@ -13,5 +16,17 @@ public partial class VirtualKeyboardIntegration
     {
         _product = _productEditor?.Draft ?? _product;
         _batch = _batchEditor?.Draft ?? _batch;
+    }
+
+    private readonly KeyboardReference _reference = new();
+    private OmniForm<KeyboardReference>? _form;
+    private string? _confirmed;
+
+    private async Task CheckAsync(EditContext context, ValidationMessageStore messages)
+    {
+        var code = _reference.Code?.Trim();
+        await Task.Yield();
+        if (string.Equals(code, "x", StringComparison.OrdinalIgnoreCase))
+            messages.Add(context.Field(nameof(KeyboardReference.Code)), "Referência indisponível.");
     }
 }

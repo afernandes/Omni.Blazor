@@ -49,4 +49,27 @@ public sealed class VirtualKeyboardIntegrationBrowserTests(BrowserFixture fixtur
         await actions.First.ClickAsync();
         await Expect(result).ToHaveTextAsync("c | d");
     }
+
+    [Fact]
+    public async Task Submit_RequiredThenUnavailable_OnlyConfirmsCorrectedReference()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var form = (await OpenAsync(context)).GetByTestId("vk-form");
+        var submit = form.GetByText("Validar referência");
+        var input = form.Locator("#vk-reference");
+        var result = form.Locator("[data-confirmed]");
+        await submit.ClickAsync();
+        await Expect(form.GetByText("Informe a referência.").First).ToBeVisibleAsync();
+        await input.ClickAsync();
+        await form.Locator("[data-vk-text=x]:visible").ClickAsync();
+        await submit.ClickAsync();
+        await Expect(form.GetByText("Referência indisponível.", new() { Exact = true }).First).ToBeVisibleAsync();
+        await Expect(result).ToBeEmptyAsync();
+        await input.FocusAsync();
+        await input.SelectTextAsync();
+        await form.Locator("[data-vk-text=a]:visible").ClickAsync();
+        await submit.ClickAsync();
+        await Expect(result).ToHaveTextAsync("a");
+        await Expect(form.GetByText("Referência indisponível.", new() { Exact = true })).ToHaveCountAsync(0);
+    }
 }
