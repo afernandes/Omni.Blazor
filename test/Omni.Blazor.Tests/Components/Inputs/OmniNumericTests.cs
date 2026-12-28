@@ -269,4 +269,41 @@ public class OmniNumericTests : TestContextBase
 
         Assert.Equal("num1", cut.Find("div.omni-numeric").GetAttribute("data-testid"));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Change_FractionalInteger_RejectsInsteadOfRounding(bool immediate)
+    {
+        var changes = new List<int>();
+        var cut = Render<OmniNumeric<int>>(p => p.Add(c => c.Value, 5)
+            .Add(c => c.Immediate, immediate).Add(c => c.ValueChanged, changes.Add));
+        cut.Find("input").Change("15e-1");
+        Assert.Empty(changes);
+        Assert.Equal(5, cut.Instance.Value);
+    }
+
+    [Theory]
+    [InlineData("ArrowUp", 100, 0)]
+    [InlineData("ArrowDown", 0, 100)]
+    public void StepAsync_FractionalWrap_StaysInsideBounds(string key, int cents, int expected)
+    {
+        var cut = Render<OmniNumeric<decimal>>(p => p.Add(c => c.Value, cents / 100m)
+            .Add(c => c.Min, 0m).Add(c => c.Max, 1m).Add(c => c.Step, 0.25m).Add(c => c.Wrap, true));
+        cut.Find("input").KeyDown(key);
+        Assert.Equal(expected / 100m, cut.Instance.Value);
+    }
+
+    [Theory]
+    [InlineData(1005, 100)]
+    [InlineData(1015, 102)]
+    [InlineData(-1005, -100)]
+    public void Render_Midpoint_RoundsDisplayToEvenWithoutMutatingModel(int mills, int cents)
+    {
+        var cut = Render<OmniNumeric<decimal>>(p => p.Add(c => c.Value, mills / 1000m)
+            .Add(c => c.Decimals, 2).Add(c => c.Prefix, "R$"));
+        var display = cut.Find("input").GetAttribute("value")!;
+        Assert.Equal(cents / 100m, decimal.Parse(display.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(mills / 1000m, cut.Instance.Value);
+    }
 }
