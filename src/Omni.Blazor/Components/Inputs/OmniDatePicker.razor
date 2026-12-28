@@ -8,7 +8,7 @@
 @using Omni.Blazor.Utilities
 
 @*
-    Date / time picker with calendar popover. Bound to DateOnly?, DateTime? or
+    Date / time picker with calendar popover. Bound to DateOnly?, DateTime?, DateTimeOffset? or
     TimeOnly? (TimeOnly auto-enables TimeOnly mode).
 
     Features added vs the original (mirrored from Radzen):
@@ -139,7 +139,10 @@ else
     [Parameter] public ComponentSize Size { get; set; } = ComponentSize.Md;
     /// <summary>Show a clear (×) button when a value is set. Default true.</summary>
     [Parameter] public bool Clearable { get; set; } = true;
-    /// <summary>Date/time format used for display and parsing. Default "dd/MM/yyyy" (adapts when ShowTime is on).</summary>
+    /// <summary>Optional time zone for DateTimeOffset values. Rejects skipped local times and requires an explicit offset for ambiguous times. Without a zone, retains the bound offset or uses UTC for new values.</summary>
+    [Parameter] public TimeZoneInfo? TimeZone { get; set; }
+
+    /// <summary>Exact display and input format. Defaults to the culture's short date and the configured clock. DateTimeOffset includes an offset by default.</summary>
     [Parameter] public string? DateFormat { get; set; }
 
     /// <summary>Earliest selectable date; earlier days are disabled.</summary>
@@ -206,6 +209,10 @@ else
     public OmniDatePicker()
     {
         _dotnetRef = DotNetObjectReference.Create(this);
+        RegisterParameter<(TimeZoneInfo? Zone, TimeSpan? Offset)>("DisplayZone")
+            .WithParameter(() => (TimeZone, Value is DateTimeOffset instant ? instant.Offset : (TimeSpan?)null))
+            .WithChangeHandler(SyncEditor)
+            .Attach();
         RegisterParameter<(string Format, CultureInfo Culture, string Clock)>("DisplayFormat")
             .WithParameter(() => (ResolvedDateFormat, FormattingCulture, HourFormat))
             .WithChangeHandler(() => { _textValue = FormatValue(Value); })
@@ -218,14 +225,12 @@ else
 
     private void RecomputeFromValue()
     {
-        _selected = ToDateOnly(Value);
-        _time     = ToTimeOnly(Value) ?? _time;
-        _textValue = FormatValue(Value);
+        SyncEditor();
         RecomputeCount++;
     }
 
     private bool IsTimeOnlyMode => ShowTimeOnly || IsTimeOnlyType;
-    private bool EffectiveShowTime => ShowTime || IsTimeOnlyMode || IsDateTimeType;
+    private bool EffectiveShowTime => ShowTime || IsTimeOnlyMode || IsDateTimeType || IsOffsetType;
     private string PopoverId => $"{_id}-popover";
 
     private string TriggerIcon => IsTimeOnlyMode ? "clock" : "calendar";
@@ -288,8 +293,10 @@ else
             }
             if (EffectiveShowTime)
             {
-                if (HourFormat == "12") return ShowSeconds ? $"{shortDate} hh:mm:ss tt" : $"{shortDate} hh:mm tt";
-                return ShowSeconds ? $"{shortDate} HH:mm:ss" : $"{shortDate} HH:mm";
+                var clock = HourFormat == "12"
+                    ? (ShowSeconds ? "hh:mm:ss tt" : "hh:mm tt")
+                    : (ShowSeconds ? "HH:mm:ss" : "HH:mm");
+                return $"{shortDate} {clock}" + (IsOffsetType ? " zzz" : "");
             }
             return shortDate;
         }
@@ -303,6 +310,7 @@ else
         if (IsTimeOnlyMode && value is TimeOnly t) return t.ToString(fmt, ci);
         if (value is DateOnly d)  return d.ToString(fmt, ci);
         if (value is DateTime dt) return dt.ToString(fmt, ci);
+        if (value is DateTimeOffset instant) return InDisplayZone(instant).ToString(fmt, ci);
         return value.ToString() ?? "";
     }
 
@@ -322,39 +330,17 @@ else
         return null;
     }
 
-    /// <summary>Build the bound value from current _selected and _time according to TValue.</summary>
-    private TValue? BuildValue(DateTimeKind? inputKind = null)
-    {
-        var t = UnderlyingType;
-        if (t == typeof(DateOnly))  return _selected.HasValue ? (TValue)(object)_selected.Value : default;
-        if (t == typeof(TimeOnly))  return (TValue)(object)_time;
-        if (t == typeof(DateTime))
-        {
-            if (!_selected.HasValue && !IsTimeOnlyMode) return default;
-            var d  = _selected ?? DateOnly.FromDateTime(DateTime.Today);
-            var kind = inputKind ?? (Value is DateTime current ? current.Kind : DateTimeKind.Unspecified);
-            return (TValue)(object)d.ToDateTime(EffectiveShowTime ? _time : TimeOnly.MinValue, kind);
-        }
-        return default;
-    }
-
     private async Task OnDateSelected(DateOnly date)
     {
         _selected = date;
         // When ShowTime is on, DON'T auto-close — user may still want to set the time.
         // When it's off, picking a date commits and closes.
-        await SetValueAsync(BuildValue());
+        await PublishEditorAsync();
         _textValue = FormatValue(Value);
         if (!EffectiveShowTime && !Inline)
         {
             await CloseAndFocusAsync();
         }
-    }
-
-    private async Task OnTimeChangedAsync()
-    {
-        await SetValueAsync(BuildValue());
-        _textValue = FormatValue(Value);
     }
 
     private async Task ClearAsync()
@@ -464,7 +450,7 @@ else
     private async Task OnTimeUpdatedAsync(TimeOnly newTime)
     {
         _time = newTime;
-        await SetValueAsync(BuildValue());
+        await PublishEditorAsync();
         _textValue = FormatValue(Value);
     }
 }

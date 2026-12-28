@@ -56,6 +56,16 @@ public partial class OmniDatePicker<TValue>
         _textValue = textValue ?? "";
         if (TryParseUserInput(_textValue, out var parsed))
         {
+            if (parsed is DateTimeOffset instant)
+            {
+                var local = InDisplayZone(instant);
+                var selected = DateOnly.FromDateTime(local.DateTime);
+                if (DateSelectionRules.IsBlocked(selected, MinDate, MaxDate, DisableWeekends, DisabledDates, DateRender))
+                    return Task.CompletedTask;
+                _selected = selected;
+                _time = TimeOnly.FromDateTime(local.DateTime);
+                return SetValueAsync((TValue)(object)local);
+            }
             if (parsed is DateTime dt)
             {
                 var day = DateOnly.FromDateTime(dt);
@@ -72,7 +82,7 @@ public partial class OmniDatePicker<TValue>
             }
             var kind = parsed is DateTime { Kind: not DateTimeKind.Unspecified } timestamp
                 ? timestamp.Kind : (DateTimeKind?)null;
-            return SetValueAsync(BuildValue(kind));
+            return PublishEditorAsync(kind);
         }
         return Task.CompletedTask;
     }
@@ -104,6 +114,21 @@ public partial class OmniDatePicker<TValue>
             parsed = date.ToDateTime(TimeOnly.MinValue);
             return true;
         }
+        if (IsOffsetType)
+        {
+            // RoundtripKind distinguishes a bare wall time from an explicit offset.
+            if (!DateTime.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.RoundtripKind, out var wall))
+                return false;
+            if (wall.Kind == DateTimeKind.Unspecified)
+            {
+                parsed = wall;
+                return true;
+            }
+            if (!DateTimeOffset.TryParseExact(text, ResolvedDateFormat, ci, DateTimeStyles.None, out var instant))
+                return false;
+            parsed = instant;
+            return true;
+        }
         // Convert an explicit offset before validating the calendar day. A bare
         // wall time stays unspecified and inherits the bound value's kind.
         var styles = Value is DateTime { Kind: DateTimeKind.Local }
@@ -120,5 +145,56 @@ public partial class OmniDatePicker<TValue>
         _restoringInputFocus = false;
         _textValue = FormatValue(Value);
         return Task.CompletedTask;
+    }
+
+    private static bool IsOffsetType => UnderlyingType == typeof(DateTimeOffset);
+
+    private DateTimeOffset InDisplayZone(DateTimeOffset value) =>
+        TimeZone is null ? value : TimeZoneInfo.ConvertTime(value, TimeZone);
+
+    private void SyncEditor()
+    {
+        if (Value is DateTimeOffset instant)
+        {
+            var local = InDisplayZone(instant).DateTime;
+            _selected = DateOnly.FromDateTime(local);
+            _time = TimeOnly.FromDateTime(local);
+        }
+        else
+        {
+            _selected = ToDateOnly(Value);
+            _time = ToTimeOnly(Value) ?? TimeOnly.MinValue;
+        }
+        _textValue = FormatValue(Value);
+    }
+
+    private Task PublishEditorAsync(DateTimeKind? inputKind = null)
+    {
+        if (Disabled || ReadOnly) return Task.CompletedTask;
+        if (IsTimeOnlyType) return SetValueAsync((TValue)(object)_time);
+        if (_selected is null && !IsTimeOnlyMode) return Task.CompletedTask;
+        var day = _selected ?? DateOnly.FromDateTime(InDisplayZone(DateTimeOffset.UtcNow).DateTime);
+        if (IsDateOnlyType) return SetValueAsync((TValue)(object)day);
+        if (IsDateTimeType)
+        {
+            var kind = inputKind ?? (Value is DateTime current ? current.Kind : DateTimeKind.Unspecified);
+            return SetValueAsync((TValue)(object)day.ToDateTime(_time, kind));
+        }
+        if (!IsOffsetType) return Task.CompletedTask;
+
+        var wall = day.ToDateTime(_time);
+        if (TimeZone is not null && (TimeZone.IsInvalidTime(wall) || TimeZone.IsAmbiguousTime(wall)))
+        {
+            SyncEditor();
+            return Task.CompletedTask;
+        }
+        var offset = TimeZone?.GetUtcOffset(wall) ?? (Value is DateTimeOffset prior ? prior.Offset : TimeSpan.Zero);
+        var ticks = wall.Ticks - offset.Ticks;
+        if (ticks < DateTime.MinValue.Ticks || ticks > DateTime.MaxValue.Ticks)
+        {
+            SyncEditor();
+            return Task.CompletedTask;
+        }
+        return SetValueAsync((TValue)(object)new DateTimeOffset(wall, offset));
     }
 }

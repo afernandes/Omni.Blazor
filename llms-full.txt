@@ -2171,7 +2171,7 @@ _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inpu
 
 Parameters:
 - `Clearable`: bool — Show a clear (×) button when a value is set. Default true.
-- `DateFormat`: string — Date/time format used for display and parsing. Default "dd/MM/yyyy" (adapts when ShowTime is on).
+- `DateFormat`: string — Exact display and input format. Defaults to the culture's short date and the configured clock. DateTimeOffset includes an offset by default.
 - `DateRender`: Action<DateRenderEventArgs> — Per-day render hook (holidays, special markers, tooltips, ad-hoc disabling).
 - `DisableWeekends`: bool — Disable Saturdays and Sundays. Default false.
 - `DisabledDates`: Func<DateOnly, bool> — Predicate returning true to disable a specific day. Default null (none disabled).
@@ -2190,6 +2190,7 @@ Parameters:
 - `ShowTimeOnly`: bool — Hide the calendar — picker shows time only. Auto-true when TValue is TimeOnly.
 - `ShowWeekNumbers`: bool — Show the ISO 8601 week number column.
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} — Visual size of the input. Default Md.
+- `TimeZone`: TimeZoneInfo — Optional time zone for DateTimeOffset values. Rejects skipped local times and requires an explicit offset for ambiguous times. Without a zone, retains the bound offset or uses UTC for new values.
 Slots:
 - `Footer`: RenderFragment — Slot rendered below the day grid (e.g. a "Hoje" button).
 

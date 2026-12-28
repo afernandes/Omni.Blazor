@@ -157,4 +157,61 @@ public class DateEntryTests : TestContextBase
         cut.Find("input").Input("custom");
         Assert.Equal(new DateOnly(2028, 2, 29), cut.Instance.Value);
     }
+
+    [Theory]
+    [InlineData("2026-03-08 02:30")]
+    [InlineData("2026-11-01 01:30")]
+    public void Input_DaylightTransitionWithoutOffset_RejectsMissingOrRepeatedHour(string text)
+    {
+        var cut = Render<OmniDatePicker<DateTimeOffset?>>(p => p
+            .Add(c => c.TimeZone, TimeZoneInfo.FindSystemTimeZoneById("America/New_York"))
+            .Add(c => c.DateFormat, "yyyy-MM-dd HH:mm"));
+        cut.Find("input").Input(text);
+        Assert.Null(cut.Instance.Value);
+        cut.Find("input").Input("2026-03-08 03:30");
+        Assert.Equal(new DateTimeOffset(2026, 3, 8, 7, 30, 0, TimeSpan.Zero), cut.Instance.Value);
+    }
+
+    [Fact]
+    public void Input_RepeatedHourWithOffset_PreservesBothInstants()
+    {
+        var values = new List<DateTimeOffset?>();
+        var cut = Render<OmniDatePicker<DateTimeOffset?>>(p => p
+            .Add(c => c.TimeZone, TimeZoneInfo.FindSystemTimeZoneById("America/New_York"))
+            .Add(c => c.DateFormat, "yyyy-MM-dd HH:mm zzz")
+            .Add(c => c.ValueChanged, values.Add));
+        cut.Find("input").Input("2026-11-01 01:30 -04:00");
+        cut.Find("input").Input("2026-11-01 01:30 -05:00");
+        Assert.Equal(2, values.Count);
+        Assert.Equal(TimeSpan.FromHours(1), values[1] - values[0]);
+        Assert.Equal(TimeSpan.FromHours(-5), values[1]?.Offset);
+    }
+
+    [Fact]
+    public void Input_ZoneChangeAcrossMidnight_AppliesLimitsToDisplayedDay()
+    {
+        var cut = Render<OmniDatePicker<DateTimeOffset?>>(p => p
+            .Add(c => c.DateFormat, "yyyy-MM-dd HH:mm zzz")
+            .Add(c => c.TimeZone, TimeZoneInfo.Utc)
+            .Add(c => c.MaxDate, new DateOnly(2026, 12, 31)));
+        cut.Find("input").Input("2026-12-31 23:30 -03:00");
+        Assert.Null(cut.Instance.Value);
+        cut.Find("input").Input("2026-12-31 20:30 -03:00");
+        cut.Find("input").Blur();
+        Assert.Equal("2026-12-31 23:30 +00:00", cut.Find("input").GetAttribute("value"));
+        cut.Render(p => p.Add(c => c.TimeZone, TimeZoneInfo.FindSystemTimeZoneById("America/New_York")));
+        Assert.Equal("2026-12-31 18:30 -05:00", cut.Find("input").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void Input_WallTimeWithoutZone_PreservesOffsetAndRejectsUtcUnderflow()
+    {
+        var cut = Render<OmniDatePicker<DateTimeOffset?>>(p => p
+            .Add(c => c.Value, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(3)))
+            .Add(c => c.DateFormat, "yyyy-MM-dd HH:mm"));
+        cut.Find("input").Input("2026-01-02 16:00");
+        Assert.Equal(TimeSpan.FromHours(3), cut.Instance.Value?.Offset);
+        cut.Find("input").Input("0001-01-01 00:00");
+        Assert.Equal(2026, cut.Instance.Value?.Year);
+    }
 }

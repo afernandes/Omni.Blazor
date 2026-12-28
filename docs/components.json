@@ -16912,7 +16912,7 @@
           "kind": "parameter",
           "type": "string",
           "required": false,
-          "summary": "Date/time format used for display and parsing. Default \"dd/MM/yyyy\" (adapts when ShowTime is on)."
+          "summary": "Exact display and input format. Defaults to the culture's short date and the configured clock. DateTimeOffset includes an offset by default."
         },
         {
           "name": "DateRender",
@@ -17087,6 +17087,13 @@
           ],
           "required": false,
           "summary": "Visual size of the input. Default Md."
+        },
+        {
+          "name": "TimeZone",
+          "kind": "parameter",
+          "type": "TimeZoneInfo",
+          "required": false,
+          "summary": "Optional time zone for DateTimeOffset values. Rejects skipped local times and requires an explicit offset for ambiguous times. Without a zone, retains the bound offset or uses UTC for new values."
         },
         {
           "name": "Attributes",
