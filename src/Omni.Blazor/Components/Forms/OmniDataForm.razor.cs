@@ -466,7 +466,8 @@ public partial class OmniDataForm<
         ArgumentException.ThrowIfNullOrWhiteSpace(propertyPath);
         DataFormResolvedField<TModel>? field = _allResolvedFields.FirstOrDefault(
             field => StringComparer.Ordinal.Equals(field.Metadata.Property, propertyPath));
-        if (field is null || _currentModel is null || !field.IsVisible(_currentModel)) return false;
+        if (field is null || _currentModel is null || Disabled || !field.IsVisible(_currentModel) ||
+            field.Metadata.IsDisabled(_currentModel)) return false;
         string selector = $"#{field.EditorId}";
         await ScrollManager.ScrollIntoViewAsync(selector, ScrollBehavior.Smooth, ScrollBlock.Center);
         await FocusManager.FocusAsync(field.EditorId);
@@ -477,7 +478,7 @@ public partial class OmniDataForm<
     public ValueTask<bool> FocusFieldAsync<TValue>(Expression<Func<TModel, TValue>> property)
         => FocusFieldAsync(GetPropertyPath(property));
 
-    /// <summary>Focuses the first visible generated field with validation messages.</summary>
+    /// <summary>Focuses the first visible, editable generated field with validation messages.</summary>
     public async ValueTask<bool> FocusFirstInvalidAsync()
     {
         if (_currentModel is null || CurrentEditContext is not { } context) return false;
@@ -485,7 +486,8 @@ public partial class OmniDataForm<
         {
             if (!field.IsVisible(_currentModel)) continue;
             if (!context.GetValidationMessages(field.GetFieldIdentifier(_currentModel)).Any()) continue;
-            return await FocusFieldAsync(field.Metadata.Property);
+            if (ReadOnly || field.Metadata.IsReadOnly(_currentModel)) continue;
+            if (await FocusFieldAsync(field.Metadata.Property)) return true;
         }
         return false;
     }
