@@ -2092,6 +2092,7 @@ Parameters:
 - `RetryText`: string — Text of the provider retry action.
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} — Visual size of the input.
 - `TextSelector`: Func<TItem, string> *required* — Required mapping from an option to its display text.
+- `ValueComparer`: IEqualityComparer<TItem> — Compares bound values for selection. Defaults to the type's equality comparer.
 Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
 - `SearchTextCommitted`: EventCallback<string> — Reports manually entered text when the input commits a change. Selecting an option uses ValueChanged.
@@ -2305,6 +2306,7 @@ Parameters:
 - `Items`: IEnumerable<TValue> — Itens a renderizar.
 - `MaxHeight`: string — Altura máxima (CSS). Default 240px. Quando excede, scroll vertical.
 - `TextSelector`: Func<TValue, string> — Texto principal de cada item. Default = item.ToString().
+- `ValueComparer`: IEqualityComparer<TValue> — Compares bound values for selection. Defaults to the type's equality comparer.
 - `ValueSelector`: Func<TValue, TValue> — Extrai o valor de bind de cada item. Default = o próprio item (identidade).
 
 ### OmniMaskedTextBox
@@ -2345,6 +2347,7 @@ Parameters:
 - `Items`: IEnumerable<TValue> — Items to render.
 - `MaxHeight`: string — Max height (CSS). Default 240px; scrolls vertically past it.
 - `TextSelector`: Func<TValue, string> — Primary text per item. Default = item.ToString().
+- `ValueComparer`: IEqualityComparer<TValue> — Compares bound values for selection. Defaults to the type's equality comparer.
 - `ValueSelector`: Func<TValue, TValue> — Extracts each item's bound value. Default = the item itself (identity).
 
 ### OmniMultiSelect
@@ -2371,6 +2374,7 @@ Parameters:
 - `Searchable`: bool — Whether to display a search input.
 - `ShowClearAll`: bool — Whether to display the clear-all action.
 - `TextSelector`: Func<TValue, string> — Maps an option to primary text.
+- `ValueComparer`: IEqualityComparer<TValue> — Compares bound values for selection. Defaults to the type's equality comparer.
 - `ValueSelector`: Func<TValue, TValue> — Extracts the bound value from an option.
 Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
@@ -2534,6 +2538,7 @@ Parameters:
 - `RetryText`: string — Provider retry action text.
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} — Visual size of the input.
 - `TextSelector`: Func<TValue, string> — Maps an option to display text.
+- `ValueComparer`: IEqualityComparer<TValue> — Compares bound values for selection. Defaults to the type's equality comparer.
 - `ValueSelector`: Func<TValue, TValue> — Extracts the bound value from an option.
 Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.

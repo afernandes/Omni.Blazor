@@ -58,7 +58,7 @@
     {
         <div class="omni-select-panel"
              data-virtual-active="@(IsVirtual ? _highlightedIndex : null)"
-             data-row-height="@(IsVirtual ? VirtualRowHeight : null)"
+             data-row-height="@(IsVirtual ? OptionWindow.RowHeight : null)"
              @onclick:stopPropagation>
             <div id="@($"{_id}-listbox")" role="listbox" aria-label="@EffectiveAriaLabel(selectedText)"
                  aria-busy="@(_loading ? "true" : "false")">
@@ -68,12 +68,12 @@
                     {
                         var item = _items[index];
                         var value = ValueOf(item);
-                        var selected = Value is not null && EqualityComparer<TValue>.Default.Equals(Value, value);
+                        var selected = Value is not null && Comparer.Equals(Value, value);
                         var active = index == _highlightedIndex;
                         return @<button @key="(item, index)"
                                 aria-posinset="@(IsVirtual ? index + 1 : null)"
                                 aria-setsize="@(IsVirtual ? _items.Count : null)"
-                                style="@(IsVirtual ? $"height:{VirtualRowHeight}px" : null)"
+                                style="@(IsVirtual ? $"height:{OptionWindow.RowHeight}px" : null)"
                                 type="button"
                                 id="@OptionId(index)"
                                 tabindex="-1"
@@ -88,7 +88,7 @@
                     @if (IsVirtual)
                     {
                         <Virtualize @key="_items.Count" TItem="int" ItemsProvider="LoadIndicesAsync"
-                                    ItemSize="@VirtualRowHeight" MaxItemCount="32" Context="rowIndex">
+                                    ItemSize="@OptionWindow.RowHeight" MaxItemCount="32" Context="rowIndex">
                             @option(rowIndex)
                         </Virtualize>
                     }

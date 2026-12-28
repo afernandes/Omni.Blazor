@@ -77,4 +77,51 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(trigger).ToHaveTextAsync("1000");
         await Assertions.Expect(trigger).Not.ToHaveAttributeAsync("aria-activedescendant", new System.Text.RegularExpressions.Regex(".+"));
     }
+
+    [Fact]
+    public async Task Submit_TouchKeyboardAndVirtualListsSL12_ValidatesAndCommitsSelection()
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true, width: 360, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var terminal = page.GetByTestId("selection-terminal");
+        var submit = terminal.GetByRole(AriaRole.Button, new() { Name = "Confirmar seleção" });
+        await submit.TapAsync();
+        await Assertions.Expect(terminal.GetByText("Escolha um produto.")).ToBeVisibleAsync();
+        await Assertions.Expect(terminal.GetByText("Escolha pelo menos um destino.")).ToBeVisibleAsync();
+
+        var input = terminal.Locator("#terminal-product");
+        await input.FocusAsync();
+        var products = terminal.Locator(".omni-autocomplete-panel [role=option]");
+        await Assertions.Expect(products.First).ToHaveTextAsync("0001");
+        Assert.InRange(await products.CountAsync(), 1, 38);
+        await input.PressAsync("End");
+        await Assertions.Expect(terminal.GetByRole(AriaRole.Option, new() { Name = "1000" })).ToBeInViewportAsync();
+        await input.PressAsync("Escape");
+        await terminal.Locator("[data-vk-text='9']:visible").First.TapAsync();
+        await Assertions.Expect(input).ToHaveValueAsync("9");
+        await Assertions.Expect(products.First).ToHaveTextAsync("0009");
+        await input.PressAsync("Enter");
+        await Assertions.Expect(input).ToHaveValueAsync("0009");
+
+        var trigger = terminal.GetByRole(AriaRole.Combobox, new() { Name = "Destinos", Exact = true });
+        await trigger.TapAsync();
+        var list = terminal.GetByRole(AriaRole.Listbox, new() { Name = "Destinos" });
+        await Assertions.Expect(list).ToHaveAttributeAsync("aria-keyshortcuts", "Control+A Meta+A");
+        await list.PressAsync("End");
+        var last = list.GetByRole(AriaRole.Option, new() { Name = "1000", Exact = true });
+        await Assertions.Expect(last).ToBeInViewportAsync();
+        await Assertions.Expect(list).ToHaveAttributeAsync("aria-activedescendant", (await last.GetAttributeAsync("id"))!);
+        await list.PressAsync("Enter");
+        await Assertions.Expect(last).ToHaveAttributeAsync("aria-selected", "true");
+        await list.PressAsync("Escape");
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+        await submit.TapAsync();
+        await Assertions.Expect(terminal.Locator("output")).ToHaveTextAsync("Produto 0009 · Destinos 1000");
+        await terminal.Locator(".omni-multiselect-chip-x").TapAsync();
+        await Assertions.Expect(terminal.Locator("output")).ToBeEmptyAsync();
+        await submit.TapAsync();
+        await Assertions.Expect(terminal.GetByText("Escolha pelo menos um destino.")).ToBeVisibleAsync();
+    }
 }

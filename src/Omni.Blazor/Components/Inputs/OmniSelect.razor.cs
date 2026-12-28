@@ -11,6 +11,13 @@ namespace Omni.Blazor.Components;
 /// <summary>Single-choice select with bounded local or cancellable server-side options.</summary>
 public partial class OmniSelect<TValue>
 {
+    /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
+    [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
+
+    private IEqualityComparer<TValue> Comparer => ValueComparer ?? EqualityComparer<TValue>.Default;
+
+    protected override bool IsSameValue(TValue? current, TValue? next) => Comparer.Equals(current, next);
+
     private readonly string _id = $"sel-{Guid.NewGuid():N}";
     private readonly ItemsProviderCoordinator<TValue> _providerCoordinator = new();
     private DotNetObjectReference<OmniSelect<TValue>>? _dotnetReference;
@@ -26,15 +33,10 @@ public partial class OmniSelect<TValue>
     private ElementReference _trigger;
     private int _highlightedIndex;
 
-    private const int VirtualRowHeight = 36;
-    private bool IsVirtual => ItemsProvider is null && _items.Count > 200;
+    private bool IsVirtual => ItemsProvider is null && _items.Count > OptionWindow.Threshold;
 
-    private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request)
-    {
-        var count = Math.Clamp(_items.Count - request.StartIndex, 0, request.Count);
-        return ValueTask.FromResult(new ItemsProviderResult<int>(
-            Enumerable.Range(request.StartIndex, count), _items.Count));
-    }
+    private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request) =>
+        OptionWindow.LoadAsync(request, _items.Count);
 
     private string OptionId(int index) => $"{_id}-option-{index}";
 
@@ -142,7 +144,7 @@ public partial class OmniSelect<TValue>
         if (_open && (Disabled || ReadOnly))
             ObserveTask(CloseAsync(), "OmniSelect.Close");
 
-        if (!ReferenceEquals(_lastItemsProvider, ItemsProvider)
+        if (!Equals(_lastItemsProvider, ItemsProvider)
             || _lastProviderVersion != ProviderVersion
             || (ItemsProvider is not null && _lastLimits != (ProviderPageSize, MaxProviderItems)))
         {
@@ -150,6 +152,8 @@ public partial class OmniSelect<TValue>
             _items.Clear();
             _providerTotalCount = 0;
             _providerError = null;
+            if (!Equals(_lastItemsProvider, ItemsProvider) || _lastProviderVersion != ProviderVersion)
+                _remoteSelection = null;
             _lastItemsProvider = ItemsProvider;
             _lastProviderVersion = ProviderVersion;
             _lastLimits = (ProviderPageSize, MaxProviderItems);
@@ -183,7 +187,7 @@ public partial class OmniSelect<TValue>
     private int IndexOfValue(TValue? value)
     {
         if (value is null) return 0;
-        var index = _items.FindIndex(item => EqualityComparer<TValue>.Default.Equals(ValueOf(item), value));
+        var index = _items.FindIndex(item => Comparer.Equals(ValueOf(item), value));
         return Math.Max(0, index);
     }
 
@@ -206,17 +210,23 @@ public partial class OmniSelect<TValue>
     private string TextOf(TValue? item) =>
         (TextSelector is not null ? TextSelector(item) : item?.ToString()) ?? string.Empty;
 
+    private (TValue? Key, TValue Item)? _remoteSelection;
+
     private string? SelectedText
     {
         get
         {
+            if (_remoteSelection is { } saved && (Value is null || !Comparer.Equals(saved.Key, Value)))
+                _remoteSelection = null;
             if (Value is null) return null;
             foreach (var item in _items)
             {
                 var value = ValueOf(item);
-                if (EqualityComparer<TValue>.Default.Equals(value, Value)) return TextOf(item);
+                if (!Comparer.Equals(value, Value)) continue;
+                if (ItemsProvider is not null) _remoteSelection = (value, item);
+                return TextOf(item);
             }
-            return TextOf(Value);
+            return TextOf(_remoteSelection is { } previous ? previous.Item : Value);
         }
     }
 

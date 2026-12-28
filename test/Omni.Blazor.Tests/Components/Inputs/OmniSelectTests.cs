@@ -369,4 +369,40 @@ public class OmniSelectTests : TestContextBase
         Assert.InRange(count, 1, 38);
         Assert.Single(cut.FindAll("[role=listbox]"));
     }
+
+    [Fact]
+    public void Open_RehydratedObjectsSL09_UsesLogicalIdentityWithoutRepublishing()
+    {
+        var changes = 0;
+        var current = new Uri("https://example.org/old");
+        var cut = Render<OmniSelect<Uri>>(p => p
+            .Add(c => c.Items, new[] { new Uri("https://other.org/"), new Uri("https://example.org/new") })
+            .Add(c => c.Value, current)
+            .Add(c => c.ValueComparer, EqualityComparer<Uri>.Create(
+                (x, y) => x?.Host == y?.Host, x => x.Host.GetHashCode()))
+            .Add(c => c.ValueChanged, _ => changes++));
+        var trigger = cut.Find(".omni-select-trigger");
+        Assert.Contains("/new", trigger.TextContent);
+        trigger.Click();
+        cut.Find(".omni-active[aria-selected=true]").Click();
+        Assert.Same(current, cut.Instance.Value);
+        Assert.Equal(0, changes);
+    }
+
+    [Fact]
+    public void Open_RemotePageReplacedSL10_PreservesLabelUntilSourceInvalidation()
+    {
+        var calls = 0;
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ValueSelector, item => item?.Split(':')[0])
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(
+                new OmniItemsPage<string>([++calls == 1 ? "1:Ana" : "2:Bia"], 1))));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        cut.Find("[role=option]").Click();
+        trigger.Click();
+        Assert.Equal("1:Ana", trigger.TextContent.Trim());
+        cut.Render(p => p.Add(c => c.ProviderVersion, 1L));
+        Assert.Equal("1", trigger.TextContent.Trim());
+    }
 }

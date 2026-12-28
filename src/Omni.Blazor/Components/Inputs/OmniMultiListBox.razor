@@ -1,3 +1,4 @@
+@using Microsoft.AspNetCore.Components.Web.Virtualization
 @namespace Omni.Blazor.Components
 @typeparam TValue
 @inherits FormComponent<IEnumerable<TValue>>
@@ -21,6 +22,8 @@
 
 @{
     var options = Options;
+    var windowed = DescriptionSelector is null && options.Count > OptionWindow.Threshold;
+    var activeIndex = !Disabled && (uint)_focusedIndex < (uint)options.Count ? _focusedIndex : -1;
 }
 <div @ref="_choiceRoot" id="@InputId" class="@RootCss" style="@RootStyle"
      aria-invalid="@(IsInvalid ? "true" : null)"
@@ -30,17 +33,18 @@
      aria-label="@AriaLabel"
      aria-readonly="@(ReadOnly ? "true" : null)"
      aria-disabled="@(Disabled ? "true" : null)"
-     aria-activedescendant="@(!Disabled && _focusedIndex >= 0 && _focusedIndex < options.Count ? OptionId(_focusedIndex) : null)"
+     aria-activedescendant="@(!windowed && activeIndex >= 0 ? OptionId(activeIndex) : null)"
+     data-virtual-active="@(windowed ? activeIndex : null)"
+     data-row-height="@(windowed ? OptionWindow.RowHeight : null)"
      tabindex="@(Disabled ? -1 : 0)"
      @onkeydown="OnKey"
      @attributes="Attributes">
     @if (options.Count > 0)
     {
-        var selectedValues = Value?.ToHashSet();
-        var idx = 0;
-        @foreach (var item in options)
+        var selectedValues = Value?.ToHashSet(Comparer);
+        RenderFragment<int> option = localIdx =>
         {
-            var localIdx = idx;
+            var item = options[localIdx];
             // Default ValueSelector = identity, matching OmniListBox: without a selector
             // the item is its own value (default(TValue) would collide across items).
             var v = ValueSelector is not null ? ValueSelector(item) : item;
@@ -49,9 +53,12 @@
             var desc = DescriptionSelector is not null ? DescriptionSelector(item) : null;
             var itemDisabled = Disabled || (DisabledSelector is not null && DisabledSelector(item));
             var selected = v is not null && selectedValues?.Contains(v) == true;
-            <div @key="(item, localIdx)" id="@OptionId(localIdx)"
+            return @<div @key="(item, localIdx)" id="@OptionId(localIdx)"
                  class="@ItemCss(selected, itemDisabled, _focusedIndex == localIdx)"
                  role="option"
+                 aria-posinset="@(windowed ? localIdx + 1 : null)"
+                 aria-setsize="@(windowed ? options.Count : null)"
+                 style="@(windowed ? $"height:{OptionWindow.RowHeight}px" : null)"
                  aria-selected="@(selected ? "true" : "false")"
                  aria-disabled="@(itemDisabled ? "true" : null)"
                  @onclick="@(_ => OnItemClickAsync(v, itemDisabled, localIdx))">
@@ -69,8 +76,22 @@
                         <span class="omni-listbox-desc">@desc</span>
                     }
                 </span>
-            </div>
-            idx++;
+            </div>;
+        };
+        @if (windowed)
+        {
+            <Virtualize @key="options.Count" TItem="int" Context="rowIndex"
+                        ItemsProvider="@(request => OptionWindow.LoadAsync(request, options.Count))"
+                        ItemSize="@OptionWindow.RowHeight" MaxItemCount="32">
+                @option(rowIndex)
+            </Virtualize>
+        }
+        else
+        {
+            @for (var index = 0; index < options.Count; index++)
+            {
+                @option(index)
+            }
         }
     }
 </div>

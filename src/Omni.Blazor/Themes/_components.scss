@@ -2467,7 +2467,8 @@ button.omni-calendar-day.omni-calendar-day-range-hover-end {
 }
 // Virtualize measures the viewport before its first rows arrive. The global
 // reduced-motion duration must not interpolate spacer heights during a jump.
-.omni-select-panel[data-virtual-active] {
+.omni-select-panel[data-virtual-active],
+.omni-autocomplete-panel[data-virtual-active] {
   height: 280px;
   overflow-anchor: none;
   transition-property: none;
@@ -6713,6 +6714,16 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   outline: none;
   &:focus-visible { box-shadow: 0 0 0 2px var(--omni-accent-soft); border-color: var(--omni-accent); }
 }
+.omni-listbox[data-virtual-active] {
+  display: block;
+  height: 100vh;
+  overflow-anchor: none;
+  transition-property: none;
+
+  > div:not(.omni-listbox-item) { transition-property: none; }
+  .omni-listbox-item { overflow: hidden; white-space: nowrap; }
+}
+
 .omni-listbox-disabled { opacity: 0.5; pointer-events: none; }
 
 .omni-listbox-item {

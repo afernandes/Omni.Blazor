@@ -6,7 +6,10 @@
 
 <div @ref="_choiceRoot" class="@RootCss" style="@Style" @attributes="Attributes"
      aria-label="@((string?)null)" aria-labelledby="@((string?)null)">
-    @{ var selectedValues = Value?.Distinct().ToArray() ?? []; }
+    @{
+        var selectedValues = Value?.Distinct(Comparer).ToArray() ?? [];
+        var labels = ResolveLabels(selectedValues);
+    }
     <OmniPopover @ref="_popover" @key="(Disabled || ReadOnly)" Position="PopoverPosition.Bottom"
                  Width="@PopoverWidth"
                  Open="@_open"
@@ -36,9 +39,10 @@
                     }
                     else
                     {
-                        @foreach (var value in selectedValues)
+                        @for (var index = 0; index < selectedValues.Length; index++)
                         {
-                            var label = ItemTextFor(value);
+                            var value = selectedValues[index];
+                            var label = labels[index];
                             <span @key="value" class="omni-multiselect-chip">
                                 <span>@label</span>
                                 @if (!Disabled && !ReadOnly)
@@ -102,6 +106,7 @@
                                  aria-labelledby="@(Attributes?.GetValueOrDefault("aria-labelledby"))"
                                  Value="@(Value ?? Array.Empty<TValue>())"
                                  ValueChanged="OnListChangedAsync"
+                                 ValueComparer="@ValueComparer"
                                  ValueSelector="@ValueSelector"
                                  TextSelector="@TextSelector"
                                  DescriptionSelector="@DescriptionSelector"

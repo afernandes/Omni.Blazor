@@ -10,6 +10,11 @@ namespace Omni.Blazor.Components;
 /// <summary>Multiple selection with chips and bounded local or cancellable server-side options.</summary>
 public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 {
+    /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
+    [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
+
+    private IEqualityComparer<TValue> Comparer => ValueComparer ?? EqualityComparer<TValue>.Default;
+
     [Inject] private IOmniInputsJsModule Inputs { get; set; } = default!;
     private readonly ElementRegistration _keys = new();
     private ElementReference _choiceRoot;
@@ -60,8 +65,16 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             .Attach();
     }
 
+    private OmniItemsProvider<TValue>? _labelSource;
+    private readonly List<TValue> _selectedOptions = [];
+
     private async Task RefreshSourceAsync()
     {
+        if (!Equals(_labelSource, ItemsProvider))
+        {
+            _labelSource = ItemsProvider;
+            _selectedOptions.Clear();
+        }
         CancelProviderRequest();
         _providerError = null;
         _providerTotalCount = 0;
@@ -175,19 +188,45 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     private string ItemText(TValue? value) =>
         (TextSelector is not null ? TextSelector(value) : value?.ToString()) ?? string.Empty;
 
-    private string ItemTextFor(TValue? value)
+    private TValue? BoundValue(TValue item) => ValueSelector is null ? item : ValueSelector(item);
+
+    private string[] ResolveLabels(TValue[] values)
     {
-        var source = ItemsProvider is null ? Items : _availableItems;
+        if (values.Length == 0)
+        {
+            _selectedOptions.Clear();
+            return [];
+        }
+
+        // Nullable component values are valid but null is never a dictionary key.
+#pragma warning disable CS8714
+        var positions = new Dictionary<TValue, int>(values.Length, Comparer);
+#pragma warning restore CS8714
+        var labels = new string[values.Length];
+        for (var index = 0; index < values.Length; index++)
+        {
+            if (values[index] is { } key) positions.Add(key, index);
+            else labels[index] = ItemText(values[index]);
+        }
+
+        // Prefer the newest page. Retain only options that still back a chip.
+        var remote = ItemsProvider is not null;
+        var matches = remote ? new List<TValue>(values.Length) : null;
+        var source = remote ? _availableItems.Concat(_selectedOptions) : Items;
         if (source is not null)
         {
             foreach (var item in source)
             {
-                var selectedValue = ValueSelector is not null ? ValueSelector(item) : item;
-                if (EqualityComparer<TValue>.Default.Equals(selectedValue, value))
-                    return ItemText(item);
+                if (BoundValue(item) is not { } key || !positions.Remove(key, out var index)) continue;
+                labels[index] = ItemText(item);
+                matches?.Add(item);
+                if (positions.Count == 0) break;
             }
         }
-        return ItemText(value);
+        foreach (var entry in positions) labels[entry.Value] = ItemText(entry.Key);
+        _selectedOptions.Clear();
+        if (matches is not null) _selectedOptions.AddRange(matches);
+        return labels;
     }
 
     // Before the isolated module is mounted, Blazor can already receive keyboard events.
@@ -225,7 +264,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     private Task RemoveAsync(TValue value)
     {
-        var next = Value?.Where(item => !EqualityComparer<TValue>.Default.Equals(item, value)).ToArray()
+        var next = Value?.Where(item => !Comparer.Equals(item, value)).ToArray()
             ?? [];
         return OnListChangedAsync(next);
     }

@@ -809,11 +809,35 @@ ns.mountChoiceKeys = function (root) {
   // The server may have already received a key before this module attached.
   let awaitingFocus = !list && document.activeElement === trigger();
 
+  let virtualIndex;
+  let seeking = false;
   function syncFocus() {
     if (list) {
       if (ownsShortcut) {
         if (canToggleAll()) root.setAttribute('aria-keyshortcuts', 'Control+A Meta+A');
         else root.removeAttribute('aria-keyshortcuts');
+      }
+      const index = root.dataset.virtualActive;
+      if (index !== undefined) {
+        const row = Number(index);
+        const option = row < 0 ? null : root.querySelector('[aria-posinset="' + (row + 1) + '"]');
+        if (option) {
+          if (root.getAttribute('aria-activedescendant') !== option.id)
+            root.setAttribute('aria-activedescendant', option.id);
+        } else root.removeAttribute('aria-activedescendant');
+        if (index !== virtualIndex) {
+          virtualIndex = index;
+          seeking = row >= 0;
+        }
+        if (!seeking) return;
+        if (!option) {
+          root.scrollTop = row * Number(root.dataset.rowHeight);
+          return;
+        }
+        seeking = false;
+      } else if (virtualIndex !== undefined) {
+        virtualIndex = undefined;
+        if (!root.querySelector('.omni-listbox-item-focused')) root.removeAttribute('aria-activedescendant');
       }
       const id = root.getAttribute('aria-activedescendant');
       const active = id && document.getElementById(id);
@@ -847,7 +871,10 @@ ns.mountChoiceKeys = function (root) {
       if (event.target === root && ['ArrowUp', 'ArrowDown', 'Home', 'End', ' ', 'Enter'].includes(key)) {
         event.preventDefault();
         // Repeating a boundary key after scrolling may leave the active ID unchanged.
-        if (key !== ' ' && key !== 'Enter') syncFocus();
+        if (key !== ' ' && key !== 'Enter') {
+          if (virtualIndex !== undefined) seeking = true;
+          syncFocus();
+        }
       }
       return;
     }
@@ -872,7 +899,7 @@ ns.mountChoiceKeys = function (root) {
 
   const observer = new MutationObserver(syncFocus);
   observer.observe(root, list
-    ? { attributes: true, attributeFilter: ['aria-activedescendant', 'aria-disabled', 'aria-readonly'] }
+    ? { childList: true, attributes: true, attributeFilter: ['aria-activedescendant', 'aria-disabled', 'aria-readonly', 'data-virtual-active'] }
     : { childList: true, subtree: true });
   root.addEventListener('keydown', onKey);
   if (list || awaitingFocus) syncFocus();

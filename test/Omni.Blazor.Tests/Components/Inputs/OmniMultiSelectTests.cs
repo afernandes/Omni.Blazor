@@ -321,4 +321,45 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.False(((IOmniFormComponent)cut.Instance).HasValue);
         Assert.Equal(1, changes);
     }
+
+    [Fact]
+    public void Open_LargeMultipleSourceSL08_BoundsOptionsAndSelectsLastRow()
+    {
+        var cut = Render<OmniMultiSelect<int>>(p => p
+            .Add(c => c.Items, Enumerable.Range(1, 1000).ToArray()));
+        cut.Find(".omni-multiselect-trigger").Click();
+        Assert.InRange(cut.FindAll("[role=option]").Count, 1, 38);
+        var list = cut.Find("[role=listbox]");
+        list.KeyDown("End");
+        list.KeyDown("Enter");
+        Assert.Equal([1000], cut.Instance.Value);
+    }
+
+    [Fact]
+    public void Toggle_EquivalentValuesSL09_MatchesChipsAndOptions()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "ana", "bia" })
+            .Add(c => c.Value, new[] { "Ana", "ANA" })
+            .Add(c => c.ValueComparer, StringComparer.OrdinalIgnoreCase));
+        Assert.Single(cut.FindAll(".omni-multiselect-chip"));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("[role=option][aria-selected=true]").Click();
+        Assert.Empty(cut.Instance.Value!);
+    }
+
+    [Fact]
+    public void Search_RemotePageReplacedSL10_PreservesSelectedLabel()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Searchable, true)
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.ValueSelector, item => item?.Split(':')[0])
+            .Add(c => c.ItemsProvider, (request, _) => ValueTask.FromResult(
+                new OmniItemsPage<string>([request.Search is null ? "1:Ana" : "2:Bia"], 1))));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("[role=option]").Click();
+        cut.Find(".omni-multiselect-search input").Input("Bia");
+        Assert.Contains("1:Ana", cut.Find(".omni-multiselect-chip").TextContent);
+    }
 }
