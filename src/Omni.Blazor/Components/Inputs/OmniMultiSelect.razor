@@ -123,7 +123,7 @@
                     }
                     else if (CanLoadMore)
                     {
-                        <button type="button" class="omni-select-load-more" @onclick="LoadMoreAsync">
+                        <button type="button" class="omni-select-load-more" data-omni-load-next="@(LoadMoreOnScroll ? "true" : null)" @onclick="LoadMoreAsync">
                             @EffectiveLoadMoreText
                         </button>
                     }

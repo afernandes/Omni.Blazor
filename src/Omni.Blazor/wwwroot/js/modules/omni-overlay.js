@@ -1,5 +1,6 @@
 // Omni.Blazor overlay and floating UI services — lazily imported ECMAScript module.
 import { invokeApi } from './omni-module.js';
+import { requestNextPage } from './omni-option-scroll.js';
 
 const ns = {};
 
@@ -374,12 +375,14 @@ ns.viewportHeight = function () {
     }
     const observer = new MutationObserver(reveal);
     observer.observe(panel, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-virtual-active'] });
+    panel.addEventListener('scroll', requestNextPage, { passive: true });
     trigger.addEventListener('keydown', navigate);
     reveal();
     return {
       dispose() {
         observer.disconnect();
         if (lastIndex !== undefined && !trigger.hasAttribute('aria-controls')) trigger.removeAttribute('aria-activedescendant');
+        panel.removeEventListener('scroll', requestNextPage);
         trigger.removeEventListener('keydown', navigate);
         if (floating) ns.floatingPopoverClose(panel);
       }

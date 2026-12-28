@@ -81,7 +81,7 @@
                     };
                     @if (IsVirtual)
                     {
-                        <Virtualize @key="_filtered" TItem="int" ItemsProvider="LoadIndicesAsync"
+                        <Virtualize @key="(_filtered, _filtered.Count)" TItem="int" ItemsProvider="LoadIndicesAsync"
                                     ItemSize="@OptionWindow.RowHeight" MaxItemCount="32" Context="rowIndex">
                             @option(rowIndex)
                         </Virtualize>
@@ -126,7 +126,7 @@
                 {
                     <button type="button"
                             class="omni-autocomplete-load-more"
-                            @onclick="LoadMoreAsync">
+                            data-omni-load-next="@(LoadMoreOnScroll ? "true" : null)" @onclick="LoadMoreAsync">
                         @EffectiveLoadMoreText
                     </button>
                 }

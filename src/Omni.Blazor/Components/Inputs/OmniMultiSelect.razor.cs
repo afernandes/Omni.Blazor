@@ -92,6 +92,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     /// <summary>Asynchronous, cancellable and paged option source.</summary>
     [Parameter] public OmniItemsProvider<TValue>? ItemsProvider { get; set; }
 
+    /// <summary>Request the next page at the scroll boundary, also keeping the manual action.</summary>
+    [Parameter] public bool LoadMoreOnScroll { get; set; }
+
     /// <summary>Maximum options requested per provider page.</summary>
     [Parameter] public int ProviderPageSize { get; set; } = 50;
 
@@ -271,7 +274,10 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     private Task ClearAllAsync() => OnListChangedAsync([]);
 
-    private Task LoadMoreAsync() => LoadProviderPageAsync(append: true, applyDebounce: false);
+    private Task LoadMoreAsync() =>
+        !_open || _loading || !CanLoadMore || _providerError is not null || Disabled || ReadOnly
+            ? Task.CompletedTask
+            : LoadProviderPageAsync(append: true, applyDebounce: false);
 
     private Task RetryProviderAsync() => LoadProviderPageAsync(append: false, applyDebounce: false);
 

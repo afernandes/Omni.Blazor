@@ -362,4 +362,23 @@ public class OmniMultiSelectTests : TestContextBase
         cut.Find(".omni-multiselect-search input").Input("Bia");
         Assert.Contains("1:Ana", cut.Find(".omni-multiselect-chip").TextContent);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Open_ScrollPagingSL13_RespectsOptInAndRetention(bool enabled)
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (request, _) => ValueTask.FromResult(
+                new OmniItemsPage<string>([request.Skip.ToString()], 10)))
+            .Add(c => c.MaxProviderItems, 2)
+            .Add(c => c.ProviderPageSize, 1)
+            .Add(c => c.LoadMoreOnScroll, enabled));
+        cut.Find(".omni-multiselect-trigger").Click();
+        var more = cut.Find("button[class$='-load-more']");
+        Assert.Equal(enabled, more.HasAttribute("data-omni-load-next"));
+        more.Click();
+        Assert.Equal(2, cut.FindAll("[role=option]").Count);
+        Assert.Empty(cut.FindAll("button[class$='-load-more']"));
+    }
 }

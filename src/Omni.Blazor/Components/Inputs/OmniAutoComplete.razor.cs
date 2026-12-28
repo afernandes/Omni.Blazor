@@ -33,7 +33,7 @@ public partial class OmniAutoComplete<TItem>
     private readonly ElementRegistration _triggerKeys = new();
 
     // A consumer template can have variable height.
-    private bool IsVirtual => ItemsProvider is null && ItemTemplate is null && _filtered.Count > OptionWindow.Threshold;
+    private bool IsVirtual => (ItemsProvider is null || LoadMoreOnScroll) && ItemTemplate is null && _filtered.Count > OptionWindow.Threshold;
 
     private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request) =>
         OptionWindow.LoadAsync(request, _filtered.Count);
@@ -116,6 +116,9 @@ public partial class OmniAutoComplete<TItem>
 
     /// <summary>Asynchronous, cancellable and paged option source.</summary>
     [Parameter] public OmniItemsProvider<TItem>? ItemsProvider { get; set; }
+
+    /// <summary>Request the next page at the scroll boundary, also keeping the manual action.</summary>
+    [Parameter] public bool LoadMoreOnScroll { get; set; }
 
     /// <summary>Maximum number of options requested per provider page.</summary>
     [Parameter] public int ProviderPageSize { get; set; } = 50;
@@ -225,7 +228,10 @@ public partial class OmniAutoComplete<TItem>
                 TextSelector(item), search, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)];
     }
 
-    private Task LoadMoreAsync() => LoadProviderPageAsync(append: true, applyDebounce: false);
+    private Task LoadMoreAsync() =>
+        !_open || _loading || !CanLoadMore || _providerError is not null || Disabled || ReadOnly
+            ? Task.CompletedTask
+            : LoadProviderPageAsync(append: true, applyDebounce: false);
 
     private Task RetryProviderAsync() => LoadProviderPageAsync(append: false, applyDebounce: false);
 

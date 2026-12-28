@@ -480,4 +480,24 @@ public class OmniAutoCompleteTests : TestContextBase
         cut.Find("[role=option][aria-selected=true]").Click();
         Assert.Equal("Ana", cut.Instance.Value);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Open_ScrollPagingSL13_RespectsOptInAndRetention(bool enabled)
+    {
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.ItemsProvider, (request, _) => ValueTask.FromResult(
+                new OmniItemsPage<string>([request.Skip.ToString()], 10)))
+            .Add(c => c.MaxProviderItems, 2)
+            .Add(c => c.ProviderPageSize, 1)
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.LoadMoreOnScroll, enabled));
+        cut.Find("input").Input("x");
+        var more = cut.Find("button[class$='-load-more']");
+        Assert.Equal(enabled, more.HasAttribute("data-omni-load-next"));
+        more.Click();
+        Assert.Equal(2, cut.FindAll("[role=option]").Count);
+        Assert.Empty(cut.FindAll("button[class$='-load-more']"));
+    }
 }

@@ -33,7 +33,7 @@ public partial class OmniSelect<TValue>
     private ElementReference _trigger;
     private int _highlightedIndex;
 
-    private bool IsVirtual => ItemsProvider is null && _items.Count > OptionWindow.Threshold;
+    private bool IsVirtual => (ItemsProvider is null || LoadMoreOnScroll) && _items.Count > OptionWindow.Threshold;
 
     private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request) =>
         OptionWindow.LoadAsync(request, _items.Count);
@@ -83,6 +83,9 @@ public partial class OmniSelect<TValue>
     /// request and clears retained provider items.
     /// </summary>
     [Parameter] public long ProviderVersion { get; set; }
+
+    /// <summary>Request the next page at the scroll boundary, also keeping the manual action.</summary>
+    [Parameter] public bool LoadMoreOnScroll { get; set; }
 
     /// <summary>Maximum options requested per provider page.</summary>
     [Parameter] public int ProviderPageSize { get; set; } = 50;
@@ -387,7 +390,10 @@ public partial class OmniSelect<TValue>
         if (match >= 0) _highlightedIndex = match;
     }
 
-    private Task LoadMoreAsync() => LoadProviderPageAsync(append: true);
+    private Task LoadMoreAsync() =>
+        !_open || _loading || !CanLoadMore || _providerError is not null || Disabled || ReadOnly
+            ? Task.CompletedTask
+            : LoadProviderPageAsync(append: true);
 
     private Task RetryProviderAsync() => LoadProviderPageAsync(append: false);
 
