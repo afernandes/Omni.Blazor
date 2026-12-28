@@ -802,12 +802,19 @@ ns.mountCalendarKeys = function (grid) {
 ns.mountChoiceKeys = function (root) {
   if (!root) return null;
   const list = root.getAttribute('role') === 'listbox';
+  const ownsShortcut = list && root.matches('[aria-multiselectable=true]:not([aria-keyshortcuts])');
+  const canToggleAll = () => list &&
+    root.matches('[aria-multiselectable=true]:not([aria-disabled=true]):not([aria-readonly=true])');
   const trigger = () => root.querySelector('.omni-multiselect-trigger');
   // The server may have already received a key before this module attached.
   let awaitingFocus = !list && document.activeElement === trigger();
 
   function syncFocus() {
     if (list) {
+      if (ownsShortcut) {
+        if (canToggleAll()) root.setAttribute('aria-keyshortcuts', 'Control+A Meta+A');
+        else root.removeAttribute('aria-keyshortcuts');
+      }
       const id = root.getAttribute('aria-activedescendant');
       const active = id && document.getElementById(id);
       if (!active || !root.contains(active)) return;
@@ -831,8 +838,7 @@ ns.mountChoiceKeys = function (root) {
     if (event.altKey || event.isComposing) return;
     const key = event.key;
     if (event.ctrlKey || event.metaKey) {
-      if (list && event.target === root && !event.shiftKey && (key === 'a' || key === 'A') &&
-          root.matches('[aria-multiselectable=true]:not([aria-disabled=true]):not([aria-readonly=true])')) {
+      if (event.target === root && !event.shiftKey && (key === 'a' || key === 'A') && canToggleAll()) {
         event.preventDefault();
       }
       return;
@@ -866,13 +872,14 @@ ns.mountChoiceKeys = function (root) {
 
   const observer = new MutationObserver(syncFocus);
   observer.observe(root, list
-    ? { attributes: true, attributeFilter: ['aria-activedescendant'] }
+    ? { attributes: true, attributeFilter: ['aria-activedescendant', 'aria-disabled', 'aria-readonly'] }
     : { childList: true, subtree: true });
   root.addEventListener('keydown', onKey);
   if (list || awaitingFocus) syncFocus();
   return {
     dispose() {
       observer.disconnect();
+      if (ownsShortcut) root.removeAttribute('aria-keyshortcuts');
       root.removeEventListener('keydown', onKey);
     }
   };

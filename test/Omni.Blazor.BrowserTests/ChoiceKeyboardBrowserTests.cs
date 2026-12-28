@@ -93,4 +93,30 @@ public sealed class ChoiceKeyboardBrowserTests(BrowserFixture fixture)
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         return page;
     }
+
+    [Fact]
+    public async Task KeyDown_SelectVisibleSL06_PreservesListFocusAndDocumentSelection()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
+        var page = await OpenAsync(context);
+        var list = page.GetByRole(AriaRole.Listbox, new() { Name = "Mesas", Exact = true });
+        await Expect(list).ToHaveAttributeAsync("aria-keyshortcuts", "Control+A Meta+A");
+        await list.FocusAsync();
+        Assert.True(await page.EvaluateAsync<bool>("getSelection().isCollapsed"));
+        var selected = list.Locator("[role=option][aria-selected=true]:not([aria-disabled=true])");
+        var enabled = list.Locator("[role=option]:not([aria-disabled=true])");
+        var count = await enabled.CountAsync();
+        Assert.True(count > 0);
+        if (await selected.CountAsync() == count)
+        {
+            await list.PressAsync("Control+a");
+            await Expect(selected).ToHaveCountAsync(0);
+        }
+        await list.PressAsync("Control+a");
+        await Expect(selected).ToHaveCountAsync(count);
+        await Expect(list).ToBeFocusedAsync();
+        Assert.True(await page.EvaluateAsync<bool>("getSelection().isCollapsed"));
+        await list.PressAsync("Meta+a");
+        await Expect(selected).ToHaveCountAsync(0);
+    }
 }
