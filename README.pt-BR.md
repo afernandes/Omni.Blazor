@@ -6,7 +6,7 @@
 
 ### Entregue aplicações de negócio caprichadas em Blazor. Tudo o que você precisa, com licença MIT e em um único design system.
 
-**220 componentes** · **um único stylesheet, sem Bootstrap** · **temas em tempo de execução por tokens** · **feita para agentes de IA** · **verificações de compatibilidade com Native AOT**
+**221 componentes** · **um único stylesheet, sem Bootstrap** · **temas em tempo de execução por tokens** · **feita para agentes de IA** · **verificações de compatibilidade com Native AOT**
 
 [![NuGet](https://img.shields.io/nuget/v/AndersonN.Omni.Blazor.svg?logo=nuget&color=004880)](https://www.nuget.org/packages/AndersonN.Omni.Blazor)
 [![Downloads](https://img.shields.io/nuget/dt/AndersonN.Omni.Blazor.svg?logo=nuget&color=004880)](https://www.nuget.org/packages/AndersonN.Omni.Blazor)
@@ -84,7 +84,7 @@ Componentes que você raramente encontra em uma biblioteca Blazor gratuita:
 
 | | |
 |---|---|
-| Componentes | **220**, em 10 categorias ([catálogo](#catálogo-de-componentes)) |
+| Componentes | **221**, em 10 categorias ([catálogo](#catálogo-de-componentes)) |
 | Pacotes NuGet | **8**: núcleo, IA, Spreadsheet, Reporting, 3 pacotes de localização, ferramenta MCP |
 | Design tokens | **~120** CSS custom properties, 12 destaques × claro/escuro × 3 densidades |
 | Templates de página | **26** pontos de partida para copiar e colar |
@@ -326,7 +326,7 @@ mensagem que diz o que fazer, quando não há suporte a código dinâmico.
 
 ## Catálogo de componentes
 
-_220 componentes, gerados a partir de [`docs/components.json`](docs/components.json). Rode `dotnet run --project tools/Omni.Blazor.ManifestGen` depois de alterar a superfície pública._
+_221 componentes, gerados a partir de [`docs/components.json`](docs/components.json). Rode `dotnet run --project tools/Omni.Blazor.ManifestGen` depois de alterar a superfície pública._
 
 <details>
 <summary><strong>Layout</strong> (34)</summary>
@@ -341,9 +341,9 @@ OmniBreadcrumb, OmniExitPrompt, OmniGlobalSearch, OmniHotkey, OmniMenuBar, OmniM
 </details>
 
 <details>
-<summary><strong>Entradas</strong> (37)</summary>
+<summary><strong>Entradas</strong> (38)</summary>
 
-OmniAutoComplete, OmniCalendar, OmniCheckBox, OmniCheckBoxList, OmniColorPicker, OmniDatePicker, OmniDateRangePicker, OmniEntityPicker, OmniFileUpload, OmniFormField, OmniListBox, OmniMaskedTextBox, OmniMentionInput, OmniMultiListBox, OmniMultiSelect, OmniNumeric, OmniPassword, OmniPasswordStrength, OmniPickList, OmniQtyStepper, OmniRadio, OmniRadioGroup, OmniRating, OmniRecurrenceEditor, OmniSecurityCode, OmniSelect, OmniSignaturePad, OmniSlider, OmniSpeechToText, OmniSpeechToTextButton, OmniSwitch, OmniTagInput, OmniTextArea, OmniTextBox, OmniTimePicker, OmniVirtualKeyboard, OmniVirtualKeyboardScope
+OmniAutoComplete, OmniCalendar, OmniCheckBox, OmniCheckBoxList, OmniColorPicker, OmniDatePicker, OmniDateRangePicker, OmniEntityPicker, OmniFileUpload, OmniFormField, OmniListBox, OmniLookup, OmniMaskedTextBox, OmniMentionInput, OmniMultiListBox, OmniMultiSelect, OmniNumeric, OmniPassword, OmniPasswordStrength, OmniPickList, OmniQtyStepper, OmniRadio, OmniRadioGroup, OmniRating, OmniRecurrenceEditor, OmniSecurityCode, OmniSelect, OmniSignaturePad, OmniSlider, OmniSpeechToText, OmniSpeechToTextButton, OmniSwitch, OmniTagInput, OmniTextArea, OmniTextBox, OmniTimePicker, OmniVirtualKeyboard, OmniVirtualKeyboardScope
 </details>
 
 <details>

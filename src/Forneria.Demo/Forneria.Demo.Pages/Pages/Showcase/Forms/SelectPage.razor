@@ -131,6 +131,18 @@
             </p>
         </ShowcaseSection>
 
+        <ShowcaseSection Title="LOOKUP — OBJETO E CHAVE"
+                         Description="O seletor mostra o nome da cidade e grava apenas a sigla da unidade federativa no formulário."
+                         Code="@(@"<OmniLookup TItem=""Cidade"" TValue=""string"" Items=""@citiesByRegion"" GroupSelector=""@(c => Region(c.Uf))""
+            ValueSelector=""@(c => c.Uf)"" TextSelector=""@(c => c.Nome)"" @bind-Value=""estado"" />")">
+            <OmniLookup TItem="Cidade" TValue="string" Items="@citiesByRegion"
+                        GroupSelector="@(c => Region(c.Uf))"
+                        ValueSelector="@(c => c.Uf)" TextSelector="@(c => c.Nome)"
+                        AriaLabel="Cidade de referência" Placeholder="Selecione uma cidade" Clearable
+                        @bind-Value="estado" />
+            <output aria-live="polite">UF → @(estado ?? "—")</output>
+        </ShowcaseSection>
+
         <ShowcaseSection Title="SELEÇÃO — PEDIDO NO TERMINAL"
                          Description="Pesquise entre 1.000 códigos pelo teclado virtual e selecione os destinos. Use Ctrl+A ou Meta+A na lista para alternar os destinos filtrados."
                          Code="@(@"<OmniAutoComplete TItem=""string"" Items=""@products"" TextSelector=""@(code => code)"" @bind-Value=""order.Product"" />
@@ -156,9 +168,39 @@
                 </div>
             </OmniForm>
         </ShowcaseSection>
+        <ShowcaseSection Title="PESQUISA REMOTA E LIMITES"
+                         Description="A fonte simulada responde em páginas de 50 produtos. Role até o fim para carregar mais, até 300 por pesquisa. A seleção aceita quatro produtos e mostra dois chips."
+                         Code="@(@"<OmniMultiSelect TValue=""string"" ItemsProvider=""LoadProductsAsync""
+    ResolveItems=""ResolveProductsAsync"" ValueSelector=""ProductCode""
+    LoadMoreOnScroll MaxProviderItems=""300""
+    MaxSelectedItems=""4"" MaxVisibleChips=""2"" CompactChips @bind-Value=""selectedProducts"" />")">
+            <OmniStack Gap="12" data-testid="remote-selection">
+                <OmniAutoComplete TItem="string" Placeholder="Pesquisar produtos"
+                                  ItemsProvider="LoadProductsAsync" TextSelector="@(text => text)"
+                                  MaxProviderItems="300" LoadMoreOnScroll />
+                <OmniMultiSelect TValue="string" aria-label="Produtos do pedido" Searchable
+                                 ItemsProvider="LoadProductsAsync" ResolveItems="ResolveProductsAsync"
+                                 ValueSelector="ProductCode" @bind-Value="selectedProducts"
+                                 MaxProviderItems="300" LoadMoreOnScroll
+                                 MaxSelectedItems="4" MaxVisibleChips="2" CompactChips />
+                <output aria-live="polite">Códigos → @string.Join(", ", selectedProducts ?? [])</output>
+            </OmniStack>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>
+        <ShowcaseApiTable Title="Seletores — Fontes e limites">
+            <ShowcaseApiRow Name="LoadMoreOnScroll" Type="bool" Default="false"
+                            Description="Select, AutoComplete, Lookup e MultiSelect carregam outra página ao atingir o fim da rolagem. O botão permanece disponível." />
+            <ShowcaseApiRow Name="ResolveItems" Type="Func" Default="null"
+                            Description="Select, MultiSelect e Lookup resolvem chaves externas em lote com cancelamento. Use ProviderVersion para invalidar a fonte." />
+            <ShowcaseApiRow Name="GroupSelector" Type="Func" Default="null"
+                            Description="Nomeia grupos consecutivos na ordem fornecida. Cabeçalhos não recebem foco. Grupos usam renderização integral." />
+            <ShowcaseApiRow Name="MaxSelectedItems" Type="int?" Default="null"
+                            Description="Limita novas seleções no MultiSelect e no MultiListBox. Valores externos permanecem intactos." />
+            <ShowcaseApiRow Name="MaxVisibleChips" Type="int?" Default="null"
+                            Description="Exibe o excedente do MultiSelect como contador. CompactChips reduz o espaçamento." />
+        </ShowcaseApiTable>
         <ShowcaseApiTable Title="OmniSelect — Parâmetros">
             <ShowcaseApiRow Name="ValueComparer" Type="IEqualityComparer&lt;TValue&gt;?" Default="null"
                             Description="Compara valores selecionados por identidade lógica. Disponível também em AutoComplete, ListBox, MultiListBox e MultiSelect." />

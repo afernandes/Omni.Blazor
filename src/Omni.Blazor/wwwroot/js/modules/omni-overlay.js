@@ -1,5 +1,6 @@
 // Omni.Blazor overlay and floating UI services — lazily imported ECMAScript module.
 import { invokeApi } from './omni-module.js';
+import { requestNextPage } from './omni-option-scroll.js';
 
 const ns = {};
 
@@ -177,7 +178,7 @@ ns.viewportHeight = function () {
 
     floating.style.maxWidth = maxWidth + 'px';
     const listbox = floating.getAttribute('role') === 'listbox' ||
-      floating.hasAttribute('data-virtual-active');
+      floating.hasAttribute('data-virtual-active') || floating.hasAttribute('data-scroll-active');
     floating.style.maxHeight = (listbox ? Math.min(maxHeight, 280) : maxHeight) + 'px';
     floating.style.overflow = 'auto';
     floating.style.inset = 'auto';
@@ -337,7 +338,9 @@ ns.viewportHeight = function () {
     let lastIndex;
     let seeking = false;
     function reveal() {
-      const index = panel.dataset.virtualActive;
+      // Appending a page must not reveal an unchanged keyboard selection,
+      // including the page that first crosses the virtualization threshold.
+      const index = panel.dataset.virtualActive ?? panel.dataset.scrollActive;
       const active = panel.querySelector('[role="option"].omni-active');
       if (index !== undefined) {
         // Only move the viewport on a keyboard jump, never on wheel/touch recycling.
@@ -349,7 +352,8 @@ ns.viewportHeight = function () {
         }
         if (!seeking) return;
         if (!active) {
-          panel.scrollTop = Number(index) * Number(panel.dataset.rowHeight);
+          if (panel.dataset.rowHeight && Number(index) >= 0)
+            panel.scrollTop = Number(index) * Number(panel.dataset.rowHeight);
           return;
         }
         seeking = false;
@@ -373,13 +377,15 @@ ns.viewportHeight = function () {
           (trigger.tagName === 'INPUT' && event.key === 'Enter')) event.preventDefault();
     }
     const observer = new MutationObserver(reveal);
-    observer.observe(panel, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-virtual-active'] });
+    observer.observe(panel, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-virtual-active', 'data-scroll-active'] });
+    panel.addEventListener('scroll', requestNextPage, { passive: true });
     trigger.addEventListener('keydown', navigate);
     reveal();
     return {
       dispose() {
         observer.disconnect();
         if (lastIndex !== undefined && !trigger.hasAttribute('aria-controls')) trigger.removeAttribute('aria-activedescendant');
+        panel.removeEventListener('scroll', requestNextPage);
         trigger.removeEventListener('keydown', navigate);
         if (floating) ns.floatingPopoverClose(panel);
       }

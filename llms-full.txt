@@ -1,6 +1,6 @@
 # Omni.Blazor — full API reference
 
-> 220 components. NuGet `AndersonN.Omni.Blazor`, namespace `Omni.Blazor`. Every component inherits the common Omni surface: `Class` (string), `Style` (string) and `Attributes` (HTML splat) — these are omitted per-component below and apply everywhere. Form inputs (FormComponent<T>) also expose `Value`/`ValueChanged`/`ValueExpression`, `Disabled`, `ReadOnly`, `Name`, `Required`.
+> 221 components. NuGet `AndersonN.Omni.Blazor`, namespace `Omni.Blazor`. Every component inherits the common Omni surface: `Class` (string), `Style` (string) and `Attributes` (HTML splat) — these are omitted per-component below and apply everywhere. Form inputs (FormComponent<T>) also expose `Value`/`ValueChanged`/`ValueExpression`, `Disabled`, `ReadOnly`, `Name`, `Required`.
 
 ## Ai
 
@@ -2080,9 +2080,11 @@ Parameters:
 - `Clearable`: bool — Whether to show a clear button when a value is selected.
 - `DebounceMs`: int — Debounce window applied to asynchronous searches.
 - `EmptyText`: string — Text shown when no option matches.
+- `GroupSelector`: Func<TItem, string> — Names consecutive option groups in source order. Group headers are not selectable.
 - `Items`: IEnumerable<TItem> — Synchronous option source. Mutually exclusive with ItemsProvider.
 - `ItemsProvider`: OmniItemsProvider<TItem> — Asynchronous, cancellable and paged option source.
 - `LoadErrorText`: string — Text shown when the asynchronous provider fails.
+- `LoadMoreOnScroll`: bool — Request the next page at the scroll boundary, also keeping the manual action.
 - `LoadMoreText`: string — Text of the action that requests the next provider page.
 - `LoadingText`: string — Text shown while an asynchronous page is loading.
 - `MaxProviderItems`: int — Hard limit for options retained from one provider search.
@@ -2309,6 +2311,29 @@ Parameters:
 - `ValueComparer`: IEqualityComparer<TValue> — Compares bound values for selection. Defaults to the type's equality comparer.
 - `ValueSelector`: Func<TValue, TValue> — Extrai o valor de bind de cada item. Default = o próprio item (identidade).
 
+### OmniLookup
+Selects an object from a local or paged source and binds only its projected key.
+_base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniLookup.razor · role: form-input · showcase: /showcase/select_
+
+Parameters:
+- `AriaLabel`: string — Accessible name for the combobox.
+- `Clearable`: bool — Offer a clear action. Use a nullable key for empty selections.
+- `GroupSelector`: Func<TItem, string> — Names consecutive option groups in source order. Group headers are not selectable.
+- `Items`: IEnumerable<TItem> — Local objects. Mutually exclusive with ItemsProvider.
+- `ItemsProvider`: OmniItemsProvider<TItem> — Loads a cancellable page of objects.
+- `LoadMoreOnScroll`: bool — Request another page at the scroll boundary.
+- `MaxProviderItems`: int — Maximum number of retained page results.
+- `Placeholder`: string — Text shown while the key is null.
+- `ProviderPageSize`: int — Requested number of rows per page.
+- `ProviderVersion`: long — Invalidates retained provider data and labels.
+- `ResolveItems`: Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TItem>>> — Resolves external keys that are not in the available page.
+- `TextSelector`: Func<TItem, string> *required* — Returns the visible label for a loaded object.
+- `ValueComparer`: IEqualityComparer<TValue> — Equality comparer for projected keys.
+- `ValueSelector`: Func<TItem, TValue> *required* — Projects the stable key stored by the parent form.
+Events:
+- `ItemsProviderFailed`: EventCallback<Exception> — Reports an active page load failure.
+- `ResolveFailed`: EventCallback<Exception> — Reports an active key resolution failure.
+
 ### OmniMaskedTextBox
 Input with runtime mask.
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMaskedTextBox.razor · role: form-input · showcase: /showcase/masked_
@@ -2343,9 +2368,11 @@ Parameters:
 - `AriaLabel`: string — aria-label for the listbox.
 - `DescriptionSelector`: Func<TValue, string> — Optional secondary text under each item's label.
 - `DisabledSelector`: Func<TValue, bool> — Per item: return true to disable that specific item.
+- `GroupSelector`: Func<TValue, string> — Names consecutive option groups in source order. Group headers are not selectable.
 - `IconSelector`: Func<TValue, string> — Icon name shown to the left of each item. Default = no icon.
 - `Items`: IEnumerable<TValue> — Items to render.
 - `MaxHeight`: string — Max height (CSS). Default 240px; scrolls vertically past it.
+- `MaxSelectedItems`: int — Maximum distinct values a user may select. Null means unlimited. Existing values are never truncated.
 - `TextSelector`: Func<TValue, string> — Primary text per item. Default = item.ToString().
 - `ValueComparer`: IEqualityComparer<TValue> — Compares bound values for selection. Defaults to the type's equality comparer.
 - `ValueSelector`: Func<TValue, TValue> — Extracts each item's bound value. Default = the item itself (identity).
@@ -2355,20 +2382,27 @@ Multiple selection with chips and bounded local or cancellable server-side optio
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor · role: form-input · showcase: /showcase/selection-extras_
 
 Parameters:
+- `CompactChips`: bool — Use compact chip styling without shrinking the remove action.
 - `DebounceMs`: int — Debounce applied to provider-backed searches.
 - `DescriptionSelector`: Func<TValue, string> — Maps an option to secondary text.
 - `DisabledSelector`: Func<TValue, bool> — Determines whether an option is disabled.
+- `GroupSelector`: Func<TValue, string> — Names consecutive option groups in source order. Group headers are not selectable.
 - `IconSelector`: Func<TValue, string> — Maps an option to an icon name.
 - `Items`: IEnumerable<TValue> — Synchronous options. Mutually exclusive with ItemsProvider.
 - `ItemsProvider`: OmniItemsProvider<TValue> — Asynchronous, cancellable and paged option source.
 - `LoadErrorText`: string — Text shown when the provider fails.
+- `LoadMoreOnScroll`: bool — Request the next page at the scroll boundary, also keeping the manual action.
 - `LoadMoreText`: string — Action text for requesting another provider page.
 - `LoadingText`: string — Text shown while options are loading.
 - `MaxProviderItems`: int — Hard limit for options retained from one provider search.
+- `MaxSelectedItems`: int — Maximum distinct values a user may select. Null means unlimited. Existing values are never truncated.
+- `MaxVisibleChips`: int — Maximum chips displayed before the overflow counter. Null shows all chips.
 - `Placeholder`: string — Text displayed when nothing is selected.
 - `PopoverMaxHeight`: string — Maximum list height.
 - `PopoverWidth`: string — Popover width.
 - `ProviderPageSize`: int — Maximum options requested per provider page.
+- `ProviderVersion`: long — Changing this version invalidates provider pages and resolved labels.
+- `ResolveItems`: Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TValue>>> — Resolves missing bound values to full options in one cancellable batch without opening the menu.
 - `RetryText`: string — Provider retry action text.
 - `SearchPlaceholder`: string — Search input placeholder.
 - `Searchable`: bool — Whether to display a search input.
@@ -2378,6 +2412,7 @@ Parameters:
 - `ValueSelector`: Func<TValue, TValue> — Extracts the bound value from an option.
 Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
+- `ResolveFailed`: EventCallback<Exception> — Receives failures from the active resolution. Unresolved values retain their fallback text.
 
 ### OmniNumeric
 Generic numeric input.
@@ -2526,15 +2561,18 @@ Parameters:
 - `AriaLabel`: string — Accessible name applied to the combobox trigger. When omitted, the component falls back to Name, Placeholder or the selected option text, in that order.
 - `Clearable`: bool — Whether a selected value can be cleared.
 - `EmptyText`: string — Text shown when there are no options.
+- `GroupSelector`: Func<TValue, string> — Names consecutive option groups in source order. Group headers are not selectable.
 - `Items`: IEnumerable<TValue> — Synchronous options. Mutually exclusive with ItemsProvider.
 - `ItemsProvider`: OmniItemsProvider<TValue> — Asynchronous, cancellable and paged option source.
 - `LoadErrorText`: string — Text shown when the provider fails.
+- `LoadMoreOnScroll`: bool — Request the next page at the scroll boundary, also keeping the manual action.
 - `LoadMoreText`: string — Action text for requesting another provider page.
 - `LoadingText`: string — Text shown while options are loading.
 - `MaxProviderItems`: int — Hard limit for options retained from the provider.
 - `Placeholder`: string — Text shown when no value is selected.
 - `ProviderPageSize`: int — Maximum options requested per provider page.
 - `ProviderVersion`: long — Explicit provider invalidation version. Changing it cancels the current request and clears retained provider items.
+- `ResolveItems`: Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TValue>>> — Resolves missing bound values to full options in one cancellable batch without opening the menu.
 - `RetryText`: string — Provider retry action text.
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} — Visual size of the input.
 - `TextSelector`: Func<TValue, string> — Maps an option to display text.
@@ -2542,6 +2580,7 @@ Parameters:
 - `ValueSelector`: Func<TValue, TValue> — Extracts the bound value from an option.
 Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
+- `ResolveFailed`: EventCallback<Exception> — Receives failures from the active resolution. Unresolved values retain their fallback text.
 Slots:
 - `EmptyTemplate`: RenderFragment — Custom content shown when the provider has no options.
 - `ErrorTemplate`: RenderFragment<OmniItemsProviderErrorContext> (context: OmniItemsProviderErrorContext) — Custom retry-capable content shown after a provider failure.

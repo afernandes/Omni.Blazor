@@ -4740,6 +4740,13 @@ button.omni-calendar-day.omni-calendar-day-range-hover-end {
   transition-property: none;
 }
 
+.omni-option-heading {
+  padding: 8px 10px 4px;
+  color: var(--omni-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 button.omni-autocomplete-option,
 button.omni-select-option {
   display: flex;
@@ -10862,6 +10869,12 @@ button.omni-upload-file-remove:hover {
   border-color: var(--omni-accent);
 }
 
+.omni-listbox-paged:not([data-virtual-active]) > .omni-listbox-item {
+  flex: 0 0 36px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
 .omni-listbox[data-virtual-active] {
   display: block;
   height: 100vh;
@@ -11006,6 +11019,22 @@ button.omni-upload-file-remove:hover {
   border-radius: 999px;
   font: 12px/1 var(--omni-font-ui);
   font-weight: 500;
+}
+
+.omni-multiselect-compact .omni-multiselect-chip {
+  padding-block: 0;
+  gap: 2px;
+  border-radius: var(--omni-radius-sm);
+}
+
+.omni-multiselect-overflow {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 6px;
+  background: var(--omni-bg-sunken);
+  border-radius: var(--omni-radius-sm);
+  color: var(--omni-fg);
+  font: 12px/1.5 var(--omni-font-ui);
 }
 
 .omni-multiselect-chip-x {

@@ -10,6 +10,20 @@ namespace Omni.Blazor.Components;
 /// <summary>Multiple selection with chips and bounded local or cancellable server-side options.</summary>
 public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 {
+    private readonly SelectedItemsResolver<TValue> _resolver = new();
+
+    /// <summary>Resolves missing bound values to full options in one cancellable batch without opening the menu.</summary>
+    [Parameter] public Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TValue>>>? ResolveItems { get; set; }
+
+    /// <summary>Receives failures from the active resolution. Unresolved values retain their fallback text.</summary>
+    [Parameter] public EventCallback<Exception> ResolveFailed { get; set; }
+
+    /// <summary>Maximum distinct values a user may select. Null means unlimited. Existing values are never truncated.</summary>
+    [Parameter] public int? MaxSelectedItems { get; set; }
+
+    /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
+    [Parameter] public Func<TValue, string?>? GroupSelector { get; set; }
+
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 
@@ -59,20 +73,47 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 }
             })
             .Attach();
-        RegisterParameter<(OmniItemsProvider<TValue>?, int, int)>("SearchSource")
-            .WithParameter(() => (ItemsProvider, ProviderPageSize, MaxProviderItems))
+        RegisterParameter<(OmniItemsProvider<TValue>?, int, int, long)>("SearchSource")
+            .WithParameter(() => (ItemsProvider, ProviderPageSize, MaxProviderItems, ProviderVersion))
             .WithChangeHandler(_ => RefreshSourceAsync())
             .Attach();
     }
 
     private OmniItemsProvider<TValue>? _labelSource;
+    private long _labelVersion;
+
+    /// <summary>Changing this version invalidates provider pages and resolved labels.</summary>
+    [Parameter] public long ProviderVersion { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        ResolveSelection();
+    }
+
+    private void ResolveSelection()
+    {
+        if (ResolveItems is null || Value is null)
+        {
+            _resolver.Reset();
+            return;
+        }
+        var sameSource = Equals(_labelSource, ItemsProvider) && _labelVersion == ProviderVersion;
+        IEnumerable<TValue> loaded = ItemsProvider is null ? Items ?? [] :
+            sameSource ? _availableItems.Concat(_selectedOptions) : [];
+        ObserveTask(_resolver.RefreshAsync(Value, loaded, BoundValue, Comparer, ResolveItems,
+            (ItemsProvider, ProviderVersion, ResolveItems, ValueSelector, Comparer),
+            StateHasChanged, ResolveFailed.InvokeAsync), "OmniMultiSelect.Resolve");
+    }
+
     private readonly List<TValue> _selectedOptions = [];
 
     private async Task RefreshSourceAsync()
     {
-        if (!Equals(_labelSource, ItemsProvider))
+        if (!Equals(_labelSource, ItemsProvider) || _labelVersion != ProviderVersion)
         {
             _labelSource = ItemsProvider;
+            _labelVersion = ProviderVersion;
             _selectedOptions.Clear();
         }
         CancelProviderRequest();
@@ -91,6 +132,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     /// <summary>Asynchronous, cancellable and paged option source.</summary>
     [Parameter] public OmniItemsProvider<TValue>? ItemsProvider { get; set; }
+
+    /// <summary>Request the next page at the scroll boundary, also keeping the manual action.</summary>
+    [Parameter] public bool LoadMoreOnScroll { get; set; }
 
     /// <summary>Maximum options requested per provider page.</summary>
     [Parameter] public int ProviderPageSize { get; set; } = 50;
@@ -154,6 +198,10 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     [Parameter] public string? LoadMoreText { get; set; }
 
     private bool IsDisposed => Volatile.Read(ref _disposeState) != 0;
+    private bool HasFixedPages => LoadMoreOnScroll && ItemsProvider is not null
+        && GroupSelector is null && DescriptionSelector is null
+        && _providerTotalCount > OptionWindow.Threshold;
+
     private bool CanLoadMore => ItemsProvider is not null
         && _availableItems.Count < Math.Min(_providerTotalCount, Math.Max(1, MaxProviderItems));
     private string EffectiveLoadingText => LoadingText ?? Texts.Loading;
@@ -161,8 +209,15 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     private string EffectiveRetryText => RetryText ?? Texts.Retry;
     private string EffectiveLoadMoreText => LoadMoreText ?? Texts.LoadMore;
 
+    /// <summary>Maximum chips displayed before the overflow counter. Null shows all chips.</summary>
+    [Parameter] public int? MaxVisibleChips { get; set; }
+
+    /// <summary>Use compact chip styling without shrinking the remove action.</summary>
+    [Parameter] public bool CompactChips { get; set; }
+
     private string RootCss => CssBuilder.Default("omni-multiselect")
         .AddClass("omni-multiselect-disabled", Disabled)
+        .AddClass("omni-multiselect-compact", CompactChips)
         .AddClass(Class)
         .Build();
 
@@ -213,6 +268,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         var remote = ItemsProvider is not null;
         var matches = remote ? new List<TValue>(values.Length) : null;
         var source = remote ? _availableItems.Concat(_selectedOptions) : Items;
+
         if (source is not null)
         {
             foreach (var item in source)
@@ -222,6 +278,11 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 matches?.Add(item);
                 if (positions.Count == 0) break;
             }
+        }
+        foreach (var item in _resolver.Items)
+        {
+            if (BoundValue(item) is { } key && positions.Remove(key, out var index))
+                labels[index] = ItemText(item);
         }
         foreach (var entry in positions) labels[entry.Value] = ItemText(entry.Key);
         _selectedOptions.Clear();
@@ -259,8 +320,12 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             await LoadProviderPageAsync(append: false, applyDebounce: true);
     }
 
-    private Task OnListChangedAsync(IEnumerable<TValue>? next)
-        => Disabled || ReadOnly || IsDisposed ? Task.CompletedTask : SetValueAsync(next ?? []);
+    private async Task OnListChangedAsync(IEnumerable<TValue>? next)
+    {
+        if (Disabled || ReadOnly || IsDisposed) return;
+        await SetValueAsync(next ?? []);
+        if (!IsDisposed && ResolveItems is not null) ResolveSelection();
+    }
 
     private Task RemoveAsync(TValue value)
     {
@@ -271,7 +336,10 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     private Task ClearAllAsync() => OnListChangedAsync([]);
 
-    private Task LoadMoreAsync() => LoadProviderPageAsync(append: true, applyDebounce: false);
+    private Task LoadMoreAsync() =>
+        !_open || _loading || !CanLoadMore || _providerError is not null || Disabled || ReadOnly
+            ? Task.CompletedTask
+            : LoadProviderPageAsync(append: true, applyDebounce: false);
 
     private Task RetryProviderAsync() => LoadProviderPageAsync(append: false, applyDebounce: false);
 
@@ -338,6 +406,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         // handles form-registry removal, EditContext detach and validation cancellation.
         if (Interlocked.Exchange(ref _disposeState, 1) == 0)
         {
+            _resolver.Dispose();
             _providerCoordinator.Dispose();
             Interlocked.Increment(ref _providerVersion);
         }

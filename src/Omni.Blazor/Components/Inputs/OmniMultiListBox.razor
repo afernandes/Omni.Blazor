@@ -22,7 +22,7 @@
 
 @{
     var options = Options;
-    var windowed = DescriptionSelector is null && options.Count > OptionWindow.Threshold;
+    var windowed = GroupSelector is null && DescriptionSelector is null && options.Count > OptionWindow.Threshold;
     var activeIndex = !Disabled && (uint)_focusedIndex < (uint)options.Count ? _focusedIndex : -1;
 }
 <div @ref="_choiceRoot" id="@InputId" class="@RootCss" style="@RootStyle"
@@ -53,6 +53,7 @@
             var desc = DescriptionSelector is not null ? DescriptionSelector(item) : null;
             var itemDisabled = Disabled || (DisabledSelector is not null && DisabledSelector(item));
             var selected = v is not null && selectedValues?.Contains(v) == true;
+            itemDisabled |= !selected && (selectedValues?.Count ?? 0) >= SelectionLimit;
             return @<div @key="(item, localIdx)" id="@OptionId(localIdx)"
                  class="@ItemCss(selected, itemDisabled, _focusedIndex == localIdx)"
                  role="option"
@@ -78,10 +79,25 @@
                 </span>
             </div>;
         };
-        @if (windowed)
+        @if (GroupSelector is not null)
         {
-            <Virtualize @key="options.Count" TItem="int" Context="rowIndex"
-                        ItemsProvider="@(request => OptionWindow.LoadAsync(request, options.Count))"
+            @foreach (var group in OptionGroup.Runs(options, GroupSelector))
+            {
+                <div @key="group.Start" role="@(group.Label.Length == 0 ? "presentation" : "group")" aria-label="@(group.Label.Length == 0 ? null : group.Label)">
+                    @if (group.Label.Length > 0)
+                    {
+                        <div class="omni-option-heading" aria-hidden="true">@group.Label</div>
+                    }
+                    @for (var index = group.Start; index < group.End; index++)
+                    {
+                        @option(index)
+                    }
+                </div>
+            }
+        }
+        else if (windowed)
+        {
+            <Virtualize TItem="int" Context="rowIndex" Items="OptionWindow.Indices(options.Count)"
                         ItemSize="@OptionWindow.RowHeight" MaxItemCount="32">
                 @option(rowIndex)
             </Virtualize>

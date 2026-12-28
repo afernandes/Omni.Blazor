@@ -362,4 +362,96 @@ public class OmniMultiSelectTests : TestContextBase
         cut.Find(".omni-multiselect-search input").Input("Bia");
         Assert.Contains("1:Ana", cut.Find(".omni-multiselect-chip").TextContent);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Open_ScrollPagingSL13_RespectsOptInAndRetention(bool enabled)
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (request, _) => ValueTask.FromResult(
+                new OmniItemsPage<string>([request.Skip.ToString()], 10)))
+            .Add(c => c.MaxProviderItems, 2)
+            .Add(c => c.ProviderPageSize, 1)
+            .Add(c => c.LoadMoreOnScroll, enabled));
+        cut.Find(".omni-multiselect-trigger").Click();
+        var more = cut.Find("button[class$='-load-more']");
+        Assert.Equal(enabled, more.HasAttribute("data-omni-load-next"));
+        more.Click();
+        Assert.Equal(2, cut.FindAll("[role=option]").Count);
+        Assert.Empty(cut.FindAll("button[class$='-load-more']"));
+    }
+
+    [Fact]
+    public void Render_ExternalKeysSL14_BatchesOnlyMissingValuesInSelectionOrder()
+    {
+        var requests = new List<string>();
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "1:Ana" })
+            .Add(c => c.ValueSelector, item => item?.Split(':')[0])
+            .Add(c => c.Value, new[] { "1", "3", "2", "3" })
+            .Add(c => c.ResolveItems, (keys, _) =>
+            {
+                requests.Add(string.Join(",", keys));
+                return ValueTask.FromResult<IReadOnlyList<string>>(["4:Unknown", "2:Bia", "3:Caio"]);
+            }));
+        cut.Render(p => p.Add(c => c.Placeholder, "new"));
+        Assert.Equal(["3,2"], requests);
+        Assert.Equal(["1:Ana", "3:Caio", "2:Bia"],
+            cut.FindAll(".omni-multiselect-chip > span").Select(el => el.TextContent));
+    }
+
+    [Fact]
+    public void Dispose_PendingResolutionSL14_CancelsToken()
+    {
+        var pending = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken cancellation = default;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Value, new[] { "1" })
+            .Add(c => c.ResolveItems, (_, token) =>
+            {
+                cancellation = token;
+                return new ValueTask<IReadOnlyList<string>>(pending.Task);
+            }));
+        cut.Instance.Dispose();
+        Assert.True(cancellation.IsCancellationRequested);
+        pending.SetResult(["1"]);
+    }
+
+    [Fact]
+    public void Input_FilteredGroupsSL16_RemovesEmptyHeadings()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "A1", "B2" })
+            .Add(c => c.Searchable, true)
+            .Add(c => c.GroupSelector, value => value[..1]));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find(".omni-multiselect-search input").Input("2");
+        Assert.Equal("B", Assert.Single(cut.FindAll("[role=group]")).GetAttribute("aria-label"));
+        cut.Find("[role=option]").Click();
+        Assert.Equal(["B2"], cut.Instance.Value);
+    }
+
+    [Fact]
+    public void Render_CompactChipsSL17_OnlyLimitsUserAdditions()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "a", "b", "c", "d" })
+            .Add(c => c.Value, new[] { "a", "b", "c" })
+            .Add(c => c.MaxSelectedItems, 2)
+            .Add(c => c.MaxVisibleChips, 1)
+            .Add(c => c.CompactChips, true));
+        Assert.Single(cut.FindAll(".omni-multiselect-compact .omni-multiselect-chip"));
+        Assert.Equal("+2", cut.Find(".omni-multiselect-overflow").TextContent.Trim());
+        cut.Find(".omni-multiselect-trigger").Click();
+        var last = cut.FindAll("[role=option]").Last();
+        Assert.Equal("true", last.GetAttribute("aria-disabled"));
+        last.Click();
+        Assert.Equal(["a", "b", "c"], cut.Instance.Value);
+        cut.Find(".omni-multiselect-chip-x").Click();
+        Assert.Equal("+1", cut.Find(".omni-multiselect-overflow").TextContent.Trim());
+        cut.Find(".omni-multiselect-clear").Click();
+        Assert.Empty(cut.Instance.Value!);
+        Assert.Empty(cut.FindAll(".omni-multiselect-overflow"));
+    }
 }

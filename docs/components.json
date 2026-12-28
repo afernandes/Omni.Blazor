@@ -1,7 +1,7 @@
 {
   "package": "AndersonN.Omni.Blazor",
   "repository": "https://github.com/afernandes/Omni.Blazor",
-  "count": 220,
+  "count": 221,
   "components": [
     {
       "name": "OmniAiConversation",
@@ -15896,6 +15896,13 @@
           "summary": "Text shown when no option matches."
         },
         {
+          "name": "GroupSelector",
+          "kind": "parameter",
+          "type": "Func<TItem, string>",
+          "required": false,
+          "summary": "Names consecutive option groups in source order. Group headers are not selectable."
+        },
+        {
           "name": "ItemTemplate",
           "kind": "slot",
           "type": "RenderFragment<TItem>",
@@ -15930,6 +15937,13 @@
           "type": "string",
           "required": false,
           "summary": "Text shown when the asynchronous provider fails."
+        },
+        {
+          "name": "LoadMoreOnScroll",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Request the next page at the scroll boundary, also keeping the manual action."
         },
         {
           "name": "LoadMoreText",
@@ -18183,6 +18197,243 @@
       "role": "form-input"
     },
     {
+      "name": "OmniLookup",
+      "category": "Inputs",
+      "baseType": "FormComponent<T>",
+      "isInput": true,
+      "hasChildContent": false,
+      "summary": "Selects an object from a local or paged source and binds only its projected key.",
+      "source": "src/Omni.Blazor/Components/Inputs/OmniLookup.razor",
+      "parameters": [
+        {
+          "name": "AriaLabel",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Accessible name for the combobox."
+        },
+        {
+          "name": "Clearable",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Offer a clear action. Use a nullable key for empty selections."
+        },
+        {
+          "name": "GroupSelector",
+          "kind": "parameter",
+          "type": "Func<TItem, string>",
+          "required": false,
+          "summary": "Names consecutive option groups in source order. Group headers are not selectable."
+        },
+        {
+          "name": "Items",
+          "kind": "parameter",
+          "type": "IEnumerable<TItem>",
+          "required": false,
+          "summary": "Local objects. Mutually exclusive with ItemsProvider."
+        },
+        {
+          "name": "ItemsProvider",
+          "kind": "parameter",
+          "type": "OmniItemsProvider<TItem>",
+          "required": false,
+          "summary": "Loads a cancellable page of objects."
+        },
+        {
+          "name": "ItemsProviderFailed",
+          "kind": "event",
+          "type": "EventCallback<Exception>",
+          "required": false,
+          "summary": "Reports an active page load failure."
+        },
+        {
+          "name": "LoadMoreOnScroll",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Request another page at the scroll boundary."
+        },
+        {
+          "name": "MaxProviderItems",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Maximum number of retained page results."
+        },
+        {
+          "name": "Placeholder",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Text shown while the key is null."
+        },
+        {
+          "name": "ProviderPageSize",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Requested number of rows per page."
+        },
+        {
+          "name": "ProviderVersion",
+          "kind": "parameter",
+          "type": "long",
+          "required": false,
+          "summary": "Invalidates retained provider data and labels."
+        },
+        {
+          "name": "ResolveFailed",
+          "kind": "event",
+          "type": "EventCallback<Exception>",
+          "required": false,
+          "summary": "Reports an active key resolution failure."
+        },
+        {
+          "name": "ResolveItems",
+          "kind": "parameter",
+          "type": "Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TItem>>>",
+          "required": false,
+          "summary": "Resolves external keys that are not in the available page."
+        },
+        {
+          "name": "TextSelector",
+          "kind": "parameter",
+          "type": "Func<TItem, string>",
+          "required": true,
+          "summary": "Returns the visible label for a loaded object."
+        },
+        {
+          "name": "ValueComparer",
+          "kind": "parameter",
+          "type": "IEqualityComparer<TValue>",
+          "required": false,
+          "summary": "Equality comparer for projected keys."
+        },
+        {
+          "name": "ValueSelector",
+          "kind": "parameter",
+          "type": "Func<TItem, TValue>",
+          "required": true,
+          "summary": "Projects the stable key stored by the parent form."
+        },
+        {
+          "name": "Attributes",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, object>",
+          "required": false,
+          "summary": "Extra HTML attributes splatted on the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Class",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Extra CSS classes appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Disabled",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Desabilita a interação com o campo.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "InputId",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Stable HTML id applied to the actual focusable input element. Composite controls without a single native input apply it to their focus root. Wrapper elements continue to receive unmatched component attributes.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Name",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Nome lógico do campo. Use com validators irmãos (<OmniRequiredValidator Component=\"email\" />). Default = nome da propriedade extraído do ValueExpression.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "OnlyValidateIfDirty",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Quando true, valida apenas após o user mexer no campo (touched). Evita erros vermelhos na primeira render do formulário. Default true.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "ReadOnly",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Required",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Marca o campo como obrigatório — valor default/vazio dispara RequiredError.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "RequiredError",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Mensagem exibida quando Required = true e o valor é default/empty.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Style",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inline style appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Validation",
+          "kind": "parameter",
+          "type": "object",
+          "required": false,
+          "summary": "Delegate de validação polimórfico. Aceita várias formas: Func<TValue?, bool> — false = erro genérico \"Inválido\".Func<TValue?, string?> — string null = OK, qualquer outra = mensagem.Func<TValue?, IEnumerable<string>> — múltiplas mensagens.Func<TValue?, Task<string?>> — async (uniqueness check em server, etc.).Func<TValue?, Task<IEnumerable<string>>> — async multi.Func<TValue?, CancellationToken, Task<string?>> — async cancelável.Func<TValue?, CancellationToken, Task<IEnumerable<string>>> — async multi cancelável.ValidationAttribute — reusa [Range], [EmailAddress], etc.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Value",
+          "kind": "parameter",
+          "type": "TValue",
+          "required": false,
+          "summary": "Valor atual.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "ValueChanged",
+          "kind": "event",
+          "type": "EventCallback<TValue>",
+          "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "ValueExpression",
+          "kind": "parameter",
+          "type": "Expression<Func<TValue>>",
+          "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
+          "inheritedFrom": "FormComponent"
+        }
+      ],
+      "showcaseRoute": "/showcase/select",
+      "role": "form-input"
+    },
+    {
       "name": "OmniMaskedTextBox",
       "category": "Inputs",
       "baseType": "FormComponent<T>",
@@ -18586,6 +18837,13 @@
           "summary": "Per item: return true to disable that specific item."
         },
         {
+          "name": "GroupSelector",
+          "kind": "parameter",
+          "type": "Func<TValue, string>",
+          "required": false,
+          "summary": "Names consecutive option groups in source order. Group headers are not selectable."
+        },
+        {
           "name": "IconSelector",
           "kind": "parameter",
           "type": "Func<TValue, string>",
@@ -18605,6 +18863,13 @@
           "type": "string",
           "required": false,
           "summary": "Max height (CSS). Default 240px; scrolls vertically past it."
+        },
+        {
+          "name": "MaxSelectedItems",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Maximum distinct values a user may select. Null means unlimited. Existing values are never truncated."
         },
         {
           "name": "TextSelector",
@@ -18753,6 +19018,13 @@
       "source": "src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor",
       "parameters": [
         {
+          "name": "CompactChips",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Use compact chip styling without shrinking the remove action."
+        },
+        {
           "name": "DebounceMs",
           "kind": "parameter",
           "type": "int",
@@ -18772,6 +19044,13 @@
           "type": "Func<TValue, bool>",
           "required": false,
           "summary": "Determines whether an option is disabled."
+        },
+        {
+          "name": "GroupSelector",
+          "kind": "parameter",
+          "type": "Func<TValue, string>",
+          "required": false,
+          "summary": "Names consecutive option groups in source order. Group headers are not selectable."
         },
         {
           "name": "IconSelector",
@@ -18809,6 +19088,13 @@
           "summary": "Text shown when the provider fails."
         },
         {
+          "name": "LoadMoreOnScroll",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Request the next page at the scroll boundary, also keeping the manual action."
+        },
+        {
           "name": "LoadMoreText",
           "kind": "parameter",
           "type": "string",
@@ -18828,6 +19114,20 @@
           "type": "int",
           "required": false,
           "summary": "Hard limit for options retained from one provider search."
+        },
+        {
+          "name": "MaxSelectedItems",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Maximum distinct values a user may select. Null means unlimited. Existing values are never truncated."
+        },
+        {
+          "name": "MaxVisibleChips",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Maximum chips displayed before the overflow counter. Null shows all chips."
         },
         {
           "name": "Placeholder",
@@ -18856,6 +19156,27 @@
           "type": "int",
           "required": false,
           "summary": "Maximum options requested per provider page."
+        },
+        {
+          "name": "ProviderVersion",
+          "kind": "parameter",
+          "type": "long",
+          "required": false,
+          "summary": "Changing this version invalidates provider pages and resolved labels."
+        },
+        {
+          "name": "ResolveFailed",
+          "kind": "event",
+          "type": "EventCallback<Exception>",
+          "required": false,
+          "summary": "Receives failures from the active resolution. Unresolved values retain their fallback text."
+        },
+        {
+          "name": "ResolveItems",
+          "kind": "parameter",
+          "type": "Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TValue>>>",
+          "required": false,
+          "summary": "Resolves missing bound values to full options in one cancellable batch without opening the menu."
         },
         {
           "name": "RetryText",
@@ -20787,6 +21108,13 @@
           "summary": "Custom retry-capable content shown after a provider failure."
         },
         {
+          "name": "GroupSelector",
+          "kind": "parameter",
+          "type": "Func<TValue, string>",
+          "required": false,
+          "summary": "Names consecutive option groups in source order. Group headers are not selectable."
+        },
+        {
           "name": "Items",
           "kind": "parameter",
           "type": "IEnumerable<TValue>",
@@ -20813,6 +21141,13 @@
           "type": "string",
           "required": false,
           "summary": "Text shown when the provider fails."
+        },
+        {
+          "name": "LoadMoreOnScroll",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Request the next page at the scroll boundary, also keeping the manual action."
         },
         {
           "name": "LoadMoreText",
@@ -20862,6 +21197,20 @@
           "type": "long",
           "required": false,
           "summary": "Explicit provider invalidation version. Changing it cancels the current request and clears retained provider items."
+        },
+        {
+          "name": "ResolveFailed",
+          "kind": "event",
+          "type": "EventCallback<Exception>",
+          "required": false,
+          "summary": "Receives failures from the active resolution. Unresolved values retain their fallback text."
+        },
+        {
+          "name": "ResolveItems",
+          "kind": "parameter",
+          "type": "Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TValue>>>",
+          "required": false,
+          "summary": "Resolves missing bound values to full options in one cancellable batch without opening the menu."
         },
         {
           "name": "RetryText",

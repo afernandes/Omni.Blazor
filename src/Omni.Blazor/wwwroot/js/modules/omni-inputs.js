@@ -1,5 +1,6 @@
 // Omni.Blazor input and gesture services — lazily imported ECMAScript module.
 import { invokeApi } from './omni-module.js';
+import { requestNextPage } from './omni-option-scroll.js';
 import { createMention, destroyMention, setMentionOpen, replaceMention } from './omni-mention.js';
 
 import { mountVirtualKeyboard } from './omni-virtual-keyboard.js';
@@ -902,10 +903,12 @@ ns.mountChoiceKeys = function (root) {
     ? { childList: true, attributes: true, attributeFilter: ['aria-activedescendant', 'aria-disabled', 'aria-readonly', 'data-virtual-active'] }
     : { childList: true, subtree: true });
   root.addEventListener('keydown', onKey);
+  if (list) root.addEventListener('scroll', requestNextPage, { passive: true });
   if (list || awaitingFocus) syncFocus();
   return {
     dispose() {
       observer.disconnect();
+      if (list) root.removeEventListener('scroll', requestNextPage);
       if (ownsShortcut) root.removeAttribute('aria-keyshortcuts');
       root.removeEventListener('keydown', onKey);
     }

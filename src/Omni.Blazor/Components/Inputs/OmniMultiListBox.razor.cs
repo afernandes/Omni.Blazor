@@ -7,6 +7,12 @@ namespace Omni.Blazor.Components;
 
 public partial class OmniMultiListBox<TValue> : IAsyncDisposable
 {
+    /// <summary>Maximum distinct values a user may select. Null means unlimited. Existing values are never truncated.</summary>
+    [Parameter] public int? MaxSelectedItems { get; set; }
+
+    /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
+    [Parameter] public Func<TValue, string?>? GroupSelector { get; set; }
+
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 
@@ -72,6 +78,8 @@ public partial class OmniMultiListBox<TValue> : IAsyncDisposable
             .AddClass("omni-listbox-item-focused", focused)
             .Build();
 
+    private int SelectionLimit => Math.Max(0, MaxSelectedItems ?? int.MaxValue);
+
     private Task ToggleVisibleAsync()
     {
         var visible = new HashSet<TValue>(Comparer);
@@ -83,7 +91,11 @@ public partial class OmniMultiListBox<TValue> : IAsyncDisposable
             if (DisabledSelector?.Invoke(item) == true) continue;
             var value = ValueSelector is null ? item : ValueSelector(item);
             if (value is null || !visible.Add(value)) continue;
-            if (selected.Add(value)) next.Add(value);
+            if (selected.Contains(value)) continue;
+            if (selected.Count >= SelectionLimit)
+                return next.Count == originalCount ? Task.CompletedTask : SetValueAsync(next);
+            selected.Add(value);
+            next.Add(value);
         }
 
         if (visible.Count == 0) return Task.CompletedTask;
@@ -106,6 +118,8 @@ public partial class OmniMultiListBox<TValue> : IAsyncDisposable
         var list = Value?.ToList() ?? new List<TValue>();
         if (list.Any(x => Comparer.Equals(x, v)))
             list.RemoveAll(x => Comparer.Equals(x, v));
+        else if (MaxSelectedItems is not null && list.Distinct(Comparer).Count() >= SelectionLimit)
+            return Task.CompletedTask;
         else
             list.Add(v);
         return SetValueAsync(list);

@@ -1,7 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.Virtualization;
 using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 using Omni.Blazor.State;
@@ -12,6 +11,9 @@ namespace Omni.Blazor.Components;
 /// <summary>Search-as-you-type selection with bounded local or cancellable server-side data.</summary>
 public partial class OmniAutoComplete<TItem>
 {
+    /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
+    [Parameter] public Func<TItem, string?>? GroupSelector { get; set; }
+
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TItem>? ValueComparer { get; set; }
 
@@ -33,10 +35,13 @@ public partial class OmniAutoComplete<TItem>
     private readonly ElementRegistration _triggerKeys = new();
 
     // A consumer template can have variable height.
-    private bool IsVirtual => ItemsProvider is null && ItemTemplate is null && _filtered.Count > OptionWindow.Threshold;
+    private bool HasFixedRows => GroupSelector is null
+        && ItemTemplate is null
+        && (ItemsProvider is null
+            ? _filtered.Count > OptionWindow.Threshold
+            : LoadMoreOnScroll && Math.Max(_filtered.Count, _providerTotalCount) > OptionWindow.Threshold);
 
-    private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request) =>
-        OptionWindow.LoadAsync(request, _filtered.Count);
+    private bool IsVirtual => HasFixedRows && _filtered.Count > OptionWindow.Threshold;
 
     private string OptionId(int index) => $"{_id}-option-{index}";
 
@@ -116,6 +121,9 @@ public partial class OmniAutoComplete<TItem>
 
     /// <summary>Asynchronous, cancellable and paged option source.</summary>
     [Parameter] public OmniItemsProvider<TItem>? ItemsProvider { get; set; }
+
+    /// <summary>Request the next page at the scroll boundary, also keeping the manual action.</summary>
+    [Parameter] public bool LoadMoreOnScroll { get; set; }
 
     /// <summary>Maximum number of options requested per provider page.</summary>
     [Parameter] public int ProviderPageSize { get; set; } = 50;
@@ -225,7 +233,10 @@ public partial class OmniAutoComplete<TItem>
                 TextSelector(item), search, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)];
     }
 
-    private Task LoadMoreAsync() => LoadProviderPageAsync(append: true, applyDebounce: false);
+    private Task LoadMoreAsync() =>
+        !_open || _loading || !CanLoadMore || _providerError is not null || Disabled || ReadOnly
+            ? Task.CompletedTask
+            : LoadProviderPageAsync(append: true, applyDebounce: false);
 
     private Task RetryProviderAsync() => LoadProviderPageAsync(append: false, applyDebounce: false);
 

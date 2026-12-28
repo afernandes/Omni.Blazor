@@ -405,4 +405,74 @@ public class OmniSelectTests : TestContextBase
         cut.Render(p => p.Add(c => c.ProviderVersion, 1L));
         Assert.Equal("1", trigger.TextContent.Trim());
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Open_ScrollPagingSL13_RespectsOptInAndRetention(bool enabled)
+    {
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (request, _) => ValueTask.FromResult(
+                new OmniItemsPage<string>([request.Skip.ToString()], 10)))
+            .Add(c => c.MaxProviderItems, 2)
+            .Add(c => c.ProviderPageSize, 1)
+            .Add(c => c.LoadMoreOnScroll, enabled));
+        cut.Find(".omni-select-trigger").Click();
+        var more = cut.Find("button[class$='-load-more']");
+        Assert.Equal(enabled, more.HasAttribute("data-omni-load-next"));
+        more.Click();
+        Assert.Equal(2, cut.FindAll("[role=option]").Count);
+        Assert.Empty(cut.FindAll("button[class$='-load-more']"));
+    }
+
+    [Fact]
+    public void Render_ReplacedKeySL14_CancelsStaleResolutionWithoutPublishing()
+    {
+        var first = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var changes = 0;
+        CancellationToken previous = default;
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.Value, "1")
+            .Add(c => c.ValueChanged, _ => changes++)
+            .Add(c => c.ValueSelector, item => item?.Split(':')[0])
+            .Add(c => c.ResolveItems, (keys, token) =>
+            {
+                if (keys[0] == "2") return ValueTask.FromResult<IReadOnlyList<string>>(["2:Bia"]);
+                previous = token;
+                return new ValueTask<IReadOnlyList<string>>(first.Task);
+            }));
+        cut.Render(p => p.Add(c => c.Value, "2"));
+        Assert.True(previous.IsCancellationRequested);
+        first.SetResult(["1:Ana"]);
+        Assert.Equal("2:Bia", cut.Find(".omni-select-value").TextContent);
+        Assert.Equal(0, changes);
+    }
+
+    [Fact]
+    public void Render_ActiveResolverFailsSL14_ReportsFailureAndKeepsKey()
+    {
+        Exception? failure = null;
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.Value, "unresolved")
+            .Add(c => c.ResolveFailed, error => failure = error)
+            .Add(c => c.ResolveItems, (_, _) => throw new InvalidOperationException()));
+        Assert.IsType<InvalidOperationException>(failure);
+        Assert.Equal("unresolved", cut.Find(".omni-select-value").TextContent);
+    }
+
+    [Fact]
+    public void KeyDown_GroupHeadersSL16_SkipsHeadingsAndExposesGroupNames()
+    {
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "A1", "A2", "B1" })
+            .Add(c => c.GroupSelector, value => value[..1]));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        Assert.Equal(["A", "B"], cut.FindAll("[role=group]").Select(el => el.GetAttribute("aria-label")));
+        Assert.Equal(3, cut.FindAll("[role=option]").Count);
+        trigger.KeyDown("End");
+        Assert.Equal(cut.FindAll("[role=option]")[2].Id, trigger.GetAttribute("aria-activedescendant"));
+        trigger.KeyDown("Enter");
+        Assert.Equal("B1", cut.Instance.Value);
+    }
 }

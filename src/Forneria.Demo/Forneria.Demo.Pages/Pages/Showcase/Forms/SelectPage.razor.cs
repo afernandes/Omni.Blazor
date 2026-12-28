@@ -46,6 +46,16 @@ public partial class SelectPage
         new("Recife",        "PE", "1.6M"),   new("Fortaleza",     "CE", "2.7M"),
     };
     private Cidade? cidadeSel;
+    private string? estado;
+
+    private IEnumerable<Cidade> citiesByRegion => cidadesTodas.OrderBy(city => Region(city.Uf));
+
+    private static string Region(string state) => state switch
+    {
+        "SP" or "RJ" or "MG" => "Sudeste",
+        "PR" or "RS" => "Sul",
+        _ => "Nordeste"
+    };
 
     private string? asyncSel;
 
@@ -78,5 +88,28 @@ public partial class SelectPage
 
         _interactiveReady = true;
         StateHasChanged();
+    }
+
+    private IEnumerable<string>? selectedProducts = ["0998", "0999", "1000"];
+
+    private static string? ProductCode(string? product) =>
+        product?.StartsWith("Produto ", StringComparison.Ordinal) == true ? product[8..] : product;
+
+    private static async ValueTask<OmniItemsPage<string>> LoadProductsAsync(
+        OmniItemsRequest request, CancellationToken token)
+    {
+        await Task.Delay(100, token);
+        var matches = products.Where(code => request.Search is null ||
+            code.Contains(request.Search, StringComparison.OrdinalIgnoreCase)).ToArray();
+        return new(matches.Skip(request.Skip).Take(request.Take)
+            .Select(code => $"Produto {code}").ToArray(), matches.Length);
+    }
+
+    private static ValueTask<IReadOnlyList<string>> ResolveProductsAsync(
+        IReadOnlyList<string> keys, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        return ValueTask.FromResult<IReadOnlyList<string>>(
+            keys.Where(code => products.Contains(code)).Select(code => $"Produto {code}").ToArray());
     }
 }
