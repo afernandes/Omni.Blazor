@@ -456,4 +456,16 @@ public class OmniAutoCompleteTests : TestContextBase
         Assert.True(token.IsCancellationRequested);
         Assert.Equal("new", Assert.Single(cut.FindAll("[role=option]")).TextContent.Trim());
     }
+
+    [Fact]
+    public void Input_LargeLocalSourceSL07_BoundsOptionsAndFiltersAllRows()
+    {
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.Items, Enumerable.Range(1, 1000).Select(n => $"Item {n}").ToArray()));
+        var input = cut.Find("input");
+        input.Input("Item");
+        Assert.InRange(cut.FindAll("[role=option]").Count, 1, 38);
+        input.Input("1000");
+        Assert.Equal("Item 1000", Assert.Single(cut.FindAll("[role=option]")).TextContent.Trim());
+    }
 }

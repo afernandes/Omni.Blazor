@@ -1,3 +1,4 @@
+@using Microsoft.AspNetCore.Components.Web.Virtualization
 @namespace Omni.Blazor.Components
 @typeparam TItem
 @inherits FormComponent<TItem>
@@ -23,7 +24,7 @@
            autocomplete="off"
            role="combobox"
            aria-autocomplete="list"
-           aria-activedescendant="@ActiveOptionId"
+           aria-activedescendant="@(IsVirtual ? null : ActiveOptionId)"
            aria-controls="@(_open ? $"{_id}-listbox" : null)"
            aria-expanded="@(_open ? "true" : "false")"
            aria-busy="@(_loading ? "true" : "false")"
@@ -50,17 +51,22 @@
     @if (_open)
     {
         <div class="omni-autocomplete-panel"
+             data-virtual-active="@(IsVirtual ? _highlightedIndex : null)"
+             data-row-height="@(IsVirtual ? OptionWindow.RowHeight : null)"
              @onclick:stopPropagation>
             <div id="@($"{_id}-listbox")" role="listbox" aria-label="@EffectivePlaceholder"
                  aria-busy="@(_loading ? "true" : "false")">
                 @if (_providerError is null && _filtered.Count > 0)
                 {
-                    @for (var index = 0; index < _filtered.Count; index++)
+                    RenderFragment<int> option = index =>
                     {
                         var item = _filtered[index];
                         var active = index == _highlightedIndex;
                         var selected = EqualityComparer<TItem>.Default.Equals(Value, item);
-                        <button @key="item"
+                        return @<button @key="(item, index)"
+                                aria-posinset="@(IsVirtual ? index + 1 : null)"
+                                aria-setsize="@(IsVirtual ? _filtered.Count : null)"
+                                style="@(IsVirtual ? $"height:{OptionWindow.RowHeight}px" : null)"
                                 type="button"
                                 id="@OptionId(index)"
                                 tabindex="-1"
@@ -71,7 +77,21 @@
                             @if (ItemTemplate is not null) { @ItemTemplate(item) }
                             else { @ResolveText(item) }
                             @if (selected) { <OmniIcon Name="check" Size="ComponentSize.Sm" /> }
-                        </button>
+                        </button>;
+                    };
+                    @if (IsVirtual)
+                    {
+                        <Virtualize @key="_filtered" TItem="int" ItemsProvider="LoadIndicesAsync"
+                                    ItemSize="@OptionWindow.RowHeight" MaxItemCount="32" Context="rowIndex">
+                            @option(rowIndex)
+                        </Virtualize>
+                    }
+                    else
+                    {
+                        @for (var index = 0; index < _filtered.Count; index++)
+                        {
+                            @option(index)
+                        }
                     }
                 }
             </div>

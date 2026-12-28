@@ -26,15 +26,10 @@ public partial class OmniSelect<TValue>
     private ElementReference _trigger;
     private int _highlightedIndex;
 
-    private const int VirtualRowHeight = 36;
-    private bool IsVirtual => ItemsProvider is null && _items.Count > 200;
+    private bool IsVirtual => ItemsProvider is null && _items.Count > OptionWindow.Threshold;
 
-    private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request)
-    {
-        var count = Math.Clamp(_items.Count - request.StartIndex, 0, request.Count);
-        return ValueTask.FromResult(new ItemsProviderResult<int>(
-            Enumerable.Range(request.StartIndex, count), _items.Count));
-    }
+    private ValueTask<ItemsProviderResult<int>> LoadIndicesAsync(ItemsProviderRequest request) =>
+        OptionWindow.LoadAsync(request, _items.Count);
 
     private string OptionId(int index) => $"{_id}-option-{index}";
 
