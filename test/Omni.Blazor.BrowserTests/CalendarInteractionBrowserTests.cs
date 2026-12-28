@@ -139,4 +139,53 @@ public sealed class CalendarInteractionBrowserTests(BrowserFixture fixture)
         await Expect(trigger).ToBeFocusedAsync();
         await Expect(dialog).ToBeHiddenAsync();
     }
+
+    [Fact]
+    public async Task Input_ManualTypingAndComposition_PreservesFocusAndCommitsOnlyCompletedDate()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datepicker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.Locator("#date-d1");
+        await Expect(input).ToHaveAttributeAsync("data-omni-date-ready", "true");
+        await input.ClickAsync();
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(input).ToBeFocusedAsync();
+        await input.PressSequentiallyAsync("29/02/2024");
+        await input.PressAsync("Enter");
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(input).ToHaveValueAsync("29/02/2024");
+        await input.ClickAsync();
+        await input.EvaluateAsync("""
+            el => {
+                el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+                el.value = '01/01/2025';
+                el.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+                el.value = '31/02/2025';
+                el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+                el.dispatchEvent(new InputEvent('input', { bubbles: true }));
+            }
+            """);
+        await input.PressAsync("Escape");
+        await Expect(input).ToHaveValueAsync("29/02/2024");
+        await input.PressAsync("ArrowDown");
+        var grid = page.Locator("[data-omni-dpid]:has(#date-d1) .omni-calendar-grid");
+        await Expect(grid).ToBeFocusedAsync();
+        await grid.PressAsync("Escape");
+        await Expect(input).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public async Task Input_PastedOffset_DisplaysUtcDayAfterBlur()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/datepicker");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var input = page.Locator("#date-instant");
+        await input.FillAsync("2028-02-29 23:30 -03:00");
+        await input.BlurAsync();
+        await Expect(input).ToHaveValueAsync("2028-03-01 02:30 +00:00");
+    }
 }

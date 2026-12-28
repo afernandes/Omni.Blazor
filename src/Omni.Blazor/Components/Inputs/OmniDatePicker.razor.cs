@@ -1,11 +1,42 @@
 using System.Globalization;
+using Omni.Blazor.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Omni.Blazor.Components;
 
-public partial class OmniDatePicker<TValue>
+public partial class OmniDatePicker<TValue> : IAsyncDisposable
 {
+    [Inject] private IOmniInputsJsModule Inputs { get; set; } = default!;
+    private ElementRegistration? _editor;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (Inline)
+        {
+            await ReleaseEditorAsync();
+        }
+        else if (_editor is null)
+        {
+            _editor = new ElementRegistration();
+            await _editor.AttachAsync(Inputs, "mountDateEditor", _dateInput);
+        }
+    }
+
+    private ValueTask ReleaseEditorAsync()
+    {
+        var editor = _editor;
+        _editor = null;
+        return editor?.DisposeAsync() ?? ValueTask.CompletedTask;
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        Dispose();
+        await ReleaseEditorAsync();
+    }
+
     private ElementReference _dateInput;
     private bool _restoringInputFocus;
 
@@ -23,7 +54,7 @@ public partial class OmniDatePicker<TValue>
 
     private async Task HandleDialogKeyAsync(KeyboardEventArgs args)
     {
-        if (!_open || args.Key != "Escape") return;
+        if (!_open || args.IsComposing || args.Key != "Escape") return;
 
         await CloseAndFocusAsync();
     }
@@ -43,12 +74,17 @@ public partial class OmniDatePicker<TValue>
         }
     }
 
-    private Task HandlePopupKeyAsync(KeyboardEventArgs args) => args.Key switch
+    private Task HandlePopupKeyAsync(KeyboardEventArgs args)
     {
-        "Escape" when _open => CloseAsync(),
-        "ArrowDown" when !_open => OpenAsync(),
-        _ => Task.CompletedTask
-    };
+        if (args.IsComposing || Disabled || ReadOnly) return Task.CompletedTask;
+        if (args.Key == "ArrowDown" && !_open) return OpenAsync(focusGrid: true);
+        if (args.Key is "Escape" or "Enter" && _open)
+        {
+            _textValue = FormatValue(Value);
+            return CloseAsync();
+        }
+        return Task.CompletedTask;
+    }
 
     private Task OnInput(string? textValue)
     {

@@ -51,7 +51,7 @@ else
     @* aria-expanded como string: com um bool false o Blazor omite o atributo,
        e um aria-expanded ausente não significa "fechado" — significa que o
        controle não abre nada, o que quebra o papel de combobox. *@
-    <div @ref="_anchorRef" @onkeydown="HandlePopupKeyAsync" class="@RootCss" style="@Style" data-omni-dpid="@_id" @attributes="Attributes">
+    <div @ref="_anchorRef" class="@RootCss" style="@Style" data-omni-dpid="@_id" @attributes="Attributes">
         <input @ref="_dateInput" class="omni-input omni-datepicker-input"
                aria-invalid="@(IsInvalid ? "true" : null)"
                aria-required="@(Required ? "true" : null)"
@@ -68,6 +68,7 @@ else
                aria-haspopup="dialog"
                aria-expanded="@(_open ? "true" : "false")"
                aria-controls="@(_open ? PopoverId : null)"
+               @onkeydown="HandlePopupKeyAsync"
                @onblur="OnBlur"
                @onfocus="HandleInputFocus" @onclick="Open" />
         @if (Clearable && !Disabled && !ReadOnly && HasValue)
@@ -357,12 +358,12 @@ else
     private async Task Toggle()
     {
         if (Disabled || ReadOnly) return;
-        if (_open) { await CloseAsync(); } else { await OpenAsync(); }
+        if (_open) { await CloseAsync(); } else { await OpenAsync(focusGrid: true); }
     }
 
     private void Open() => ObserveTask(OpenAsync(), "OmniDatePicker.Open");
 
-    private async Task OpenAsync()
+    private async Task OpenAsync(bool focusGrid = false)
     {
         if (Disabled || ReadOnly || _open) return;
         _open = true;
@@ -372,7 +373,7 @@ else
         try
         {
             await JS.InvokeVoidAsync("mountCalendar", _id, _anchorRef, _dotnetRef, generation,
-                4, IsTimeOnlyMode ? null : ".omni-calendar-grid");
+                4, focusGrid && !IsTimeOnlyMode ? ".omni-calendar-grid" : null);
             if (!_open || generation != _floatingGeneration)
                 await JS.InvokeVoidAsync("unregisterClickOutside", _id, generation);
         }
