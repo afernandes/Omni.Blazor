@@ -179,6 +179,18 @@
                 </output>
             </OmniStack>
         </ShowcaseSection>
+        <ShowcaseSection Title="BUSCA POR INTERVALOS"
+                         Description="Digite o início do código ou use End para alcançar o último resultado sem carregar as páginas intermediárias."
+                         Code="@(@"<OmniAutoComplete TItem=""string"" TextSelector=""@(text => text)"" ItemsProvider=""SearchCodesAsync"" VirtualizeProvider />
+<OmniMultiSelect TValue=""string"" ItemsProvider=""SearchCodesAsync"" VirtualizeProvider Searchable />")">
+            <OmniStack Gap="12" data-testid="code-ranges">
+                <OmniAutoComplete TItem="string" Placeholder="Pesquisar código" TextSelector="@(text => text)" ItemsProvider="SearchCodesAsync"
+                                  VirtualizeProvider @bind-Value="suggestedCode" />
+                <OmniMultiSelect TValue="string" aria-label="Códigos do lote" ItemsProvider="SearchCodesAsync"
+                                 Searchable VirtualizeProvider @bind-Value="remoteCodes" />
+                <output aria-live="polite">@suggestedCode · @string.Join(", ", remoteCodes ?? [])</output>
+            </OmniStack>
+        </ShowcaseSection>
         <ShowcaseSection Title="MÚLTIPLAS CIDADES POR UF"
                          Description="Pesquise pelo início do nome ou pela UF, com ou sem acentos. Selecione até três cidades. O formulário recebe somente as siglas dos estados."
                          Code="@(@"<OmniMultiLookup TItem=""Cidade"" TValue=""string"" Items=""@cidadesTodas""
@@ -217,7 +229,7 @@
     <Api>
         <ShowcaseApiTable Title="Seletores — Fontes e limites">
             <ShowcaseApiRow Name="VirtualizeProvider" Type="bool" Default="false"
-                            Description="Select e Lookup solicitam intervalos por posição. Informe o total correto e reserve pelo menos 38 itens. Grupos e templates de item usam paginação sequencial." />
+                            Description="Select, Lookup, AutoComplete, MultiSelect e MultiLookup solicitam intervalos por posição. Informe o total correto e reserve pelo menos 38 itens. Grupos e templates de item usam paginação sequencial." />
             <ShowcaseApiRow Name="SearchOptions" Type="OptionSearch&lt;T&gt;" Default="null"
                             Description="AutoComplete, MultiSelect e MultiLookup podem pesquisar em vários campos locais, por conteúdo, prefixo, sufixo ou igualdade. O provedor remoto aplica a própria busca." />
             <ShowcaseApiRow Name="RetryPolicy" Type="OptionRetryPolicy" Default="null"

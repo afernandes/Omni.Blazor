@@ -112,9 +112,9 @@
                             </div>
                         }
                     }
-                    else if (RangeMode)
+                    else if (_window is { } window)
                     {
-                        <Virtualize @key="_windowGeneration" TItem="int" ItemsProvider="LoadRangeAsync" ItemSize="@OptionWindow.RowHeight"
+                        <Virtualize @key="window" TItem="int" ItemsProvider="window.LoadAsync" ItemSize="@OptionWindow.RowHeight"
                                     MaxItemCount="32" Context="rowIndex">
                             @if ((uint)(rowIndex - _windowStart) < (uint)_items.Count)
                             {

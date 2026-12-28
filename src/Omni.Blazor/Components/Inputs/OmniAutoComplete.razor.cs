@@ -40,17 +40,19 @@ public partial class OmniAutoComplete<TItem>
     private readonly ElementRegistration _triggerKeys = new();
 
     // A consumer template can have variable height.
-    private bool HasFixedRows => GroupSelector is null
+    private bool HasFixedRows => RangeMode || GroupSelector is null
         && ItemTemplate is null
         && (ItemsProvider is null
             ? _filtered.Count > OptionWindow.Threshold
             : LoadMoreOnScroll && Math.Max(_filtered.Count, _providerTotalCount) > OptionWindow.Threshold);
 
-    private bool IsVirtual => HasFixedRows && _filtered.Count > OptionWindow.Threshold;
+    private int OptionCount => _window?.Total ?? _filtered.Count;
+    private int WindowStart => _window?.Start ?? 0;
+    private bool IsVirtual => RangeMode || HasFixedRows && _filtered.Count > OptionWindow.Threshold;
 
     private string OptionId(int index) => $"{_id}-option-{index}";
 
-    private string? ActiveOptionId => _open && _providerError is null && (uint)_highlightedIndex < (uint)_filtered.Count
+    private string? ActiveOptionId => _open && _providerError is null && (uint)(_highlightedIndex - WindowStart) < (uint)_filtered.Count
         ? OptionId(_highlightedIndex)
         : null;
 
@@ -79,8 +81,8 @@ public partial class OmniAutoComplete<TItem>
             .WithParameter(() => Disabled || ReadOnly)
             .WithChangeHandler(_ => Disabled || ReadOnly ? CloseAsync() : Task.CompletedTask)
             .Attach();
-        RegisterParameter<(IEnumerable<TItem>?, OmniItemsProvider<TItem>?, int, int, int, OptionSearch<TItem>?)>("SearchSource")
-            .WithParameter(() => (Items, ItemsProvider, MinSearchLength, ProviderPageSize, MaxProviderItems, ItemsProvider is null ? SearchOptions : null))
+        RegisterParameter<(IEnumerable<TItem>?, OmniItemsProvider<TItem>?, int, int, int, OptionSearch<TItem>?, bool)>("SearchSource")
+            .WithParameter(() => (Items, ItemsProvider, MinSearchLength, ProviderPageSize, MaxProviderItems, ItemsProvider is null ? SearchOptions : null, RangeMode))
             .WithChangeHandler(_ => RefreshSourceAsync())
             .Attach();
     }
@@ -166,7 +168,15 @@ public partial class OmniAutoComplete<TItem>
     internal int RecomputeCount { get; private set; }
 
     private bool IsDisposed => Volatile.Read(ref _disposeState) != 0;
-    private bool CanLoadMore => ItemsProvider is not null
+    /// <summary>Load fixed-height remote rows by absolute offset. Requires an accurate total and room for at least 38 items.</summary>
+    [Parameter] public bool VirtualizeProvider { get; set; }
+
+    private RemoteOptionWindow<TItem>? _window;
+    private bool RangeMode => VirtualizeProvider && ItemsProvider is not null
+        && GroupSelector is null && ItemTemplate is null
+        && MaxProviderItems >= OptionWindow.MaxRows;
+
+    private bool CanLoadMore => !RangeMode && ItemsProvider is not null
         && _filtered.Count < Math.Min(_providerTotalCount, Math.Max(1, MaxProviderItems));
     private string EffectivePlaceholder => Placeholder ?? Texts.SearchPlaceholder;
     private string EffectiveEmptyText => EmptyText ?? Texts.NoResults;
@@ -257,6 +267,7 @@ public partial class OmniAutoComplete<TItem>
         var skip = append ? _filtered.Count : 0;
         if (skip >= maxItems) return;
         var take = Math.Min(Math.Clamp(ProviderPageSize, 1, 1000), maxItems - skip);
+        if (RangeMode) take = Math.Min(take, OptionWindow.MaxRows);
         var request = new OmniItemsRequest(
             string.IsNullOrWhiteSpace(_searchText) ? null : _searchText.Trim(),
             skip,
@@ -264,6 +275,7 @@ public partial class OmniAutoComplete<TItem>
         var version = Interlocked.Increment(ref _providerVersion);
         if (!append)
         {
+            _window = null;
             _filtered.Clear();
             _providerTotalCount = 0;
         }
@@ -283,7 +295,14 @@ public partial class OmniAutoComplete<TItem>
             _filtered.AddRange(page.Items);
             if (advance && _highlightedIndex == skip - 1 && _filtered.Count > skip)
                 _highlightedIndex = skip;
-            _providerTotalCount = Math.Min(maxItems, page.TotalCount);
+            _providerTotalCount = RangeMode ? page.TotalCount : Math.Min(maxItems, page.TotalCount);
+            if (RangeMode)
+            {
+                _window = new(_filtered, page.TotalCount, request.Search, ProviderPageSize,
+                    provider, _providerCoordinator, RetryPolicy,
+                    () => _open && !IsDisposed && version == _providerVersion,
+                    OnWindowLoading, OnWindowFailedAsync);
+            }
             _highlightedIndex = Math.Clamp(_highlightedIndex, 0, Math.Max(0, _filtered.Count - 1));
         }
         catch (Exception exception)
@@ -338,7 +357,7 @@ public partial class OmniAutoComplete<TItem>
                     await LoadProviderPageAsync(append: true, applyDebounce: false, advance: true);
                     return;
                 }
-                _highlightedIndex = Math.Min(_filtered.Count - 1, _highlightedIndex + 1);
+                _highlightedIndex = Math.Min(OptionCount - 1, _highlightedIndex + 1);
                 break;
             case "ArrowUp":
                 _highlightedIndex = Math.Max(0, _highlightedIndex - 1);
@@ -347,7 +366,7 @@ public partial class OmniAutoComplete<TItem>
                 _highlightedIndex = 0;
                 break;
             case "End":
-                _highlightedIndex = Math.Max(0, _filtered.Count - 1);
+                _highlightedIndex = Math.Max(0, OptionCount - 1);
                 break;
             case "Enter":
                 if (_providerError is not null)
@@ -356,7 +375,7 @@ public partial class OmniAutoComplete<TItem>
                     return;
                 }
                 if (ActiveOptionId is not null)
-                    await SelectAsync(_filtered[_highlightedIndex]);
+                    await SelectAsync(_filtered[_highlightedIndex - WindowStart]);
                 break;
             case "Tab":
             case "Escape":
@@ -406,8 +425,23 @@ public partial class OmniAutoComplete<TItem>
         if (!IsDisposed) StateHasChanged();
     }
 
+    private void OnWindowLoading(bool loading)
+    {
+        _loading = loading;
+        if (_window is not null) _providerTotalCount = _window.Total;
+        _highlightedIndex = Math.Clamp(_highlightedIndex, 0, Math.Max(0, _providerTotalCount - 1));
+        StateHasChanged();
+    }
+
+    private Task OnWindowFailedAsync(Exception error)
+    {
+        _providerError = error;
+        return ItemsProviderFailed.InvokeAsync(error);
+    }
+
     private void CancelProviderRequest()
     {
+        _window = null;
         Interlocked.Increment(ref _providerVersion);
         _providerCoordinator.CancelCurrent();
         _loading = false;

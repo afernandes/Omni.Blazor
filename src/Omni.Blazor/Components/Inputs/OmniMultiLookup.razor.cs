@@ -87,6 +87,9 @@ public partial class OmniMultiLookup<TItem, TValue> where TItem : class
     /// <summary>Request another page at the scroll boundary.</summary>
     [Parameter] public bool LoadMoreOnScroll { get; set; }
 
+    /// <summary>Load remote options by absolute offset using fixed-height rows.</summary>
+    [Parameter] public bool VirtualizeProvider { get; set; }
+
     /// <summary>Show a filter input inside the popup.</summary>
     [Parameter] public bool Searchable { get; set; }
 

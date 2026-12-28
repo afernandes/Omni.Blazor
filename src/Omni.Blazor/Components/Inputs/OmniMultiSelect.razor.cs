@@ -89,8 +89,8 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 }
             })
             .Attach();
-        RegisterParameter<(OmniItemsProvider<TValue>?, int, int, long)>("SearchSource")
-            .WithParameter(() => (ItemsProvider, ProviderPageSize, MaxProviderItems, ProviderVersion))
+        RegisterParameter<(OmniItemsProvider<TValue>?, int, int, long, bool)>("SearchSource")
+            .WithParameter(() => (ItemsProvider, ProviderPageSize, MaxProviderItems, ProviderVersion, RangeMode))
             .WithChangeHandler(_ => RefreshSourceAsync())
             .Attach();
     }
@@ -221,7 +221,15 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         && GroupSelector is null && DescriptionSelector is null && ItemTemplate is null
         && _providerTotalCount > OptionWindow.Threshold;
 
-    private bool CanLoadMore => ItemsProvider is not null
+    /// <summary>Load fixed-height remote rows by absolute offset. Requires an accurate total and room for at least 38 items.</summary>
+    [Parameter] public bool VirtualizeProvider { get; set; }
+
+    private RemoteOptionWindow<TValue>? _window;
+    private bool RangeMode => VirtualizeProvider && ItemsProvider is not null
+        && GroupSelector is null && ItemTemplate is null && DescriptionSelector is null
+        && MaxProviderItems >= OptionWindow.MaxRows;
+
+    private bool CanLoadMore => !RangeMode && ItemsProvider is not null
         && _availableItems.Count < Math.Min(_providerTotalCount, Math.Max(1, MaxProviderItems));
     private string EffectiveLoadingText => LoadingText ?? Texts.Loading;
     private string EffectiveLoadErrorText => LoadErrorText ?? Texts.LoadOptionsError;
@@ -249,7 +257,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     {
         get
         {
-            if (ItemsProvider is not null) return _availableItems;
+            if (ItemsProvider is not null) return _window is null ? _availableItems : _window;
             if (Items is null) return null;
             if (string.IsNullOrWhiteSpace(_searchText)) return Items;
             var search = _searchText.Trim();
@@ -371,6 +379,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         var skip = append ? _availableItems.Count : 0;
         if (skip >= maxItems) return;
         var take = Math.Min(Math.Clamp(ProviderPageSize, 1, 1000), maxItems - skip);
+        if (RangeMode) take = Math.Min(take, OptionWindow.MaxRows);
         var request = new OmniItemsRequest(
             string.IsNullOrWhiteSpace(_searchText) ? null : _searchText.Trim(),
             skip,
@@ -378,6 +387,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         var version = Interlocked.Increment(ref _providerVersion);
         if (!append)
         {
+            _window = null;
             _availableItems.Clear();
             _providerTotalCount = 0;
         }
@@ -394,7 +404,14 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 retryPolicy: RetryPolicy);
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
             _availableItems.AddRange(page.Items);
-            _providerTotalCount = Math.Min(maxItems, page.TotalCount);
+            _providerTotalCount = RangeMode ? page.TotalCount : Math.Min(maxItems, page.TotalCount);
+            if (RangeMode)
+            {
+                _window = new(_availableItems, page.TotalCount, request.Search, ProviderPageSize,
+                    provider, _providerCoordinator, RetryPolicy,
+                    () => _open && !IsDisposed && version == _providerVersion,
+                    OnWindowLoading, OnWindowFailedAsync);
+            }
         }
         catch (Exception exception)
         {
@@ -413,8 +430,22 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         }
     }
 
+    private void OnWindowLoading(bool loading)
+    {
+        _loading = loading;
+        if (_window is not null) _providerTotalCount = _window.Total;
+        StateHasChanged();
+    }
+
+    private Task OnWindowFailedAsync(Exception error)
+    {
+        _providerError = error;
+        return ItemsProviderFailed.InvokeAsync(error);
+    }
+
     private void CancelProviderRequest()
     {
+        _window = null;
         Interlocked.Increment(ref _providerVersion);
         _providerCoordinator.CancelCurrent();
         _loading = false;

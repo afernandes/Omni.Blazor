@@ -64,6 +64,7 @@ public partial class OmniMultiListBox<TValue> : IAsyncDisposable
     /// <summary>aria-label for the listbox.</summary>
     [Parameter] public string? AriaLabel { get; set; }
 
+    private RemoteOptionWindow<TValue>? Window => Items as RemoteOptionWindow<TValue>;
     private int _focusedIndex = -1;
     private IReadOnlyList<TValue> Options => Items as IReadOnlyList<TValue> ?? Items?.ToArray() ?? [];
     private string OptionId(int index) => $"{Id}-option-{index}";
@@ -143,26 +144,28 @@ public partial class OmniMultiListBox<TValue> : IAsyncDisposable
 
         var arr = Options;
         if (arr.Count == 0) return;
+        var count = Window?.Total ?? arr.Count;
 
         switch (e.Key)
         {
             case "ArrowDown":
-                _focusedIndex = Math.Min(arr.Count - 1, _focusedIndex + 1);
+                _focusedIndex = Math.Min(count - 1, _focusedIndex + 1);
                 break;
             case "ArrowUp":
-                _focusedIndex = Math.Clamp(_focusedIndex - 1, 0, arr.Count - 1);
+                _focusedIndex = Math.Clamp(_focusedIndex - 1, 0, count - 1);
                 break;
             case "Home":
                 _focusedIndex = 0;
                 break;
             case "End":
-                _focusedIndex = arr.Count - 1;
+                _focusedIndex = count - 1;
                 break;
             case "Enter":
             case " ":
-                if (!ReadOnly && _focusedIndex >= 0 && _focusedIndex < arr.Count)
+                var local = _focusedIndex - (Window?.Start ?? 0);
+                if (!ReadOnly && (uint)local < (uint)arr.Count)
                 {
-                    var item = arr[_focusedIndex];
+                    var item = arr[local];
                     var v = ValueSelector is not null ? ValueSelector(item) : item;
                     var itemDisabled = DisabledSelector is not null && DisabledSelector(item);
                     if (!itemDisabled && v is not null) await ToggleAsync(v);

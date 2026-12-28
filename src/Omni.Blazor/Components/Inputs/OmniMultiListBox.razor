@@ -22,8 +22,9 @@
 
 @{
     var options = Options;
-    var windowed = GroupSelector is null && ItemTemplate is null && DescriptionSelector is null && options.Count > OptionWindow.Threshold;
-    var activeIndex = !Disabled && (uint)_focusedIndex < (uint)options.Count ? _focusedIndex : -1;
+    var count = Window?.Total ?? options.Count;
+    var windowed = Window is not null || GroupSelector is null && ItemTemplate is null && DescriptionSelector is null && options.Count > OptionWindow.Threshold;
+    var activeIndex = !Disabled && (uint)_focusedIndex < (uint)count ? _focusedIndex : -1;
 }
 <div @ref="_choiceRoot" id="@InputId" class="@RootCss" style="@RootStyle"
      aria-invalid="@(IsInvalid ? "true" : null)"
@@ -44,7 +45,7 @@
         var selectedValues = Value?.ToHashSet(Comparer);
         RenderFragment<int> option = localIdx =>
         {
-            var item = options[localIdx];
+            var item = options[localIdx - (Window?.Start ?? 0)];
             // Default ValueSelector = identity, matching OmniListBox: without a selector
             // the item is its own value (default(TValue) would collide across items).
             var v = ValueSelector is not null ? ValueSelector(item) : item;
@@ -58,7 +59,7 @@
                  class="@ItemCss(selected, itemDisabled, _focusedIndex == localIdx)"
                  role="option"
                  aria-posinset="@(windowed ? localIdx + 1 : null)"
-                 aria-setsize="@(windowed ? options.Count : null)"
+                 aria-setsize="@(windowed ? count : null)"
                  style="@(windowed ? $"height:{OptionWindow.RowHeight}px" : null)"
                  aria-label="@(ItemTemplate is null ? null : label)"
                  aria-selected="@(selected ? "true" : "false")"
@@ -101,6 +102,16 @@
                     }
                 </div>
             }
+        }
+        else if (Window is { } window)
+        {
+            <Virtualize @key="window" TItem="int" Context="rowIndex" ItemsProvider="window.LoadAsync"
+                        ItemSize="@OptionWindow.RowHeight" MaxItemCount="32">
+                @if (window.ContainsIndex(rowIndex))
+                {
+                    @option(rowIndex)
+                }
+            </Virtualize>
         }
         else if (windowed)
         {

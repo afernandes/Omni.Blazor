@@ -235,4 +235,35 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await demo.GetByRole(AriaRole.Button, new() { Name = "Rio de Janeiro" }).ClickAsync();
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("UFs → SP");
     }
+
+    [Fact]
+    public async Task End_SearchableRangesSL25_SelectsAbsoluteRowsAndRestartsSearch()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("code-ranges");
+        var input = demo.Locator(".omni-autocomplete-input");
+        await input.ScrollIntoViewIfNeededAsync();
+        await input.FocusAsync();
+        var choices = demo.GetByRole(AriaRole.Option);
+        await Assertions.Expect(choices.First).ToHaveAttributeAsync("aria-setsize", "100000");
+        await input.PressAsync("End");
+        await Assertions.Expect(demo.GetByText("100000", new() { Exact = true })).ToBeInViewportAsync();
+        await input.PressAsync("Enter");
+        await Assertions.Expect(input).ToHaveValueAsync("100000");
+        await demo.Locator(".omni-multiselect-trigger").ClickAsync();
+        var list = demo.GetByRole(AriaRole.Listbox);
+        await Assertions.Expect(choices.First).ToHaveAttributeAsync("aria-setsize", "100000");
+        await list.PressAsync("End");
+        await Assertions.Expect(list.GetByText("100000")).ToBeInViewportAsync();
+        await list.PressAsync("Enter");
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("100000 · 100000");
+        await demo.Locator(".omni-multiselect-search input").FillAsync("00000");
+        await Assertions.Expect(choices).ToHaveCountAsync(9);
+        await list.PressAsync("Home");
+        await list.PressAsync("Enter");
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("100000 · 100000, 000001");
+    }
 }

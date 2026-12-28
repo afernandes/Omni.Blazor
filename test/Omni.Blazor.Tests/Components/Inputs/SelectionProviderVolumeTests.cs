@@ -104,4 +104,23 @@ public class SelectionProviderVolumeTests : TestContextBase
         }
         Assert.Equal(cycles, calls);
     }
+
+    [Fact]
+    public async Task Load_DistantWindowSL25_RetainsSearchAndReplacesRows()
+    {
+        using var coordinator = new ItemsProviderCoordinator<string>();
+        var calls = new List<OmniItemsRequest>();
+        var window = new RemoteOptionWindow<string>(["first"], 100000, "abc", 10, (request, _) =>
+        {
+            calls.Add(request);
+            var rows = Enumerable.Range(request.Skip, request.Take).Select(n => n.ToString()).ToArray();
+            return ValueTask.FromResult(new OmniItemsPage<string>(rows, 100000));
+        }, coordinator, null, () => true, _ => { }, Task.FromException);
+        var result = await window.LoadAsync(new(99983, 40, Xunit.TestContext.Current.CancellationToken));
+        Assert.Equal([new("abc", 99983, 10), new("abc", 99993, 7)], calls);
+        Assert.Equal(17, window.Count);
+        Assert.Equal("99999", window[^1]);
+        Assert.Equal(100000, result.TotalItemCount);
+        Assert.False(window.ContainsIndex(0));
+    }
 }

@@ -48,6 +48,24 @@ public partial class SelectPage
     private Cidade? cidadeSel;
     private string? estado;
     private string? remoteCode;
+    private string? suggestedCode;
+    private IEnumerable<string>? remoteCodes;
+
+    private static ValueTask<OmniItemsPage<string>> SearchCodesAsync(OmniItemsRequest request, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var prefix = request.Search ?? string.Empty;
+        if (prefix.Length > 6 || prefix.Any(ch => !char.IsAsciiDigit(ch)))
+            return ValueTask.FromResult(new OmniItemsPage<string>([], 0));
+
+        var start = Math.Max(1, int.Parse(prefix.PadRight(6, '0')));
+        var end = Math.Min(100000, int.Parse(prefix.PadRight(6, '9')));
+        var total = Math.Max(0, end - start + 1);
+        var rows = Enumerable.Range(start + request.Skip, Math.Clamp(total - request.Skip, 0, request.Take))
+            .Select(n => n.ToString("D6")).ToArray();
+        return ValueTask.FromResult(new OmniItemsPage<string>(rows, total));
+    }
+
     private int requestedRows;
     private int largestOffset;
 
