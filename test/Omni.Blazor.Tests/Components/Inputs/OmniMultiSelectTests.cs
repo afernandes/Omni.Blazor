@@ -304,4 +304,21 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Single(cut.FindAll("[role=option]"));
         Assert.Empty(cut.FindAll(".omni-select-load-more"));
     }
+
+    [Fact]
+    public void Clear_DuplicateValuesSL05_ShowsDistinctChipsAndClearsOnce()
+    {
+        var changes = 0;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "a", "b" })
+            .Add(c => c.Value, new[] { "a", "a", "b" })
+            .Add(c => c.ShowClearAll, true)
+            .Add(c => c.ValueChanged, _ => changes++));
+        Assert.Equal(2, cut.FindAll(".omni-multiselect-chip").Count);
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find(".omni-multiselect-clear").Click();
+        Assert.Empty(cut.FindAll(".omni-multiselect-chip"));
+        Assert.False(((IOmniFormComponent)cut.Instance).HasValue);
+        Assert.Equal(1, changes);
+    }
 }

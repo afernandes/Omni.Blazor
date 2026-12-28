@@ -212,4 +212,32 @@ public class OmniMultiListBoxTests : TestContextBase
 
         Assert.Equal("mlb", cut.Find("div.omni-listbox").GetAttribute("data-testid"));
     }
+
+    [Fact]
+    public void KeyDown_SelectAllSL05_PreservesHiddenValuesAndSkipsDisabled()
+    {
+        var changes = 0;
+        var cut = Render<OmniMultiListBox<string>>(p => p
+            .Add(c => c.Items, new[] { "a", "b", "c" })
+            .Add(c => c.DisabledSelector, item => item == "b")
+            .Add(c => c.Value, new[] { "hidden", "a" })
+            .Add(c => c.ValueChanged, _ => changes++));
+        var list = cut.Find("[role=listbox]");
+        var key = new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a", CtrlKey = true };
+        list.KeyDown(key);
+        Assert.Equal(["hidden", "a", "c"], cut.Instance.Value);
+        list.KeyDown(key);
+        Assert.Equal(["hidden"], cut.Instance.Value);
+        Assert.Equal(2, changes);
+    }
+
+    [Fact]
+    public void KeyDown_ComposingEnterSL06_DoesNotToggle()
+    {
+        var cut = Render<OmniMultiListBox<string>>(p => p.Add(c => c.Items, new[] { "a" }));
+        var list = cut.Find("[role=listbox]");
+        list.KeyDown("Home");
+        list.KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter", IsComposing = true });
+        Assert.Empty(cut.Instance.Value ?? []);
+    }
 }

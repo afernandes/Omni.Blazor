@@ -828,8 +828,15 @@ ns.mountChoiceKeys = function (root) {
   }
 
   function onKey(event) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    if (event.altKey || event.isComposing) return;
     const key = event.key;
+    if (event.ctrlKey || event.metaKey) {
+      if (list && event.target === root && !event.shiftKey && (key === 'a' || key === 'A') &&
+          root.matches('[aria-multiselectable=true]:not([aria-disabled=true]):not([aria-readonly=true])')) {
+        event.preventDefault();
+      }
+      return;
+    }
     if (list) {
       if (event.target === root && ['ArrowUp', 'ArrowDown', 'Home', 'End', ' ', 'Enter'].includes(key)) {
         event.preventDefault();
