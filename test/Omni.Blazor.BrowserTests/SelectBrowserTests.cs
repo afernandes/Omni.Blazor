@@ -177,4 +177,62 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
             Assert.InRange(await suggestions.CountAsync(), 1, 38);
         }
     }
+
+    [Fact]
+    public async Task End_DistantRemoteRangeSL21_SkipsIntermediatePages()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("range-selection");
+        var trigger = demo.GetByRole(AriaRole.Combobox);
+        await trigger.ClickAsync();
+        var options = demo.GetByRole(AriaRole.Option);
+        await Assertions.Expect(options.First).ToHaveAttributeAsync("aria-setsize", "100000");
+        await trigger.PressAsync("End");
+        var last = demo.GetByRole(AriaRole.Option, new() { Name = "100000", Exact = true });
+        await Assertions.Expect(last).ToBeInViewportAsync();
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-activedescendant", (await last.GetAttributeAsync("id"))!);
+        Assert.InRange(await options.CountAsync(), 1, 38);
+        await trigger.PressAsync("Enter");
+        var output = demo.Locator("output");
+        await Assertions.Expect(output).ToContainTextAsync("Código 100000");
+        var rows = int.Parse((await output.GetAttributeAsync("data-rows"))!);
+        var offset = int.Parse((await output.GetAttributeAsync("data-offset"))!);
+        Assert.InRange(rows, 1, 152);
+        Assert.InRange(offset, 99962, 99999);
+        Xunit.TestContext.Current.TestOutputHelper!.WriteLine($"SL21 rows={rows} offset={offset}");
+    }
+
+    [Fact]
+    public async Task Search_TypedChipsSL24_PreservesKeyboardAndAccessibleNames()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("typed-states");
+        var trigger = demo.GetByRole(AriaRole.Combobox, new() { Name = "Cidades de destino" });
+        await trigger.FocusAsync();
+        await trigger.PressAsync("Enter");
+        var input = demo.GetByRole(AriaRole.Textbox, new() { Name = "Cidades de destino" });
+        await Assertions.Expect(input).ToBeFocusedAsync();
+        await input.FillAsync("sao");
+        var options = demo.GetByRole(AriaRole.Option);
+        await Assertions.Expect(options).ToHaveCountAsync(1);
+        await Assertions.Expect(options).ToHaveAccessibleNameAsync("São Paulo");
+        await input.FillAsync("rj");
+        await Assertions.Expect(options).ToHaveAccessibleNameAsync("Rio de Janeiro");
+        await input.PressAsync("ArrowDown");
+        var list = demo.GetByRole(AriaRole.Listbox);
+        await Assertions.Expect(list).ToBeFocusedAsync();
+        await list.PressAsync("Home");
+        await list.PressAsync("Enter");
+        await Assertions.Expect(demo.Locator("output")).ToContainTextAsync("SP, RJ");
+        await list.PressAsync("Escape");
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+        await demo.GetByRole(AriaRole.Button, new() { Name = "Rio de Janeiro" }).ClickAsync();
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("UFs → SP");
+    }
 }

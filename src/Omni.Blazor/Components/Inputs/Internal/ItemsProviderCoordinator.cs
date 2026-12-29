@@ -18,7 +18,8 @@ internal sealed class ItemsProviderCoordinator<TItem> : IDisposable
         OmniItemsProvider<TItem> provider,
         OmniItemsRequest request,
         TimeSpan delay,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        OptionRetryPolicy? retryPolicy = null)
     {
         ArgumentNullException.ThrowIfNull(provider);
         if (request.Skip < 0) throw new ArgumentOutOfRangeException(nameof(request), "Skip cannot be negative.");
@@ -45,8 +46,21 @@ internal sealed class ItemsProviderCoordinator<TItem> : IDisposable
             if (delay > TimeSpan.Zero)
                 await Task.Delay(delay, source.Token).ConfigureAwait(false);
 
-            var page = await provider(request, source.Token).ConfigureAwait(false)
-                ?? throw new InvalidOperationException("The items provider returned null.");
+            OmniItemsPage<TItem> page;
+            for (var retry = 0; ; retry++)
+            {
+                source.Token.ThrowIfCancellationRequested();
+                try
+                {
+                    page = await provider(request, source.Token).ConfigureAwait(false);
+                    break;
+                }
+                catch (Exception error) when (!source.IsCancellationRequested && retryPolicy?.CanRetry(error, retry) == true)
+                {
+                    await Task.Delay(retryPolicy.DelayFor(retry), source.Token).ConfigureAwait(false);
+                }
+            }
+            if (page is null) throw new InvalidOperationException("The items provider returned null.");
             source.Token.ThrowIfCancellationRequested();
             if (!IsCurrent(source, version)) return null;
 

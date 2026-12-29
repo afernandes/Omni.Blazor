@@ -1,6 +1,6 @@
 # Omni.Blazor
 
-> Modern Blazor component library for .NET 10 — 221 components, warm cream/amber design system, dark mode, runtime accent swap, no Bootstrap/Tailwind. Published on NuGet as `AndersonN.Omni.Blazor` (namespace `Omni.Blazor`).
+> Modern Blazor component library for .NET 10 — 222 components, warm cream/amber design system, dark mode, runtime accent swap, no Bootstrap/Tailwind. Published on NuGet as `AndersonN.Omni.Blazor` (namespace `Omni.Blazor`).
 
 Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.AddOmniComponents();`, and put `<OmniTheme />` in `<head>`. The stylesheet is supplied by `OmniTheme`; isolated JavaScript modules load lazily with no consumer `<script>` tag or browser global. CSS class prefix `omni-`, design-token prefix `--omni-`. Theme via `<html data-theme="light|dark">`, `data-accent="amber|crimson|emerald|blue|violet|teal|cyan|indigo|fuchsia|lime|orange|rose">`, `data-density="compact|comfortable|spacious">`.
 
@@ -147,6 +147,7 @@ Install: `dotnet add package AndersonN.Omni.Blazor`, register `builder.Services.
 - [OmniMaskedTextBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMaskedTextBox.razor): Input with runtime mask.
 - [OmniMentionInput](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMentionInput.razor): Multiline mention input with stable identities, cancellable suggestions, keyboard navigation and IME-safe insertion.
 - [OmniMultiListBox](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMultiListBox.razor): Always-open multi-selection list.
+- [OmniMultiLookup](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMultiLookup.razor): Selects multiple local or remote objects and binds their ordered keys.
 - [OmniMultiSelect](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor): Multiple selection with chips and bounded local or cancellable server-side options.
 - [OmniNumeric](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniNumeric.razor): Generic numeric input.
 - [OmniPassword](https://github.com/afernandes/Omni.Blazor/blob/main/src/Omni.Blazor/Components/Inputs/OmniPassword.razor): Password text input with an optional show/hide visibility toggle button.

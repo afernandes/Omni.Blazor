@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Omni.Blazor.Models;
@@ -23,6 +22,18 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
     [Parameter] public Func<TValue, string?>? GroupSelector { get; set; }
+
+    /// <summary>Custom visual group heading. The selector still supplies the accessible name.</summary>
+    [Parameter] public RenderFragment<string>? GroupHeaderTemplate { get; set; }
+
+    /// <summary>Non-interactive option content. Custom rows use sequential rendering.</summary>
+    [Parameter] public RenderFragment<TValue>? ItemTemplate { get; set; }
+
+    /// <summary>Non-interactive content for the selected key. The text selector still provides its accessible label.</summary>
+    [Parameter] public RenderFragment<TValue>? ChipTemplate { get; set; }
+
+    /// <summary>Optional local search fields, operator, accent and case sensitivity. Remote filtering belongs to the provider.</summary>
+    [Parameter] public OptionSearch<TValue>? SearchOptions { get; set; }
 
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
@@ -50,6 +61,11 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     private OmniPopover? _popover;
     private string ChoiceLabel => Attributes?.GetValueOrDefault("aria-label")?.ToString()
         ?? Placeholder ?? Texts.SelectOption;
+    private IReadOnlyDictionary<string, object> SearchAttributes => new Dictionary<string, object>
+    {
+        ["aria-label"] = $"{SearchPlaceholder ?? Texts.SearchPlaceholder} {ChoiceLabel}"
+    };
+
     private bool _open;
     private bool _loading;
     private string? _searchText;
@@ -148,6 +164,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     /// <summary>Raised when an uncancelled provider request fails.</summary>
     [Parameter] public EventCallback<Exception> ItemsProviderFailed { get; set; }
 
+    /// <summary>Optional bounded retries for transient page failures. Disabled by default.</summary>
+    [Parameter] public OptionRetryPolicy? RetryPolicy { get; set; }
+
     // Value / ValueChanged / ValueExpression (the selected values), Name, Disabled,
     // Required, Validation and the EditContext wiring all come from
     // FormComponent<IEnumerable<TValue>> — the shared multi-value contract.
@@ -199,7 +218,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     private bool IsDisposed => Volatile.Read(ref _disposeState) != 0;
     private bool HasFixedPages => LoadMoreOnScroll && ItemsProvider is not null
-        && GroupSelector is null && DescriptionSelector is null
+        && GroupSelector is null && DescriptionSelector is null && ItemTemplate is null
         && _providerTotalCount > OptionWindow.Threshold;
 
     private bool CanLoadMore => ItemsProvider is not null
@@ -235,8 +254,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             if (string.IsNullOrWhiteSpace(_searchText)) return Items;
             var search = _searchText.Trim();
             var compare = FormattingCulture.CompareInfo;
-            return Items.Where(item => compare.IndexOf(
-                ItemText(item), search, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
+            var options = SearchOptions ?? OptionSearch<TValue>.Default;
+            Func<TValue, string> label = ItemText;
+            return Items.Where(item => options.Matches(item, search, compare, label));
         }
     }
 
@@ -370,7 +390,8 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             var page = await _providerCoordinator.LoadAsync(
                 provider,
                 request,
-                applyDebounce ? TimeSpan.FromMilliseconds(Math.Max(0, DebounceMs)) : TimeSpan.Zero);
+                applyDebounce ? TimeSpan.FromMilliseconds(Math.Max(0, DebounceMs)) : TimeSpan.Zero,
+                retryPolicy: RetryPolicy);
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
             _availableItems.AddRange(page.Items);
             _providerTotalCount = Math.Min(maxItems, page.TotalCount);

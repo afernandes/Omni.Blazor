@@ -22,7 +22,7 @@
 
 @{
     var options = Options;
-    var windowed = GroupSelector is null && DescriptionSelector is null && options.Count > OptionWindow.Threshold;
+    var windowed = GroupSelector is null && ItemTemplate is null && DescriptionSelector is null && options.Count > OptionWindow.Threshold;
     var activeIndex = !Disabled && (uint)_focusedIndex < (uint)options.Count ? _focusedIndex : -1;
 }
 <div @ref="_choiceRoot" id="@InputId" class="@RootCss" style="@RootStyle"
@@ -60,6 +60,7 @@
                  aria-posinset="@(windowed ? localIdx + 1 : null)"
                  aria-setsize="@(windowed ? options.Count : null)"
                  style="@(windowed ? $"height:{OptionWindow.RowHeight}px" : null)"
+                 aria-label="@(ItemTemplate is null ? null : label)"
                  aria-selected="@(selected ? "true" : "false")"
                  aria-disabled="@(itemDisabled ? "true" : null)"
                  @onclick="@(_ => OnItemClickAsync(v, itemDisabled, localIdx))">
@@ -71,7 +72,10 @@
                     <OmniIcon Name="@icon" Size="ComponentSize.Sm" />
                 }
                 <span class="omni-listbox-text">
-                    <span class="omni-listbox-label">@label</span>
+                    <span class="omni-listbox-label">
+                        @if (ItemTemplate is null) { @label }
+                        else { @ItemTemplate(item) }
+                    </span>
                     @if (!string.IsNullOrEmpty(desc))
                     {
                         <span class="omni-listbox-desc">@desc</span>
@@ -86,7 +90,10 @@
                 <div @key="group.Start" role="@(group.Label.Length == 0 ? "presentation" : "group")" aria-label="@(group.Label.Length == 0 ? null : group.Label)">
                     @if (group.Label.Length > 0)
                     {
-                        <div class="omni-option-heading" aria-hidden="true">@group.Label</div>
+                        <div class="omni-option-heading" aria-hidden="true">
+                            @if (GroupHeaderTemplate is null) { @group.Label }
+                            else { @GroupHeaderTemplate(group.Label) }
+                        </div>
                     }
                     @for (var index = group.Start; index < group.End; index++)
                     {

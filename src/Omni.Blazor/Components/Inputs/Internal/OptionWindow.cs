@@ -4,6 +4,7 @@ internal static class OptionWindow
 {
     internal const int Threshold = 200;
     internal const int RowHeight = 36;
+    internal const int MaxRows = 38; // 32 visible rows plus three overscan rows per side.
 
     // Virtualize updates Items in place, preserving the viewport when another page arrives.
     // On .NET 10 Range exposes an indexed collection without allocating one entry per option.

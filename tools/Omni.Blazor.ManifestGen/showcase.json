@@ -685,6 +685,11 @@
     "route": "/showcase/security-code"
   },
   {
+    "name": "OmniMultiLookup",
+    "role": "form-input",
+    "route": "/showcase/select"
+  },
+  {
     "name": "OmniLookup",
     "role": "form-input",
     "route": "/showcase/select"

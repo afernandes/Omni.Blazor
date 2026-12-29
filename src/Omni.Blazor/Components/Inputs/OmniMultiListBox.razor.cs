@@ -13,6 +13,12 @@ public partial class OmniMultiListBox<TValue> : IAsyncDisposable
     /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
     [Parameter] public Func<TValue, string?>? GroupSelector { get; set; }
 
+    /// <summary>Custom visual group heading. The selector still supplies the accessible name.</summary>
+    [Parameter] public RenderFragment<string>? GroupHeaderTemplate { get; set; }
+
+    /// <summary>Non-interactive option content. Custom rows use sequential rendering.</summary>
+    [Parameter] public RenderFragment<TValue>? ItemTemplate { get; set; }
+
     /// <summary>Compares bound values for selection. Defaults to the type's equality comparer.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 

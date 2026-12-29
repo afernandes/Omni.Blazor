@@ -48,6 +48,15 @@ public partial class OmniLookup<TItem, TValue> where TItem : class
     /// <summary>Names consecutive option groups in source order. Group headers are not selectable.</summary>
     [Parameter] public Func<TItem, string?>? GroupSelector { get; set; }
 
+    /// <summary>Custom visual group heading. The selector still supplies the accessible name.</summary>
+    [Parameter] public RenderFragment<string>? GroupHeaderTemplate { get; set; }
+
+    /// <summary>Non-interactive option content. Custom rows use sequential rendering.</summary>
+    [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
+
+    /// <summary>Non-interactive content for the selected key. The text selector still provides its accessible label.</summary>
+    [Parameter] public RenderFragment<TValue>? ValueTemplate { get; set; }
+
     /// <summary>Equality comparer for projected keys.</summary>
     [Parameter] public IEqualityComparer<TValue>? ValueComparer { get; set; }
 
@@ -59,6 +68,9 @@ public partial class OmniLookup<TItem, TValue> where TItem : class
 
     /// <summary>Reports an active page load failure.</summary>
     [Parameter] public EventCallback<Exception> ItemsProviderFailed { get; set; }
+
+    /// <summary>Optional bounded retries for transient page failures. Disabled by default.</summary>
+    [Parameter] public OptionRetryPolicy? RetryPolicy { get; set; }
 
     /// <summary>Invalidates retained provider data and labels.</summary>
     [Parameter] public long ProviderVersion { get; set; }
@@ -72,6 +84,9 @@ public partial class OmniLookup<TItem, TValue> where TItem : class
     /// <summary>Request another page at the scroll boundary.</summary>
     [Parameter] public bool LoadMoreOnScroll { get; set; }
 
+    /// <summary>Use absolute remote ranges for fixed-height options without grouping.</summary>
+    [Parameter] public bool VirtualizeProvider { get; set; }
+
     /// <summary>Offer a clear action. Use a nullable key for empty selections.</summary>
     [Parameter] public bool Clearable { get; set; }
 
@@ -80,6 +95,12 @@ public partial class OmniLookup<TItem, TValue> where TItem : class
 
     /// <summary>Text shown while the key is null.</summary>
     [Parameter] public string? Placeholder { get; set; }
+
+    private RenderFragment<LookupOption<TItem, TValue>>? ProjectedItem =>
+        ItemTemplate is { } itemTemplate ? option => itemTemplate(option.Item!) : null;
+
+    private RenderFragment<LookupOption<TItem, TValue>>? ProjectedKey =>
+        ValueTemplate is { } keyTemplate ? option => keyTemplate(option.Key) : null;
 
     private string RootCss => CssBuilder.Default("omni-lookup")
         .AddClass("omni-invalid", IsInvalid)
@@ -103,19 +124,11 @@ public partial class OmniLookup<TItem, TValue> where TItem : class
     private Task CommitAsync(LookupOption<TItem, TValue>? option) =>
         Disabled || ReadOnly ? Task.CompletedTask : SetValueAsync(option is null ? default : option.Key);
 
-    private async ValueTask<OmniItemsPage<LookupOption<TItem, TValue>>> LoadOptionsAsync(
-        OmniItemsRequest request, CancellationToken token)
-    {
-        var page = await ItemsProvider!(request, token);
-        token.ThrowIfCancellationRequested();
-        return new(page.Items.Take(request.Take).Select(Project).ToArray(), page.TotalCount);
-    }
+    private ValueTask<OmniItemsPage<LookupOption<TItem, TValue>>> LoadOptionsAsync(
+        OmniItemsRequest request, CancellationToken token) =>
+        LookupOption<TItem, TValue>.LoadOptionsAsync(ItemsProvider!, Project, request, token);
 
-    private async ValueTask<IReadOnlyList<LookupOption<TItem, TValue>>> ResolveOptionsAsync(
-        IReadOnlyList<LookupOption<TItem, TValue>> keys, CancellationToken token)
-    {
-        var items = await ResolveItems!(keys.Select(option => option.Key).ToArray(), token);
-        token.ThrowIfCancellationRequested();
-        return items.Select(Project).ToArray();
-    }
+    private ValueTask<IReadOnlyList<LookupOption<TItem, TValue>>> ResolveOptionsAsync(
+        IReadOnlyList<LookupOption<TItem, TValue>> keys, CancellationToken token) =>
+        LookupOption<TItem, TValue>.ResolveOptionsAsync(ResolveItems!, Project, keys, token);
 }

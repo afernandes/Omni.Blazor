@@ -168,6 +168,32 @@
                 </div>
             </OmniForm>
         </ShowcaseSection>
+        <ShowcaseSection Title="INTERVALOS REMOTOS"
+                         Description="Abra a lista e pressione End para ir ao último de 100 mil códigos. Confirme com Enter para ver o volume transferido."
+                         Code="@(@"<OmniSelect TValue=""string"" ItemsProvider=""LoadRangeAsync"" VirtualizeProvider @bind-Value=""remoteCode"" />")">
+            <OmniStack Gap="12" data-testid="range-selection">
+                <OmniSelect TValue="string" AriaLabel="Código remoto" ItemsProvider="LoadRangeAsync"
+                            Placeholder="Selecione um código" VirtualizeProvider @bind-Value="remoteCode" />
+                <output data-rows="@requestedRows" data-offset="@largestOffset" aria-live="polite">
+                    Código @(remoteCode ?? "—") · @requestedRows registros recebidos
+                </output>
+            </OmniStack>
+        </ShowcaseSection>
+        <ShowcaseSection Title="MÚLTIPLAS CIDADES POR UF"
+                         Description="Pesquise pelo início do nome ou pela UF, com ou sem acentos. Selecione até três cidades. O formulário recebe somente as siglas dos estados."
+                         Code="@(@"<OmniMultiLookup TItem=""Cidade"" TValue=""string"" Items=""@cidadesTodas""
+    ValueSelector=""@(c => c.Uf)"" TextSelector=""@(c => c.Nome)"" Searchable
+    MaxSelectedItems=""3"" @bind-Value=""estados"" />")">
+            <OmniStack Gap="12" data-testid="typed-states">
+                <OmniMultiLookup TItem="Cidade" TValue="string" Items="@cidadesTodas" AriaLabel="Cidades de destino"
+                                 ValueSelector="@(c => c.Uf)" TextSelector="@(c => c.Nome)" Searchable
+                                 SearchOptions="@CitySearch" MaxSelectedItems="3" @bind-Value="estados">
+                    <ItemTemplate Context="city">@city.Nome · @city.Uf</ItemTemplate>
+                    <ChipTemplate Context="state"><strong>@state</strong></ChipTemplate>
+                </OmniMultiLookup>
+                <output aria-live="polite">UFs → @string.Join(", ", estados ?? [])</output>
+            </OmniStack>
+        </ShowcaseSection>
         <ShowcaseSection Title="PESQUISA REMOTA E LIMITES"
                          Description="A fonte simulada responde em páginas de 50 produtos. Role até o fim para carregar mais, até 300 por pesquisa. A seleção aceita quatro produtos e mostra dois chips."
                          Code="@(@"<OmniMultiSelect TValue=""string"" ItemsProvider=""LoadProductsAsync""
@@ -190,6 +216,16 @@
 
     <Api>
         <ShowcaseApiTable Title="Seletores — Fontes e limites">
+            <ShowcaseApiRow Name="VirtualizeProvider" Type="bool" Default="false"
+                            Description="Select e Lookup solicitam intervalos por posição. Informe o total correto e reserve pelo menos 38 itens. Grupos e templates de item usam paginação sequencial." />
+            <ShowcaseApiRow Name="SearchOptions" Type="OptionSearch&lt;T&gt;" Default="null"
+                            Description="AutoComplete, MultiSelect e MultiLookup podem pesquisar em vários campos locais, por conteúdo, prefixo, sufixo ou igualdade. O provedor remoto aplica a própria busca." />
+            <ShowcaseApiRow Name="RetryPolicy" Type="OptionRetryPolicy" Default="null"
+                            Description="Ative somente em consultas idempotentes. Permite até três novas tentativas com espera progressiva e cancelamento." />
+            <ShowcaseApiRow Name="ItemTemplate / GroupHeaderTemplate" Type="RenderFragment" Default="null"
+                            Description="Personalize a apresentação das opções e grupos sem incluir controles interativos. Mantenha o seletor de texto para o nome acessível." />
+            <ShowcaseApiRow Name="ValueTemplate / ChipTemplate" Type="RenderFragment" Default="null"
+                            Description="Personalize a chave selecionada no Select ou Lookup e os chips no MultiSelect ou MultiLookup." />
             <ShowcaseApiRow Name="LoadMoreOnScroll" Type="bool" Default="false"
                             Description="Select, AutoComplete, Lookup e MultiSelect carregam outra página ao atingir o fim da rolagem. O botão permanece disponível." />
             <ShowcaseApiRow Name="ResolveItems" Type="Func" Default="null"

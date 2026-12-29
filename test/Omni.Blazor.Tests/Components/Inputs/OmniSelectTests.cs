@@ -475,4 +475,100 @@ public class OmniSelectTests : TestContextBase
         trigger.KeyDown("Enter");
         Assert.Equal("B1", cut.Instance.Value);
     }
+
+    [Theory]
+    [InlineData(true, 38, "100000")]
+    [InlineData(false, 50, null)]
+    public void Open_LargeProviderSL21_UsesAbsoluteSizeOnlyWhenEnabled(bool ranges, int size, string? total)
+    {
+        var requests = new List<OmniItemsRequest>();
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.VirtualizeProvider, ranges)
+            .Add(c => c.ItemsProvider, (request, _) =>
+            {
+                requests.Add(request);
+                var rows = Enumerable.Range(request.Skip, request.Take).Select(n => n.ToString()).ToArray();
+                return ValueTask.FromResult(new OmniItemsPage<string>(rows, 100000));
+            }));
+        cut.Find(".omni-select-trigger").Click();
+        Assert.Equal(size, Assert.Single(requests).Take);
+        Assert.Equal(total, cut.Find("[role=option]").GetAttribute("aria-setsize"));
+        Assert.Equal(!ranges, cut.FindAll(".omni-select-load-more").Count > 0);
+    }
+
+    [Theory]
+    [InlineData(0, 1, 1)]
+    [InlineData(1, 2, 0)]
+    [InlineData(10, 4, 1)]
+    public void Open_TransientFailuresSL22_RetriesOnlyWithinBudget(int retries, int expected, int errors)
+    {
+        var calls = 0;
+        var failures = 0;
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) =>
+            {
+                if (++calls == 2 && retries == 1)
+                    return ValueTask.FromResult(new OmniItemsPage<string>(["ok"], 1));
+                throw new TimeoutException();
+            })
+            .Add(c => c.RetryPolicy, retries == 0 ? null : new OptionRetryPolicy { MaxRetries = retries, Delay = TimeSpan.Zero })
+            .Add(c => c.ItemsProviderFailed, _ => failures++));
+        cut.Find(".omni-select-trigger").Click();
+        Assert.Equal(expected, calls);
+        Assert.Equal(errors, failures);
+        if (errors == 0) Assert.Contains("ok", cut.Find("[role=option]").TextContent);
+    }
+
+    [Fact]
+    public async Task Load_SupersededDuringBackoffSL22_CancelsRetry()
+    {
+        using var coordinator = new ItemsProviderCoordinator<string>();
+        var calls = 0;
+        ValueTask<OmniItemsPage<string>> Fail(OmniItemsRequest request, CancellationToken token)
+        {
+            calls++;
+            throw new TimeoutException();
+        }
+
+        var pending = coordinator.LoadAsync(Fail, new("old", 0, 10), TimeSpan.Zero,
+            Xunit.TestContext.Current.CancellationToken, retryPolicy: new OptionRetryPolicy { Delay = TimeSpan.FromSeconds(5) });
+        var page = await coordinator.LoadAsync((_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["new"], 1)),
+            new("new", 0, 10), TimeSpan.Zero, Xunit.TestContext.Current.CancellationToken);
+        Assert.Null(await pending.WaitAsync(TimeSpan.FromSeconds(2), Xunit.TestContext.Current.CancellationToken));
+        Assert.Equal(1, calls);
+        Assert.Equal("new", Assert.Single(page!.Items));
+    }
+
+    [Fact]
+    public async Task Load_NonTransientErrorSL22_DoesNotRetry()
+    {
+        using var coordinator = new ItemsProviderCoordinator<string>();
+        var calls = 0;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => coordinator.LoadAsync((_, _) =>
+        {
+            calls++;
+            throw new InvalidOperationException();
+        }, new(null, 0, 5), TimeSpan.Zero, Xunit.TestContext.Current.CancellationToken, retryPolicy: new OptionRetryPolicy()));
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public void Refresh_NewRangeVersionSL24_ReplacesRowsAndTotal()
+    {
+        var total = 100000;
+        OmniItemsProvider<string> provider = (request, _) =>
+            ValueTask.FromResult(new OmniItemsPage<string>(
+                Enumerable.Range(request.Skip, Math.Min(request.Take, total - request.Skip))
+                    .Select(n => $"{total}-{n}").ToArray(), total));
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.VirtualizeProvider, true)
+            .Add(c => c.ItemsProvider, provider));
+        cut.Find(".omni-select-trigger").Click();
+        Assert.Equal("100000", cut.Find("[role=option]").GetAttribute("aria-setsize"));
+        total = 2;
+        cut.Render(p => p.Add(c => c.ProviderVersion, 1));
+        Assert.Equal(2, cut.FindAll("[role=option]").Count);
+        Assert.Equal("2", cut.Find("[role=option]").GetAttribute("aria-setsize"));
+        Assert.Contains("2-0", cut.Find("[role=option]").TextContent);
+    }
 }

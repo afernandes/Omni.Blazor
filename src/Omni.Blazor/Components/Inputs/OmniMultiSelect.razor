@@ -45,7 +45,10 @@
                             var value = selectedValues[index];
                             var label = labels[index];
                             <span @key="value" class="omni-multiselect-chip">
-                                <span>@label</span>
+                                <span>
+                                    @if (ChipTemplate is null) { @label }
+                                    else { @ChipTemplate(value) }
+                                </span>
                                 @if (!Disabled && !ReadOnly)
                                 {
                                     <button type="button"
@@ -80,6 +83,7 @@
                     <div class="omni-multiselect-search">
                         <OmniTextBox Value="@_searchText"
                                      ValueChanged="OnSearchChangedAsync"
+                                     InputAttributes="@SearchAttributes"
                                      Placeholder="@(SearchPlaceholder ?? Texts.SearchPlaceholder)"
                                      LeadingIcon="search"
                                      Class="omni-autofocus" />
@@ -117,6 +121,7 @@
                                  ValueChanged="OnListChangedAsync"
                                  MaxSelectedItems="@MaxSelectedItems"
                                  GroupSelector="@GroupSelector"
+                                 ItemTemplate="@ItemTemplate" GroupHeaderTemplate="@GroupHeaderTemplate"
                                  ValueComparer="@ValueComparer"
                                  ValueSelector="@ValueSelector"
                                  TextSelector="@TextSelector"

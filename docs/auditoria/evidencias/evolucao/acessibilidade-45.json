@@ -1035,6 +1035,7 @@
       "components": [
         "OmniAutoComplete",
         "OmniLookup",
+        "OmniMultiLookup",
         "OmniSelect"
       ],
       "before": {},
