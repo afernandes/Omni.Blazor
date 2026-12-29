@@ -257,7 +257,10 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         var list = demo.GetByRole(AriaRole.Listbox);
         await Assertions.Expect(choices.First).ToHaveAttributeAsync("aria-setsize", "100000");
         await list.PressAsync("End");
-        await Assertions.Expect(list.GetByText("100000")).ToBeInViewportAsync();
+        var last = list.GetByRole(AriaRole.Option, new() { Name = "100000", Exact = true });
+        await Assertions.Expect(last).ToBeInViewportAsync();
+        await Assertions.Expect(last).ToHaveAttributeAsync("aria-posinset", "100000");
+        await Assertions.Expect(list).ToHaveAttributeAsync("aria-activedescendant", (await last.GetAttributeAsync("id"))!);
         await list.PressAsync("Enter");
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("100000 · 100000");
         await demo.Locator(".omni-multiselect-search input").FillAsync("00000");
