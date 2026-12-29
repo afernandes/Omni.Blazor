@@ -1,7 +1,7 @@
 {
   "package": "AndersonN.Omni.Blazor",
   "repository": "https://github.com/afernandes/Omni.Blazor",
-  "count": 222,
+  "count": 223,
   "components": [
     {
       "name": "OmniAiConversation",
@@ -3621,6 +3621,13 @@
           "type": "bool",
           "required": false,
           "summary": "Lets the search box drive a row cursor: arrows move it, Enter activates the row, and focus never leaves the input — so typing keeps filtering no matter where the cursor is. This is the WAI-ARIA combobox pattern, and it is what a lookup dialog needs: AllowKeyboardNavigation moves DOM focus onto the rows instead, which is right for a standalone grid but would swallow the next keystroke here."
+        },
+        {
+          "name": "SearchOptions",
+          "kind": "parameter",
+          "type": "OptionSearch<TItem>",
+          "required": false,
+          "summary": "Local search fields and culture-aware operators. Provider queries retain their original search term."
         },
         {
           "name": "SearchPlaceholder",
@@ -16063,6 +16070,13 @@
           "summary": "Compares bound values for selection. Defaults to the type's equality comparer."
         },
         {
+          "name": "VirtualizeProvider",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Load fixed-height remote rows by absolute offset. Requires an accurate total and room for at least 38 items."
+        },
+        {
           "name": "Attributes",
           "kind": "parameter",
           "type": "IReadOnlyDictionary<string, object>",
@@ -17640,6 +17654,13 @@
           "summary": "Resolve a remote selection in a single cancellable operation. Unresolved keys retain their labels as keys."
         },
         {
+          "name": "SearchOptions",
+          "kind": "parameter",
+          "type": "OptionSearch<TItem>",
+          "required": false,
+          "summary": "Optional local search across arbitrary fields or displayed column text."
+        },
+        {
           "name": "SearchPlaceholder",
           "kind": "parameter",
           "type": "string",
@@ -18233,6 +18254,13 @@
           "type": "string",
           "required": false,
           "summary": "Accessible name for the combobox."
+        },
+        {
+          "name": "CascadeKey",
+          "kind": "parameter",
+          "type": "object",
+          "required": false,
+          "summary": "Stable parent identity. A change closes the child and clears its selection. Initial values are preserved."
         },
         {
           "name": "Clearable",
@@ -19101,6 +19129,13 @@
           "summary": "Accessible name for the combobox."
         },
         {
+          "name": "CascadeKey",
+          "kind": "parameter",
+          "type": "object",
+          "required": false,
+          "summary": "Stable parent identity. A change closes the child and clears its selection. Initial values are preserved."
+        },
+        {
           "name": "ChipTemplate",
           "kind": "slot",
           "type": "RenderFragment<TValue>",
@@ -19265,6 +19300,13 @@
           "summary": "Projects the stable key stored by the parent form."
         },
         {
+          "name": "VirtualizeProvider",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Load remote options by absolute offset using fixed-height rows."
+        },
+        {
           "name": "Attributes",
           "kind": "parameter",
           "type": "IReadOnlyDictionary<string, object>",
@@ -19389,6 +19431,13 @@
       "summary": "Multiple selection with chips and bounded local or cancellable server-side options.",
       "source": "src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor",
       "parameters": [
+        {
+          "name": "AllowSelectAllResults",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Enable query-wide selection for providers without disabled rows or selection limits. Requires ResultSelectionChanged."
+        },
         {
           "name": "ChipTemplate",
           "kind": "slot",
@@ -19575,6 +19624,13 @@
           "summary": "Resolves missing bound values to full options in one cancellable batch without opening the menu."
         },
         {
+          "name": "ResultSelectionChanged",
+          "kind": "event",
+          "type": "EventCallback<OptionResultSelection<TValue>>",
+          "required": false,
+          "summary": "Receives query snapshots, or null when cleared. Value contains explicit keys only."
+        },
+        {
           "name": "RetryPolicy",
           "kind": "parameter",
           "type": "OptionRetryPolicy",
@@ -19636,6 +19692,13 @@
           "type": "Func<TValue, TValue>",
           "required": false,
           "summary": "Extracts the bound value from an option."
+        },
+        {
+          "name": "VirtualizeProvider",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Load fixed-height remote rows by absolute offset. Requires an accurate total and room for at least 38 items."
         },
         {
           "name": "Attributes",
@@ -23532,6 +23595,159 @@
         }
       ],
       "showcaseRoute": "/showcase/datepicker",
+      "role": "form-input"
+    },
+    {
+      "name": "OmniTreeSelect",
+      "category": "Inputs",
+      "baseType": "FormComponent<T>",
+      "isInput": true,
+      "hasChildContent": true,
+      "summary": "Form-bound hierarchical selection with typed checked values and parent and child propagation.",
+      "source": "src/Omni.Blazor/Components/Inputs/OmniTreeSelect.razor",
+      "parameters": [
+        {
+          "name": "AllowCheckChildren",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Propagate checks to descendants."
+        },
+        {
+          "name": "AllowCheckParents",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Check a parent when all its descendants are checked."
+        },
+        {
+          "name": "ChildContent",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Inline OmniTreeItem nodes with typed values, or OmniTreeLevel definitions."
+        },
+        {
+          "name": "Data",
+          "kind": "parameter",
+          "type": "IEnumerable<TValue>",
+          "required": false,
+          "summary": "Root items for a data-bound tree. Nodes must be assignable to TValue."
+        },
+        {
+          "name": "Attributes",
+          "kind": "parameter",
+          "type": "IReadOnlyDictionary<string, object>",
+          "required": false,
+          "summary": "Extra HTML attributes splatted on the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Class",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Extra CSS classes appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Disabled",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Desabilita a interação com o campo.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "InputId",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Stable HTML id applied to the actual focusable input element. Composite controls without a single native input apply it to their focus root. Wrapper elements continue to receive unmatched component attributes.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Name",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Nome lógico do campo. Use com validators irmãos (<OmniRequiredValidator Component=\"email\" />). Default = nome da propriedade extraído do ValueExpression.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "OnlyValidateIfDirty",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Quando true, valida apenas após o user mexer no campo (touched). Evita erros vermelhos na primeira render do formulário. Default true.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "ReadOnly",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Exibe o valor sem permitir sua edição pelo usuário.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Required",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Marca o campo como obrigatório — valor default/vazio dispara RequiredError.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "RequiredError",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Mensagem exibida quando Required = true e o valor é default/empty.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Style",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Inline style appended to the component root.",
+          "inheritedFrom": "OmniComponent"
+        },
+        {
+          "name": "Validation",
+          "kind": "parameter",
+          "type": "object",
+          "required": false,
+          "summary": "Delegate de validação polimórfico. Aceita várias formas: Func<TValue?, bool> — false = erro genérico \"Inválido\".Func<TValue?, string?> — string null = OK, qualquer outra = mensagem.Func<TValue?, IEnumerable<string>> — múltiplas mensagens.Func<TValue?, Task<string?>> — async (uniqueness check em server, etc.).Func<TValue?, Task<IEnumerable<string>>> — async multi.Func<TValue?, CancellationToken, Task<string?>> — async cancelável.Func<TValue?, CancellationToken, Task<IEnumerable<string>>> — async multi cancelável.ValidationAttribute — reusa [Range], [EmailAddress], etc.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "Value",
+          "kind": "parameter",
+          "type": "IEnumerable<TValue>",
+          "required": false,
+          "summary": "Valor atual.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "ValueChanged",
+          "kind": "event",
+          "type": "EventCallback<IEnumerable<TValue>>",
+          "required": false,
+          "summary": "Notifica o consumidor quando o campo altera o valor.",
+          "inheritedFrom": "FormComponent"
+        },
+        {
+          "name": "ValueExpression",
+          "kind": "parameter",
+          "type": "Expression<Func<IEnumerable<TValue>>>",
+          "required": false,
+          "summary": "Expressão que identifica o campo no formulário e nas mensagens de validação.",
+          "inheritedFrom": "FormComponent"
+        }
+      ],
+      "showcaseRoute": "/showcase/select",
       "role": "form-input"
     },
     {

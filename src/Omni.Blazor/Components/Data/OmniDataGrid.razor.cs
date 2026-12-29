@@ -91,12 +91,22 @@ public partial class OmniDataGrid<TItem>
         return ApplyColumnFilters(rows, except);
     }
 
+    /// <summary>Local search fields and culture-aware operators. Provider queries retain their original search term.</summary>
+    [Parameter] public OptionSearch<TItem>? SearchOptions { get; set; }
+
     private bool MatchesSearch(TItem row, string query)
     {
+        if (SearchOptions is { Fields: not null } options)
+            return options.Matches(row, query, FormattingCulture.CompareInfo, static _ => string.Empty);
+
         // Avoid allocating a predicate that captures the current row on every iteration.
         foreach (var column in _columns)
         {
-            if (column.GetCellText(row)?.Contains(query, StringComparison.OrdinalIgnoreCase) == true)
+            var text = column.GetCellText(row);
+            if (text is null) continue;
+            if (SearchOptions is null
+                ? text.Contains(query, StringComparison.OrdinalIgnoreCase)
+                : SearchOptions.MatchesText(text, query, FormattingCulture.CompareInfo))
                 return true;
         }
         return false;

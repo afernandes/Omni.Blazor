@@ -1,7 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.Virtualization;
 using Microsoft.JSInterop;
 using Omni.Blazor.Models;
 using Omni.Blazor.Utilities;
@@ -46,8 +45,8 @@ public partial class OmniSelect<TValue>
     private OmniItemsProvider<TValue>? _lastItemsProvider;
     private long _lastProviderVersion;
     private (int PageSize, int Limit, bool Range) _lastLimits;
-    private long _windowGeneration;
-    private int _windowStart;
+    private int _windowStart => _window?.Start ?? 0;
+    private RemoteOptionWindow<TValue>? _window;
     private bool RangeMode => VirtualizeProvider && ItemsProvider is not null
         && GroupSelector is null && ItemTemplate is null && MaxProviderItems >= OptionWindow.MaxRows;
     private int OptionCount => RangeMode ? _providerTotalCount : _items.Count;
@@ -192,7 +191,7 @@ public partial class OmniSelect<TValue>
                 _remoteSelection = null;
             _lastItemsProvider = ItemsProvider;
             _lastProviderVersion = ProviderVersion;
-            _windowStart = 0;
+            _window = null;
             _lastLimits = (ProviderPageSize, MaxProviderItems, RangeMode);
             _highlightedIndex = 0;
             if (_open && ItemsProvider is not null)
@@ -319,7 +318,7 @@ public partial class OmniSelect<TValue>
         if (ItemsProvider is not null)
         {
             _items.Clear();
-            _windowStart = 0;
+            _window = null;
             _providerTotalCount = 0;
         }
         _highlightedIndex = IndexOfValue(Value);
@@ -469,8 +468,7 @@ public partial class OmniSelect<TValue>
         var version = Interlocked.Increment(ref _providerVersion);
         if (!append)
         {
-            _windowGeneration++;
-            _windowStart = 0;
+            _window = null;
             _items.Clear();
             _providerTotalCount = 0;
         }
@@ -490,6 +488,13 @@ public partial class OmniSelect<TValue>
             if (advance && _highlightedIndex == skip - 1 && _items.Count > skip)
                 _highlightedIndex = skip;
             _providerTotalCount = RangeMode ? page.TotalCount : Math.Min(maxItems, page.TotalCount);
+            if (RangeMode)
+            {
+                _window = new(_items, page.TotalCount, null, ProviderPageSize,
+                    provider, _providerCoordinator, RetryPolicy,
+                    () => _open && !IsDisposed && version == _providerVersion,
+                    OnWindowLoading, OnWindowFailedAsync);
+            }
             _highlightedIndex = Math.Clamp(_highlightedIndex, 0, Math.Max(0, _items.Count - 1));
         }
         catch (Exception exception)
@@ -509,67 +514,23 @@ public partial class OmniSelect<TValue>
         }
     }
 
-    private async ValueTask<ItemsProviderResult<int>> LoadRangeAsync(ItemsProviderRequest request)
+    private void OnWindowLoading(bool loading)
     {
-        var provider = ItemsProvider;
-        if (!_open || IsDisposed || !RangeMode || provider is null)
-            return new([], 0);
-
-        var start = request.StartIndex;
-        var count = Math.Clamp(_providerTotalCount - start, 0, Math.Min(request.Count, OptionWindow.MaxRows));
-        if (start >= _windowStart && start + count <= _windowStart + _items.Count)
-            return new(Enumerable.Range(start, count), _providerTotalCount);
-
-        var version = Interlocked.Increment(ref _providerVersion);
-        _loading = true;
+        _loading = loading;
+        if (_window is not null) _providerTotalCount = _window.Total;
+        _highlightedIndex = Math.Clamp(_highlightedIndex, 0, Math.Max(0, _providerTotalCount - 1));
         StateHasChanged();
-        try
-        {
-            var rows = new List<TValue>(count);
-            var total = _providerTotalCount;
-            while (rows.Count < count && start + rows.Count < total)
-            {
-                var remaining = Math.Min(count - rows.Count, total - start - rows.Count);
-                var take = Math.Min(remaining, Math.Clamp(ProviderPageSize, 1, 1000));
-                var page = await _providerCoordinator.LoadAsync(provider,
-                    new OmniItemsRequest(null, start + rows.Count, take), TimeSpan.Zero, request.CancellationToken, RetryPolicy);
-                if (page is null || version != _providerVersion || IsDisposed) return new([], 0);
-                total = page.TotalCount;
-                if (page.Items.Count == 0) break;
-                rows.AddRange(page.Items);
-            }
-            request.CancellationToken.ThrowIfCancellationRequested();
-            _items = rows;
-            _windowStart = start;
-            _providerTotalCount = total;
-            _highlightedIndex = Math.Clamp(_highlightedIndex, 0, Math.Max(0, total - 1));
-            return new(Enumerable.Range(start, rows.Count), total);
-        }
-        catch (OperationCanceledException) when (request.CancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception error)
-        {
-            if (version == _providerVersion && !IsDisposed && !request.CancellationToken.IsCancellationRequested)
-            {
-                _providerError = error;
-                await ItemsProviderFailed.InvokeAsync(error);
-            }
-            return new([], 0);
-        }
-        finally
-        {
-            if (version == _providerVersion && !IsDisposed)
-            {
-                _loading = false;
-                StateHasChanged();
-            }
-        }
+    }
+
+    private Task OnWindowFailedAsync(Exception error)
+    {
+        _providerError = error;
+        return ItemsProviderFailed.InvokeAsync(error);
     }
 
     private void CancelProviderRequest()
     {
+        _window = null;
         Interlocked.Increment(ref _providerVersion);
         _providerCoordinator.CancelCurrent();
         _loading = false;

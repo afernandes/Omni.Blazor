@@ -64,4 +64,34 @@ public class OmniLookupTests : TestContextBase
         cut.Find("[role=option]").Click();
         Assert.Equal("ID 3", cut.Find(".omni-select-value").TextContent.Trim());
     }
+
+    [Fact]
+    public async Task ChangeParent_PendingChildSL26_CancelsAndClearsOnlyOnChange()
+    {
+        var changes = new List<int?>();
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniLookup<string, int?>>(p => p
+            .Add(c => c.CascadeKey, "A")
+            .Add(c => c.Value, 3)
+            .Add(c => c.ValueSelector, item => item.Length)
+            .Add(c => c.TextSelector, item => item)
+            .Add(c => c.ValueChanged, (int? key) => changes.Add(key))
+            .Add(c => c.ItemsProvider, (_, token) =>
+            {
+                started.TrySetResult(token);
+                return new ValueTask<OmniItemsPage<string>>(pending.Task);
+            }));
+        cut.Render(p => p.Add(c => c.CascadeKey, "A"));
+        Assert.Empty(changes);
+        var opening = cut.Find(".omni-select-trigger").ClickAsync(new());
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        cut.Render(p => p.Add(c => c.CascadeKey, "B"));
+        pending.SetResult(new(["old"], 1));
+        await opening;
+        Assert.True(token.IsCancellationRequested);
+        Assert.Null(Assert.Single(changes));
+        Assert.Empty(cut.FindAll("[role=option]"));
+        Assert.Null(cut.Instance.Value);
+    }
 }

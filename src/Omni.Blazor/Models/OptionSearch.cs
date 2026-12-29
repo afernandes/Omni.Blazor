@@ -21,14 +21,17 @@ public sealed record OptionSearch<TItem>
 
     internal bool Matches(TItem item, string term, CompareInfo culture, Func<TItem, string> label)
     {
+        if (Fields is null) return MatchesText(label(item), term, culture);
+        foreach (var field in Fields(item))
+            if (field is not null && MatchesText(field, term, culture)) return true;
+        return false;
+    }
+
+    internal bool MatchesText(string text, string term, CompareInfo culture)
+    {
         var flags = (MatchCase ? CompareOptions.None : CompareOptions.IgnoreCase)
             | (MatchAccents ? CompareOptions.None : CompareOptions.IgnoreNonSpace);
-        if (Fields is null) return Match(label(item));
-        foreach (var field in Fields(item))
-            if (field is not null && Match(field)) return true;
-        return false;
-
-        bool Match(string text) => Mode switch
+        return Mode switch
         {
             OptionMatchMode.StartsWith => culture.IsPrefix(text, term, flags),
             OptionMatchMode.EndsWith => culture.IsSuffix(text, term, flags),

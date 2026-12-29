@@ -103,4 +103,19 @@ public class OmniMultiLookupTests : TestContextBase
         Assert.Empty(cut.FindAll("[role=option]"));
         Assert.Equal("São Paulo", Assert.Single(cut.Instance.Value!));
     }
+
+    [Fact]
+    public void ClearParent_ExistingKeysSL26_DropsSelectionAndChips()
+    {
+        var cut = Render<OmniMultiLookup<string, int>>(p => p
+            .Add(c => c.CascadeKey, "A")
+            .Add(c => c.Items, new[] { "Ana" })
+            .Add(c => c.ValueSelector, item => item.Length)
+            .Add(c => c.TextSelector, item => item)
+            .Add(c => c.Value, new[] { 3 }));
+        Assert.Single(cut.FindAll(".omni-multiselect-chip"));
+        cut.Render(p => p.Add(c => c.CascadeKey, (object?)null));
+        Assert.Empty(cut.Instance.Value!);
+        Assert.Empty(cut.FindAll(".omni-multiselect-chip"));
+    }
 }

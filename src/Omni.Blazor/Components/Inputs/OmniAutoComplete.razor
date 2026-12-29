@@ -61,12 +61,12 @@
                 {
                     RenderFragment<int> option = index =>
                     {
-                        var item = _filtered[index];
+                        var item = _filtered[index - WindowStart];
                         var active = index == _highlightedIndex;
                         var selected = Comparer.Equals(Value, item);
                         return @<button @key="(item, index)"
                                 aria-posinset="@(IsVirtual ? index + 1 : null)"
-                                aria-setsize="@(IsVirtual ? _filtered.Count : null)"
+                                aria-setsize="@(IsVirtual ? OptionCount : null)"
                                 style="@(HasFixedRows ? $"height:{OptionWindow.RowHeight}px" : null)"
                                 type="button"
                                 id="@OptionId(index)"
@@ -98,6 +98,16 @@
                                 }
                             </div>
                         }
+                    }
+                    else if (_window is { } window)
+                    {
+                        <Virtualize @key="window" TItem="int" ItemsProvider="window.LoadAsync"
+                                    ItemSize="@OptionWindow.RowHeight" MaxItemCount="32" Context="rowIndex">
+                            @if (window.ContainsIndex(rowIndex))
+                            {
+                                @option(rowIndex)
+                            }
+                        </Virtualize>
                     }
                     else if (IsVirtual)
                     {

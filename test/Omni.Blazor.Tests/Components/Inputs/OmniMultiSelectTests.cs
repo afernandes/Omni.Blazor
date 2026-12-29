@@ -454,4 +454,41 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Empty(cut.Instance.Value!);
         Assert.Empty(cut.FindAll(".omni-multiselect-overflow"));
     }
+
+    [Fact]
+    public void SelectAll_RemoteQuerySL28_ExcludesKeysWithoutEnumeratingProvider()
+    {
+        var calls = 0;
+        OptionResultSelection<string>? snapshot = null;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) =>
+            {
+                calls++;
+                return ValueTask.FromResult(new OmniItemsPage<string>(["A", "B"], 100000));
+            })
+            .Add(c => c.AllowSelectAllResults, true)
+            .Add(c => c.Searchable, true)
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.ResultSelectionChanged, (OptionResultSelection<string>? result) => snapshot = result));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find(".omni-multiselect-search input").Input(" ab ");
+        cut.Find(".omni-multiselect-clear").Click();
+        var original = Assert.IsType<OptionResultSelection<string>>(snapshot);
+        Assert.Equal("ab", original.Search);
+        cut.Find("[role=option]").Click();
+        Assert.Equal(99999, snapshot!.SelectedCount);
+        Assert.Equal(["A"], snapshot.ExcludedKeys);
+        Assert.Empty(original.ExcludedKeys);
+        Assert.Empty(cut.Instance.Value ?? []);
+        cut.Find("[role=option]").Click();
+        Assert.Equal(100000, snapshot!.SelectedCount);
+        Assert.Equal(2, calls);
+        cut.Find(".omni-multiselect-search input").Input("cd");
+        Assert.Null(snapshot);
+        cut.Find(".omni-multiselect-clear").Click();
+        cut.Render(p => p.Add(c => c.ProviderVersion, 2L));
+        Assert.Null(snapshot);
+        cut.Render(p => p.Add(c => c.MaxSelectedItems, 1));
+        Assert.Empty(cut.FindAll(".omni-multiselect-clear"));
+    }
 }

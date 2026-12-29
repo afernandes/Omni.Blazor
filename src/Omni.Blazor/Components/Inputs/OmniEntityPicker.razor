@@ -97,6 +97,7 @@
                               SelectedItems="@(Multiple ? _picked : null)"
                               SelectedItemsChanged="OnPickedAsync"
                               AllowSearch="@AllowSearch"
+                              SearchOptions="@SearchOptions"
                               SearchCursorNavigation="@AllowSearch"
                               AutoFocusSearch="@AllowSearch"
                               SearchPlaceholder="@(SearchPlaceholder ?? Texts.SearchPlaceholder)"
@@ -112,7 +113,7 @@
                         }
                         else if (GridSchema is null)
                         {
-                            <OmniDataGridColumn TItem="TItem" Title="@(ColumnTitle ?? Texts.EntityPickerItem)">
+                            <OmniDataGridColumn TItem="TItem" TextSelector="@TextSelector" Title="@(ColumnTitle ?? Texts.EntityPickerItem)">
                                 <Template Context="item">@TextSelector(item)</Template>
                             </OmniDataGridColumn>
                         }

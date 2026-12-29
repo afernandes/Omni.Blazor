@@ -77,6 +77,10 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     /// <summary>Tracks remote source changes independently of the selected values.</summary>
     public OmniMultiSelect()
     {
+        RegisterParameter<object>("ResultScope")
+            .WithParameter(() => (ItemsProvider, ProviderVersion, CanSelectResults, ValueSelector, ValueComparer, _excluded is not null && Value?.Any() == true))
+            .WithChangeHandler(_ => ResetResultsAsync())
+            .Attach();
         RegisterParameter<bool>("InteractionBlocked")
             .WithParameter(() => Disabled || ReadOnly)
             .WithChangeHandler(_ =>
@@ -89,8 +93,8 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 }
             })
             .Attach();
-        RegisterParameter<(OmniItemsProvider<TValue>?, int, int, long)>("SearchSource")
-            .WithParameter(() => (ItemsProvider, ProviderPageSize, MaxProviderItems, ProviderVersion))
+        RegisterParameter<(OmniItemsProvider<TValue>?, int, int, long, bool)>("SearchSource")
+            .WithParameter(() => (ItemsProvider, ProviderPageSize, MaxProviderItems, ProviderVersion, RangeMode))
             .WithChangeHandler(_ => RefreshSourceAsync())
             .Attach();
     }
@@ -221,7 +225,15 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         && GroupSelector is null && DescriptionSelector is null && ItemTemplate is null
         && _providerTotalCount > OptionWindow.Threshold;
 
-    private bool CanLoadMore => ItemsProvider is not null
+    /// <summary>Load fixed-height remote rows by absolute offset. Requires an accurate total and room for at least 38 items.</summary>
+    [Parameter] public bool VirtualizeProvider { get; set; }
+
+    private RemoteOptionWindow<TValue>? _window;
+    private bool RangeMode => VirtualizeProvider && ItemsProvider is not null
+        && GroupSelector is null && ItemTemplate is null && DescriptionSelector is null
+        && MaxProviderItems >= OptionWindow.MaxRows;
+
+    private bool CanLoadMore => !RangeMode && ItemsProvider is not null
         && _availableItems.Count < Math.Min(_providerTotalCount, Math.Max(1, MaxProviderItems));
     private string EffectiveLoadingText => LoadingText ?? Texts.Loading;
     private string EffectiveLoadErrorText => LoadErrorText ?? Texts.LoadOptionsError;
@@ -249,7 +261,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     {
         get
         {
-            if (ItemsProvider is not null) return _availableItems;
+            if (ItemsProvider is not null) return _window is null ? _availableItems : _window;
             if (Items is null) return null;
             if (string.IsNullOrWhiteSpace(_searchText)) return Items;
             var search = _searchText.Trim();
@@ -336,6 +348,12 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     private async Task OnSearchChangedAsync(string? search)
     {
         _searchText = search;
+        if (_excluded is not null && Query != ResultSelection?.Search)
+        {
+            CancelProviderRequest();
+            await ResetResultsAsync();
+            if (_searchText != search || IsDisposed) return;
+        }
         if (ItemsProvider is not null && _open)
             await LoadProviderPageAsync(append: false, applyDebounce: true);
     }
@@ -343,6 +361,17 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     private async Task OnListChangedAsync(IEnumerable<TValue>? next)
     {
         if (Disabled || ReadOnly || IsDisposed) return;
+        if (_excluded is not null)
+        {
+            var selected = new HashSet<TValue>(next ?? [], Comparer);
+            foreach (var key in LoadedKeys())
+            {
+                if (selected.Contains(key)) _excluded.Remove(key);
+                else _excluded.Add(key);
+            }
+            await NotifyResultsAsync();
+            return;
+        }
         await SetValueAsync(next ?? []);
         if (!IsDisposed && ResolveItems is not null) ResolveSelection();
     }
@@ -371,6 +400,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         var skip = append ? _availableItems.Count : 0;
         if (skip >= maxItems) return;
         var take = Math.Min(Math.Clamp(ProviderPageSize, 1, 1000), maxItems - skip);
+        if (RangeMode) take = Math.Min(take, OptionWindow.MaxRows);
         var request = new OmniItemsRequest(
             string.IsNullOrWhiteSpace(_searchText) ? null : _searchText.Trim(),
             skip,
@@ -378,6 +408,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         var version = Interlocked.Increment(ref _providerVersion);
         if (!append)
         {
+            _window = null;
             _availableItems.Clear();
             _providerTotalCount = 0;
         }
@@ -393,8 +424,16 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 applyDebounce ? TimeSpan.FromMilliseconds(Math.Max(0, DebounceMs)) : TimeSpan.Zero,
                 retryPolicy: RetryPolicy);
             if (page is null || version != Volatile.Read(ref _providerVersion) || IsDisposed) return;
+            _resultTotal = page.TotalCount;
             _availableItems.AddRange(page.Items);
-            _providerTotalCount = Math.Min(maxItems, page.TotalCount);
+            _providerTotalCount = RangeMode ? page.TotalCount : Math.Min(maxItems, page.TotalCount);
+            if (RangeMode)
+            {
+                _window = new(_availableItems, page.TotalCount, request.Search, ProviderPageSize,
+                    provider, _providerCoordinator, RetryPolicy,
+                    () => _open && !IsDisposed && version == _providerVersion,
+                    OnWindowLoading, OnWindowFailedAsync);
+            }
         }
         catch (Exception exception)
         {
@@ -413,8 +452,22 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         }
     }
 
+    private void OnWindowLoading(bool loading)
+    {
+        _loading = loading;
+        if (_window is not null) _providerTotalCount = _window.Total;
+        StateHasChanged();
+    }
+
+    private Task OnWindowFailedAsync(Exception error)
+    {
+        _providerError = error;
+        return ItemsProviderFailed.InvokeAsync(error);
+    }
+
     private void CancelProviderRequest()
     {
+        _window = null;
         Interlocked.Increment(ref _providerVersion);
         _providerCoordinator.CancelCurrent();
         _loading = false;
@@ -433,5 +486,62 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         }
 
         base.Dispose();
+    }
+
+    /// <summary>Enable query-wide selection for providers without disabled rows or selection limits. Requires ResultSelectionChanged.</summary>
+    [Parameter] public bool AllowSelectAllResults { get; set; }
+
+    /// <summary>Receives query snapshots, or null when cleared. Value contains explicit keys only.</summary>
+    [Parameter] public EventCallback<OptionResultSelection<TValue>?> ResultSelectionChanged { get; set; }
+
+    /// <summary>Active query-wide selection, independent of the currently loaded page.</summary>
+    public OptionResultSelection<TValue>? ResultSelection { get; private set; }
+
+    private int _resultTotal;
+    private HashSet<TValue>? _excluded;
+    private string? Query => string.IsNullOrWhiteSpace(_searchText) ? null : _searchText.Trim();
+    private bool CanSelectResults => AllowSelectAllResults && ItemsProvider is not null
+        && ResultSelectionChanged.HasDelegate && MaxSelectedItems is null && DisabledSelector is null;
+
+    private IEnumerable<TValue> LoadedKeys()
+    {
+        foreach (var item in _availableItems)
+            if (BoundValue(item) is { } key) yield return key;
+    }
+
+    private IEnumerable<TValue> ListSelection => _excluded is { } excluded
+        ? LoadedKeys().Where(key => !excluded.Contains(key)).ToArray()
+        : Value ?? [];
+
+    private async Task ToggleResultsAsync()
+    {
+        if (!CanSelectResults || Disabled || ReadOnly || IsDisposed) return;
+        if (_excluded is not null)
+        {
+            await ResetResultsAsync();
+            return;
+        }
+        if (_loading || _providerError is not null || _resultTotal <= 0) return;
+        var version = _providerVersion;
+        if (Value?.Any() == true) await SetValueAsync([]);
+        if (version != _providerVersion || IsDisposed || !CanSelectResults || Disabled || ReadOnly) return;
+        _excluded = new(Comparer);
+        await NotifyResultsAsync();
+    }
+
+    private Task NotifyResultsAsync()
+    {
+        ResultSelection = new(Query, ProviderVersion, ResultSelection?.TotalCount ?? _resultTotal,
+            Array.AsReadOnly(_excluded!.ToArray()));
+        return ResultSelectionChanged.InvokeAsync(ResultSelection);
+    }
+
+    private Task ResetResultsAsync()
+    {
+        if (_excluded is null) return Task.CompletedTask;
+        _excluded = null;
+        ResultSelection = null;
+        StateHasChanged();
+        return ResultSelectionChanged.InvokeAsync(null);
     }
 }
