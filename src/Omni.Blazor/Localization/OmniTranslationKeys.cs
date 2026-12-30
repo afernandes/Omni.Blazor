@@ -769,6 +769,14 @@ public static class OmniTranslationKeys
     public const string Retry = nameof(OmniTexts.Retry);
     /// <summary>Translation key for <see cref="OmniTexts.LoadMore"/>.</summary>
     public const string LoadMore = nameof(OmniTexts.LoadMore);
+    /// <summary>Translation key for <see cref="OmniTexts.PasteChoices"/>.</summary>
+    public const string PasteChoices = nameof(OmniTexts.PasteChoices);
+    /// <summary>Translation key for <see cref="OmniTexts.InvalidChoices"/>.</summary>
+    public const string InvalidChoices = nameof(OmniTexts.InvalidChoices);
+    /// <summary>Translation key for <see cref="OmniTexts.CreateChoice"/>.</summary>
+    public const string CreateChoice = nameof(OmniTexts.CreateChoice);
+    /// <summary>Translation key for <see cref="OmniTexts.FavoriteChoices"/>.</summary>
+    public const string FavoriteChoices = nameof(OmniTexts.FavoriteChoices);
     /// <summary>Translation key for <see cref="OmniTexts.NoOptions"/>.</summary>
     public const string NoOptions = nameof(OmniTexts.NoOptions);
     /// <summary>Translation key for <see cref="OmniTexts.SelectedOption"/>.</summary>
@@ -1498,6 +1506,10 @@ public static class OmniTranslationKeys
         LoadOptionsError,
         Retry,
         LoadMore,
+        PasteChoices,
+        InvalidChoices,
+        CreateChoice,
+        FavoriteChoices,
         NoOptions,
         SelectedOption,
         SelectDateRange,
@@ -2057,6 +2069,10 @@ public static class OmniTranslationKeys
         "LoadOptionsError",
         "Retry",
         "LoadMore",
+        "PasteChoices",
+        "InvalidChoices",
+        "CreateChoice",
+        "FavoriteChoices",
         "NoOptions",
         "SelectedOption",
         "SelectDateRange",

@@ -1161,6 +1161,18 @@
   <data name="LoadMore" xml:space="preserve">
     <value>Carregar mais</value>
   </data>
+  <data name="PasteChoices" xml:space="preserve">
+    <value>Colar códigos separados por vírgula, ponto e vírgula ou linha</value>
+  </data>
+  <data name="InvalidChoices" xml:space="preserve">
+    <value>Verifique os códigos, a disponibilidade e o limite de seleção.</value>
+  </data>
+  <data name="CreateChoice" xml:space="preserve">
+    <value>Criar “{0}”</value>
+  </data>
+  <data name="FavoriteChoices" xml:space="preserve">
+    <value>Favoritos</value>
+  </data>
   <data name="NoOptions" xml:space="preserve">
     <value>Sem opções</value>
   </data>

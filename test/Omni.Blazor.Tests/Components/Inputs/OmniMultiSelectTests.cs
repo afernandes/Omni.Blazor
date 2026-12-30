@@ -584,4 +584,174 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Equal(1, changes);
         Assert.Single(context.GetValidationMessages());
     }
+
+    [Fact]
+    public void Paste_MixedCodesSL37_CommitsOnceOrRejectsWholeBatch()
+    {
+        var changes = 0;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "A", "B", "C", "D" })
+            .Add(c => c.AllowPaste, true)
+            .Add(c => c.DisabledSelector, x => x == "D")
+            .Add(c => c.MaxSelectedItems, 2)
+            .Add(c => c.ValueChanged, (IEnumerable<string>? _) => changes++));
+        cut.Find(".omni-multiselect-trigger").Click();
+        foreach (var bad in new[] { "A;X", "A,D", "A B", "A,B,C" })
+        {
+            cut.Find("textarea").Input(bad);
+            cut.Find(".omni-choice-apply").Click();
+            Assert.Single(cut.FindAll("[role=alert]"));
+            Assert.Equal(0, changes);
+        }
+        cut.Find("textarea").Input("b\r\n A;B");
+        cut.Find(".omni-choice-apply").Click();
+        Assert.Equal(["B", "A"], cut.Instance.Value);
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public async Task Paste_RemoteBatchSL37_CancelsOnVersionChange()
+    {
+        var pending = new TaskCompletionSource<IReadOnlyDictionary<string, string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ready = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>([], 0)))
+            .Add(c => c.AllowPaste, true)
+            .Add(c => c.ResolvePastedItems, (codes, token) =>
+            {
+                calls++;
+                Assert.Equal(["a", "b"], codes);
+                ready.TrySetResult(token);
+                return new(pending.Task);
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("textarea").Input("a;b;a");
+        var applying = cut.Find(".omni-choice-apply").ClickAsync(new());
+        var ct = await ready.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        cut.Render(p => p.Add(c => c.ProviderVersion, 2L));
+        pending.SetResult(new Dictionary<string, string> { ["a"] = "A", ["b"] = "B" });
+        await applying;
+        Assert.True(ct.IsCancellationRequested);
+        Assert.Equal(1, calls);
+        Assert.Empty(cut.Instance.Value ?? []);
+    }
+
+    [Fact]
+    public void Create_UnmatchedSearchSL38_RequiresExplicitActionAndHonorsLimit()
+    {
+        var items = new List<string> { "A" };
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, items)
+            .Add(c => c.Searchable, true)
+            .Add(c => c.MaxSelectedItems, 1)
+            .Add(c => c.CreateItem, (text, _) =>
+            {
+                items.Add(text);
+                return ValueTask.FromResult(text);
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("input").Input("A");
+        Assert.Empty(cut.FindAll(".omni-choice-create"));
+        cut.Find("input").Input(" B ");
+        Assert.Single(items);
+        cut.Find(".omni-choice-create").Click();
+        Assert.Equal(["B"], cut.Instance.Value);
+        Assert.Equal(["A", "B"], items);
+        cut.Find("input").Input("C");
+        Assert.Empty(cut.FindAll(".omni-choice-create"));
+    }
+
+    [Fact]
+    public async Task Create_ChangedSearchSL38_DiscardsLateReturn()
+    {
+        var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Searchable, true)
+            .Add(c => c.CreateItem, (_, token) =>
+            {
+                started.TrySetResult(token);
+                return new(pending.Task);
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("input").Input("old");
+        var creating = cut.Find(".omni-choice-create").ClickAsync(new());
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        cut.Find("input").Input("new");
+        pending.SetResult("old");
+        await creating;
+        Assert.True(token.IsCancellationRequested);
+        Assert.Empty(cut.Instance.Value ?? []);
+    }
+
+    [Fact]
+    public void Click_ShortcutsSL39_RespectsAvailabilityOrderAndHistoryLimit()
+    {
+        IReadOnlyList<string> recent = ["B", "A", "D", "X", "Y", "Z", "1", "2", "3", "4", "5"];
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "A", "B", "D" })
+            .Add(c => c.DisabledSelector, item => item == "D")
+            .Add(c => c.FavoriteValues, new[] { "A", "D", "missing" })
+            .Add(c => c.RecentValues, recent)
+            .Add(c => c.RecentValuesChanged, values => recent = values));
+        cut.Find(".omni-multiselect-trigger").Click();
+        var buttons = cut.FindAll(".omni-choice-shortcuts button");
+        Assert.Equal(["A", "B"], buttons.Select(button => button.TextContent.Trim()));
+        buttons[0].Click();
+        Assert.Equal(["A"], cut.Instance.Value);
+        Assert.Equal(10, recent.Count);
+        Assert.Equal(["A", "B"], recent.Take(2));
+        Assert.Single(cut.FindAll(".omni-choice-shortcuts button"));
+    }
+
+    [Fact]
+    public void Input_AccentInsensitiveSuffixSL40_MarksOnlyFinalMatch()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "cafe Café" })
+            .Add(c => c.Searchable, true)
+            .Add(c => c.SearchOptions, new OptionSearch<string>
+            {
+                Mode = OptionMatchMode.EndsWith,
+                HighlightMatches = true
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("input").Input("cafe");
+        Assert.Equal("Café", Assert.Single(cut.FindAll("mark")).TextContent);
+        cut.Find("[role=option]").Click();
+        Assert.Equal(["cafe Café"], cut.Instance.Value);
+    }
+
+    [Fact]
+    public void Paste_RemoteBoundarySL42_RejectsOverflowAndRetriesOneAtomicRequest()
+    {
+        var calls = 0;
+        var changes = 0;
+        Exception? failure = null;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>([], 0)))
+            .Add(c => c.AllowPaste, true)
+            .Add(c => c.ActionFailed, (Exception error) => failure = error)
+            .Add(c => c.ValueChanged, (IEnumerable<string>? _) => changes++)
+            .Add(c => c.ResolvePastedItems, (codes, token) =>
+            {
+                if (++calls == 1) throw new InvalidOperationException();
+                return ValueTask.FromResult<IReadOnlyDictionary<string, string>>(codes.ToDictionary(x => x));
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        var codes = Enumerable.Range(1, 500).Select(n => $"P{n}").ToArray();
+        cut.Find("textarea").Input(string.Join(',', codes.Append("extra")));
+        cut.Find(".omni-choice-apply").Click();
+        Assert.Equal(0, calls);
+        cut.Find("textarea").Input(string.Join(',', codes.Append("P1")));
+        cut.Find(".omni-choice-apply").Click();
+        Assert.IsType<InvalidOperationException>(failure);
+        Assert.Equal(0, changes);
+        cut.Find(".omni-choice-apply").Click();
+        Assert.Equal(2, calls);
+        Assert.Equal(1, changes);
+        Assert.Equal(codes, cut.Instance.Value);
+        Assert.Empty(cut.FindAll("[role=alert]"));
+    }
 }

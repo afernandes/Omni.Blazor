@@ -19032,6 +19032,14 @@
           "summary": "Items to render."
         },
         {
+          "name": "LabelTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<string>",
+          "contextType": "string",
+          "required": false,
+          "summary": "Optional inline formatting of the standard single-line label. ItemTemplate takes precedence."
+        },
+        {
           "name": "MaxHeight",
           "kind": "parameter",
           "type": "string",
@@ -19509,6 +19517,27 @@
       "source": "src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor",
       "parameters": [
         {
+          "name": "ActionFailed",
+          "kind": "event",
+          "type": "EventCallback<Exception>",
+          "required": false,
+          "summary": "Receives exceptions from optional choice actions."
+        },
+        {
+          "name": "AdaptivePanel",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Use a bottom panel on narrow screens with a visible close action and safe-area padding."
+        },
+        {
+          "name": "AllowPaste",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Show an optional multiline entry for applying up to 500 distinct codes at once."
+        },
+        {
           "name": "AllowSelectAllResults",
           "kind": "parameter",
           "type": "bool",
@@ -19531,6 +19560,13 @@
           "summary": "Use compact chip styling without shrinking the remove action."
         },
         {
+          "name": "CreateItem",
+          "kind": "parameter",
+          "type": "Func<string, CancellationToken, ValueTask<TValue>>",
+          "required": false,
+          "summary": "Explicitly create an option for an unmatched search. The application owns validation and persistence."
+        },
+        {
           "name": "DebounceMs",
           "kind": "parameter",
           "type": "int",
@@ -19550,6 +19586,13 @@
           "type": "Func<TValue, bool>",
           "required": false,
           "summary": "Determines whether an option is disabled."
+        },
+        {
+          "name": "FavoriteValues",
+          "kind": "parameter",
+          "type": "IReadOnlyList<TValue>",
+          "required": false,
+          "summary": "Favorite keys managed by the application. Only available, enabled choices are suggested."
         },
         {
           "name": "GroupHeaderTemplate",
@@ -19666,6 +19709,13 @@
           "summary": "Optional minimum count for explicit and query-wide selections in an EditContext."
         },
         {
+          "name": "PasteKey",
+          "kind": "parameter",
+          "type": "Func<TValue, string>",
+          "required": false,
+          "summary": "Local code to match when pasting. Defaults to display text."
+        },
+        {
           "name": "Placeholder",
           "kind": "parameter",
           "type": "string",
@@ -19701,6 +19751,20 @@
           "summary": "Changing this version invalidates provider pages and resolved labels."
         },
         {
+          "name": "RecentValues",
+          "kind": "parameter",
+          "type": "IReadOnlyList<TValue>",
+          "required": false,
+          "summary": "Recent keys supplied by the application, newest first."
+        },
+        {
+          "name": "RecentValuesChanged",
+          "kind": "event",
+          "type": "EventCallback<IReadOnlyList<TValue>>",
+          "required": false,
+          "summary": "Opt in to receive up to ten recent keys after additions. No browser storage is used."
+        },
+        {
           "name": "ResolveFailed",
           "kind": "event",
           "type": "EventCallback<Exception>",
@@ -19713,6 +19777,13 @@
           "type": "Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TValue>>>",
           "required": false,
           "summary": "Resolves missing bound values to full options in one cancellable batch without opening the menu."
+        },
+        {
+          "name": "ResolvePastedItems",
+          "kind": "parameter",
+          "type": "Func<IReadOnlyList<string>, CancellationToken, ValueTask<IReadOnlyDictionary<string, TValue>>>",
+          "required": false,
+          "summary": "Resolve every distinct pasted code by key in one cancellable call. Required for remote sources."
         },
         {
           "name": "ResultSelectionChanged",

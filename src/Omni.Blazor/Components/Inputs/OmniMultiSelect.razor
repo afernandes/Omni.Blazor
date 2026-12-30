@@ -4,7 +4,7 @@
 
 @* Multiple selection with chips and bounded local or cancellable server-side options. *@
 
-<div @ref="_choiceRoot" class="@RootCss" style="@Style" @attributes="Attributes"
+<div @ref="_choiceRoot" data-omni-top-layer="@(AdaptivePanel ? "choices" : null)" class="@RootCss" style="@Style" @attributes="Attributes"
      aria-label="@((string?)null)" aria-labelledby="@((string?)null)">
     @{
         var selectedValues = Value?.Distinct(Comparer).ToArray() ?? [];
@@ -18,7 +18,7 @@
                  ShowArrow="false"
                  Offset="4">
         <Trigger>
-            <div id="@InputId" class="@TriggerCss"
+            <div @ref="_choiceTrigger" id="@InputId" class="@TriggerCss"
                  aria-invalid="@(IsInvalid ? "true" : null)"
                  aria-required="@(Required ? "true" : null)"
                  tabindex="@(Disabled ? -1 : 0)"
@@ -82,6 +82,14 @@
         </Trigger>
         <ChildContent>
             <div class="omni-multiselect-popover">
+                @if (AdaptivePanel)
+                {
+                    <div class="omni-choice-header">
+                        <strong>@ChoiceLabel</strong>
+                        <OmniButton Text="@Texts.Close" Icon="x" Variant="ButtonVariant.Ghost"
+                                    OnClick="@(_ => CloseSheetAsync())" />
+                    </div>
+                }
                 @if (Searchable)
                 {
                     <div class="omni-multiselect-search">
@@ -94,6 +102,35 @@
                     </div>
                 }
 
+                @if (CanPaste)
+                {
+                    <div class="omni-multiselect-search omni-choice-paste">
+                        <OmniTextArea Rows="2" Value="@_pasteText" ValueChanged="EditPaste"
+                                      Placeholder="@Texts.PasteChoices" aria-label="@Texts.PasteChoices" />
+                        <OmniButton Text="@Texts.Add" Size="ComponentSize.Sm" Class="omni-choice-apply"
+                                    Disabled="@(_action is not null || string.IsNullOrWhiteSpace(_pasteText))"
+                                    OnClick="@(_ => ApplyPasteAsync())" />
+                    </div>
+                }
+                @if (_actionError is not null)
+                {
+                    <div role="alert" class="omni-select-status">@_actionError</div>
+                }
+                @if (FavoriteValues is not null || RecentValues is not null)
+                {
+                    @foreach (var group in Shortcuts().GroupBy(choice => choice.Title))
+                    {
+                        <div class="omni-choice-shortcuts" role="group" aria-label="@group.Key">
+                            <span>@group.Key</span>
+                            @foreach (var choice in group)
+                            {
+                                <OmniButton @key="BoundValue(choice.Item)" Size="ComponentSize.Sm" Variant="ButtonVariant.Ghost"
+                                            Text="@ItemText(choice.Item)" Disabled="@(_action is not null)"
+                                            OnClick="@(_ => AddShortcutAsync(choice.Item))" />
+                            }
+                        </div>
+                    }
+                }
                 @if (_providerError is not null)
                 {
                     <div class="omni-select-status" role="alert">
@@ -114,7 +151,16 @@
                     var choices = options as IReadOnlyList<TValue> ?? options?.ToArray() ?? [];
                     @if (choices.Count == 0)
                     {
-                        <div class="omni-select-status" role="status">@Texts.NoOptions</div>
+                        @if (CanCreate)
+                        {
+                            <OmniButton Text="@string.Format(FormattingCulture, Texts.CreateChoice, Query)"
+                                        Class="omni-choice-create" Size="ComponentSize.Sm" Disabled="@(_action is not null)"
+                                        OnClick="@(_ => CreateAsync())" />
+                        }
+                        else
+                        {
+                            <div class="omni-select-status" role="status">@Texts.NoOptions</div>
+                        }
                     }
                     <OmniMultiListBox TValue="TValue"
                                  Items="@choices"
@@ -125,6 +171,7 @@
                                  ValueChanged="OnListChangedAsync"
                                  MaxSelectedItems="@MaxSelectedItems"
                                  GroupSelector="@GroupSelector"
+                                 LabelTemplate="@HighlightedLabel"
                                  ItemTemplate="@ItemTemplate" GroupHeaderTemplate="@GroupHeaderTemplate"
                                  ValueComparer="@ValueComparer"
                                  ValueSelector="@ValueSelector"

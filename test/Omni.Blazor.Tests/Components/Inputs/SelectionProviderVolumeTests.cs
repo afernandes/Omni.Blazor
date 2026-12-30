@@ -194,4 +194,27 @@ public class SelectionProviderVolumeTests : TestContextBase
         Xunit.TestContext.Current.TestOutputHelper!.WriteLine(
             $"SL36 total={total} rows={rows} calls={calls} retained={window.Count} elapsed={timer.Elapsed.TotalMilliseconds:F2}ms");
     }
+
+    [Fact]
+    public void Search_DefaultMultiSelectSL42_KeepsOnlyTheExactLocalMatch()
+    {
+        var rows = Enumerable.Range(10000, 10000).Select(n => $"SKU {n}").ToArray();
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, rows)
+            .Add(c => c.Searchable, true));
+        cut.Find(".omni-multiselect-trigger").Click();
+        var input = cut.Find("input");
+        input.Input(rows[0]);
+        Assert.Single(cut.FindAll("[role=option]"));
+        var start = GC.GetTotalAllocatedBytes(true);
+        var timer = Stopwatch.StartNew();
+        for (var n = 1; n <= 20; n++)
+            input.Input(rows[n]);
+        timer.Stop();
+        var bytes = GC.GetTotalAllocatedBytes(true) - start;
+        Xunit.TestContext.Current.TestOutputHelper!.WriteLine(
+            $"SL42 rows={rows.Length} queries=20 bytes={bytes} elapsed={timer.Elapsed.TotalMilliseconds:F2}ms");
+        Assert.Equal(rows[20], Assert.Single(cut.FindAll("[role=option]")).TextContent.Trim());
+        Assert.Empty(cut.FindAll("mark, textarea, .omni-choice-header, .omni-choice-shortcuts, .omni-choice-create"));
+    }
 }

@@ -43,6 +43,20 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     [Inject] private IOmniInputsJsModule Inputs { get; set; } = default!;
     private readonly ElementRegistration _keys = new();
     private ElementReference _choiceRoot;
+    private ElementReference _choiceTrigger;
+
+    private async Task CloseSheetAsync()
+    {
+        if (!_open || _popover is null) return;
+        await _popover.OnEscAsync();
+        // Touch on WebKit does not necessarily focus the close button.
+        if (!_open && !IsDisposed && !Disabled)
+        {
+            try { await _choiceTrigger.FocusAsync(preventScroll: true); }
+            catch (Microsoft.JSInterop.JSDisconnectedException) { }
+        }
+    }
+
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -81,6 +95,10 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             .WithParameter(() => (ItemsProvider, ProviderVersion, CanSelectResults, ValueSelector, ValueComparer, _excluded is not null && Value?.Any() == true))
             .WithChangeHandler(_ => ResetResultsAsync())
             .Attach();
+        RegisterParameter<object>("ChoiceActions")
+            .WithParameter(() => (ItemsProvider, ProviderVersion, ResolvePastedItems, AllowPaste, PasteKey, ValueSelector, ValueComparer, CreateItem))
+            .WithChangeHandler(_ => CancelAction())
+            .Attach();
         RegisterParameter<bool>("InteractionBlocked")
             .WithParameter(() => Disabled || ReadOnly)
             .WithChangeHandler(_ =>
@@ -88,6 +106,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 if (_open && (Disabled || ReadOnly))
                 {
                     _open = false;
+                    CancelAction();
                     CancelProviderRequest();
                     StateHasChanged();
                 }
@@ -246,6 +265,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     /// <summary>Use compact chip styling without shrinking the remove action.</summary>
     [Parameter] public bool CompactChips { get; set; }
 
+    /// <summary>Use a bottom panel on narrow screens with a visible close action and safe-area padding.</summary>
+    [Parameter] public bool AdaptivePanel { get; set; }
+
     private string RootCss => CssBuilder.Default("omni-multiselect")
         .AddClass("omni-multiselect-disabled", Disabled)
         .AddClass("omni-multiselect-compact", CompactChips)
@@ -268,7 +290,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             var compare = FormattingCulture.CompareInfo;
             var options = SearchOptions ?? OptionSearch<TValue>.Default;
             Func<TValue, string> label = ItemText;
-            return Items.Where(item => options.Matches(item, search, compare, label));
+            return options.Filter(Items, search, compare, label);
         }
     }
 
@@ -337,6 +359,8 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         _open = open && !Disabled && !ReadOnly && !IsDisposed;
         if (!_open)
         {
+            CancelAction();
+            _pasteText = null;
             CancelProviderRequest();
             return;
         }
@@ -347,6 +371,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     private async Task OnSearchChangedAsync(string? search)
     {
+        if (_searchText != search) CancelAction();
         _searchText = search;
         if (_excluded is not null && Query != ResultSelection?.Search)
         {
@@ -372,7 +397,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             await NotifyResultsAsync();
             return;
         }
-        await SetValueAsync(next ?? []);
+        await CommitChoicesAsync(next ?? []);
         if (!IsDisposed && ResolveItems is not null) ResolveSelection();
     }
 
@@ -480,6 +505,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         // handles form-registry removal, EditContext detach and validation cancellation.
         if (Interlocked.Exchange(ref _disposeState, 1) == 0)
         {
+            CancelAction();
             _resolver.Dispose();
             _providerCoordinator.Dispose();
             Interlocked.Increment(ref _providerVersion);
@@ -525,6 +551,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         var version = _providerVersion;
         if (Value?.Any() == true) await SetValueAsync([]);
         if (version != _providerVersion || IsDisposed || !CanSelectResults || Disabled || ReadOnly) return;
+        CancelAction();
         _excluded = new(Comparer);
         await NotifyResultsAsync();
     }
@@ -582,6 +609,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         if (IsDisposed || !CanSelectResults || snapshot.ProviderVersion != ProviderVersion) return;
         CancelProviderRequest();
         _availableItems.Clear();
+        CancelAction();
         _searchText = snapshot.Search;
         _resultTotal = snapshot.TotalCount;
         ResultSelection = null;
@@ -591,4 +619,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         if (_open) await LoadProviderPageAsync(append: false, applyDebounce: false);
         StateHasChanged();
     }
+
+    private RenderFragment<string>? HighlightedLabel =>
+        SearchOptions is { HighlightMatches: true } options && Query is { } term
+            ? label => OptionHighlight.Render(label, term, FormattingCulture.CompareInfo, options)
+            : null;
 }

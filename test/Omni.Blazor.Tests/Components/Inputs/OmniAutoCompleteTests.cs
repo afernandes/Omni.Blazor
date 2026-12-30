@@ -536,4 +536,21 @@ public class OmniAutoCompleteTests : TestContextBase
         cut.Find("input").Input(query);
         Assert.Equal(expected, cut.FindAll("[role=option]").Count);
     }
+
+    [Fact]
+    public void Input_RankedMatchesSL40_HighlightsOriginalTextAndEscapesMarkup()
+    {
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.Items, new[] { "Vila São", "São <img> São", "Rua São" })
+            .Add(c => c.SearchOptions, new OptionSearch<string>
+            {
+                HighlightMatches = true,
+                Relevance = (item, _) => item.StartsWith("São", StringComparison.Ordinal) ? 1 : 0
+            }));
+        cut.Find("input").Input("sao");
+        var rows = cut.FindAll("[role=option]");
+        Assert.Equal(["São <img> São", "Vila São", "Rua São"], rows.Select(row => row.TextContent.Trim()));
+        Assert.Equal(4, cut.FindAll("mark").Count);
+        Assert.Empty(cut.FindAll("img"));
+    }
 }

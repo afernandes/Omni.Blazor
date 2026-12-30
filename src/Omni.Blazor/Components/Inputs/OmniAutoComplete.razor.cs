@@ -248,7 +248,7 @@ public partial class OmniAutoComplete<TItem>
         var options = SearchOptions ?? OptionSearch<TItem>.Default;
         _filtered = search.Length == 0
             ? [.. Items]
-            : [.. Items.Where(item => options.Matches(item, search, compare, TextSelector))];
+            : [.. options.Filter(Items, search, compare, TextSelector)];
     }
 
     private Task LoadMoreAsync() =>
