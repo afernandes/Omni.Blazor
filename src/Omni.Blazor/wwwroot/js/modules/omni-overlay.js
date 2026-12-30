@@ -729,15 +729,20 @@ ns.viewportHeight = function () {
     // Pointer activation in WebKit can leave focus on the body or another control.
     // Capture the actual trigger before closing removes its aria-controls attribute.
     const trigger = anchored ? contextMenuOpener({ key }) : null;
-    const opener = trigger || (anchored && active && active !== document.body && !root.contains(active) ? active : null);
-    const owner = opener ?? document.elementFromPoint(x, y);
+    const pointer = document.elementFromPoint(x, y);
+    const clicked = anchored && (x || y) ? pointer?.closest('button, a[href], [role="button"]') : null;
+    const opener = trigger || clicked ||
+      (anchored && active && active !== document.body && !root.contains(active) ? active : null);
+    const owner = opener ?? pointer;
     if (opener) opener.setAttribute('aria-expanded', 'true');
     const original = {};
     for (const property of ['display', 'visibility', 'top', 'right', 'bottom', 'left', 'margin',
       'maxWidth', 'maxHeight', 'overflowX', 'overflowY', 'boxSizing']) {
       original[property] = root.style[property];
     }
-    root.style.visibility = 'hidden';
+    // Opening, measuring and placing run in the same turn. The first layout
+    // must already allow focus for a key pressed before the first paint.
+    root.style.visibility = 'visible';
     root.style.display = 'block';
     root.style.boxSizing = 'border-box';
     // Portal menus must paint above their opener, even inside a native popover.
@@ -796,7 +801,6 @@ ns.viewportHeight = function () {
     watchDetachedPanels();
     attachFloatingPopoverListeners();
     positionFloatingPopover(entry);
-    root.style.visibility = 'visible';
     if (typeof ResizeObserver === 'function') {
       entry.observer = new ResizeObserver(scheduleFloatingPopoverReflow);
       entry.observer.observe(root);

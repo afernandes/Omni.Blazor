@@ -4904,6 +4904,8 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 
 // ——— Context menu (positioning + chrome around .omni-menu) ———————————
 .omni-context-menu {
+  // The interop sets display when the portal is positioned and ready for focus.
+  display: none;
   position: fixed;
   color: inherit;
   z-index: var(--omni-z-context-menu);

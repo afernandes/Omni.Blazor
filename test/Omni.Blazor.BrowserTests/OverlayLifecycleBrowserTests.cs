@@ -124,6 +124,61 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             } finally { window.ResizeObserver = original; }
             """);
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Escape_ShowcaseActionsOV06_RestoresTheInvokingButton(bool keyboard)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 800, height: 600);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/context-menu");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trigger = page.GetByRole(AriaRole.Button, new() { Name = "Mais opções para Marina Costa" });
+        await trigger.ScrollIntoViewIfNeededAsync();
+        if (keyboard) await trigger.PressAsync("Enter");
+        else await trigger.ClickAsync();
+
+        var menu = page.Locator(".omni-context-menu:popover-open");
+        var items = menu.GetByRole(AriaRole.Menuitem);
+        await Assertions.Expect(items.First).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("End");
+        await Assertions.Expect(items.Last).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(menu).ToHaveCountAsync(0);
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public Task Open_MenuOV06_TransfersFocusBeforeImmediateKeyboardNavigation() =>
+        VerifyAsync("""
+            menu.style.visibility = 'hidden';
+            trigger.focus();
+            await frame();
+            await frame();
+            open();
+            const transferred = document.activeElement === item;
+            document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            return [transferred, calls.join() === 'OnEsc'];
+            """);
+
+    [Fact]
+    public async Task Tab_PersistentDrawerOV06_MainFitsAndScrollsByKeyboard()
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true, width: 360, height: 540);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/wireframes/appbar-left-drawer-persistent");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var main = page.Locator("#main");
+        await Assertions.Expect(main).ToHaveAttributeAsync("tabindex", "0");
+        Assert.True(await main.EvaluateAsync<bool>("el => el.scrollWidth <= el.clientWidth + 1"));
+        await main.FocusAsync();
+        await page.Keyboard.PressAsync("Shift+Tab");
+        await page.Keyboard.PressAsync("Tab");
+        await Assertions.Expect(main).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("PageDown");
+        await page.WaitForFunctionAsync("() => document.querySelector('#main').scrollTop > 0");
+    }
+
     private async Task VerifyAsync(string scenario)
     {
         await using var context = await fixture.CreateContextAsync(width: 800, height: 600);
