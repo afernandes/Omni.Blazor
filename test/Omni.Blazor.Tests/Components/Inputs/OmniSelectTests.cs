@@ -652,4 +652,25 @@ public class OmniSelectTests : TestContextBase
         Assert.Equal("Bruno", cut.Find(".omni-select-value").TextContent.Trim());
         Assert.Equal(0, resolutions);
     }
+
+    [Fact]
+    public void Render_ExternalKeyMappingChangedSL57_RehydratesLabelWithoutChangingValue()
+    {
+        var edits = 0;
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["A:B:Ana"], 1)))
+            .Add(c => c.ValueSelector, item => item?.Split(':')[0])
+            .Add(c => c.TextSelector, item => item?.Split(':')[^1] ?? "")
+            .Add(c => c.ValueChanged, _ => edits++));
+        cut.Find(".omni-select-trigger").Click();
+        cut.Find("[role=option]").Click();
+        Assert.Equal("Ana", cut.Find(".omni-select-value").TextContent.Trim());
+        cut.Render(p => p
+            .Add(c => c.Value, "A")
+            .Add(c => c.ValueSelector, item => item?.Split(':')[1])
+            .Add(c => c.ResolveItems, (_, _) => ValueTask.FromResult<IReadOnlyList<string>>(["C:A:Carla"])));
+        cut.WaitForAssertion(() => Assert.Equal("Carla", cut.Find(".omni-select-value").TextContent.Trim()));
+        Assert.Equal("A", cut.Instance.Value);
+        Assert.Equal(1, edits);
+    }
 }

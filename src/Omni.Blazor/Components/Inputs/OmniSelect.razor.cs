@@ -202,6 +202,9 @@ public partial class OmniSelect<TValue>
 
         if (ItemsProvider is not null)
         {
+            // A new key selector can remap a saved item while the bound key stays the same.
+            if (_remoteSelection is { } saved && !Comparer.Equals(ValueOf(saved.Item), Value))
+                _remoteSelection = null;
             ResolveSelection();
             return;
         }
