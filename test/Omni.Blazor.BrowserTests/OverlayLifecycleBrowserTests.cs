@@ -194,6 +194,26 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             return [reads === 1, scans === 0 && document.activeElement === item];
             """);
 
+    [Fact]
+    public Task Scroll_StableMenuOV09_SkipsStyleChurnAndRespondsToZoom() =>
+        VerifyAsync("""
+            open();
+            for (let i = 0; i < 4; i++) await frame();
+            const observer = new MutationObserver(() => changes++);
+            let changes = 0;
+            observer.observe(menu, { attributes: true, attributeFilter: ['style'] });
+            for (let i = 0; i < 100; i++) window.dispatchEvent(new Event('scroll'));
+            await frame();
+            await frame();
+            observer.disconnect();
+            host.style.zoom = '1.25';
+            trigger.style.left = '160px';
+            window.dispatchEvent(new Event('resize'));
+            await frame();
+            await frame();
+            return [changes === 0, Math.abs(menu.getBoundingClientRect().left - trigger.getBoundingClientRect().left) <= 1];
+            """);
+
     private async Task VerifyAsync(string scenario)
     {
         await using var context = await fixture.CreateContextAsync(width: 800, height: 600);

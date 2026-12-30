@@ -171,7 +171,7 @@ ns.viewportHeight = function () {
     return zoom;
   }
 
-  function positionFloatingPopover(entry) {
+  function positionFloatingPopover(entry, scrollOnly = false) {
     const anchor = entry.anchor;
     const floating = entry.floating;
     if ((!entry.point && !anchor?.isConnected) || !floating?.isConnected) return;
@@ -191,6 +191,19 @@ ns.viewportHeight = function () {
     // Client rectangles are in viewport pixels, but inline lengths inherit CSS zoom.
     const zoom = effectiveZoom(floating);
     const anchorRect = entry.point ?? anchor.getBoundingClientRect();
+    const alignEnd = entry.alignEnd ?? (getComputedStyle(anchor).direction === 'rtl');
+    // Scroll events also bubble from lists within the panel. Keep the last
+    // measurements only for this open entry. Resizes always remeasure content.
+    const previous = entry.position;
+    if (scrollOnly && previous && previous.zoom === zoom && previous.alignEnd === alignEnd &&
+        previous.originX === originX && previous.originY === originY &&
+        previous.viewportWidth === viewportWidth && previous.viewportHeight === viewportHeight &&
+        previous.left === anchorRect.left && previous.right === anchorRect.right &&
+        previous.top === anchorRect.top && previous.bottom === anchorRect.bottom) return;
+    entry.position = {
+      zoom, alignEnd, originX, originY, viewportWidth, viewportHeight,
+      left: anchorRect.left, right: anchorRect.right, top: anchorRect.top, bottom: anchorRect.bottom
+    };
     floating.style.maxWidth = maxWidth / zoom + 'px';
     const listbox = floating.getAttribute('role') === 'listbox' ||
       floating.hasAttribute('data-virtual-active') || floating.hasAttribute('data-scroll-active');
@@ -203,7 +216,6 @@ ns.viewportHeight = function () {
 
     if (listbox) floating.style.width = Math.min(maxWidth, anchorRect.width) / zoom + 'px';
     const floatingRect = floating.getBoundingClientRect();
-    const alignEnd = entry.alignEnd ?? (getComputedStyle(anchor).direction === 'rtl');
 
     let left = alignEnd
       ? anchorRect.right - floatingRect.width
@@ -224,13 +236,19 @@ ns.viewportHeight = function () {
     floating.style.top = Math.round(top) / zoom + 'px';
   }
 
+  let floatingResizePending = false;
+
   function reflowFloatingPopovers() {
     floatingPopoverFrame = 0;
-    floatingPopoverRegistry.forEach(positionFloatingPopover);
-    contextMenuRegistry.forEach(positionFloatingPopover);
+    const scrollOnly = !floatingResizePending;
+    floatingResizePending = false;
+    for (const entry of floatingPopoverRegistry.values()) positionFloatingPopover(entry, scrollOnly);
+    for (const entry of contextMenuRegistry.values()) positionFloatingPopover(entry, scrollOnly);
   }
 
-  function scheduleFloatingPopoverReflow() {
+  function scheduleFloatingPopoverReflow(event) {
+    if (!floatingPopoverRegistry.size && !contextMenuRegistry.size) return;
+    if (event?.type !== 'scroll') floatingResizePending = true;
     if (floatingPopoverFrame) return;
     floatingPopoverFrame = requestAnimationFrame(reflowFloatingPopovers);
   }
@@ -253,6 +271,7 @@ ns.viewportHeight = function () {
     window.visualViewport?.removeEventListener('scroll', scheduleFloatingPopoverReflow);
     if (floatingPopoverFrame) cancelAnimationFrame(floatingPopoverFrame);
     floatingPopoverFrame = 0;
+    floatingResizePending = false;
   }
 
   ns.floatingPopoverOpen = function (anchor, floating, gap, autofocusSelector) {
