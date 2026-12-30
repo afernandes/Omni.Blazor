@@ -6788,6 +6788,13 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 
 // ——— MultiSelect ———————————————————————————————————————————————————————
 .omni-multiselect { display: inline-block; width: 100%; }
+
+// A server-rendered panel can precede its top-layer registration by a round trip.
+@supports selector(:popover-open) {
+  .omni-multiselect[data-omni-top-layer] > .omni-popover-wrap > .omni-popover:not([popover]) {
+    visibility: hidden;
+  }
+}
 .omni-listbox[aria-invalid="true"],
 .omni-multiselect-trigger[aria-invalid="true"] { border-color: var(--omni-danger); }
 .omni-multiselect-trigger {

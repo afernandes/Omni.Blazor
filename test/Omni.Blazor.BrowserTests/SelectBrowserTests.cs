@@ -586,4 +586,44 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await trigger.PressAsync("Escape");
         await Assertions.Expect(trigger).ToBeFocusedAsync();
     }
+
+    [Fact]
+    public async Task Open_DelayedFavoritePanelSL55_OnlyExposesPositionedShortcutAndPreservesSearch()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("choice-tools");
+        await demo.GetByRole(AriaRole.Combobox).ClickAsync();
+        var favorite = demo.Locator(":popover-open .omni-choice-shortcuts button");
+        await Assertions.Expect(favorite).ToBeVisibleAsync();
+        // Reproduce the markup received before the registration round trip, without relying on network timing.
+        var exposed = await favorite.EvaluateAsync<int>("""
+            async button => {
+                const panel = button.closest('.omni-popover');
+                const pending = panel.cloneNode(true);
+                pending.removeAttribute('popover');
+                pending.removeAttribute('style');
+                pending.removeAttribute('data-tvs-pos-init');
+                pending.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+                pending.removeAttribute('id');
+                panel.after(pending);
+                try {
+                    let frames = 0;
+                    for (let i = 0; i < 5; i++) {
+                        await new Promise(requestAnimationFrame);
+                        const css = getComputedStyle(pending.querySelector('.omni-choice-shortcuts button'));
+                        if (css.visibility === 'visible' && css.pointerEvents !== 'none') frames++;
+                    }
+                    return frames;
+                } finally { pending.remove(); }
+            }
+            """);
+        await favorite.ClickAsync();
+        await demo.Locator(".omni-multiselect-search input").FillAsync("cafe");
+        await Assertions.Expect(demo.Locator("mark")).ToHaveCountAsync(2);
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Mel");
+        Assert.Equal(0, exposed);
+    }
 }
