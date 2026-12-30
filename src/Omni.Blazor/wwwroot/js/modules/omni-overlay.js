@@ -680,6 +680,12 @@ ns.viewportHeight = function () {
     entry.root.removeEventListener('keydown', entry.onKeyDown, true);
     if (entry.focusTimers) entry.focusTimers.forEach(clearTimeout);
     contextMenuRegistry.delete(key);
+    if (entry.promoted) {
+      if (floatingPopoverIsOpen(entry.root)) entry.root.hidePopover();
+      entry.root.removeAttribute('popover');
+      entry.root.style.inset = entry.inset;
+      entry.root.style.margin = entry.margin;
+    }
     entry.root.style.maxHeight = entry.maxHeight;
     entry.root.style.overflowY = entry.overflowY;
     const opener = contextMenuOpener(entry);
@@ -701,6 +707,15 @@ ns.viewportHeight = function () {
     if (opener) opener.setAttribute('aria-expanded', 'true');
     root.style.visibility = 'hidden';
     root.style.display = 'block';
+    // Portal menus must paint above their opener, even inside a native popover.
+    const { inset, margin: originalMargin } = root.style;
+    const promoted = root.isConnected && typeof root.showPopover === 'function' && !root.hasAttribute('popover');
+    if (promoted) {
+      root.setAttribute('popover', 'manual');
+      root.style.inset = 'auto';
+      root.style.margin = '0';
+      root.showPopover();
+    }
     root.style.left = '0px';
     root.style.top = '0px';
     const { maxHeight, overflowY } = root.style;
@@ -731,7 +746,8 @@ ns.viewportHeight = function () {
       const args = revision === undefined ? [method] : ['OnDismiss', Number(revision), method === 'OnEsc'];
       dotnet.invokeMethodAsync(...args).catch(() => {});
     };
-    const entry = { key, root, opener, maxHeight, overflowY, onPointerDown: null, onKeyDown: null, focusTimers: [] };
+    const entry = { key, root, opener, maxHeight, overflowY, promoted, inset, margin: originalMargin,
+      onPointerDown: null, onKeyDown: null, focusTimers: [] };
     const onPointerDown = function (event) {
       const currentOpener = contextMenuOpener(entry);
       if (!root.contains(event.target) && (!currentOpener || !currentOpener.contains(event.target))) invoke('OnClickOutside');
