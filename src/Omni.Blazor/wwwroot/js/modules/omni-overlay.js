@@ -1390,9 +1390,17 @@ ns.viewportHeight = function () {
     }
     document.removeEventListener('keydown', ctx.keyHandler, true);
     document.removeEventListener('focusin', ctx.focusHandler, true);
-    // Restore focus to the previously-focused element (if it still exists in DOM).
-    if (wasTop && ctx.prevFocus && document.body.contains(ctx.prevFocus)) {
-      try { ctx.prevFocus.focus({ preventScroll: true }); } catch {}
+    if (wasTop && ctx.prevFocus) {
+      const parent = Array.from(overlayStack.values()).at(-1)?.el;
+      if (ctx.prevFocus.isConnected && availableForFocus(ctx.prevFocus)) {
+        try { ctx.prevFocus.focus({ preventScroll: true }); } catch {}
+      }
+      // An edit may have disabled or removed the opener while the child was open.
+      // A non-modal sheet must still allow focus to remain on the page.
+      if (parent?.isConnected && !parent.matches('[data-omni-sheet][aria-modal="false"]') &&
+          !parent.contains(document.activeElement)) {
+        preferredAutofocus(parent).focus({ preventScroll: true });
+      }
     }
     return true;
   };

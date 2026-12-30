@@ -69,6 +69,26 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             return [fits && inside(), aligned];
             """);
 
+    [Fact]
+    public Task Close_DisabledOpenerOV04_RestoresFocusInsideParent() =>
+        VerifyAsync("""
+            invoke('setupOverlay', ['ov-modal', dialog, { dotnet }]);
+            const child = host.appendChild(document.createElement('div'));
+            child.innerHTML = '<button>Confirm</button>';
+            let entered = 0, returned = 0;
+            for (const reason of ['disabled', 'inert', 'removed']) {
+                trigger.focus();
+                invoke('setupOverlay', ['ov-child', child, { dotnet }]);
+                if (child.contains(document.activeElement)) entered++;
+                if (reason === 'removed') trigger.remove();
+                else trigger.setAttribute(reason, '');
+                invoke('teardownOverlay', ['ov-child']);
+                if (document.activeElement === dialog.firstElementChild) returned++;
+                trigger.removeAttribute(reason);
+            }
+            return [entered === 3, returned === 3];
+            """);
+
     private async Task VerifyAsync(string scenario)
     {
         await using var context = await fixture.CreateContextAsync(width: 800, height: 600);
