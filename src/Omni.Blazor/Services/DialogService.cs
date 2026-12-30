@@ -101,6 +101,20 @@ public class DialogService : IDisposable
         return dialog.Tcs.Task;
     }
 
+    private static DialogOptions PromptOptions(string? title, DialogOptionsBase options) => new()
+    {
+        ShowTitle = options.ShowTitle && (!string.IsNullOrWhiteSpace(title) || options.TitleContent is not null),
+        ShowClose = options.ShowClose,
+        TitleContent = options.TitleContent,
+        Width = options.Width ?? "400px",
+        Height = options.Height,
+        Style = options.Style,
+        CssClass = options.CssClass,
+        CloseDialogOnOverlayClick = false,
+        CloseDialogOnEsc = options.CloseDialogOnEsc,
+        CanClose = options.CanClose
+    };
+
     public Task<bool?> Confirm(string message)
         => Confirm(message, _texts.Confirm);
 
@@ -122,12 +136,7 @@ public class DialogService : IDisposable
         // nome do tipo fazia a barra exibir "Omni.Blazor.Components.ConfirmDialog"
         // e descartava o título informado por quem chamou.
         var raw = await OpenAsync(title, typeof(Components.ConfirmDialog), pars,
-            new DialogOptions
-            {
-                ShowTitle = !string.IsNullOrEmpty(title),
-                CloseDialogOnOverlayClick = false,
-                Width = "400px"
-            });
+            PromptOptions(title, options));
         if (raw is bool b) return b;
         return null;
     }
@@ -151,12 +160,7 @@ public class DialogService : IDisposable
         };
         // Ver a nota em Confirm: o primeiro argumento é o título, não o nome do tipo.
         await OpenAsync(title, typeof(Components.AlertDialog), pars,
-            new DialogOptions
-            {
-                ShowTitle = !string.IsNullOrEmpty(title),
-                CloseDialogOnOverlayClick = false,
-                Width = "400px"
-            });
+            PromptOptions(title, options));
     }
 
     /// <summary>

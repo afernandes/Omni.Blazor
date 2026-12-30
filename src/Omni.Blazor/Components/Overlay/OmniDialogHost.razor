@@ -12,10 +12,13 @@
     <div class="omni-dialog-host">
         @foreach (var d in _renderedDialogs)
         {
-            <div class="omni-dialog-overlay" @onclick="@(() => OverlayClick(d))"></div>
+            @if (d.Options is not SideDialogOptions { ShowMask: false })
+            {
+                <div class="omni-dialog-overlay" @onclick="@(() => OverlayClick(d))"></div>
+            }
             <div @key="d.Id" class="@(d.IsSide ? "omni-side-dialog-wrap" : "omni-dialog-wrap")">
                 <div id="@d.Id" class="@(d.IsSide ? SideCss(d) : DialogCss(d))"
-                     style="@(d.IsSide ? null : DialogStyle(d))" role="dialog" aria-modal="true" aria-label="@d.Title">
+                     style="@DialogStyle(d)" role="dialog" aria-modal="true" aria-label="@d.Title">
                     @if (d.Options.ShowTitle)
                     {
                         <div class="omni-dialog-head">

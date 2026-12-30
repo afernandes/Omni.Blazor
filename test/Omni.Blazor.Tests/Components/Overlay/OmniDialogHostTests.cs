@@ -218,4 +218,44 @@ public class OmniDialogHostTests : TestContextBase
         Assert.NotNull(cut.Find(".omni-dialog-host"));
         Assert.NotNull(cut.Find(".omni-dialog"));
     }
+
+    [Fact]
+    public async Task OpenSideAsync_CustomLayoutOV13_AppliesSizeStyleAndMask()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var result = service.OpenSideAsync<OmniMenuSeparator>("Side", options: new()
+        {
+            Width = "315px",
+            Height = "80vh",
+            Style = "padding:4px",
+            ShowMask = false
+        });
+        var host = Render<OmniDialogHost>();
+
+        Assert.Equal("width:315px;height:80vh;padding:4px", host.Find(".omni-side-dialog").GetAttribute("style"));
+        Assert.Empty(host.FindAll(".omni-dialog-overlay"));
+        service.CloseSide(42);
+        Assert.Equal(42, await result);
+    }
+
+    [Fact]
+    public async Task Confirm_CustomOptionsOV13_PreservesSettingsAndResult()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var result = service.Confirm("Continue?", new ConfirmOptions
+        {
+            Width = "340px",
+            ShowClose = false,
+            CloseDialogOnEsc = false,
+            CssClass = "custom-prompt"
+        });
+        var host = Render<OmniDialogHost>();
+
+        Assert.Equal("width:340px", host.Find(".custom-prompt").GetAttribute("style"));
+        Assert.Empty(host.FindAll(".omni-dialog-close"));
+        await host.InvokeAsync(host.Instance.OnEscape);
+        Assert.False(result.IsCompleted);
+        host.Find("[data-omni-default]").Click();
+        Assert.True(await result);
+    }
 }
