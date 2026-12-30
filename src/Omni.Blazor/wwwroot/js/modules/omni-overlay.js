@@ -171,7 +171,7 @@ ns.viewportHeight = function () {
     return zoom;
   }
 
-  function positionFloatingPopover(entry, scrollOnly = false) {
+  function positionFloatingPopover(entry, { scrollOnly = false, openingMenu = false } = {}) {
     const anchor = entry.anchor;
     const floating = entry.floating;
     if ((!entry.point && !anchor?.isConnected) || !floating?.isConnected) return;
@@ -189,7 +189,11 @@ ns.viewportHeight = function () {
     const maxHeight = Math.max(0, viewportHeight - margin * 2);
 
     // Client rectangles are in viewport pixels, but inline lengths inherit CSS zoom.
-    const zoom = effectiveZoom(floating);
+    // Chromium reports currentCSSZoom = 1 on a closed native popover.
+    // Its visible parent still exposes the inherited scale.
+    const zoom = openingMenu && floating.parentElement
+      ? effectiveZoom(floating.parentElement) * (Number(getComputedStyle(floating).zoom) || 1)
+      : effectiveZoom(floating);
     const anchorRect = entry.point ?? anchor.getBoundingClientRect();
     const alignEnd = entry.alignEnd ?? (getComputedStyle(anchor).direction === 'rtl');
     // Scroll events also bubble from lists within the panel. Keep the last
@@ -204,6 +208,11 @@ ns.viewportHeight = function () {
       zoom, alignEnd, originX, originY, viewportWidth, viewportHeight,
       left: anchorRect.left, right: anchorRect.right, top: anchorRect.top, bottom: anchorRect.bottom
     };
+    if (openingMenu) {
+      floating.style.visibility = 'visible';
+      floating.style.display = 'block';
+      floating.style.boxSizing = 'border-box';
+    }
     floating.style.maxWidth = maxWidth / zoom + 'px';
     const listbox = floating.getAttribute('role') === 'listbox' ||
       floating.hasAttribute('data-virtual-active') || floating.hasAttribute('data-scroll-active');
@@ -215,6 +224,8 @@ ns.viewportHeight = function () {
     floating.style.top = '0px';
 
     if (listbox) floating.style.width = Math.min(maxWidth, anchorRect.width) / zoom + 'px';
+    // Present the menu with all constraints in place to avoid a layout at its natural size.
+    if (openingMenu && entry.promoted) floating.showPopover();
     const floatingRect = floating.getBoundingClientRect();
 
     let left = alignEnd
@@ -242,8 +253,8 @@ ns.viewportHeight = function () {
     floatingPopoverFrame = 0;
     const scrollOnly = !floatingResizePending;
     floatingResizePending = false;
-    for (const entry of floatingPopoverRegistry.values()) positionFloatingPopover(entry, scrollOnly);
-    for (const entry of contextMenuRegistry.values()) positionFloatingPopover(entry, scrollOnly);
+    for (const entry of floatingPopoverRegistry.values()) positionFloatingPopover(entry, { scrollOnly });
+    for (const entry of contextMenuRegistry.values()) positionFloatingPopover(entry, { scrollOnly });
   }
 
   function scheduleFloatingPopoverReflow(event) {
@@ -792,19 +803,9 @@ ns.viewportHeight = function () {
       'maxWidth', 'maxHeight', 'overflowX', 'overflowY', 'boxSizing']) {
       original[property] = root.style[property];
     }
-    // Opening, measuring and placing run in the same turn. The first layout
-    // must already allow focus for a key pressed before the first paint.
-    root.style.visibility = 'visible';
-    root.style.display = 'block';
-    root.style.boxSizing = 'border-box';
     // Portal menus must paint above their opener, even inside a native popover.
     const promoted = root.isConnected && typeof root.showPopover === 'function' && !root.hasAttribute('popover');
-    if (promoted) {
-      root.setAttribute('popover', 'manual');
-      root.style.inset = 'auto';
-      root.style.margin = '0';
-      root.showPopover();
-    }
+    if (promoted) root.setAttribute('popover', 'manual');
     // Snapshot the opening revision. The same DOM node may later host another menu.
     const revision = root.dataset.omniMenuRevision;
     const invoke = function (method) {
@@ -819,6 +820,7 @@ ns.viewportHeight = function () {
       alignEnd: !!opener && alignEnd,
       onPointerDown: null, onKeyDown: null, focusTimers: []
     };
+    positionFloatingPopover(entry, { openingMenu: true });
     const onPointerDown = function (event) {
       if (!root.contains(event.target)) entry.focusTimers.forEach(clearTimeout);
       const currentOpener = contextMenuOpener(entry);
@@ -852,7 +854,6 @@ ns.viewportHeight = function () {
     contextMenuRegistry.set(key, entry);
     watchDetachedPanels();
     attachFloatingPopoverListeners();
-    positionFloatingPopover(entry);
     observeFloating(entry);
     const focusInitial = function () {
       if (contextMenuRegistry.get(key) === entry

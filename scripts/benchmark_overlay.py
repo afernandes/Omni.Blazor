@@ -20,6 +20,7 @@ async () => {
         document.body.appendChild(m);
         btn.focus();
         invoke('contextMenuOpen', [m.id, m, 0, 0, true, false, null]);
+        if (!m.contains(document.activeElement)) throw new Error('Initial focus missing');
         m.getBoundingClientRect();
         m.remove();
         invoke('contextMenuClose', [m.id, true]);
@@ -38,31 +39,23 @@ style="position:fixed;left:100px;top:100px">Actions</button>
 <button role="menuitem">One</button><button role="menuitem">Two</button></div>"""
 
 # Diagnostic rounds only. Do not charge instrumentation to the paired timings.
-MARKERS = [
-    "ns.contextMenuClose(key, false);",
-    "root.showPopover();",
-    "const entry = {\n      key, root, opener, owner, promoted, original,",
-    "positionFloatingPopover(entry);",
-    "const focusInitial = function ()",
-    "focusInitial();",
-]
-
-
 def instrument(source):
     start = source.index("ns.contextMenuOpen =")
-    for i, marker in enumerate(MARKERS):
-        pos = source.index(marker, start)
-        if i == len(MARKERS) - 1:
-            pos += len(marker)
-        code = "const stamps = [performance.now()];" if not i else "stamps.push(performance.now());"
-        if i == len(MARKERS) - 1:
-            code += "window.samples?.push(stamps);"
-        source = source[:pos] + code + source[pos:]
-        start = pos + len(code) + len(marker)
-    return source
+    prefix, body = source[:start], source[start:]
+    show = "root.showPopover();" if "root.showPopover();" in body else "floating.showPopover();"
+    position = ("positionFloatingPopover(entry);" if "positionFloatingPopover(entry);" in body
+                else "positionFloatingPopover(entry, { openingMenu: true });")
+    before = "ns.contextMenuClose(key, false);"
+    after = "focusInitial();"
+    assert before in body and after in body and position in body and show in source
+    body = body.replace(before, "const t0 = performance.now();" + before, 1)
+    body = body.replace(position, "const t1 = performance.now();" + position + "const t2 = performance.now();", 1)
+    body = body.replace(after, after + "window.samples?.push([t0,t1,t2,performance.now(),window.showMs]);", 1)
+    return (prefix + body).replace(show, "{const t = performance.now();" + show +
+                                   "window.showMs = performance.now()-t;}", 1)
 
 
-def run(browser, source, css):
+def create_page(browser, source, css):
     page = browser.new_page(viewport={"width": 800, "height": 600}, reduced_motion="reduce")
     try:
         page.route("**/*", lambda r: r.fulfill(body=source, content_type="application/javascript")
@@ -73,6 +66,15 @@ def run(browser, source, css):
                                                                   content_type="application/javascript"))
         page.goto("http://overlay.test/")
         page.add_style_tag(content=css)
+        return page
+    except Exception:
+        page.close()
+        raise
+
+
+def run(browser, source, css):
+    page = create_page(browser, source, css)
+    try:
         elapsed, restored, samples = page.evaluate(RUN)
         assert restored
         return round(elapsed, 3), samples
@@ -93,7 +95,8 @@ def main():
                 for pair in range(1, 7):
                     for label, source in versions[::1 if pair % 2 else -1]:
                         elapsed, samples = run(browser, instrument(source) if profile else source, css)
-                        phases = [round(sum(s[i+1] - s[i] for s in samples), 3) for i in range(5)]
+                        phases = [round(sum(s[i+1] - s[i] for s in samples), 3) for i in range(3)]
+                        phases.append(round(sum(s[4] for s in samples), 3))
                         assert len(samples) == (50 if profile else 0)
                         rows.append([engine.name, pair, label, int(profile), elapsed, *phases])
                 for label, _ in versions:
@@ -102,8 +105,8 @@ def main():
             browser.close()
     with open("docs/auditoria/overlays-ov07-ov12.csv", "w", newline="", encoding="utf8") as stream:
         csv.writer(stream, lineterminator="\n").writerows([
-            ["engine", "pair", "version", "instrumented", "total_ms", "setup_ms", "show_ms",
-             "handlers_ms", "position_ms", "observe_focus_ms"], *rows])
+            ["engine", "pair", "version", "instrumented", "total_ms", "before_position_ms",
+             "position_ms", "after_position_to_focus_ms", "show_included_ms"], *rows])
 
 
 if __name__ == "__main__":

@@ -244,6 +244,20 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             }
             """);
 
+    [Fact]
+    public Task Open_InitialZoomOV10_AppliesBoundsBeforeNativePromotion() =>
+        VerifyAsync("""
+            host.style.zoom = '1.25';
+            let constrained = false;
+            const show = menu.showPopover.bind(menu);
+            menu.showPopover = () => {
+                constrained = parseFloat(menu.style.maxWidth) > 0;
+                show();
+            };
+            open();
+            return [constrained, Math.abs(menu.getBoundingClientRect().left - trigger.getBoundingClientRect().left) <= 1];
+            """);
+
     private async Task VerifyAsync(string scenario)
     {
         await using var context = await fixture.CreateContextAsync(width: 800, height: 600);
