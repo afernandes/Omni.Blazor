@@ -30,7 +30,8 @@
     </span>
     @if (_open)
     {
-        <div id="@PanelId" class="@PopoverCss" style="@PopoverInlineStyle" role="dialog" aria-modal="false" aria-labelledby="@(_id + "-trigger")"
+        <div id="@PanelId" class="@PopoverCss" style="@PopoverInlineStyle" role="dialog" aria-modal="false" aria-labelledby="@EffectiveLabelledBy"
+             aria-label="@(EffectiveLabelledBy is null ? PanelAriaLabel : null)"
              @onkeydown="HandlePanelKeyAsync" @onclick:stopPropagation>
             @ChildContent
         </div>

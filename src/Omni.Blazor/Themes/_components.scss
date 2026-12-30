@@ -6880,7 +6880,8 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   text-underline-offset: .12em;
 }
 
-.omni-choice-header { display: none; }
+// A focused close action must survive a change from sheet to desktop until Tab leaves it.
+.omni-choice-header:not(:focus-within) { display: none; }
 .omni-choice-paste,
 .omni-choice-shortcuts {
   display: flex;

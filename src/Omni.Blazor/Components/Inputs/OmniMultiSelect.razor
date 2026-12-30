@@ -13,6 +13,8 @@
     }
     <OmniPopover @ref="_popover" @key="(Disabled || ReadOnly)" Position="PopoverPosition.Bottom"
                  Width="@PopoverWidth"
+                 PanelAriaLabel="@ChoiceLabel"
+                 PanelLabelledBy="@(Attributes?.GetValueOrDefault("aria-labelledby")?.ToString())"
                  Open="@_open"
                  OpenChanged="OnOpenChangedAsync"
                  ShowArrow="false"

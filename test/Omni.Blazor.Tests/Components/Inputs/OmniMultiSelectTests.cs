@@ -820,4 +820,18 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Equal(["A", "B"], cut.Instance.Value);
         Assert.Equal(["B"], history);
     }
+
+    [Theory]
+    [InlineData("aria-label", "Categories")]
+    [InlineData("aria-labelledby", "external-label")]
+    public void Open_ChoiceDialogSL45_InheritsFieldName(string attribute, string label)
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .AddUnmatched(attribute, label)
+            .Add(c => c.AdaptivePanel, true));
+        cut.Find(".omni-multiselect-trigger").Click();
+        var dialog = cut.Find("[role=dialog]");
+        Assert.Equal(label, dialog.GetAttribute(attribute));
+        Assert.False(dialog.HasAttribute(attribute == "aria-label" ? "aria-labelledby" : "aria-label"));
+    }
 }
