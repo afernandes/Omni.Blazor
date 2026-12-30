@@ -174,9 +174,9 @@ ns.viewportHeight = function () {
   function positionFloatingPopover(entry) {
     const anchor = entry.anchor;
     const floating = entry.floating;
-    if (!anchor?.isConnected || !floating?.isConnected) return;
+    if ((!entry.point && !anchor?.isConnected) || !floating?.isConnected) return;
 
-    const margin = 8;
+    const margin = entry.margin ?? 8;
     const gap = Math.max(0, Number(entry.gap) || 0);
     // Fixed coordinates are relative to the layout viewport. Pinch zoom and
     // the on-screen keyboard can move or shrink the visible rectangle.
@@ -200,12 +200,12 @@ ns.viewportHeight = function () {
     floating.style.left = '0px';
     floating.style.top = '0px';
 
-    const anchorRect = anchor.getBoundingClientRect();
+    const anchorRect = entry.point ?? anchor.getBoundingClientRect();
     if (listbox) floating.style.width = Math.min(maxWidth, anchorRect.width) / zoom + 'px';
     const floatingRect = floating.getBoundingClientRect();
-    const direction = getComputedStyle(anchor).direction;
+    const alignEnd = entry.alignEnd ?? (getComputedStyle(anchor).direction === 'rtl');
 
-    let left = direction === 'rtl'
+    let left = alignEnd
       ? anchorRect.right - floatingRect.width
       : anchorRect.left;
     left = originX + Math.max(margin, Math.min(left - originX, viewportWidth - floatingRect.width - margin));
@@ -221,6 +221,7 @@ ns.viewportHeight = function () {
   function reflowFloatingPopovers() {
     floatingPopoverFrame = 0;
     floatingPopoverRegistry.forEach(positionFloatingPopover);
+    contextMenuRegistry.forEach(positionFloatingPopover);
   }
 
   function scheduleFloatingPopoverReflow() {
@@ -238,7 +239,7 @@ ns.viewportHeight = function () {
   }
 
   function detachFloatingPopoverListeners() {
-    if (!floatingPopoverListenersAttached || floatingPopoverRegistry.size !== 0) return;
+    if (!floatingPopoverListenersAttached || floatingPopoverRegistry.size || contextMenuRegistry.size) return;
     window.removeEventListener('resize', scheduleFloatingPopoverReflow);
     window.removeEventListener('scroll', scheduleFloatingPopoverReflow, { capture: true });
     floatingPopoverListenersAttached = false;
@@ -693,11 +694,10 @@ ns.viewportHeight = function () {
     if (entry.promoted) {
       if (floatingPopoverIsOpen(entry.root)) entry.root.hidePopover();
       entry.root.removeAttribute('popover');
-      entry.root.style.inset = entry.inset;
-      entry.root.style.margin = entry.margin;
     }
-    entry.root.style.maxHeight = entry.maxHeight;
-    entry.root.style.overflowY = entry.overflowY;
+    entry.observer?.disconnect();
+    detachFloatingPopoverListeners();
+    Object.assign(entry.root.style, entry.original);
     const opener = contextMenuOpener(entry);
     if (opener) opener.setAttribute('aria-expanded', 'false');
     if (restoreFocus && opener && typeof opener.focus === 'function') {
@@ -716,10 +716,15 @@ ns.viewportHeight = function () {
     const opener = trigger || (anchored && active && active !== document.body && !root.contains(active) ? active : null);
     const owner = opener ?? document.elementFromPoint(x, y);
     if (opener) opener.setAttribute('aria-expanded', 'true');
+    const original = {};
+    for (const property of ['display', 'visibility', 'top', 'right', 'bottom', 'left', 'margin',
+      'maxWidth', 'maxHeight', 'overflowX', 'overflowY', 'boxSizing']) {
+      original[property] = root.style[property];
+    }
     root.style.visibility = 'hidden';
     root.style.display = 'block';
+    root.style.boxSizing = 'border-box';
     // Portal menus must paint above their opener, even inside a native popover.
-    const { inset, margin: originalMargin } = root.style;
     const promoted = root.isConnected && typeof root.showPopover === 'function' && !root.hasAttribute('popover');
     if (promoted) {
       root.setAttribute('popover', 'manual');
@@ -727,29 +732,6 @@ ns.viewportHeight = function () {
       root.style.margin = '0';
       root.showPopover();
     }
-    root.style.left = '0px';
-    root.style.top = '0px';
-    const { maxHeight, overflowY } = root.style;
-    const menuRect = root.getBoundingClientRect();
-    const margin = 4;
-    const gap = 4;
-    let left = x;
-    let top = y;
-
-    if (opener) {
-      const triggerRect = opener.getBoundingClientRect();
-      left = alignEnd ? triggerRect.right - menuRect.width : triggerRect.left;
-      top = anchoredTop(root, triggerRect, menuRect.height, window.innerHeight, gap, margin);
-    } else if (top + menuRect.height > window.innerHeight - margin && y - menuRect.height >= margin) {
-      top = y - menuRect.height;
-    }
-
-    left = Math.min(Math.max(margin, left), Math.max(margin, window.innerWidth - menuRect.width - margin));
-    top = Math.min(Math.max(margin, top), Math.max(margin, window.innerHeight - menuRect.height - margin));
-    root.style.left = left + 'px';
-    root.style.top = top + 'px';
-    root.style.visibility = 'visible';
-
     // Snapshot the opening revision. The same DOM node may later host another menu.
     const revision = root.dataset.omniMenuRevision;
     const invoke = function (method) {
@@ -757,8 +739,13 @@ ns.viewportHeight = function () {
       const args = revision === undefined ? [method] : ['OnDismiss', Number(revision), method === 'OnEsc'];
       dotnet.invokeMethodAsync(...args).catch(() => {});
     };
-    const entry = { key, root, opener, owner, maxHeight, overflowY, promoted, inset, margin: originalMargin,
-      onPointerDown: null, onKeyDown: null, focusTimers: [] };
+    const entry = {
+      key, root, opener, owner, promoted, original,
+      anchor: opener, floating: root, gap: opener ? 4 : 0, margin: 4,
+      point: opener ? null : { left: x, right: x, top: y, bottom: y },
+      alignEnd: !!opener && alignEnd, observer: null,
+      onPointerDown: null, onKeyDown: null, focusTimers: []
+    };
     const onPointerDown = function (event) {
       if (!root.contains(event.target)) entry.focusTimers.forEach(clearTimeout);
       const currentOpener = contextMenuOpener(entry);
@@ -790,6 +777,14 @@ ns.viewportHeight = function () {
     entry.onPointerDown = onPointerDown;
     entry.onKeyDown = onKeyDown;
     contextMenuRegistry.set(key, entry);
+    attachFloatingPopoverListeners();
+    positionFloatingPopover(entry);
+    root.style.visibility = 'visible';
+    if (typeof ResizeObserver === 'function') {
+      entry.observer = new ResizeObserver(scheduleFloatingPopoverReflow);
+      entry.observer.observe(root);
+      if (opener) entry.observer.observe(opener);
+    }
     const focusInitial = function () {
       if (contextMenuRegistry.get(key) === entry
           && root.isConnected

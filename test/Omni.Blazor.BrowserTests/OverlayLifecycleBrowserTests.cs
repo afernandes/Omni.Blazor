@@ -13,8 +13,9 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             dialog.showPopover();
             open();
             await frame();
+            await frame();
             const r = item.getBoundingClientRect();
-            const hit = () => document.elementFromPoint(r.left + 3, r.top + 3);
+            const hit = () => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
             const above = item.contains(hit());
             const tip = host.appendChild(document.createElement('div'));
             tip.setAttribute('popover', 'manual');
@@ -39,6 +40,33 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             const escaped = calls.join() === 'OnEsc';
             document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
             return [focused, escaped && calls.join() === 'OnEsc,OnClickOutside'];
+            """);
+
+    [Fact]
+    public Task Resize_ZoomedContextMenuOV03_TracksAnchorAndClampsToViewport() =>
+        VerifyAsync("""
+            host.style.zoom = '1.25';
+            menu.style.width = '1400px';
+            menu.style.height = '1100px';
+            open();
+            const inside = () => {
+                const r = menu.getBoundingClientRect();
+                return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+            };
+            const fits = inside();
+            menu.style.width = '180px';
+            menu.style.height = '80px';
+            trigger.style.left = '180px';
+            window.dispatchEvent(new Event('scroll'));
+            await frame();
+            await frame();
+            const target = trigger.getBoundingClientRect();
+            const r = menu.getBoundingClientRect();
+            const aligned = inside() && Math.abs(r.left - target.left) < 2 && Math.abs(r.top - target.bottom - 4) < 2;
+            invoke('contextMenuOpen', [menu.id, menu, innerWidth - 1, innerHeight - 1, false, false, dotnet]);
+            await frame();
+            await frame();
+            return [fits && inside(), aligned];
             """);
 
     private async Task VerifyAsync(string scenario)
