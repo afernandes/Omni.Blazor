@@ -375,6 +375,8 @@ public partial class OmniAutoComplete<TItem>
         switch (args.Key)
         {
             case "ArrowDown":
+                // Focus may still be registering click-outside before local choices are populated.
+                if (OptionCount == 0) break;
                 if (!_loading && _providerError is null && CanLoadMore && _highlightedIndex == _filtered.Count - 1)
                 {
                     await LoadProviderPageAsync(append: true, applyDebounce: false, advance: true);

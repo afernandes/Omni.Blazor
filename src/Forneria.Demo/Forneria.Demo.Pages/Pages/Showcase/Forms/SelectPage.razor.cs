@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Components;
-using Omni.Blazor.Services;
 using Omni.Blazor.Models;
+using Omni.Blazor.Services;
 
 namespace Forneria.Demo.Pages.Pages.Showcase.Forms;
 

@@ -233,4 +233,28 @@ public class OptionRequestRaceTests : TestContextBase
         Assert.Equal(0, calls);
         Assert.Equal("active", Assert.Single(result!.Items));
     }
+
+    [Fact]
+    public async Task ArrowDown_PendingAutoCompleteRegistrationSL54_KeepsFirstOptionActive()
+    {
+        var pending = JSInterop.SetupVoid("omniBlazor.registerClickOutside", _ => true);
+        var cut = Render<OmniAutoComplete<string>>(p => p.Add(c => c.Items, new[] { "A", "B" }));
+        var input = cut.Find("input");
+        var opening = input.FocusAsync(new());
+        try
+        {
+            cut.WaitForAssertion(() => Assert.Single(pending.Invocations));
+            input.KeyDown("ArrowDown");
+        }
+        finally
+        {
+            pending.SetVoidResult();
+        }
+        await opening;
+        var first = cut.FindAll("[role=option]")[0];
+        Assert.Contains("omni-active", first.ClassList);
+        Assert.Equal(first.Id, input.GetAttribute("aria-activedescendant"));
+        input.KeyDown("Enter");
+        Assert.Equal("A", cut.Instance.Value);
+    }
 }

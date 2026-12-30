@@ -456,8 +456,9 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var demo = page.GetByTestId("choice-tools");
         await demo.GetByRole(AriaRole.Combobox).ClickAsync();
-        await demo.Locator(".omni-choice-shortcuts button").ClickAsync();
         var search = demo.Locator(".omni-multiselect-search input");
+        await demo.Locator(":popover-open .omni-choice-shortcuts button").ClickAsync();
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Mel");
         await search.FillAsync("cafe");
         await Assertions.Expect(demo.Locator("mark")).ToHaveCountAsync(2);
         await search.FillAsync("Gengibre");
