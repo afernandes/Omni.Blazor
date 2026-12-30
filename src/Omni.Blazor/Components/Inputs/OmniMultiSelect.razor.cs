@@ -554,6 +554,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     /// <summary>Active query-wide selection, independent of the currently loaded page.</summary>
     public OptionResultSelection<TValue>? ResultSelection { get; private set; }
 
+    private long _resultRevision;
     private int _resultTotal;
     private HashSet<TValue>? _excluded;
     private string? Query => string.IsNullOrWhiteSpace(_searchText) ? null : _searchText.Trim();
@@ -579,9 +580,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             return;
         }
         if (_loading || _providerError is not null || _resultTotal <= 0) return;
-        var version = _providerVersion;
-        if (Value?.Any() == true) await SetValueAsync([]);
-        if (version != _providerVersion || IsDisposed || !CanSelectResults || Disabled || ReadOnly) return;
+        if (!await PrepareResultSelectionAsync() || Disabled || ReadOnly) return;
         CancelAction();
         _excluded = new(Comparer);
         await NotifyResultsAsync();
@@ -595,8 +594,20 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         return NotifyEditAsync(() => ResultSelectionChanged.InvokeAsync(snapshot));
     }
 
+    private async Task<bool> PrepareResultSelectionAsync()
+    {
+        // Clearing explicit keys can await both a binding callback and form validation.
+        // Never replace a newer edit, a reset or a different query when that work resumes.
+        var revision = ++_resultRevision;
+        var version = _providerVersion;
+        if (Value?.Any() == true) await SetValueAsync([]);
+        return !IsDisposed && revision == _resultRevision && version == _providerVersion
+            && CanSelectResults && Value?.Any() != true;
+    }
+
     private Task ResetResultsAsync()
     {
+        ++_resultRevision;
         if (_excluded is null) return Task.CompletedTask;
         _excluded = null;
         ResultSelection = null;
@@ -636,8 +647,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
         var keys = new HashSet<TValue>(snapshot.ExcludedKeys, Comparer);
         if (keys.Count > snapshot.TotalCount) throw new ArgumentException(nameof(snapshot));
-        if (Value?.Any() == true) await SetValueAsync([]);
-        if (IsDisposed || !CanSelectResults || snapshot.ProviderVersion != ProviderVersion) return;
+        if (!await PrepareResultSelectionAsync() || snapshot.ProviderVersion != ProviderVersion) return;
         CancelProviderRequest();
         _availableItems.Clear();
         CancelAction();
@@ -645,8 +655,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         _resultTotal = snapshot.TotalCount;
         ResultSelection = null;
         _excluded = keys;
+        var revision = _resultRevision;
         await NotifyResultsAsync();
-        if (IsDisposed) return;
+        if (IsDisposed || revision != _resultRevision) return;
         if (_open) await LoadProviderPageAsync(append: false, applyDebounce: false);
         StateHasChanged();
     }

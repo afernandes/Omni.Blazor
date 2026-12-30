@@ -834,4 +834,60 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Equal(label, dialog.GetAttribute(attribute));
         Assert.False(dialog.HasAttribute(attribute == "aria-label" ? "aria-labelledby" : "aria-label"));
     }
+
+    [Theory]
+    [InlineData("restore")]
+    [InlineData("toggle")]
+    [InlineData("clear")]
+    public async Task SelectResults_PendingValidationSL51_NewerModelOrClearWins(string mode)
+    {
+        var model = new Model { Cats = ["initial"] };
+        var context = new Microsoft.AspNetCore.Components.Forms.EditContext(model);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var events = 0;
+        Func<IEnumerable<string>?, CancellationToken, Task<string?>> validate = (_, token) =>
+        {
+            started.TrySetResult(token);
+            return pending.Task;
+        };
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .AddCascadingValue(context)
+            .Add(c => c.Value, model.Cats)
+            .Add(c => c.ValueExpression, () => model.Cats)
+            .Add(c => c.ValueChanged, (IEnumerable<string>? keys) => model.Cats = keys)
+            .Add(c => c.Validation, validate)
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["A"], 100)))
+            .Add(c => c.AllowSelectAllResults, true)
+            .Add(c => c.ResultSelectionChanged, (OptionResultSelection<string>? _) => events++));
+        Task action;
+        if (mode == "toggle")
+        {
+            cut.Find(".omni-multiselect-trigger").Click();
+            action = cut.FindAll(".omni-multiselect-clear")[0].ClickAsync(new());
+        }
+        else
+        {
+            action = cut.InvokeAsync(() => cut.Instance.RestoreResultsAsync(new("old", 0, 100, [])));
+        }
+
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        if (mode == "clear")
+            await cut.InvokeAsync(() => cut.Instance.RestoreResultsAsync(null));
+        else
+        {
+            model.Cats = ["external"];
+            cut.Render(p => p.Add(c => c.Value, model.Cats));
+        }
+        pending.SetResult(mode == "clear" ? null : "obsolete");
+        await action;
+        Assert.Null(cut.Instance.ResultSelection);
+        Assert.Equal(0, events);
+        Assert.Empty(context.GetValidationMessages());
+        if (mode != "clear")
+        {
+            Assert.True(token.IsCancellationRequested);
+            Assert.Equal(["external"], cut.Instance.Value);
+        }
+    }
 }
