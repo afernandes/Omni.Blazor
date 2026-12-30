@@ -61,6 +61,7 @@ ns.viewportHeight = function () {
     if (!entry || (generation !== undefined && entry.generation !== generation)) return;
     outsideRegistry.delete(key);
     entry.dispose?.();
+    if (entry.el) watchDetachedPanels();
   };
 
   // Register during the opening event. The DOM batch can arrive on either
@@ -87,6 +88,7 @@ ns.viewportHeight = function () {
       }
     });
     observer.observe(anchor, { childList: true });
+    watchDetachedPanels();
     sync();
   };
 
@@ -250,7 +252,7 @@ ns.viewportHeight = function () {
   }
 
   ns.floatingPopoverOpen = function (anchor, floating, gap, autofocusSelector) {
-    if (!anchor || !floating) return false;
+    if (!anchor?.isConnected || !floating?.isConnected) return false;
     ns.floatingPopoverClose(floating);
 
     // An autofocus target must be visible on the first layout. Otherwise
@@ -268,6 +270,7 @@ ns.viewportHeight = function () {
       entry.observer.observe(floating);
     }
     floatingPopoverRegistry.set(floating, entry);
+    watchDetachedPanels();
     attachFloatingPopoverListeners();
     positionFloatingPopover(entry);
     floating.style.visibility = 'visible';
@@ -287,6 +290,7 @@ ns.viewportHeight = function () {
     const entry = floatingPopoverRegistry.get(floating);
     if (entry?.observer) entry.observer.disconnect();
     floatingPopoverRegistry.delete(floating);
+    watchDetachedPanels();
     if (typeof floating.hidePopover === 'function' && floatingPopoverIsOpen(floating)) {
       try { floating.hidePopover(); } catch { }
     }
@@ -609,6 +613,9 @@ ns.viewportHeight = function () {
   // outside/Escape registries this also handles trigger anchoring, roving focus,
   // initial focus and focus restoration as one deterministic unit.
   const contextMenuRegistry = new Map();
+  // The portal can disappear one render before .NET sends its focus decision.
+  // Keep at most the last opener, without retaining the removed tree or callback.
+  let detachedMenu = null;
 
   function menuItemAvailable(item) {
     return !item.matches(':disabled, [aria-disabled="true"]') && !item.closest('[hidden], [inert]')
@@ -686,11 +693,20 @@ ns.viewportHeight = function () {
 
   ns.contextMenuClose = function (key, restoreFocus) {
     const entry = contextMenuRegistry.get(key);
-    if (!entry) return;
+    if (!entry) {
+      if (detachedMenu?.key === key) {
+        const opener = detachedMenu.opener.deref();
+        detachedMenu = null;
+        if (restoreFocus && opener?.isConnected && availableForFocus(opener))
+          opener.focus({ preventScroll: true });
+      }
+      return;
+    }
     document.removeEventListener('mousedown', entry.onPointerDown, true);
     entry.root.removeEventListener('keydown', entry.onKeyDown, true);
     if (entry.focusTimers) entry.focusTimers.forEach(clearTimeout);
     contextMenuRegistry.delete(key);
+    watchDetachedPanels();
     if (entry.promoted) {
       if (floatingPopoverIsOpen(entry.root)) entry.root.hidePopover();
       entry.root.removeAttribute('popover');
@@ -706,7 +722,7 @@ ns.viewportHeight = function () {
   };
 
   ns.contextMenuOpen = function (key, root, x, y, anchored, alignEnd, dotnet) {
-    if (!key || !root) return;
+    if (!key || !root?.isConnected) return;
     ns.contextMenuClose(key, false);
 
     const active = document.activeElement;
@@ -777,6 +793,7 @@ ns.viewportHeight = function () {
     entry.onPointerDown = onPointerDown;
     entry.onKeyDown = onKeyDown;
     contextMenuRegistry.set(key, entry);
+    watchDetachedPanels();
     attachFloatingPopoverListeners();
     positionFloatingPopover(entry);
     root.style.visibility = 'visible';
@@ -804,8 +821,32 @@ ns.viewportHeight = function () {
   // A disposed Blazor ElementReference may already resolve to null on the client.
   // Observe only while panels are registered and keep nodes moved within the document.
   let popoverRemovalObserver = null;
+  function watchDetachedPanels() {
+    const active = popoverRegistry.size || floatingPopoverRegistry.size || contextMenuRegistry.size ||
+      Array.from(outsideRegistry.values()).some(entry => entry.el);
+    if (active && !popoverRemovalObserver) {
+      popoverRemovalObserver = new MutationObserver(releaseDetachedPopovers);
+      popoverRemovalObserver.observe(document.documentElement, { childList: true, subtree: true });
+    } else if (!active && popoverRemovalObserver) {
+      popoverRemovalObserver.disconnect();
+      popoverRemovalObserver = null;
+    }
+  }
+
   function releaseDetachedPopovers(records) {
     if (!records.some(record => record.removedNodes.length)) return;
+    for (const [key, entry] of outsideRegistry) {
+      if (entry.el && !entry.el.isConnected) ns.unregisterClickOutside(key, entry.generation);
+    }
+    for (const [panel, entry] of floatingPopoverRegistry) {
+      if (!panel.isConnected || !entry.anchor.isConnected) ns.floatingPopoverClose(panel);
+    }
+    for (const [key, entry] of contextMenuRegistry) {
+      if (entry.root.isConnected) continue;
+      if (entry.opener?.isConnected && typeof WeakRef === 'function')
+        detachedMenu = { key, opener: new WeakRef(entry.opener) };
+      ns.contextMenuClose(key, false);
+    }
     for (const wrap of popoverRegistry.keys()) {
       if (!wrap.isConnected) ns.popoverUnregister(wrap);
     }
@@ -844,8 +885,7 @@ ns.viewportHeight = function () {
     }
     popoverRegistry.set(wrap, observer);
     if (!popoverListenerAttached) {
-      popoverRemovalObserver ??= new MutationObserver(releaseDetachedPopovers);
-      popoverRemovalObserver.observe(document.documentElement, { childList: true, subtree: true });
+      watchDetachedPanels();
       window.addEventListener('resize', popoverOnResize, { passive: true });
       window.visualViewport?.addEventListener('resize', popoverOnResize, { passive: true });
       window.visualViewport?.addEventListener('scroll', popoverOnResize, { passive: true });
@@ -863,7 +903,7 @@ ns.viewportHeight = function () {
       window.visualViewport?.removeEventListener('resize', popoverOnResize);
       window.visualViewport?.removeEventListener('scroll', popoverOnResize);
       window.removeEventListener('scroll', popoverOnResize, { capture: true });
-      popoverRemovalObserver.disconnect();
+      watchDetachedPanels();
       popoverListenerAttached = false;
       if (popoverResizeTimer) { clearTimeout(popoverResizeTimer); popoverResizeTimer = null; }
     }

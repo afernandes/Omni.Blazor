@@ -89,6 +89,41 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             return [entered === 3, returned === 3];
             """);
 
+    [Fact]
+    public Task Dispose_NavigationOV05_ReleasesOrphanedPanelsAndCallbacks() =>
+        VerifyAsync("""
+            const original = window.ResizeObserver;
+            const live = new Set();
+            window.ResizeObserver = class extends original {
+                observe(el, options) {
+                    if (el.dataset.track) live.add(this);
+                    super.observe(el, options);
+                }
+                disconnect() { live.delete(this); super.disconnect(); }
+            };
+            try {
+                for (let n = 0; n < 100; n++) {
+                    const anchor = host.appendChild(document.createElement('div'));
+                    anchor.dataset.track = 'yes';
+                    const panel = anchor.appendChild(document.createElement('div'));
+                    panel.setAttribute('popover', 'manual');
+                    if (n % 4 === 3) {
+                        panel.className = 'omni-datepicker-popover';
+                        invoke('mountCalendar', ['calendar-' + n, anchor, dotnet, n, 4]);
+                    } else invoke('floatingPopoverOpen', [anchor, panel, 4]);
+                    if (n % 2 === 0) invoke('floatingPopoverClose', [panel]);
+                    anchor.remove();
+                }
+                const pending = live.size;
+                open();
+                menu.remove();
+                await frame();
+                document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+                invoke('contextMenuClose', [menu.id, true]);
+                return [pending === 50 && live.size === 0, calls.length === 0 && document.activeElement === trigger];
+            } finally { window.ResizeObserver = original; }
+            """);
+
     private async Task VerifyAsync(string scenario)
     {
         await using var context = await fixture.CreateContextAsync(width: 800, height: 600);
