@@ -164,4 +164,16 @@ public partial class SelectPage
     private OptionResultSelection<string>? codeSelection;
 
     private IEnumerable<string>? locations;
+
+    private IEnumerable<string>? deliveryPoints;
+
+    private ValueTask<OmniItemsPage<string>> LoadLocationsAsync(OmniItemsRequest request, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var points = new[] { $"{dependentState} Centro", $"{dependentState} Norte" }
+            .Where(point => point.Contains(request.Search ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        return ValueTask.FromResult(new OmniItemsPage<string>(
+            points.Skip(request.Skip).Take(request.Take).ToArray(), points.Length));
+    }
 }

@@ -6,17 +6,17 @@
 @* Selects an object from a local or paged source and binds only its projected key. *@
 
 <div class="@RootCss" style="@Style" @attributes="Attributes">
-    <OmniSelect @key="CascadeKey" TValue="LookupOption<TItem, TValue>"
+    <OmniSelect @key="(CascadeKey, CascadePending)" TValue="LookupOption<TItem, TValue>"
                 Value="@(ChangingParent ? null : Selection)" ValueChanged="CommitAsync" ValueComparer="@_optionComparer"
-                Items="@LocalOptions" ItemsProvider="@(ItemsProvider is null ? null : LoadOptionsAsync)"
+                Items="@LocalOptions" ItemsProvider="@(CascadePending || ItemsProvider is null ? null : LoadOptionsAsync)"
                 ProviderVersion="@_sourceVersion" ProviderPageSize="@ProviderPageSize"
                 MaxProviderItems="@MaxProviderItems" LoadMoreOnScroll="@LoadMoreOnScroll"
                 VirtualizeProvider="@VirtualizeProvider"
-                ResolveItems="@(ResolveItems is null ? null : ResolveOptionsAsync)"
+                ResolveItems="@(CascadePending || ResolveItems is null ? null : ResolveOptionsAsync)"
                 ResolveFailed="@ResolveFailed" ItemsProviderFailed="@ItemsProviderFailed" RetryPolicy="@RetryPolicy"
                 GroupSelector="@(GroupSelector is null ? null : GroupOf)"
                 ItemTemplate="@ProjectedItem" GroupHeaderTemplate="@GroupHeaderTemplate" ValueTemplate="@ProjectedKey"
                 TextSelector="Label" InputId="@InputId" Placeholder="@Placeholder"
-                AriaLabel="@(AriaLabel ?? Name)" Disabled="@Disabled" ReadOnly="@ReadOnly"
+                AriaLabel="@(AriaLabel ?? Name)" Disabled="@(Disabled || CascadePending)" ReadOnly="@ReadOnly"
                 Required="@Required" Clearable="@Clearable" />
 </div>

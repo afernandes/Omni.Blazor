@@ -300,9 +300,14 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await triggers.Last.ClickAsync();
         await demo.GetByRole(AriaRole.Option, new() { Name = "Curitiba" }).ClickAsync();
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Destino PR");
+        await demo.Locator(".omni-multiselect-trigger").ClickAsync();
+        await demo.GetByRole(AriaRole.Option, new() { Name = "PR Centro" }).ClickAsync();
+        await Assertions.Expect(demo.Locator(".omni-multiselect-chip")).ToHaveCountAsync(1);
+        await page.Keyboard.PressAsync("Escape");
         await triggers.First.ClickAsync();
         await demo.GetByRole(AriaRole.Option, new() { Name = "Sudeste" }).ClickAsync();
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Destino —");
+        await Assertions.Expect(demo.Locator(".omni-multiselect-chip")).ToHaveCountAsync(0);
     }
 
     [Fact]
