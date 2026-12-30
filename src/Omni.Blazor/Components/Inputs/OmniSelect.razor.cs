@@ -232,7 +232,9 @@ public partial class OmniSelect<TValue>
             _resolver.Reset();
             return;
         }
-        ObserveTask(_resolver.RefreshAsync([Value], _items, ValueOf, Comparer, ResolveItems,
+        IEnumerable<TValue> loaded = _items.Count == 0 && _remoteSelection is { } saved
+            && Comparer.Equals(saved.Key, Value) ? [saved.Item] : _items;
+        ObserveTask(_resolver.RefreshAsync([Value], loaded, ValueOf, Comparer, ResolveItems,
             (ItemsProvider, ProviderVersion, ResolveItems, ValueSelector, Comparer),
             StateHasChanged, ResolveFailed.InvokeAsync), "OmniSelect.Resolve");
     }
@@ -364,6 +366,18 @@ public partial class OmniSelect<TValue>
         if (!_open && _clickOutsideHandle is null) return;
         _open = false;
         CancelProviderRequest();
+        if (ItemsProvider is not null)
+        {
+            // The trigger needs only the selected label, never the entire last page.
+            if (Value is not null)
+            {
+                var index = _items.FindIndex(item => Comparer.Equals(ValueOf(item), Value));
+                if (index >= 0) _remoteSelection = (Value, _items[index]);
+            }
+            _items.Clear();
+            _providerTotalCount = 0;
+            _providerError = null;
+        }
         var outside = Interlocked.Exchange(ref _clickOutsideHandle, null);
         if (outside is not null) await outside.DisposeAsync();
         if (!IsDisposed) StateHasChanged();

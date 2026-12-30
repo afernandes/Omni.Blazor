@@ -443,6 +443,9 @@ public partial class OmniAutoComplete<TItem>
         if (!_open && _clickOutsideHandle is null) return;
         _open = false;
         CancelProviderRequest();
+        _filtered.Clear();
+        _providerError = null;
+        _providerTotalCount = 0;
         var outside = Interlocked.Exchange(ref _clickOutsideHandle, null);
         if (outside is not null) await outside.DisposeAsync();
         if (!IsDisposed) StateHasChanged();

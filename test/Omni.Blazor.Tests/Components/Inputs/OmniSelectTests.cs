@@ -632,4 +632,24 @@ public class OmniSelectTests : TestContextBase
         await cut.InvokeAsync(current.RetryAsync);
         Assert.Equal(2, calls);
     }
+
+    [Fact]
+    public void Close_RemoteSelectionSL50_KeepsOnlyChosenLabelWithoutResolvingAgain()
+    {
+        var resolutions = 0;
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["A:Ana", "B:Bruno"], 2)))
+            .Add(c => c.ValueSelector, item => item?[..1])
+            .Add(c => c.TextSelector, item => item?[2..] ?? "")
+            .Add(c => c.ResolveItems, (_, _) =>
+            {
+                resolutions++;
+                return ValueTask.FromResult<IReadOnlyList<string>>([]);
+            }));
+        cut.Find(".omni-select-trigger").Click();
+        cut.FindAll("[role=option]")[1].Click();
+        cut.Render(p => p.Add(c => c.Value, "B"));
+        Assert.Equal("Bruno", cut.Find(".omni-select-value").TextContent.Trim());
+        Assert.Equal(0, resolutions);
+    }
 }

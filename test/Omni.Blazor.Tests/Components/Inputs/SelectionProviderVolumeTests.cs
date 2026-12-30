@@ -337,4 +337,66 @@ public class SelectionProviderVolumeTests : TestContextBase
                 $"SL49 {phase} us={elapsed.TotalMicroseconds:F0} provider={Stopwatch.GetElapsedTime(0, providerTicks).TotalMicroseconds:F0} gc={gc.TotalMicroseconds:F0} bytes={allocated}");
         }
     }
+
+    [Theory]
+    [InlineData("autocomplete")]
+    [InlineData("select")]
+    [InlineData("multi")]
+    public void Close_RepeatedRemoteCyclesSL50_ReleasesUnselectedPageItems(string kind)
+    {
+        var pages = new List<WeakReference<string>>();
+        ValueTask<OmniItemsPage<string>> Load(OmniItemsRequest request, CancellationToken token)
+        {
+            var rows = Enumerable.Range(0, 500).Select(n => $"Row {pages.Count}-{n}").ToArray();
+            // The last item is never mounted, so we measure the page, not the renderer's DOM cache.
+            pages.Add(new(rows[^1]));
+            return ValueTask.FromResult(new OmniItemsPage<string>(rows, rows.Length));
+        }
+
+        Action<int> cycle;
+        if (kind == "autocomplete")
+        {
+            var cut = Render<OmniAutoComplete<string>>(p => p
+                .Add(c => c.ItemsProvider, Load)
+                .Add(c => c.LoadMoreOnScroll, true)
+                .Add(c => c.ProviderPageSize, 500)
+                .Add(c => c.DebounceMs, 0));
+            cycle = n =>
+            {
+                cut.Find("input").Input($"search {n}");
+                cut.Find("input").KeyDown("Escape");
+            };
+        }
+        else if (kind == "select")
+        {
+            var cut = Render<OmniSelect<string>>(p => p
+                .Add(c => c.ItemsProvider, Load)
+                .Add(c => c.LoadMoreOnScroll, true)
+                .Add(c => c.ProviderPageSize, 500));
+            cycle = _ =>
+            {
+                cut.Find(".omni-select-trigger").Click();
+                cut.Find(".omni-select-trigger").KeyDown("Escape");
+            };
+        }
+        else
+        {
+            var cut = Render<OmniMultiSelect<string>>(p => p
+                .Add(c => c.ItemsProvider, Load)
+                .Add(c => c.LoadMoreOnScroll, true)
+                .Add(c => c.ProviderPageSize, 500));
+            cycle = _ =>
+            {
+                cut.Find(".omni-multiselect-trigger").Click();
+                cut.Find(".omni-multiselect-trigger").Click();
+            };
+        }
+        for (var n = 0; n < 40; n++) cycle(n);
+        Assert.Equal(40, pages.Count);
+        GC.Collect();
+        var retained = pages.Count(page => page.TryGetTarget(out _));
+        GC.KeepAlive(cycle);
+        Xunit.TestContext.Current.TestOutputHelper!.WriteLine($"SL50 {kind} cycles={pages.Count} retained={retained}");
+        Assert.Equal(0, retained);
+    }
 }

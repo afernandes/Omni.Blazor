@@ -517,6 +517,12 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     private void CancelProviderRequest()
     {
+        if (!_open)
+        {
+            _availableItems.Clear();
+            _providerTotalCount = 0;
+            _providerError = null;
+        }
         _window = null;
         Interlocked.Increment(ref _providerVersion);
         _providerCoordinator.CancelCurrent();
