@@ -94,4 +94,31 @@ public class OmniLookupTests : TestContextBase
         Assert.Empty(cut.FindAll("[role=option]"));
         Assert.Null(cut.Instance.Value);
     }
+
+    [Fact]
+    public void Render_DeferredCompositeCascadeSL33_PreservesInitialKeyAndInvalidatesOnce()
+    {
+        var resolutions = 0;
+        var changes = new List<int?>();
+        var cut = Render<OmniLookup<string, int?>>(p => p
+            .Add(c => c.CascadePending, true)
+            .Add(c => c.Value, 3)
+            .Add(c => c.ValueSelector, item => item.Length)
+            .Add(c => c.TextSelector, item => item)
+            .Add(c => c.ItemsProvider, (_, _) => throw new InvalidOperationException())
+            .Add(c => c.ResolveItems, (_, _) =>
+            {
+                resolutions++;
+                return ValueTask.FromResult<IReadOnlyList<string>>(["ABC"]);
+            })
+            .Add(c => c.ValueChanged, (int? value) => changes.Add(value)));
+        Assert.Equal(0, resolutions);
+        cut.Render(p => p.Add(c => c.CascadeKey, (1, 2)).Add(c => c.CascadePending, false));
+        cut.WaitForAssertion(() => Assert.Equal(1, resolutions));
+        Assert.Equal(3, cut.Instance.Value);
+        cut.Render(p => p.Add(c => c.CascadeKey, (1, 2)));
+        Assert.Empty(changes);
+        cut.Render(p => p.Add(c => c.CascadeKey, (2, 2)));
+        Assert.Null(Assert.Single(changes));
+    }
 }

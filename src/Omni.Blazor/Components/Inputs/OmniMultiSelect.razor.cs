@@ -533,7 +533,8 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     {
         ResultSelection = new(Query, ProviderVersion, ResultSelection?.TotalCount ?? _resultTotal,
             Array.AsReadOnly(_excluded!.ToArray()));
-        return ResultSelectionChanged.InvokeAsync(ResultSelection);
+        var snapshot = ResultSelection;
+        return NotifyEditAsync(() => ResultSelectionChanged.InvokeAsync(snapshot));
     }
 
     private Task ResetResultsAsync()
@@ -542,6 +543,52 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         _excluded = null;
         ResultSelection = null;
         StateHasChanged();
-        return ResultSelectionChanged.InvokeAsync(null);
+        return NotifyEditAsync(() => ResultSelectionChanged.InvokeAsync(null));
+    }
+
+    /// <summary>Optional minimum count for explicit and query-wide selections in an EditContext.</summary>
+    [Parameter] public int? MinSelectedItems { get; set; }
+
+    /// <summary>Optional maximum count for query-wide selections during form validation.</summary>
+    [Parameter] public int? MaxSelectedResults { get; set; }
+
+    private protected override bool HasFieldValue(IEnumerable<TValue>? value) =>
+        ResultSelection is { } scope ? scope.SelectedCount > 0 : base.HasFieldValue(value);
+
+    private protected override string? SelectionError(IEnumerable<TValue>? value)
+    {
+        if (MinSelectedItems is int min && (ResultSelection?.SelectedCount ?? value?.Distinct(Comparer).Count() ?? 0) < min)
+            return string.Format(FormattingCulture, Texts.DataFormMinimumItems, min);
+        if (MaxSelectedResults is int max && ResultSelection?.SelectedCount > max)
+            return string.Format(FormattingCulture, Texts.DataFormMaximumItems, max);
+        return null;
+    }
+
+    /// <summary>Restore a snapshot for the current provider version, or clear it with null.</summary>
+    public async Task RestoreResultsAsync(OptionResultSelection<TValue>? snapshot)
+    {
+        if (IsDisposed) return;
+        if (snapshot is null)
+        {
+            await ResetResultsAsync();
+            return;
+        }
+        if (!CanSelectResults || snapshot.ProviderVersion != ProviderVersion || snapshot.TotalCount < 0)
+            throw new ArgumentException(nameof(snapshot));
+
+        var keys = new HashSet<TValue>(snapshot.ExcludedKeys, Comparer);
+        if (keys.Count > snapshot.TotalCount) throw new ArgumentException(nameof(snapshot));
+        if (Value?.Any() == true) await SetValueAsync([]);
+        if (IsDisposed || !CanSelectResults || snapshot.ProviderVersion != ProviderVersion) return;
+        CancelProviderRequest();
+        _availableItems.Clear();
+        _searchText = snapshot.Search;
+        _resultTotal = snapshot.TotalCount;
+        ResultSelection = null;
+        _excluded = keys;
+        await NotifyResultsAsync();
+        if (IsDisposed) return;
+        if (_open) await LoadProviderPageAsync(append: false, applyDebounce: false);
+        StateHasChanged();
     }
 }

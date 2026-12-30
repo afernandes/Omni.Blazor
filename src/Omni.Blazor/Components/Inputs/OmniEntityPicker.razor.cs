@@ -458,4 +458,28 @@ public partial class OmniEntityPicker<TItem, TKey>
         _lifetime.Dispose();
         base.Dispose();
     }
+
+    /// <summary>Enable filters on columns marked Filterable.</summary>
+    [Parameter] public bool AllowColumnFilter { get; set; }
+
+    /// <summary>Schema for the embedded grid's advanced query editor.</summary>
+    [Parameter] public DataFilterSchema<TItem>? FilterSchema { get; set; }
+
+    /// <summary>Typed filter applied to local data or forwarded to DataProvider.</summary>
+    [Parameter] public DataFilterQuery<TItem>? AdvancedFilter { get; set; }
+
+    /// <summary>Receives edits to the advanced filter.</summary>
+    [Parameter] public EventCallback<DataFilterQuery<TItem>> AdvancedFilterChanged { get; set; }
+
+    /// <summary>Show the grid filter builder when a schema is supplied.</summary>
+    [Parameter] public bool ShowFilterBuilder { get; set; }
+
+    /// <summary>Enable the grid's column visibility and ordering controls.</summary>
+    [Parameter] public bool AllowColumnSettings { get; set; }
+
+    /// <summary>Optional per-picker key for grid state storage. Leave unset to avoid persistence.</summary>
+    [Parameter] public string? GridPersistKey { get; set; }
+
+    /// <summary>Application actions such as creating or editing a record.</summary>
+    [Parameter] public RenderFragment? PanelActions { get; set; }
 }

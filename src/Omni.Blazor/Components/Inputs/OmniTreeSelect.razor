@@ -3,14 +3,57 @@
 @inherits FormComponent<IEnumerable<TValue>>
 
 @* Form-bound hierarchical selection with typed checked values and parent and child propagation. *@
-<OmniTree Class="@RootCss" Style="@Style" @attributes="Attributes"
-          id="@(InputId ?? Attributes?.GetValueOrDefault("id"))"
-          aria-label="@(Attributes?.GetValueOrDefault("aria-label") ?? Name)"
-          aria-required="@(Required ? "true" : null)"
-          aria-invalid="@(IsInvalid ? "true" : null)"
-          aria-disabled="@(Disabled ? "true" : null)"
-          aria-readonly="@(ReadOnly ? "true" : null)"
-          inert="@(Disabled || ReadOnly)"
-          AllowCheckboxes AllowCheckChildren="@AllowCheckChildren" AllowCheckParents="@AllowCheckParents"
-          CheckedValues="@(Value?.Cast<object>())" CheckedValuesChanged="OnCheckedAsync"
-          Data="@Data" ChildContent="@ChildContent" />
+@{
+    RenderFragment content = @<text>
+        <OmniTree @key="_generation" Class="@RootCss" Style="@Style" @attributes="Attributes"
+                  id="@(InputId ?? Attributes?.GetValueOrDefault("id"))"
+                  aria-label="@(Attributes?.GetValueOrDefault("aria-label") ?? Name)"
+                  aria-required="@(Required ? "true" : null)"
+                  aria-invalid="@(IsInvalid ? "true" : null)"
+                  aria-disabled="@(Disabled ? "true" : null)"
+                  aria-readonly="@(ReadOnly ? "true" : null)"
+                  inert="@(Disabled || ReadOnly)"
+                  AllowCheckboxes AllowCheckChildren="@AllowCheckChildren" AllowCheckParents="@(AllowCheckParents && !LeafOnly)"
+                  CheckedValues="@(Value?.Cast<object>())" CheckedValuesChanged="OnCheckedAsync"
+                  Data="@(SearchPaths is null ? Data : _roots)"
+                  DescendantKeys="@(DescendantKeys is null || LeafOnly ? null : Descendants)"
+                  Expand="ExpandAsync" Collapsed="Collapse">
+            @if (ChildrenProvider is null)
+            {
+                @ChildContent
+            }
+            else
+            {
+                <OmniTreeLevel Children="Children" HasChildren="Expandable" Checkable="Checkable"
+                               Text="Label" Expanded="@(_ => SearchPaths is not null)" />
+            }
+        </OmniTree>
+        @if (_requests.Count > 0)
+        {
+            <span role="status">@Texts.Loading</span>
+        }
+        @if (_failed.Count > 0)
+        {
+            <span role="alert">@Texts.LoadOptionsError</span>
+        }
+    </text>;
+}
+@if (Dropdown)
+{
+    <OmniPopover @key="(Disabled || ReadOnly)" Position="PopoverPosition.Bottom" ShowArrow="false"
+                 Open="@(_open && !Disabled && !ReadOnly)" OpenChanged="Toggle">
+        <Trigger>
+            <button type="button" class="omni-input omni-select-trigger" disabled="@(Disabled || ReadOnly)"
+                    aria-haspopup="tree" aria-expanded="@(_open && !Disabled && !ReadOnly ? "true" : "false")">
+                @(Attributes?.GetValueOrDefault("aria-label") ?? Name)
+                @string.Format(FormattingCulture, Texts.DataGridFormSelectedCount, Value?.Count() ?? 0)
+                <OmniIcon Name="chevron-down" />
+            </button>
+        </Trigger>
+        <ChildContent>@content</ChildContent>
+    </OmniPopover>
+}
+else
+{
+    @content
+}

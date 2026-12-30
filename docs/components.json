@@ -8164,6 +8164,13 @@
           "summary": "Data source for a data-bound tree (used with OmniTreeLevel)."
         },
         {
+          "name": "DescendantKeys",
+          "kind": "parameter",
+          "type": "Func<object, IEnumerable<object>>",
+          "required": false,
+          "summary": "Optional complete descendant keys for checking branches before their child rows are loaded."
+        },
+        {
           "name": "Expand",
           "kind": "event",
           "type": "EventCallback<TreeExpandEventArgs>",
@@ -17497,11 +17504,39 @@
       "source": "src/Omni.Blazor/Components/Inputs/OmniEntityPicker.razor",
       "parameters": [
         {
+          "name": "AdvancedFilter",
+          "kind": "parameter",
+          "type": "DataFilterQuery<TItem>",
+          "required": false,
+          "summary": "Typed filter applied to local data or forwarded to DataProvider."
+        },
+        {
+          "name": "AdvancedFilterChanged",
+          "kind": "event",
+          "type": "EventCallback<DataFilterQuery<TItem>>",
+          "required": false,
+          "summary": "Receives edits to the advanced filter."
+        },
+        {
           "name": "AllowClear",
           "kind": "parameter",
           "type": "bool",
           "required": false,
           "summary": "Whether the selected value can be cleared. Default true."
+        },
+        {
+          "name": "AllowColumnFilter",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Enable filters on columns marked Filterable."
+        },
+        {
+          "name": "AllowColumnSettings",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Enable the grid's column visibility and ordering controls."
         },
         {
           "name": "AllowPaging",
@@ -17567,6 +17602,20 @@
           "summary": "DataGrid empty-state text."
         },
         {
+          "name": "FilterSchema",
+          "kind": "parameter",
+          "type": "DataFilterSchema<TItem>",
+          "required": false,
+          "summary": "Schema for the embedded grid's advanced query editor."
+        },
+        {
+          "name": "GridPersistKey",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Optional per-picker key for grid state storage. Leave unset to avoid persistence."
+        },
+        {
           "name": "GridSchema",
           "kind": "parameter",
           "type": "DataGridSchema<TItem>",
@@ -17607,6 +17656,13 @@
           "type": "int",
           "required": false,
           "summary": "Entity grid page size. Default ten."
+        },
+        {
+          "name": "PanelActions",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Application actions such as creating or editing a record."
         },
         {
           "name": "Placeholder",
@@ -17701,6 +17757,13 @@
           "type": "Expression<Func<IReadOnlyList<TKey>>>",
           "required": false,
           "summary": "Collection property to notify in an EditContext when using multiple selection."
+        },
+        {
+          "name": "ShowFilterBuilder",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Show the grid filter builder when a schema is supplied."
         },
         {
           "name": "TextSelector",
@@ -18261,6 +18324,13 @@
           "type": "object",
           "required": false,
           "summary": "Stable parent identity. A change closes the child and clears its selection. Initial values are preserved."
+        },
+        {
+          "name": "CascadePending",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Wait for parent values before resolving the initial selection. Subsequent changes compare the last complete key."
         },
         {
           "name": "Clearable",
@@ -19136,6 +19206,13 @@
           "summary": "Stable parent identity. A change closes the child and clears its selection. Initial values are preserved."
         },
         {
+          "name": "CascadePending",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Wait for parent values before resolving the initial selection. Subsequent changes compare the last complete key."
+        },
+        {
           "name": "ChipTemplate",
           "kind": "slot",
           "type": "RenderFragment<TValue>",
@@ -19568,11 +19645,25 @@
           "summary": "Maximum distinct values a user may select. Null means unlimited. Existing values are never truncated."
         },
         {
+          "name": "MaxSelectedResults",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Optional maximum count for query-wide selections during form validation."
+        },
+        {
           "name": "MaxVisibleChips",
           "kind": "parameter",
           "type": "int",
           "required": false,
           "summary": "Maximum chips displayed before the overflow counter. Null shows all chips."
+        },
+        {
+          "name": "MinSelectedItems",
+          "kind": "parameter",
+          "type": "int",
+          "required": false,
+          "summary": "Optional minimum count for explicit and query-wide selections in an EditContext."
         },
         {
           "name": "Placeholder",
@@ -23628,11 +23719,74 @@
           "summary": "Inline OmniTreeItem nodes with typed values, or OmniTreeLevel definitions."
         },
         {
+          "name": "ChildrenProvider",
+          "kind": "parameter",
+          "type": "Func<TValue, CancellationToken, ValueTask<IReadOnlyList<TValue>>>",
+          "required": false,
+          "summary": "Load one level on expansion. Use stable unique node values and increment ProviderVersion when roots change."
+        },
+        {
           "name": "Data",
           "kind": "parameter",
           "type": "IEnumerable<TValue>",
           "required": false,
           "summary": "Root items for a data-bound tree. Nodes must be assignable to TValue."
+        },
+        {
+          "name": "DescendantKeys",
+          "kind": "parameter",
+          "type": "Func<TValue, IEnumerable<TValue>>",
+          "required": false,
+          "summary": "Return all descendant keys, including unloaded descendants, for branch selection."
+        },
+        {
+          "name": "Dropdown",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Display the tree in a popover instead of inline."
+        },
+        {
+          "name": "HasChildren",
+          "kind": "parameter",
+          "type": "Func<TValue, bool>",
+          "required": false,
+          "summary": "Identify expandable nodes in provider mode."
+        },
+        {
+          "name": "LeafOnly",
+          "kind": "parameter",
+          "type": "bool",
+          "required": false,
+          "summary": "Only allow leaf selection in provider mode."
+        },
+        {
+          "name": "LoadFailed",
+          "kind": "event",
+          "type": "EventCallback<Exception>",
+          "required": false,
+          "summary": "Provider failure notification. Collapse and expand to retry."
+        },
+        {
+          "name": "ProviderVersion",
+          "kind": "parameter",
+          "type": "long",
+          "required": false,
+          "summary": "Invalidate loaded branches when the backing dataset changes."
+        },
+        {
+          "name": "SearchPaths",
+          "kind": "parameter",
+          "type": "IReadOnlyList<IReadOnlyList<TValue>>",
+          "required": false,
+          "summary": "Replace visible roots with matching root-to-result paths. Null restores normal browsing."
+        },
+        {
+          "name": "TextSelector",
+          "kind": "parameter",
+          "type": "Func<TValue, string>",
+          "required": false,
+          "summary": "Display label for provider nodes."
         },
         {
           "name": "Attributes",

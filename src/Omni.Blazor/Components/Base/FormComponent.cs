@@ -141,7 +141,7 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
 
     FieldIdentifier IOmniFormComponent.FieldIdentifier => FieldId;
 
-    bool IOmniFormComponent.HasValue => HasValue(Value);
+    bool IOmniFormComponent.HasValue => HasFieldValue(Value);
 
     // ─── Lifecycle ─────────────────────────────────────────────────────────
 
@@ -219,16 +219,24 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
         EqualityComparer<TValue>.Default.Equals(current, next);
 
     /// <summary>Atualiza o valor + notifica EditContext + dispara <see cref="Validation"/> per-input.</summary>
-    protected async Task SetValueAsync(TValue? value)
+    protected Task SetValueAsync(TValue? value)
     {
-        if (IsSameValue(Value, value)) return;
+        if (IsSameValue(Value, value)) return Task.CompletedTask;
 
         InvalidateValue();
         Value = value;
+        return NotifyEditAsync();
+    }
+
+    private protected async Task NotifyEditAsync(Func<Task>? publish = null)
+    {
+        // A query selection changes the field without replacing the explicit key collection.
+        if (publish is not null) InvalidateValue();
         _isDirty = true;
 
         int revision = _bindingRevision;
-        if (ValueChanged.HasDelegate) await ValueChanged.InvokeAsync(value);
+        if (publish is not null) await publish();
+        else if (ValueChanged.HasDelegate) await ValueChanged.InvokeAsync(Value);
         if (IsDisposed || revision != _bindingRevision) return;
         if (HasFieldIdentifier)
         {
@@ -258,6 +266,8 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
     /// recente é publicado.
     /// </summary>
     public Task ValidateAsync() => ValidateAsync(CancellationToken.None);
+
+    private protected virtual string? SelectionError(TValue? value) => null;
 
     /// <summary>
     /// Cancellable validation overload. Cancellation prevents the result from
@@ -293,9 +303,13 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
 
         try
         {
-            if (Required && !HasValue(value))
+            if (Required && !HasFieldValue(value))
             {
                 errors = [RequiredError ?? Texts.Required];
+            }
+            else if (SelectionError(value) is { } error)
+            {
+                errors = [error];
             }
             else if (Validation is not null)
             {
@@ -398,7 +412,7 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
     /// which is precisely what Required exists to reject. Checked after the string case,
     /// since string is itself an <see cref="System.Collections.IEnumerable"/>.
     /// </summary>
-    private static bool HasValue(TValue? value)
+    private protected virtual bool HasFieldValue(TValue? value)
     {
         if (value is null) return false;
         if (value is string text) return !string.IsNullOrEmpty(text);

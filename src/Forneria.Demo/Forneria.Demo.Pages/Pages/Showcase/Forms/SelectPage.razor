@@ -183,6 +183,19 @@
                 <output aria-live="polite">Locais selecionados @(locations?.Count() ?? 0)</output>
             </OmniStack>
         </ShowcaseSection>
+        <ShowcaseSection Title="ÁRVORE SOB DEMANDA"
+                         Description="Expanda uma região para carregar as cidades ou pesquise pelo nome. Apenas cidades podem ser marcadas."
+                         Code="@(@"<OmniTreeSelect TValue=""string"" Dropdown LeafOnly Data=""Regions""
+    HasChildren=""IsRegion"" ChildrenProvider=""LoadCitiesAsync"" SearchPaths=""cityPaths"" @bind-Value=""selectedCities"" />")">
+            <OmniStack Gap="12" data-testid="lazy-cities">
+                <OmniLabel For="tree-search">Pesquisar cidade</OmniLabel>
+                <OmniTextBox InputId="tree-search" Value="@cityTerm" ValueChanged="SearchCities" />
+                <OmniTreeSelect TValue="string" Dropdown LeafOnly Data="Regions" aria-label="Cidades por região"
+                                HasChildren="IsRegion" ChildrenProvider="LoadCitiesAsync" SearchPaths="cityPaths"
+                                @bind-Value="selectedCities" />
+                <output aria-live="polite">@string.Join(", ", selectedCities ?? [])</output>
+            </OmniStack>
+        </ShowcaseSection>
         <ShowcaseSection Title="PESQUISA EM COLUNAS"
                          Description="Pesquise por cidade, UF ou região. O DataGrid devolve a UF da linha escolhida."
                          Code="@(@"<OmniLabel For=""city-grid-trigger"">Cidade de entrega</OmniLabel>
@@ -191,11 +204,12 @@
             <OmniStack Gap="12" data-testid="city-grid">
                 <OmniLabel For="city-grid-trigger">Cidade de entrega</OmniLabel>
                 <OmniEntityPicker InputId="city-grid-trigger" TItem="Cidade" TKey="string" Items="cidadesTodas" SearchOptions="GridSearch"
+                                  AllowColumnSettings AllowColumnFilter
                                   KeySelector="@(c => c.Uf)" TextSelector="@(c => c.Nome)" Title="Pesquisar cidades"
                                   Placeholder="Escolha no DataGrid" @bind-Value="gridState">
                     <Columns>
                         <OmniDataGridColumn TItem="Cidade" Title="Cidade" Property="@(c => c.Nome)" />
-                        <OmniDataGridColumn TItem="Cidade" Title="UF" Property="@(c => c.Uf)" />
+                        <OmniDataGridColumn TItem="Cidade" Title="UF" Filterable Property="@(c => c.Uf)" />
                         <OmniDataGridColumn TItem="Cidade" Title="Região" Property="@(c => Region(c.Uf))" />
                     </Columns>
                 </OmniEntityPicker>
@@ -203,7 +217,7 @@
             </OmniStack>
         </ShowcaseSection>
         <ShowcaseSection Title="SELETORES EM CASCATA"
-                         Description="Escolha a região e a cidade. Mudar ou limpar a região invalida a cidade anterior."
+                         Description="Escolha região, cidade e pontos de entrega. Mudar a região limpa os dois níveis seguintes."
                          Code="@(@"<OmniLookup TItem=""Cidade"" TValue=""string"" Items=""RegionCities"" CascadeKey=""@region""
     ValueSelector=""@(c => c.Uf)"" TextSelector=""@(c => c.Nome)"" @bind-Value=""dependentState"" />")">
             <OmniStack Gap="12" data-testid="region-cascade">
@@ -212,6 +226,10 @@
                 <OmniLookup TItem="Cidade" TValue="string" Items="RegionCities" CascadeKey="@region"
                             AriaLabel="Cidade de entrega" Placeholder="Escolha uma cidade" Disabled="@(region is null)"
                             ValueSelector="@(c => c.Uf)" TextSelector="@(c => c.Nome)" @bind-Value="dependentState" />
+                <OmniMultiLookup TItem="string" TValue="string" AriaLabel="Pontos de entrega"
+                                 CascadeKey="@((region, dependentState))" Disabled="@(dependentState is null)"
+                                 ItemsProvider="LoadLocationsAsync" ValueSelector="@(item => item)" TextSelector="@(item => item)"
+                                 @bind-Value="deliveryPoints" />
                 <output aria-live="polite">Destino @(dependentState ?? "—")</output>
             </OmniStack>
         </ShowcaseSection>

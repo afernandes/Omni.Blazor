@@ -118,4 +118,19 @@ public class OmniMultiLookupTests : TestContextBase
         Assert.Empty(cut.Instance.Value!);
         Assert.Empty(cut.FindAll(".omni-multiselect-chip"));
     }
+
+    [Fact]
+    public void Render_DeferredParentsSL33_WaitsForCompleteKey()
+    {
+        var cut = Render<OmniMultiLookup<string, int>>(p => p
+            .Add(c => c.CascadePending, true)
+            .Add(c => c.Value, new[] { 3 })
+            .Add(c => c.Items, new[] { "ABC" })
+            .Add(c => c.ValueSelector, item => item.Length)
+            .Add(c => c.TextSelector, item => item));
+        cut.Render(p => p.Add(c => c.CascadeKey, (1, 2, 3)).Add(c => c.CascadePending, false));
+        Assert.Equal([3], cut.Instance.Value);
+        cut.Render(p => p.Add(c => c.CascadeKey, (1, 2, 4)));
+        Assert.Empty(cut.Instance.Value!);
+    }
 }

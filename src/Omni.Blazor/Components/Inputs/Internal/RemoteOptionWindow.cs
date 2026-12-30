@@ -13,6 +13,7 @@ internal sealed class RemoteOptionWindow<T>(
     Func<Exception, Task> failed) : IReadOnlyList<T>
 {
     private long _request;
+    private bool _pending;
     public int Count => rows.Count;
     public T this[int index] => rows[index];
     public IEnumerator<T> GetEnumerator() => rows.GetEnumerator();
@@ -27,11 +28,21 @@ internal sealed class RemoteOptionWindow<T>(
         if (!current()) return new([], 0);
         var start = request.StartIndex;
         var count = Math.Clamp(Total - start, 0, Math.Min(request.Count, OptionWindow.MaxRows));
-        if (start >= Start && start + count <= Start + Count)
-            return new(Enumerable.Range(start, count), Total);
-
-        var sequence = ++_request;
         var token = request.CancellationToken;
+        token.ThrowIfCancellationRequested();
+        var sequence = ++_request;
+        if (start >= Start && start + count <= Start + Count)
+        {
+            if (_pending)
+            {
+                _pending = false;
+                coordinator.CancelCurrent();
+                loading(false);
+            }
+            return new(Enumerable.Range(start, count), Total);
+        }
+
+        _pending = true;
         loading(true);
         try
         {
@@ -68,7 +79,11 @@ internal sealed class RemoteOptionWindow<T>(
         }
         finally
         {
-            if (sequence == _request && current()) loading(false);
+            if (sequence == _request)
+            {
+                _pending = false;
+                if (current()) loading(false);
+            }
         }
     }
 }

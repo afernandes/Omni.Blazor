@@ -300,9 +300,14 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await triggers.Last.ClickAsync();
         await demo.GetByRole(AriaRole.Option, new() { Name = "Curitiba" }).ClickAsync();
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Destino PR");
+        await demo.Locator(".omni-multiselect-trigger").ClickAsync();
+        await demo.GetByRole(AriaRole.Option, new() { Name = "PR Centro" }).ClickAsync();
+        await Assertions.Expect(demo.Locator(".omni-multiselect-chip")).ToHaveCountAsync(1);
+        await page.Keyboard.PressAsync("Escape");
         await triggers.First.ClickAsync();
         await demo.GetByRole(AriaRole.Option, new() { Name = "Sudeste" }).ClickAsync();
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Destino —");
+        await Assertions.Expect(demo.Locator(".omni-multiselect-chip")).ToHaveCountAsync(0);
     }
 
     [Fact]
@@ -345,5 +350,54 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await page.Keyboard.PressAsync("Space");
         await Assertions.Expect(tree.GetByRole(AriaRole.Checkbox).First).ToHaveAttributeAsync("aria-checked", "mixed");
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Locais selecionados 1");
+    }
+
+    [Fact]
+    public async Task Search_LazyCitiesSL34_ExpandsPathAndSelectsLeaf()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("lazy-cities");
+        await demo.GetByLabel("Pesquisar cidade").FillAsync("Curit");
+        await demo.GetByRole(AriaRole.Button, new() { Name = "Cidades por região" }).ClickAsync();
+        var tree = demo.GetByRole(AriaRole.Tree);
+        await Assertions.Expect(tree.GetByRole(AriaRole.Treeitem)).ToHaveCountAsync(2);
+        await tree.GetByRole(AriaRole.Checkbox, new() { Name = "Curitiba" }).ClickAsync();
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Curitiba");
+    }
+
+    [Theory]
+    [InlineData(360)]
+    [InlineData(1280)]
+    public async Task Render_SelectionThemesSL36_PreservesNamesAndVisibleControls(int width)
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: width == 360, width: width, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var cities = page.GetByTestId("lazy-cities");
+        var trigger = cities.GetByRole(AriaRole.Button, new() { Name = "Cidades por região" });
+        foreach (var theme in new[] { "light", "dark" })
+        {
+            foreach (var density in new[] { "compact", "comfortable", "spacious" })
+            {
+                await page.EvaluateAsync("values => Object.assign(document.documentElement.dataset, values)",
+                    new { theme, density });
+                await Assertions.Expect(trigger).ToBeVisibleAsync();
+                Assert.True(await trigger.EvaluateAsync<bool>(
+                    "el => el.getBoundingClientRect().right <= innerWidth + 1 && el.getBoundingClientRect().left >= 0"));
+            }
+        }
+        await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+        if (width == 360) await trigger.TapAsync();
+        else await trigger.PressAsync("Enter");
+        var tree = cities.GetByRole(AriaRole.Tree);
+        await Assertions.Expect(tree).ToBeVisibleAsync();
+        await tree.Locator(".omni-tree-toggle").First.ClickAsync();
+        await Assertions.Expect(tree.GetByRole(AriaRole.Checkbox, new() { Name = "Curitiba" })).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(tree).ToHaveCountAsync(0);
     }
 }

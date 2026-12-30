@@ -222,7 +222,7 @@
         var parent = item.ParentItem;
         while (parent is not null)
         {
-            if (parent.Value is not null)
+            if (parent.Checkable && parent.Value is not null)
             {
                 var desc = DescendantValues(parent).ToList();
                 var allChecked = desc.Count > 0 && desc.All(_checked.Contains);
@@ -242,9 +242,14 @@
         return list;
     }
 
+    /// <summary>Optional complete descendant keys for checking branches before their child rows are loaded.</summary>
+    [Parameter] public Func<object, IEnumerable<object>>? DescendantKeys { get; set; }
+
     // descendant values only (data-derived when levels exist, else from rendered children)
     private IEnumerable<object> DescendantValues(OmniTreeItem item)
     {
+        if (item.Value is not null && DescendantKeys is not null)
+            return DescendantKeys(item.Value).Distinct();
         if (_levels.Count > 0 && item.Value is not null)
         {
             var acc = new List<object>();

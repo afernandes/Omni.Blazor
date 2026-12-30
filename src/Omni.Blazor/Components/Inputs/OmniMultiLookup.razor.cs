@@ -15,7 +15,10 @@ public partial class OmniMultiLookup<TItem, TValue> where TItem : class
     /// <summary>Stable parent identity. A change closes the child and clears its selection. Initial values are preserved.</summary>
     [Parameter] public object? CascadeKey { get; set; }
 
-    private bool ChangingParent => _cascadeInitialized && !Equals(_previousCascade, CascadeKey);
+    /// <summary>Wait for parent values before resolving the initial selection. Subsequent changes compare the last complete key.</summary>
+    [Parameter] public bool CascadePending { get; set; }
+
+    private bool ChangingParent => !CascadePending && _cascadeInitialized && !Equals(_previousCascade, CascadeKey);
 
     /// <summary>Tracks source identity independently of the bound key.</summary>
     public OmniMultiLookup()
@@ -25,10 +28,11 @@ public partial class OmniMultiLookup<TItem, TValue> where TItem : class
                 ? left is null && right is null
                 : Comparer.Equals(left.Key, right.Key),
             option => option.Key is null ? 0 : Comparer.GetHashCode(option.Key));
-        RegisterParameter<object?>(nameof(CascadeKey))
-            .WithParameter(() => CascadeKey)
+        RegisterParameter<(object?, bool)>(nameof(CascadeKey))
+            .WithParameter(() => (CascadeKey, CascadePending))
             .WithChangeHandler(async _ =>
             {
+                if (CascadePending) return;
                 var reset = ChangingParent;
                 _previousCascade = CascadeKey;
                 _cascadeInitialized = true;
@@ -166,7 +170,7 @@ public partial class OmniMultiLookup<TItem, TValue> where TItem : class
         (current ?? []).SequenceEqual(next ?? [], Comparer);
 
     private Task CommitAsync(IEnumerable<LookupOption<TItem, TValue>>? options) =>
-        Disabled || ReadOnly ? Task.CompletedTask
+        Disabled || CascadePending || ReadOnly ? Task.CompletedTask
             : SetValueAsync(options?.Select(option => option.Key).Distinct(Comparer).ToArray() ?? []);
 
     private ValueTask<OmniItemsPage<LookupOption<TItem, TValue>>> LoadOptionsAsync(
