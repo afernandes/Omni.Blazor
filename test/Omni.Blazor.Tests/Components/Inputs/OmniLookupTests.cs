@@ -121,4 +121,23 @@ public class OmniLookupTests : TestContextBase
         cut.Render(p => p.Add(c => c.CascadeKey, (2, 2)));
         Assert.Null(Assert.Single(changes));
     }
+
+    [Fact]
+    public void TypeAhead_SecondaryKeySL46_CommitsProjectedKey()
+    {
+        var cut = Render<OmniLookup<string, string>>(p => p
+            .Add(c => c.Items, new[] { "RJ:Rio", "SP:Campinas" })
+            .Add(c => c.ValueSelector, item => item[..2])
+            .Add(c => c.TextSelector, item => item[3..])
+            .Add(c => c.SearchOptions, new OptionSearch<string>
+            {
+                Mode = OptionMatchMode.StartsWith,
+                Fields = item => [item[..2]]
+            }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        trigger.KeyDown("s");
+        trigger.KeyDown("Enter");
+        Assert.Equal("SP", cut.Instance.Value);
+    }
 }

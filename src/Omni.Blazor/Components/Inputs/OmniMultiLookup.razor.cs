@@ -132,15 +132,8 @@ public partial class OmniMultiLookup<TItem, TValue> where TItem : class
     /// <summary>Text shown when no keys are selected.</summary>
     [Parameter] public string? Placeholder { get; set; }
 
-    private OptionSearch<LookupOption<TItem, TValue>>? ProjectedSearch => SearchOptions is { } search
-        ? new()
-        {
-            Mode = search.Mode,
-            MatchCase = search.MatchCase,
-            MatchAccents = search.MatchAccents,
-            Fields = search.Fields is { } fields ? option => option.Item is { } item ? fields(item) : [] : null
-        }
-        : null;
+    private OptionSearch<LookupOption<TItem, TValue>>? ProjectedSearch =>
+        LookupOption<TItem, TValue>.ProjectSearch(SearchOptions);
 
     private RenderFragment<LookupOption<TItem, TValue>>? ProjectedItem =>
         ItemTemplate is { } itemTemplate ? option => itemTemplate(option.Item!) : null;

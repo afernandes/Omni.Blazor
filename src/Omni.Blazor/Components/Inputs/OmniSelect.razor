@@ -87,8 +87,12 @@
                                 class="@OptionCss(active, selected)"
                                 @onclick="@(_ => SelectAsync(value))">
                             <span class="omni-select-option-text">
-                                @if (ItemTemplate is null) { @TextOf(item) }
-                                else { @ItemTemplate(item) }
+                                @if (ItemTemplate is not null) { @ItemTemplate(item) }
+                                else if (active && _typeBuffer.Length > 0 && SearchOptions is { HighlightMatches: true } options)
+                                {
+                                    @OptionHighlight.Render(TextOf(item), _typeBuffer, FormattingCulture.CompareInfo, options)
+                                }
+                                else { @TextOf(item) }
                             </span>
                             @if (selected) { <OmniIcon Name="check" Size="ComponentSize.Sm" /> }
                         </button>;

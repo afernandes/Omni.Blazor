@@ -571,4 +571,36 @@ public class OmniSelectTests : TestContextBase
         Assert.Equal("2", cut.Find("[role=option]").GetAttribute("aria-setsize"));
         Assert.Contains("2-0", cut.Find("[role=option]").TextContent);
     }
+
+    [Fact]
+    public void TypeAhead_RankedAccentSL46_ActivatesBestMatchWithoutReordering()
+    {
+        var rows = new[] { "Café longo", "Chá", "Café" };
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.Items, rows)
+            .Add(c => c.SearchOptions, new OptionSearch<string>
+            {
+                Relevance = (item, term) => -item.Length,
+                HighlightMatches = true
+            }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        trigger.KeyDown("e");
+        Assert.Equal(rows, cut.FindAll("[role=option]").Select(row => row.TextContent.Trim()));
+        Assert.Equal("é", cut.Find(".omni-active mark").TextContent);
+        trigger.KeyDown("Enter");
+        Assert.Equal("Café", cut.Instance.Value);
+    }
+
+    [Fact]
+    public void TypeAhead_RemoteSL46_KeepsProviderPriority()
+    {
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["X", "ABC", "A"], 3)))
+            .Add(c => c.SearchOptions, new OptionSearch<string> { Relevance = (item, term) => -item.Length }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        trigger.KeyDown("a");
+        Assert.Equal("ABC", cut.Find(".omni-active").TextContent.Trim());
+    }
 }

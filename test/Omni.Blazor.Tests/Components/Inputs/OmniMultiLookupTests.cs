@@ -133,4 +133,27 @@ public class OmniMultiLookupTests : TestContextBase
         cut.Render(p => p.Add(c => c.CascadeKey, (1, 2, 4)));
         Assert.Empty(cut.Instance.Value!);
     }
+
+    [Fact]
+    public void Input_RankedLabelsSL46_ProjectsScoresAndHighlightToItems()
+    {
+        var cut = Render<OmniMultiLookup<string, string>>(p => p
+            .Add(c => c.Items, new[] { "A:Café longo", "B:Café", "C:Chá" })
+            .Add(c => c.ValueSelector, item => item[..1])
+            .Add(c => c.TextSelector, item => item[2..])
+            .Add(c => c.Searchable, true)
+            .Add(c => c.SearchOptions, new OptionSearch<string>
+            {
+                HighlightMatches = true,
+                Relevance = (item, term) => -item.Length
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("input").Input("cafe");
+        var options = cut.FindAll("[role=option]");
+        Assert.Equal(2, options.Count);
+        Assert.Equal("Café", options[0].TextContent.Trim());
+        Assert.Equal(2, cut.FindAll("mark").Count);
+        options[0].Click();
+        Assert.Equal(["B"], cut.Instance.Value);
+    }
 }
