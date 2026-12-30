@@ -491,4 +491,37 @@ public class OmniMultiSelectTests : TestContextBase
         cut.Render(p => p.Add(c => c.MaxSelectedItems, 1));
         Assert.Empty(cut.FindAll(".omni-multiselect-clear"));
     }
+
+    [Fact]
+    public async Task RestoreResults_QuerySL31_ValidatesWithoutLoadingKeys()
+    {
+        var model = new Model { Cats = [] };
+        var context = new Microsoft.AspNetCore.Components.Forms.EditContext(model);
+        var edits = 0;
+        context.OnFieldChanged += (_, _) => edits++;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .AddCascadingValue(context)
+            .Add(c => c.Value, model.Cats)
+            .Add(c => c.ValueExpression, () => model.Cats)
+            .Add(c => c.Required, true)
+            .Add(c => c.MinSelectedItems, 2)
+            .Add(c => c.MaxSelectedResults, 99999)
+            .Add(c => c.ItemsProvider, (_, _) => throw new InvalidOperationException())
+            .Add(c => c.AllowSelectAllResults, true)
+            .Add(c => c.ResultSelectionChanged, (OptionResultSelection<string>? _) => { }));
+        await cut.InvokeAsync(() => cut.Instance.RestoreResultsAsync(new("q", 0, 100000, ["x"])));
+        Assert.True(((IOmniFormComponent)cut.Instance).HasValue);
+        Assert.True(context.IsModified());
+        Assert.True(cut.Instance.IsDirty);
+        Assert.Empty(model.Cats!);
+        Assert.Empty(context.GetValidationMessages());
+        await cut.InvokeAsync(() => cut.Instance.RestoreResultsAsync(new("q", 0, 100000, [])));
+        Assert.Single(context.GetValidationMessages());
+        await cut.InvokeAsync(() => cut.Instance.RestoreResultsAsync(new("q", 0, 1, [])));
+        Assert.Single(context.GetValidationMessages());
+        await cut.InvokeAsync(() => cut.Instance.RestoreResultsAsync(null));
+        Assert.False(((IOmniFormComponent)cut.Instance).HasValue);
+        Assert.Single(context.GetValidationMessages());
+        Assert.Equal(4, edits);
+    }
 }
