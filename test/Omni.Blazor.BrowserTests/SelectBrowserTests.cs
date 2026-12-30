@@ -500,4 +500,46 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(trigger).ToBeFocusedAsync();
         await Assertions.Expect(demo.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
     }
+
+    [Theory]
+    [InlineData("grid")]
+    [InlineData("dialog")]
+    [InlineData("drawer")]
+    public async Task Open_NestedChoicesSL52_ExposesUnclippedOptionsAndKeepsParentOpen(string host)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 1024, height: 740);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var section = page.GetByTestId("choice-containers");
+        var grid = section.GetByTestId("channel-grid");
+        if (host != "grid")
+        {
+            var text = host == "dialog" ? "Abrir janela" : "Abrir painel lateral";
+            await section.GetByRole(AriaRole.Button, new() { Name = text }).ClickAsync();
+            grid = page.GetByTestId("channel-grid").Last;
+            await Assertions.Expect(page.GetByTestId("channel-grid")).ToHaveCountAsync(2);
+        }
+
+        var trigger = grid.GetByRole(AriaRole.Combobox, new() { Name = "Canais de venda" });
+        await trigger.EvaluateAsync("""
+            el => {
+                const container = el.closest('[data-testid="channel-grid"]');
+                container.style.cssText += ';height:128px;overflow:auto;contain:paint';
+                container.scrollTop = 20;
+            }
+            """);
+        await trigger.ScrollIntoViewIfNeededAsync();
+        await trigger.ClickAsync();
+        var last = grid.GetByRole(AriaRole.Option, new() { Name = "Quiosque" });
+        await Assertions.Expect(last).ToBeVisibleAsync();
+        // A clipped option may have a layout box without being reachable by pointer.
+        await Assertions.Expect(last).ToBeInViewportAsync();
+        await last.ClickAsync();
+        await Assertions.Expect(grid.Locator("output")).ToHaveTextAsync("Quiosque");
+        await grid.Locator(".omni-multiselect-search input").PressAsync("Escape");
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+        await Assertions.Expect(grid).ToBeVisibleAsync();
+    }
 }

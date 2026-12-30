@@ -761,7 +761,7 @@ ns.viewportHeight = function () {
   // Registry de popovers abertos pra reposicionar em resize/scroll.
   // (subscribeViewport só dispara em mudança de breakpoint, que é
   // granular demais — popovers precisam reagir a QUALQUER resize.)
-  const popoverRegistry = new Map(); // wrap element → true
+  const popoverRegistry = new Map(); // wrap element → optional size observer
   let popoverResizeTimer = null;
   let popoverListenerAttached = false;
 
@@ -786,7 +786,17 @@ ns.viewportHeight = function () {
 
   ns.popoverRegister = function (wrap) {
     if (!wrap) return;
-    popoverRegistry.set(wrap, true);
+    if (popoverRegistry.has(wrap)) return;
+    let observer = null;
+    const layer = wrap.parentElement?.dataset?.omniTopLayer;
+    if ((layer === 'choice-list' || layer === 'choices') && typeof ResizeObserver === 'function') {
+      // Remote results and wrapped chips can change either end of the anchor.
+      const panel = wrap.querySelector(':scope > .omni-popover');
+      observer = new ResizeObserver(popoverOnResize);
+      observer.observe(wrap);
+      if (panel) observer.observe(panel);
+    }
+    popoverRegistry.set(wrap, observer);
     if (!popoverListenerAttached) {
       window.addEventListener('resize', popoverOnResize, { passive: true });
       window.visualViewport?.addEventListener('resize', popoverOnResize, { passive: true });
@@ -798,6 +808,7 @@ ns.viewportHeight = function () {
 
   ns.popoverUnregister = function (wrap) {
     if (!wrap) return;
+    popoverRegistry.get(wrap)?.disconnect();
     popoverRegistry.delete(wrap);
     if (popoverRegistry.size === 0 && popoverListenerAttached) {
       window.removeEventListener('resize', popoverOnResize);
