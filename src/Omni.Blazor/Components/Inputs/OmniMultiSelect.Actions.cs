@@ -35,6 +35,8 @@ public partial class OmniMultiSelect<TValue>
     }
 
     private CancellationTokenSource? _action;
+    private TValue[]? _pendingKeys;
+    private long _choiceRevision;
     private string? _pasteText;
     private string? _actionError;
     private bool CanEditChoices => !IsDisposed && !Disabled && !ReadOnly && _excluded is null;
@@ -44,6 +46,7 @@ public partial class OmniMultiSelect<TValue>
     {
         var previous = _action;
         _action = null;
+        _pendingKeys = null;
         _actionError = null;
         previous?.Cancel();
     }
@@ -104,6 +107,7 @@ public partial class OmniMultiSelect<TValue>
         Func<CancellationToken, ValueTask<IReadOnlyList<TValue>>> resolve, Action? completed = null)
     {
         using var source = new CancellationTokenSource();
+        _pendingKeys = Value?.ToArray() ?? [];
         _action = source;
         _actionError = null;
         try
@@ -138,6 +142,7 @@ public partial class OmniMultiSelect<TValue>
                 _actionError = Texts.InvalidChoices;
                 return;
             }
+            _pendingKeys = null;
             completed?.Invoke();
             if (count != next.Count)
             {
@@ -147,7 +152,11 @@ public partial class OmniMultiSelect<TValue>
         }
         finally
         {
-            if (_action == source) _action = null;
+            if (_action == source)
+            {
+                _pendingKeys = null;
+                _action = null;
+            }
         }
     }
 
@@ -162,6 +171,7 @@ public partial class OmniMultiSelect<TValue>
 
     private async Task CommitChoicesAsync(IEnumerable<TValue> next)
     {
+        var revision = ++_choiceRevision;
         if (!RecentValuesChanged.HasDelegate)
         {
             await SetValueAsync(next);
@@ -172,7 +182,7 @@ public partial class OmniMultiSelect<TValue>
         var added = next.Where(key => !previous.Contains(key)).Reverse().ToArray();
         var version = ProviderVersion;
         await SetValueAsync(next);
-        if (IsDisposed || version != ProviderVersion || added.Length == 0) return;
+        if (IsDisposed || revision != _choiceRevision || version != ProviderVersion || added.Length == 0) return;
         var committed = new HashSet<TValue>(Value ?? [], Comparer);
         var recent = added.Where(committed.Contains).Concat(RecentValues ?? [])
             .Distinct(Comparer).Take(10).ToArray();

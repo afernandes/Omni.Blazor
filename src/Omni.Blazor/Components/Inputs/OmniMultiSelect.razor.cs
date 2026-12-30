@@ -96,7 +96,8 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             .WithChangeHandler(_ => ResetResultsAsync())
             .Attach();
         RegisterParameter<object>("ChoiceActions")
-            .WithParameter(() => (ItemsProvider, ProviderVersion, ResolvePastedItems, AllowPaste, PasteKey, ValueSelector, ValueComparer, CreateItem))
+            .WithParameter(() => (ItemsProvider, ProviderVersion, ResolvePastedItems, AllowPaste, PasteKey,
+                ValueSelector, ValueComparer, CreateItem, ItemsProvider is null ? Items : null, Searchable))
             .WithChangeHandler(_ => CancelAction())
             .Attach();
         RegisterParameter<bool>("InteractionBlocked")
@@ -127,6 +128,8 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
+        if (_pendingKeys is not null && !_pendingKeys.SequenceEqual(Value ?? [], Comparer))
+            CancelAction();
         ResolveSelection();
     }
 
@@ -386,6 +389,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     private async Task OnListChangedAsync(IEnumerable<TValue>? next)
     {
         if (Disabled || ReadOnly || IsDisposed) return;
+        if (_pendingKeys is not null) CancelAction();
         if (_excluded is not null)
         {
             var selected = new HashSet<TValue>(next ?? [], Comparer);
