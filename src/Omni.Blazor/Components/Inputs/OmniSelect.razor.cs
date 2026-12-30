@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
@@ -10,6 +9,9 @@ namespace Omni.Blazor.Components;
 /// <summary>Single-choice select with bounded local or cancellable server-side options.</summary>
 public partial class OmniSelect<TValue>
 {
+    /// <summary>Optional keyboard search within loaded choices. Defaults to accent-insensitive prefix navigation. Local relevance chooses the active row without reordering options.</summary>
+    [Parameter] public OptionSearch<TValue>? SearchOptions { get; set; }
+
     private readonly SelectedItemsResolver<TValue> _resolver = new();
 
     /// <summary>Resolves missing bound values to full options in one cancellable batch without opening the menu.</summary>
@@ -254,8 +256,10 @@ public partial class OmniSelect<TValue>
         .AddClass(Class)
         .Build();
 
+    private const string OptionClass = "omni-select-option";
+
     private static string OptionCss(bool active, bool selected) =>
-        CssBuilder.Default("omni-select-option")
+        !active && !selected ? OptionClass : CssBuilder.Default(OptionClass)
             .AddClass("omni-active", active)
             .AddClass("omni-selected", selected)
             .Build();
@@ -444,8 +448,24 @@ public partial class OmniSelect<TValue>
         _lastTypeUtc = now;
         _typeBuffer += key;
         var compare = FormattingCulture.CompareInfo;
-        var match = _items.FindIndex(item => compare.IsPrefix(
-            TextOf(item), _typeBuffer, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace));
+        var options = SearchOptions ?? OptionSearch<TValue>.Prefix;
+        var match = -1;
+        var bestScore = int.MinValue;
+        Func<TValue, string> label = TextOf;
+        for (var index = 0; index < _items.Count; index++)
+        {
+            var item = _items[index];
+            if (!options.Matches(item, _typeBuffer, compare, label)) continue;
+            if (ItemsProvider is not null || options.Relevance is null)
+            {
+                match = index;
+                break;
+            }
+            var score = options.Relevance(item, _typeBuffer);
+            if (match >= 0 && score <= bestScore) continue;
+            bestScore = score;
+            match = index;
+        }
         if (match >= 0) _highlightedIndex = _windowStart + match;
     }
 
@@ -454,7 +474,19 @@ public partial class OmniSelect<TValue>
             ? Task.CompletedTask
             : LoadProviderPageAsync(append: true);
 
-    private Task RetryProviderAsync() => LoadProviderPageAsync(append: false);
+    private OmniItemsProviderErrorContext ErrorContext(Exception error)
+    {
+        var version = _providerVersion;
+        return new(error, () => IsDisposed ? Task.CompletedTask : InvokeAsync(() =>
+            version == _providerVersion && ReferenceEquals(error, _providerError)
+                ? RetryProviderAsync()
+                : Task.CompletedTask));
+    }
+
+    private Task RetryProviderAsync() =>
+        !_open || _loading || _providerError is null || IsDisposed || Disabled || ReadOnly
+            ? Task.CompletedTask
+            : LoadProviderPageAsync(append: false);
 
     private async Task LoadProviderPageAsync(bool append, bool advance = false)
     {

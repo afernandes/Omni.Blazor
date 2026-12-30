@@ -2104,8 +2104,11 @@ Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
 - `SearchTextCommitted`: EventCallback<string> — Reports manually entered text when the input commits a change. Selecting an option uses ValueChanged.
 Slots:
+- `EmptyTemplate`: RenderFragment — Content shown when no matching option or creation action is available.
+- `ErrorTemplate`: RenderFragment<OmniItemsProviderErrorContext> (context: OmniItemsProviderErrorContext) — Content for a failed query. RetryAsync is scoped to this failure and the open panel.
 - `GroupHeaderTemplate`: RenderFragment<string> (context: string) — Custom visual group heading. The selector still supplies the accessible name.
 - `ItemTemplate`: RenderFragment<TItem> (context: TItem) — Optional option template.
+- `LoadingTemplate`: RenderFragment — Content shown while the first page is loading.
 
 ### OmniCalendar
 Calendar grid.
@@ -2345,6 +2348,7 @@ Parameters:
 - `ProviderVersion`: long — Invalidates retained provider data and labels.
 - `ResolveItems`: Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TItem>>> — Resolves external keys that are not in the available page.
 - `RetryPolicy`: OptionRetryPolicy — Optional bounded retries for transient page failures. Disabled by default.
+- `SearchOptions`: OptionSearch<TItem> — Optional keyboard search within loaded choices. Defaults to accent-insensitive prefix navigation. Local relevance chooses the active row without reordering options.
 - `TextSelector`: Func<TItem, string> *required* — Returns the visible label for a loaded object.
 - `ValueComparer`: IEqualityComparer<TValue> — Equality comparer for projected keys.
 - `ValueSelector`: Func<TItem, TValue> *required* — Projects the stable key stored by the parent form.
@@ -2353,8 +2357,11 @@ Events:
 - `ItemsProviderFailed`: EventCallback<Exception> — Reports an active page load failure.
 - `ResolveFailed`: EventCallback<Exception> — Reports an active key resolution failure.
 Slots:
+- `EmptyTemplate`: RenderFragment — Content shown when no matching option or creation action is available.
+- `ErrorTemplate`: RenderFragment<OmniItemsProviderErrorContext> (context: OmniItemsProviderErrorContext) — Content for a failed query. RetryAsync is scoped to this failure and the open panel.
 - `GroupHeaderTemplate`: RenderFragment<string> (context: string) — Custom visual group heading. The selector still supplies the accessible name.
 - `ItemTemplate`: RenderFragment<TItem> (context: TItem) — Non-interactive option content. Custom rows use sequential rendering.
+- `LoadingTemplate`: RenderFragment — Content shown while the first page is loading.
 - `ValueTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive content for the selected key. The text selector still provides its accessible label.
 
 ### OmniMaskedTextBox
@@ -2436,8 +2443,11 @@ Events:
 - `ResolveFailed`: EventCallback<Exception> — Reports an active key resolution failure.
 Slots:
 - `ChipTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive content for the selected key. The text selector still provides its accessible label.
+- `EmptyTemplate`: RenderFragment — Content shown when no matching option or creation action is available.
+- `ErrorTemplate`: RenderFragment<OmniItemsProviderErrorContext> (context: OmniItemsProviderErrorContext) — Content for a failed query. RetryAsync is scoped to this failure and the open panel.
 - `GroupHeaderTemplate`: RenderFragment<string> (context: string) — Custom visual group heading. The selector still supplies the accessible name.
 - `ItemTemplate`: RenderFragment<TItem> (context: TItem) — Non-interactive option content. Custom rows use sequential rendering.
+- `LoadingTemplate`: RenderFragment — Content shown while the first page is loading.
 
 ### OmniMultiSelect
 Multiple selection with chips and bounded local or cancellable server-side options.
@@ -2493,8 +2503,11 @@ Events:
 - `ResultSelectionChanged`: EventCallback<OptionResultSelection<TValue>> — Receives query snapshots, or null when cleared. Value contains explicit keys only.
 Slots:
 - `ChipTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive content for the selected key. The text selector still provides its accessible label.
+- `EmptyTemplate`: RenderFragment — Content shown when no matching option or creation action is available.
+- `ErrorTemplate`: RenderFragment<OmniItemsProviderErrorContext> (context: OmniItemsProviderErrorContext) — Content for a failed query. RetryAsync is scoped to this failure and the open panel.
 - `GroupHeaderTemplate`: RenderFragment<string> (context: string) — Custom visual group heading. The selector still supplies the accessible name.
 - `ItemTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive option content. Custom rows use sequential rendering.
+- `LoadingTemplate`: RenderFragment — Content shown while the first page is loading.
 
 ### OmniNumeric
 Generic numeric input.
@@ -2657,6 +2670,7 @@ Parameters:
 - `ResolveItems`: Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TValue>>> — Resolves missing bound values to full options in one cancellable batch without opening the menu.
 - `RetryPolicy`: OptionRetryPolicy — Optional bounded retries for transient page failures. Disabled by default.
 - `RetryText`: string — Provider retry action text.
+- `SearchOptions`: OptionSearch<TValue> — Optional keyboard search within loaded choices. Defaults to accent-insensitive prefix navigation. Local relevance chooses the active row without reordering options.
 - `Size`: ComponentSize {Sm | Md | Lg | Xl} — Visual size of the input.
 - `TextSelector`: Func<TValue, string> — Maps an option to display text.
 - `ValueComparer`: IEqualityComparer<TValue> — Compares bound values for selection. Defaults to the type's equality comparer.
@@ -3705,6 +3719,8 @@ Parameters:
 - `CloseOnContentClick`: bool = false — Se um clique no conteúdo deve fechar o popover. Default false (atualmente não consumido pela lógica — o conteúdo usa stopPropagation).
 - `Offset`: int = 8 — Distância (px) entre o trigger e o popover. Default 8 (tooltip-like). Para dropdown menus, use 2-4 para parecer "grudado" no botão.
 - `Open`: bool = false — Estado aberto/fechado. Two-way via @@bind-Open.
+- `PanelAriaLabel`: string — Accessible name for the dialog when the trigger has no usable text.
+- `PanelLabelledBy`: string — IDs naming the dialog. Takes precedence over PanelAriaLabel and the trigger.
 - `Position`: PopoverPosition {Top | Bottom | Left | Right} = Bottom — Lado preferido do popover em relação ao trigger. Default Bottom (auto-flip se faltar espaço).
 - `ShowArrow`: bool = true — Mostra setinha (estilo tooltip/balão). Default true. Para menus dropdown, defina false — visual mais limpo, sem o "balão".
 - `Width`: string — Largura CSS fixa do popover (ex.: "240px"). Quando null, ajusta ao conteúdo.

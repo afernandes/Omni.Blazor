@@ -121,4 +121,56 @@ public class OmniLookupTests : TestContextBase
         cut.Render(p => p.Add(c => c.CascadeKey, (2, 2)));
         Assert.Null(Assert.Single(changes));
     }
+
+    [Fact]
+    public void TypeAhead_SecondaryKeySL46_CommitsProjectedKey()
+    {
+        var cut = Render<OmniLookup<string, string>>(p => p
+            .Add(c => c.Items, new[] { "RJ:Rio", "SP:Campinas" })
+            .Add(c => c.ValueSelector, item => item[..2])
+            .Add(c => c.TextSelector, item => item[3..])
+            .Add(c => c.SearchOptions, new OptionSearch<string>
+            {
+                Mode = OptionMatchMode.StartsWith,
+                Fields = item => [item[..2]]
+            }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        trigger.KeyDown("s");
+        trigger.KeyDown("Enter");
+        Assert.Equal("SP", cut.Instance.Value);
+    }
+
+    [Fact]
+    public async Task Open_CustomStatusSL47_ShowsLoadingFailureAndEmptyAfterSingleRetry()
+    {
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        OmniItemsProviderErrorContext? error = null;
+        var cut = Render<OmniLookup<string, string>>(p => p
+            .Add(c => c.ValueSelector, item => item)
+            .Add(c => c.TextSelector, item => item)
+            .Add(c => c.ItemsProvider, (_, _) => ++calls == 1
+                ? new ValueTask<OmniItemsPage<string>>(pending.Task)
+                : ValueTask.FromResult(new OmniItemsPage<string>([], 0)))
+            .Add(c => c.LoadingTemplate, builder => builder.AddContent(0, "waiting-status"))
+            .Add(c => c.EmptyTemplate, builder => builder.AddContent(0, "empty-status"))
+            .Add(c => c.ErrorTemplate, context => builder =>
+            {
+                error = context;
+                builder.AddContent(0, "failed-status");
+            }));
+        var opening = cut.Find(".omni-select-trigger").ClickAsync(new());
+        cut.WaitForAssertion(() => Assert.Contains("waiting-status", cut.Markup));
+        pending.SetException(new InvalidOperationException());
+        await opening;
+        Assert.Contains("failed-status", cut.Markup);
+        var failure = Assert.IsType<OmniItemsProviderErrorContext>(error);
+        await cut.InvokeAsync(failure.RetryAsync);
+        await cut.InvokeAsync(failure.RetryAsync);
+        Assert.Equal(2, calls);
+        Assert.Contains("empty-status", cut.Markup);
+        Assert.DoesNotContain("failed-status", cut.Markup);
+        Assert.DoesNotContain("waiting-status", cut.Markup);
+    }
 }

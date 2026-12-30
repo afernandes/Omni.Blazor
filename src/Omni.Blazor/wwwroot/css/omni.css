@@ -11070,7 +11070,7 @@ button.omni-upload-file-remove:hover {
   text-underline-offset: 0.12em;
 }
 
-.omni-choice-header {
+.omni-choice-header:not(:focus-within) {
   display: none;
 }
 

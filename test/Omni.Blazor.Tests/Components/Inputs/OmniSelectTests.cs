@@ -571,4 +571,65 @@ public class OmniSelectTests : TestContextBase
         Assert.Equal("2", cut.Find("[role=option]").GetAttribute("aria-setsize"));
         Assert.Contains("2-0", cut.Find("[role=option]").TextContent);
     }
+
+    [Fact]
+    public void TypeAhead_RankedAccentSL46_ActivatesBestMatchWithoutReordering()
+    {
+        var rows = new[] { "Café longo", "Chá", "Café" };
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.Items, rows)
+            .Add(c => c.SearchOptions, new OptionSearch<string>
+            {
+                Relevance = (item, term) => -item.Length,
+                HighlightMatches = true
+            }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        trigger.KeyDown("e");
+        Assert.Equal(rows, cut.FindAll("[role=option]").Select(row => row.TextContent.Trim()));
+        Assert.Equal("é", cut.Find(".omni-active mark").TextContent);
+        trigger.KeyDown("Enter");
+        Assert.Equal("Café", cut.Instance.Value);
+    }
+
+    [Fact]
+    public void TypeAhead_RemoteSL46_KeepsProviderPriority()
+    {
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["X", "ABC", "A"], 3)))
+            .Add(c => c.SearchOptions, new OptionSearch<string> { Relevance = (item, term) => -item.Length }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        trigger.KeyDown("a");
+        Assert.Equal("ABC", cut.Find(".omni-active").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task Retry_PreviousErrorSL47_CannotReloadNewSourceOrClosedPanel()
+    {
+        var calls = 0;
+        OmniItemsProviderErrorContext? error = null;
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) =>
+            {
+                calls++;
+                throw new InvalidOperationException();
+            })
+            .Add(c => c.ErrorTemplate, context => builder =>
+            {
+                error = context;
+                builder.AddContent(0, "failed");
+            }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        var previous = Assert.IsType<OmniItemsProviderErrorContext>(error);
+        cut.Render(p => p.Add(c => c.ProviderVersion, 2L));
+        Assert.Equal(2, calls);
+        await cut.InvokeAsync(previous.RetryAsync);
+        Assert.Equal(2, calls);
+        var current = Assert.IsType<OmniItemsProviderErrorContext>(error);
+        trigger.KeyDown("Escape");
+        await cut.InvokeAsync(current.RetryAsync);
+        Assert.Equal(2, calls);
+    }
 }

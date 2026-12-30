@@ -6,6 +6,18 @@ namespace Omni.Blazor.Components;
 
 public partial class OmniLookup<TItem, TValue> where TItem : class
 {
+    /// <summary>Optional keyboard search within loaded choices. Defaults to accent-insensitive prefix navigation. Local relevance chooses the active row without reordering options.</summary>
+    [Parameter] public OptionSearch<TItem>? SearchOptions { get; set; }
+
+    /// <summary>Content shown while the first page is loading.</summary>
+    [Parameter] public RenderFragment? LoadingTemplate { get; set; }
+
+    /// <summary>Content shown when no matching option or creation action is available.</summary>
+    [Parameter] public RenderFragment? EmptyTemplate { get; set; }
+
+    /// <summary>Content for a failed query. RetryAsync is scoped to this failure and the open panel.</summary>
+    [Parameter] public RenderFragment<OmniItemsProviderErrorContext>? ErrorTemplate { get; set; }
+
     private readonly IEqualityComparer<LookupOption<TItem, TValue>> _optionComparer;
     private long _sourceVersion;
     private bool _sourceInitialized;
@@ -119,6 +131,9 @@ public partial class OmniLookup<TItem, TValue> where TItem : class
 
     /// <summary>Text shown while the key is null.</summary>
     [Parameter] public string? Placeholder { get; set; }
+
+    private OptionSearch<LookupOption<TItem, TValue>>? ProjectedSearch =>
+        LookupOption<TItem, TValue>.ProjectSearch(SearchOptions);
 
     private RenderFragment<LookupOption<TItem, TValue>>? ProjectedItem =>
         ItemTemplate is { } itemTemplate ? option => itemTemplate(option.Item!) : null;

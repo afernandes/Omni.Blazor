@@ -217,4 +217,78 @@ public class SelectionProviderVolumeTests : TestContextBase
         Assert.Equal(rows[20], Assert.Single(cut.FindAll("[role=option]")).TextContent.Trim());
         Assert.Empty(cut.FindAll("mark, textarea, .omni-choice-header, .omni-choice-shortcuts, .omni-choice-create"));
     }
+
+    [Fact]
+    public void Input_SynchronousProviderSL43_SkipsTransientBusyRender()
+    {
+        var calls = 0;
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.ItemsProvider, (request, _) =>
+            {
+                calls++;
+                return ValueTask.FromResult(new OmniItemsPage<string>([request.Search!], 1));
+            }));
+        var input = cut.Find("input");
+        input.Input("warm");
+        var initial = cut.RenderCount;
+        input.Input("final");
+        var renders = cut.RenderCount - initial;
+        Xunit.TestContext.Current.TestOutputHelper!.WriteLine($"SL43 renders={renders} calls={calls}");
+        Assert.Equal(2, calls);
+        Assert.Equal("final", cut.Find("[role=option]").TextContent.Trim());
+        Assert.Equal("false", cut.Find("[role=listbox]").GetAttribute("aria-busy"));
+        Assert.Equal(1, renders);
+    }
+
+    [Fact]
+    public void KeyDown_RemoteWindowSL43_PreservesHeightAndSelectionWhileActiveRowMoves()
+    {
+        var rows = Enumerable.Range(0, 300).Select(n => $"Item {n}").ToArray();
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(rows, rows.Length)))
+            .Add(c => c.ProviderPageSize, rows.Length)
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.Value, rows[0])
+            .Add(c => c.LoadMoreOnScroll, true));
+        var input = cut.Find("input");
+        input.Input("Item");
+        Assert.Single(cut.FindAll("[role=option].omni-selected.omni-active"));
+        input.KeyDown("ArrowDown");
+        Assert.Equal(rows[1], cut.Find("[role=option].omni-active").TextContent.Trim());
+        Assert.Equal(rows[0], cut.Find("[role=option].omni-selected").TextContent.Trim());
+        Assert.All(cut.FindAll("[role=option]"), row =>
+        {
+            Assert.Contains("omni-autocomplete-option", row.ClassList);
+            Assert.Equal("height:36px", row.GetAttribute("style"));
+        });
+    }
+
+    [Fact]
+    public void TypeAhead_LargeLookupSL48_BindsBestKeyBeyondMountedWindow()
+    {
+        var rows = Enumerable.Range(0, 10000).Select(n => $"SKU {n:D5}").ToArray();
+        var scores = 0;
+        var cut = Render<OmniLookup<string, string>>(p => p
+            .Add(c => c.Items, rows)
+            .Add(c => c.ValueSelector, item => item[4..])
+            .Add(c => c.TextSelector, item => item)
+            .Add(c => c.SearchOptions, new OptionSearch<string>
+            {
+                Mode = OptionMatchMode.StartsWith,
+                Relevance = (item, term) =>
+                {
+                    scores++;
+                    return item == rows[^1] ? 1 : 0;
+                }
+            }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        trigger.KeyDown("s");
+        Assert.Equal(rows.Length, scores);
+        Assert.InRange(cut.FindAll("[role=option]").Count, 1, 38);
+        trigger.KeyDown("Enter");
+        Assert.Equal("09999", cut.Instance.Value);
+        Assert.Equal(rows[^1], cut.Find(".omni-select-value").TextContent.Trim());
+    }
 }

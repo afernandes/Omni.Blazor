@@ -4,6 +4,19 @@ namespace Omni.Blazor.Components;
 
 internal sealed record LookupOption<TItem, TValue>(TValue Key, TItem? Item) where TItem : class
 {
+    internal static OptionSearch<LookupOption<TItem, TValue>>? ProjectSearch(OptionSearch<TItem>? search) =>
+        search is null ? null : new()
+        {
+            Mode = search.Mode,
+            MatchCase = search.MatchCase,
+            MatchAccents = search.MatchAccents,
+            HighlightMatches = search.HighlightMatches,
+            Relevance = search.Relevance is { } score
+                ? (option, term) => option.Item is { } item ? score(item, term) : int.MinValue
+                : null,
+            Fields = search.Fields is { } fields ? option => option.Item is { } item ? fields(item) : [] : null
+        };
+
     internal static async ValueTask<OmniItemsPage<LookupOption<TItem, TValue>>> LoadOptionsAsync(
         OmniItemsProvider<TItem> provider, Func<TItem, LookupOption<TItem, TValue>> project,
         OmniItemsRequest request, CancellationToken token)

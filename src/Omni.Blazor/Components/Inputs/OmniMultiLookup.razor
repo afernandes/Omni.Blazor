@@ -13,6 +13,7 @@
                 MaxProviderItems="@MaxProviderItems" LoadMoreOnScroll="@LoadMoreOnScroll" VirtualizeProvider="@VirtualizeProvider"
                 ResolveItems="@(CascadePending || ResolveItems is null ? null : ResolveOptionsAsync)"
                 ResolveFailed="@ResolveFailed" ItemsProviderFailed="@ItemsProviderFailed" RetryPolicy="@RetryPolicy"
+                LoadingTemplate="@LoadingTemplate" EmptyTemplate="@EmptyTemplate" ErrorTemplate="@ErrorTemplate"
                 GroupSelector="@(GroupSelector is null ? null : GroupOf)"
                 ItemTemplate="@ProjectedItem" GroupHeaderTemplate="@GroupHeaderTemplate" ChipTemplate="@ProjectedKey"
                 TextSelector="Label" InputId="@InputId" Placeholder="@Placeholder"

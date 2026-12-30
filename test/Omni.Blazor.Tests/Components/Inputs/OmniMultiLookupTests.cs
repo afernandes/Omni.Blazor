@@ -133,4 +133,60 @@ public class OmniMultiLookupTests : TestContextBase
         cut.Render(p => p.Add(c => c.CascadeKey, (1, 2, 4)));
         Assert.Empty(cut.Instance.Value!);
     }
+
+    [Fact]
+    public void Input_RankedLabelsSL46_ProjectsScoresAndHighlightToItems()
+    {
+        var cut = Render<OmniMultiLookup<string, string>>(p => p
+            .Add(c => c.Items, new[] { "A:Café longo", "B:Café", "C:Chá" })
+            .Add(c => c.ValueSelector, item => item[..1])
+            .Add(c => c.TextSelector, item => item[2..])
+            .Add(c => c.Searchable, true)
+            .Add(c => c.SearchOptions, new OptionSearch<string>
+            {
+                HighlightMatches = true,
+                Relevance = (item, term) => -item.Length
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("input").Input("cafe");
+        var options = cut.FindAll("[role=option]");
+        Assert.Equal(2, options.Count);
+        Assert.Equal("Café", options[0].TextContent.Trim());
+        Assert.Equal(2, cut.FindAll("mark").Count);
+        options[0].Click();
+        Assert.Equal(["B"], cut.Instance.Value);
+    }
+
+    [Fact]
+    public async Task Open_CustomStatusSL47_ShowsLoadingFailureAndEmptyAfterSingleRetry()
+    {
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        OmniItemsProviderErrorContext? error = null;
+        var cut = Render<OmniMultiLookup<string, string>>(p => p
+            .Add(c => c.ValueSelector, item => item)
+            .Add(c => c.TextSelector, item => item)
+            .Add(c => c.ItemsProvider, (_, _) => ++calls == 1
+                ? new ValueTask<OmniItemsPage<string>>(pending.Task)
+                : ValueTask.FromResult(new OmniItemsPage<string>([], 0)))
+            .Add(c => c.LoadingTemplate, builder => builder.AddContent(0, "waiting-status"))
+            .Add(c => c.EmptyTemplate, builder => builder.AddContent(0, "empty-status"))
+            .Add(c => c.ErrorTemplate, context => builder =>
+            {
+                error = context;
+                builder.AddContent(0, "failed-status");
+            }));
+        var opening = cut.Find(".omni-multiselect-trigger").ClickAsync(new());
+        cut.WaitForAssertion(() => Assert.Contains("waiting-status", cut.Markup));
+        pending.SetException(new InvalidOperationException());
+        await opening;
+        Assert.Contains("failed-status", cut.Markup);
+        var failure = Assert.IsType<OmniItemsProviderErrorContext>(error);
+        await cut.InvokeAsync(failure.RetryAsync);
+        await cut.InvokeAsync(failure.RetryAsync);
+        Assert.Equal(2, calls);
+        Assert.Contains("empty-status", cut.Markup);
+        Assert.DoesNotContain("failed-status", cut.Markup);
+        Assert.DoesNotContain("waiting-status", cut.Markup);
+    }
 }

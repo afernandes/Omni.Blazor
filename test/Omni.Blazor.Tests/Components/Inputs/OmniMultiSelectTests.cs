@@ -754,4 +754,84 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Equal(codes, cut.Instance.Value);
         Assert.Empty(cut.FindAll("[role=alert]"));
     }
+
+    [Theory]
+    [InlineData("source")]
+    [InlineData("value")]
+    [InlineData("edit")]
+    public async Task Paste_ConflictingEditSL44_CancelsAndRejectsStaleKeys(string change)
+    {
+        var pending = new TaskCompletionSource<IReadOnlyDictionary<string, string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "A", "B" })
+            .Add(c => c.AllowPaste, true)
+            .Add(c => c.ResolvePastedItems, (_, token) =>
+            {
+                started.TrySetResult(token);
+                return new(pending.Task);
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("textarea").Input("B");
+        var applying = cut.Find(".omni-choice-apply").ClickAsync(new());
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        switch (change)
+        {
+            case "source":
+                cut.Render(p => p.Add(c => c.Items, new[] { "C" }));
+                break;
+            case "value":
+                cut.Render(p => p.Add(c => c.Value, new[] { "A" }));
+                break;
+            default:
+                cut.FindAll("[role=option]")[0].Click();
+                break;
+        }
+        pending.SetResult(new Dictionary<string, string> { ["B"] = "B" });
+        await applying;
+        Assert.True(token.IsCancellationRequested);
+        if (change == "source") Assert.Empty(cut.Instance.Value ?? []);
+        else Assert.Equal(["A"], cut.Instance.Value);
+    }
+
+    [Fact]
+    public async Task Click_OverlappingEditsSL44_OnlyLatestEditPublishesRecents()
+    {
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var history = new List<string>();
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "A", "B" })
+            .Add(c => c.ValueChanged, async (IEnumerable<string>? keys) =>
+            {
+                if (keys?.Count() == 1)
+                {
+                    started.TrySetResult();
+                    await pending.Task;
+                }
+            })
+            .Add(c => c.RecentValuesChanged, keys => history.AddRange(keys)));
+        cut.Find(".omni-multiselect-trigger").Click();
+        var first = cut.FindAll("[role=option]")[0].ClickAsync(new());
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await cut.FindAll("[role=option]")[1].ClickAsync(new());
+        pending.SetResult();
+        await first;
+        Assert.Equal(["A", "B"], cut.Instance.Value);
+        Assert.Equal(["B"], history);
+    }
+
+    [Theory]
+    [InlineData("aria-label", "Categories")]
+    [InlineData("aria-labelledby", "external-label")]
+    public void Open_ChoiceDialogSL45_InheritsFieldName(string attribute, string label)
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .AddUnmatched(attribute, label)
+            .Add(c => c.AdaptivePanel, true));
+        cut.Find(".omni-multiselect-trigger").Click();
+        var dialog = cut.Find("[role=dialog]");
+        Assert.Equal(label, dialog.GetAttribute(attribute));
+        Assert.False(dialog.HasAttribute(attribute == "aria-label" ? "aria-labelledby" : "aria-label"));
+    }
 }

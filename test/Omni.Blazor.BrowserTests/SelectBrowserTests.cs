@@ -467,4 +467,37 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await create.ClickAsync();
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Mel, Gengibre");
     }
+
+    [Fact]
+    public async Task Resize_FocusedSheetSL45_PreservesKeyboardPathAndDraft()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 720);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("choice-tools");
+        var trigger = demo.GetByRole(AriaRole.Combobox);
+        await trigger.FocusAsync();
+        await trigger.PressAsync("ArrowDown");
+        var search = demo.Locator(".omni-multiselect-search input");
+        await Assertions.Expect(search).ToBeFocusedAsync();
+        await Assertions.Expect(demo.GetByRole(AriaRole.Dialog)).ToHaveAccessibleNameAsync("Produtos em lote");
+        await search.FillAsync("cafe");
+        await Assertions.Expect(demo.Locator("mark")).ToHaveCountAsync(2);
+        await search.PressAsync("Shift+Tab");
+        var close = demo.Locator(".omni-choice-header button");
+        await Assertions.Expect(close).ToBeFocusedAsync();
+        await page.SetViewportSizeAsync(1024, 720);
+        await Assertions.Expect(demo.Locator("[data-sheet-width]")).ToHaveCountAsync(0);
+        await Assertions.Expect(close).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Tab");
+        await Assertions.Expect(search).ToBeFocusedAsync();
+        await Assertions.Expect(close).ToBeHiddenAsync();
+        await Assertions.Expect(search).ToHaveValueAsync("cafe");
+        await page.SetViewportSizeAsync(360, 640);
+        await Assertions.Expect(close).ToBeVisibleAsync();
+        await search.PressAsync("Escape");
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+        await Assertions.Expect(demo.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
 }

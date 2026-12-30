@@ -26,6 +26,15 @@ public partial class OmniAutoComplete<TItem>
 
     protected override bool IsSameValue(TItem? current, TItem? next) => Comparer.Equals(current, next);
 
+    /// <summary>Content shown while the first page is loading.</summary>
+    [Parameter] public RenderFragment? LoadingTemplate { get; set; }
+
+    /// <summary>Content shown when no matching option or creation action is available.</summary>
+    [Parameter] public RenderFragment? EmptyTemplate { get; set; }
+
+    /// <summary>Content for a failed query. RetryAsync is scoped to this failure and the open panel.</summary>
+    [Parameter] public RenderFragment<OmniItemsProviderErrorContext>? ErrorTemplate { get; set; }
+
     private readonly string _id = $"ac-{Guid.NewGuid():N}";
     private readonly ItemsProviderCoordinator<TItem> _providerCoordinator = new();
     private readonly ParameterState<TItem?> _valueState;
@@ -195,8 +204,10 @@ public partial class OmniAutoComplete<TItem>
         .AddClass(Class)
         .Build();
 
+    private const string OptionClass = "omni-autocomplete-option";
+
     private static string AutoOptionCss(bool active, bool selected) =>
-        CssBuilder.Default("omni-autocomplete-option")
+        !active && !selected ? OptionClass : CssBuilder.Default(OptionClass)
             .AddClass("omni-active", active)
             .AddClass("omni-selected", selected)
             .Build();
@@ -256,7 +267,19 @@ public partial class OmniAutoComplete<TItem>
             ? Task.CompletedTask
             : LoadProviderPageAsync(append: true, applyDebounce: false);
 
-    private Task RetryProviderAsync() => LoadProviderPageAsync(append: false, applyDebounce: false);
+    private OmniItemsProviderErrorContext ErrorContext(Exception error)
+    {
+        var version = _providerVersion;
+        return new(error, () => IsDisposed ? Task.CompletedTask : InvokeAsync(() =>
+            version == _providerVersion && ReferenceEquals(error, _providerError)
+                ? RetryProviderAsync()
+                : Task.CompletedTask));
+    }
+
+    private Task RetryProviderAsync() =>
+        !_open || _loading || _providerError is null || IsDisposed || Disabled || ReadOnly
+            ? Task.CompletedTask
+            : LoadProviderPageAsync(append: false, applyDebounce: false);
 
     private async Task LoadProviderPageAsync(bool append, bool applyDebounce, bool advance = false)
     {

@@ -2,6 +2,7 @@ namespace Omni.Blazor.Components;
 
 internal static class OptionWindow
 {
+    internal static readonly string RowStyle = $"height:{RowHeight}px";
     internal const int Threshold = 200;
     internal const int RowHeight = 36;
     internal const int MaxRows = 38; // 32 visible rows plus three overscan rows per side.

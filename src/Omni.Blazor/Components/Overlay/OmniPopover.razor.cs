@@ -10,6 +10,16 @@ namespace Omni.Blazor.Components;
 public partial class OmniPopover
 {
     internal bool IsPanelOpen => _open;
+    /// <summary>Accessible name for the dialog when the trigger has no usable text.</summary>
+    [Parameter] public string? PanelAriaLabel { get; set; }
+
+    /// <summary>IDs naming the dialog. Takes precedence over PanelAriaLabel and the trigger.</summary>
+    [Parameter] public string? PanelLabelledBy { get; set; }
+
+    private string? EffectiveLabelledBy => !string.IsNullOrWhiteSpace(PanelLabelledBy)
+        ? PanelLabelledBy
+        : string.IsNullOrWhiteSpace(PanelAriaLabel) ? _id + "-trigger" : null;
+
     internal string PanelId => $"{_id}-panel";
 
     private bool _closingFromKeyboard;

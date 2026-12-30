@@ -17,10 +17,10 @@ public sealed record OptionSearch<TItem>
     /// <summary>Require matching letter case.</summary>
     public bool MatchCase { get; init; }
 
-    /// <summary>Emphasize matching display text in standard AutoComplete and MultiSelect rows.</summary>
+    /// <summary>Emphasize matching display text in standard rows, including the active keyboard match in a single-choice list.</summary>
     public bool HighlightMatches { get; init; }
 
-    /// <summary>Higher scores come first for local suggestions and multiple choices. Ties keep source order.</summary>
+    /// <summary>Higher scores take priority for local suggestions and keyboard matches. Ties keep source order.</summary>
     public Func<TItem, string, int>? Relevance { get; init; }
 
     internal IEnumerable<TItem> Filter(IEnumerable<TItem> items, string term, CompareInfo culture, Func<TItem, string> label)
@@ -29,6 +29,7 @@ public sealed record OptionSearch<TItem>
         return Relevance is null ? matches : matches.OrderByDescending(item => Relevance(item, term));
     }
 
+    internal static OptionSearch<TItem> Prefix { get; } = new() { Mode = OptionMatchMode.StartsWith };
     internal static OptionSearch<TItem> Default { get; } = new();
 
     internal bool Matches(TItem item, string term, CompareInfo culture, Func<TItem, string> label)
