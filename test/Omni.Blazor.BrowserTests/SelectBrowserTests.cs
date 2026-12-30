@@ -542,4 +542,47 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(trigger).ToBeFocusedAsync();
         await Assertions.Expect(grid).ToBeVisibleAsync();
     }
+
+    [Theory]
+    [InlineData(".omni-select-trigger")]
+    [InlineData(".omni-autocomplete-input")]
+    public async Task Navigate_RtlChoicesSL53_AlignsActiveOptionAndPreservesForcedColorFocus(string selector)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 390, height: 660);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.GetByTestId("select-interactive").WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        await page.EvaluateAsync("() => document.documentElement.dir = 'rtl'");
+        var trigger = page.Locator($".omni-section-demo {selector}").First;
+        await trigger.ClickAsync();
+        await trigger.PressAsync("ArrowDown");
+        var active = page.Locator("[role=option].omni-active:visible").First;
+        await Assertions.Expect(active).ToBeVisibleAsync();
+        foreach (var theme in new[] { "light", "dark" })
+        {
+            foreach (var density in new[] { "compact", "comfortable", "spacious" })
+            {
+                await page.EvaluateAsync("values => Object.assign(document.documentElement.dataset, values)",
+                    new { theme, density });
+                await Assertions.Expect(active).ToBeInViewportAsync();
+                Assert.True(await active.EvaluateAsync<bool>("""
+                    e => {
+                        const css = getComputedStyle(e);
+                        const box = e.getBoundingClientRect();
+                        return css.direction === 'rtl' && ['start', 'right'].includes(css.textAlign)
+                            && box.left >= -1 && box.right <= innerWidth + 1;
+                    }
+                    """));
+            }
+        }
+        await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+        if (await page.EvaluateAsync<bool>("() => matchMedia('(forced-colors: active)').matches"))
+        {
+            await Assertions.Expect(active).ToHaveCSSAsync("outline-style", "solid");
+            await Assertions.Expect(active).ToHaveCSSAsync("outline-width", "2px");
+        }
+        await trigger.PressAsync("Escape");
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+    }
 }
