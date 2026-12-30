@@ -23,6 +23,24 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             return [above, hit() === tip];
             """);
 
+    [Fact]
+    public Task Escape_PortalInsideModalOV02_DismissesOnlyMenu() =>
+        VerifyAsync("""
+            invoke('setupOverlay', ['ov-modal', dialog, { dotnet, method: 'parent' }]);
+            invoke('registerClickOutside', ['owner', '#owner', dotnet, 'outside']);
+            invoke('registerEsc', ['owner', dotnet, 'owner']);
+            open();
+            await frame();
+            const focused = document.activeElement === item;
+            item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true }));
+            item.click();
+            await new Promise(resolve => setTimeout(resolve, 0));
+            item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+            const escaped = calls.join() === 'OnEsc';
+            document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            return [focused, escaped && calls.join() === 'OnEsc,OnClickOutside'];
+            """);
+
     private async Task VerifyAsync(string scenario)
     {
         await using var context = await fixture.CreateContextAsync(width: 800, height: 600);

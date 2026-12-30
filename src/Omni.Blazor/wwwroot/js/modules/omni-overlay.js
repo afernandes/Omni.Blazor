@@ -23,9 +23,10 @@ ns.viewportHeight = function () {
   const outsideRegistry = new Map();
   document.addEventListener('click', function (e) {
     const pending = [];
+    const portal = menuAt(e.target);
     outsideRegistry.forEach(function (entry, key) {
       const target = entry.selector ? document.querySelector(entry.selector) : entry.el;
-      if (target && !target.contains(e.target)) {
+      if (target && !target.contains(e.target) && !target.contains(portal?.owner ?? null)) {
         pending.push({ key: key, entry: entry });
       }
     });
@@ -101,7 +102,7 @@ ns.viewportHeight = function () {
   // The dialog's capture listener must not dismiss the parent while a
   // registered popup owns the focused control. Pick the innermost owner.
   document.addEventListener('keydown', function (event) {
-    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size || optionOwnsEscape(event)) return;
+    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size || optionOwnsEscape(event) || menuAt(event.target)) return;
     const top = Array.from(overlayStack.values()).at(-1)?.el;
     let selected = null;
     let owner = null;
@@ -666,6 +667,15 @@ ns.viewportHeight = function () {
     menuBindings.delete(root);
   };
 
+  // The portal lives outside its owner in the DOM. Only the overlay containing
+  // the original trigger may delegate focus and keyboard handling to this menu.
+  function menuAt(target) {
+    for (const entry of contextMenuRegistry.values()) {
+      if (entry.root.contains(target)) return entry;
+    }
+    return null;
+  }
+
   function contextMenuOpener(entry) {
     if (entry.opener && entry.opener.isConnected) return entry.opener;
     if (!entry.key) return null;
@@ -704,6 +714,7 @@ ns.viewportHeight = function () {
     // Capture the actual trigger before closing removes its aria-controls attribute.
     const trigger = anchored ? contextMenuOpener({ key }) : null;
     const opener = trigger || (anchored && active && active !== document.body && !root.contains(active) ? active : null);
+    const owner = opener ?? document.elementFromPoint(x, y);
     if (opener) opener.setAttribute('aria-expanded', 'true');
     root.style.visibility = 'hidden';
     root.style.display = 'block';
@@ -746,13 +757,15 @@ ns.viewportHeight = function () {
       const args = revision === undefined ? [method] : ['OnDismiss', Number(revision), method === 'OnEsc'];
       dotnet.invokeMethodAsync(...args).catch(() => {});
     };
-    const entry = { key, root, opener, maxHeight, overflowY, promoted, inset, margin: originalMargin,
+    const entry = { key, root, opener, owner, maxHeight, overflowY, promoted, inset, margin: originalMargin,
       onPointerDown: null, onKeyDown: null, focusTimers: [] };
     const onPointerDown = function (event) {
+      if (!root.contains(event.target)) entry.focusTimers.forEach(clearTimeout);
       const currentOpener = contextMenuOpener(entry);
       if (!root.contains(event.target) && (!currentOpener || !currentOpener.contains(event.target))) invoke('OnClickOutside');
     };
     const onKeyDown = function (event) {
+      if (event.isComposing || event.defaultPrevented) return;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         event.stopPropagation();
@@ -767,6 +780,7 @@ ns.viewportHeight = function () {
         if (anchored) entry.opener = contextMenuOpener({ key }) || entry.opener;
         invoke('OnEsc');
       } else if (event.key === 'Tab') {
+        entry.focusTimers.forEach(clearTimeout);
         invoke('OnTab');
       }
     };
@@ -1343,6 +1357,7 @@ ns.viewportHeight = function () {
     // Combine into one keydown handler on document.
     function keyHandler(e) {
       if (e.isComposing || !isTopmost() || e.defaultPrevented) return;
+      if (el.contains(menuAt(e.target)?.owner ?? null)) return;
       if (standardSheet()) {
         if (el.contains(e.target)) escKey(e);
         return;
@@ -1356,7 +1371,7 @@ ns.viewportHeight = function () {
     // ficam "frozen" focus-wise, focus trap é exclusivo do topo.
     function focusHandler(e) {
       if (!isTopmost() || standardSheet()) return;
-      if (!el.contains(e.target)) {
+      if (!el.contains(e.target) && !el.contains(menuAt(e.target)?.owner ?? null)) {
         const items = focusableWithin(el);
         const target = items[0] || el;
         try { target.focus({ preventScroll: true }); } catch {}
