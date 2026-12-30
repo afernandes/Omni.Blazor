@@ -45,4 +45,62 @@ public class OmniTreeSelectTests : TestContextBase
         cut.Find(".omni-tree-check").Click();
         Assert.Equal([2], cut.Instance.Value);
     }
+
+    [Fact]
+    public void Check_UnloadedBranchSL34_UsesCompleteKeysBeforeExpansion()
+    {
+        var calls = 0;
+        var cut = Render<OmniTreeSelect<int>>(p => p
+            .Add(c => c.Data, new[] { 1 })
+            .Add(c => c.HasChildren, n => n == 1)
+            .Add(c => c.DescendantKeys, n => n == 1 ? [2, 3] : [])
+            .Add(c => c.ChildrenProvider, (_, _) =>
+            {
+                calls++;
+                return ValueTask.FromResult<IReadOnlyList<int>>([2, 3]);
+            }));
+        cut.Find(".omni-tree-check").Click();
+        Assert.Equal([1, 2, 3], cut.Instance.Value!.Order());
+        Assert.Equal(0, calls);
+        cut.Find(".omni-tree-toggle").Click();
+        Assert.Equal(3, cut.FindAll("[aria-checked=true]").Count);
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task Expand_SupersededSourceSL34_IgnoresLateChildren()
+    {
+        var pending = new TaskCompletionSource<IReadOnlyList<int>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken cancellation = default;
+        var cut = Render<OmniTreeSelect<int>>(p => p
+            .Add(c => c.Data, new[] { 1 })
+            .Add(c => c.HasChildren, n => n == 1)
+            .Add(c => c.ChildrenProvider, (_, token) =>
+            {
+                cancellation = token;
+                return new(pending.Task);
+            }));
+        var opening = cut.Find(".omni-tree-toggle").ClickAsync(new());
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=status]")));
+        cut.Render(p => p.Add(c => c.ProviderVersion, 1L));
+        pending.SetResult([2]);
+        await opening;
+        Assert.True(cancellation.IsCancellationRequested);
+        Assert.Single(cut.FindAll("[role=treeitem]"));
+    }
+
+    [Fact]
+    public void Search_PathSL34_ExpandsAncestorsAndRestoresLeaf()
+    {
+        var cut = Render<OmniTreeSelect<int>>(p => p
+            .Add(c => c.Data, new[] { 1 })
+            .Add(c => c.SearchPaths, new IReadOnlyList<int>[] { new[] { 1, 2, 3 } })
+            .Add(c => c.HasChildren, n => n < 3)
+            .Add(c => c.LeafOnly, true)
+            .Add(c => c.Value, new[] { 3 })
+            .Add(c => c.ChildrenProvider, (_, _) => throw new InvalidOperationException()));
+        Assert.Equal(3, cut.FindAll("[role=treeitem]").Count);
+        Assert.Equal(2, cut.FindAll(".omni-tree-check[disabled]").Count);
+        Assert.Single(cut.FindAll("[aria-checked=true]"));
+    }
 }

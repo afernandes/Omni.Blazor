@@ -351,4 +351,20 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(tree.GetByRole(AriaRole.Checkbox).First).ToHaveAttributeAsync("aria-checked", "mixed");
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Locais selecionados 1");
     }
+
+    [Fact]
+    public async Task Search_LazyCitiesSL34_ExpandsPathAndSelectsLeaf()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 360, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("lazy-cities");
+        await demo.GetByLabel("Pesquisar cidade").FillAsync("Curit");
+        await demo.GetByRole(AriaRole.Button, new() { Name = "Cidades por região" }).ClickAsync();
+        var tree = demo.GetByRole(AriaRole.Tree);
+        await Assertions.Expect(tree.GetByRole(AriaRole.Treeitem)).ToHaveCountAsync(2);
+        await tree.GetByRole(AriaRole.Checkbox, new() { Name = "Curitiba" }).ClickAsync();
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Curitiba");
+    }
 }

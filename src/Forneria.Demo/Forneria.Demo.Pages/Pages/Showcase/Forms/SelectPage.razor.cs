@@ -176,4 +176,27 @@ public partial class SelectPage
         return ValueTask.FromResult(new OmniItemsPage<string>(
             points.Skip(request.Skip).Take(request.Take).ToArray(), points.Length));
     }
+
+    private static readonly string[] Regions = ["Sul", "Sudeste", "Nordeste"];
+    private IEnumerable<string>? selectedCities;
+    private string? cityTerm;
+    private IReadOnlyList<IReadOnlyList<string>>? cityPaths;
+
+    private static bool IsRegion(string name) => Regions.Contains(name);
+
+    private ValueTask<IReadOnlyList<string>> LoadCitiesAsync(string name, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        return ValueTask.FromResult<IReadOnlyList<string>>(
+            cidadesTodas.Where(city => Region(city.Uf) == name).Select(city => city.Nome).ToArray());
+    }
+
+    private void SearchCities(string? term)
+    {
+        cityTerm = term;
+        cityPaths = string.IsNullOrWhiteSpace(term) ? null : cidadesTodas
+            .Where(city => city.Nome.Contains(term.Trim(), StringComparison.CurrentCultureIgnoreCase))
+            .Select(city => (IReadOnlyList<string>)[Region(city.Uf), city.Nome])
+            .ToArray();
+    }
 }
