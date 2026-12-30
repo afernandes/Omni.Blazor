@@ -1496,7 +1496,12 @@ ns.viewportHeight = function () {
     // previous modal immediately pulls focus back to itself.
     const releaseViewport = watchDialogViewport(el);
     overlayStack.set(id, { el, prevFocus: standardSheet() ? null : prevFocus, keyHandler, focusHandler, releaseViewport });
-    const initial = standardSheet() ? null : preferredAutofocus(el);
+    // With server interop the user can already be editing a later field.
+    // Do not redirect that input or replace an existing selection.
+    const active = document.activeElement;
+    const editing = active && el.contains(active) && active.matches('input, textarea, select, [contenteditable]') &&
+      availableForFocus(active);
+    const initial = standardSheet() || editing ? null : preferredAutofocus(el);
     try { initial?.focus({ preventScroll: true }); } catch {}
     // If we focused an <input>, position caret at end (better UX than select-all).
     try {

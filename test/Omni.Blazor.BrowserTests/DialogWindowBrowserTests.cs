@@ -128,6 +128,33 @@ public sealed class DialogWindowBrowserTests(BrowserFixture fixture)
         Assert.Equal(new[] { 100, 0, 0 }, result);
     }
 
+    [Fact]
+    public async Task SetupOverlay_LateActivationOV17_PreservesEditingFocusAndSelection()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var preserved = await page.EvaluateAsync<bool>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const modal = document.body.appendChild(document.createElement('section'));
+                modal.innerHTML = '<input><input value="draft">';
+                const field = modal.lastElementChild;
+                field.focus();
+                field.setSelectionRange(1, 3);
+                try {
+                    invoke('setupOverlay', ['late-edit', modal, false]);
+                    return document.activeElement === field && field.selectionStart === 1 && field.selectionEnd === 3;
+                } finally {
+                    invoke('teardownOverlay', ['late-edit']);
+                    modal.remove();
+                }
+            }
+            """);
+        Assert.True(preserved);
+    }
+
     private async Task<IPage> OpenAsync(IBrowserContext context)
     {
         var page = await context.NewPageAsync();
