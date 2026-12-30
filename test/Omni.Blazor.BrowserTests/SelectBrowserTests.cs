@@ -400,4 +400,68 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(tree).ToHaveCountAsync(0);
     }
+
+    [Theory]
+    [InlineData(360)]
+    [InlineData(1280)]
+    public async Task Open_AdaptiveChoicesSL41_KeepsBatchActionsReachable(int width)
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: width == 360, width: width, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("choice-tools");
+        var trigger = demo.GetByRole(AriaRole.Combobox);
+        if (width == 360)
+            await trigger.TapAsync();
+        else
+            await trigger.ClickAsync();
+
+        var panel = demo.GetByRole(AriaRole.Dialog);
+        var close = demo.Locator(".omni-choice-header button");
+        await Assertions.Expect(panel).ToBeVisibleAsync();
+        if (width == 360)
+        {
+            await Assertions.Expect(close).ToBeVisibleAsync();
+            await page.WaitForFunctionAsync("""
+                () => {
+                    const box = document.querySelector('[data-testid="choice-tools"] [role="dialog"]').getBoundingClientRect();
+                    return box.left >= -1 && box.right <= innerWidth + 1 && box.width >= 320 && Math.abs(innerHeight - box.bottom) < 3;
+                }
+                """);
+        }
+        else
+            await Assertions.Expect(close).ToBeHiddenAsync();
+
+        await demo.Locator("textarea").FillAsync("CAF\nCHA");
+        await demo.Locator(".omni-choice-apply").ClickAsync();
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Café, Chá");
+        if (width == 360)
+            await close.TapAsync();
+        else
+            await demo.Locator("textarea").PressAsync("Escape");
+        await Assertions.Expect(panel).ToBeHiddenAsync();
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public async Task Search_ChoiceToolsSL42_HighlightsAndCreatesOnlyOnRequest()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var demo = page.GetByTestId("choice-tools");
+        await demo.GetByRole(AriaRole.Combobox).ClickAsync();
+        await demo.Locator(".omni-choice-shortcuts button").ClickAsync();
+        var search = demo.Locator(".omni-multiselect-search input");
+        await search.FillAsync("cafe");
+        await Assertions.Expect(demo.Locator("mark")).ToHaveCountAsync(2);
+        await search.FillAsync("Gengibre");
+        var create = demo.Locator(".omni-choice-create");
+        await Assertions.Expect(create).ToBeVisibleAsync();
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Mel");
+        await create.ClickAsync();
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Mel, Gengibre");
+    }
 }

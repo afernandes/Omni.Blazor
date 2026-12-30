@@ -199,4 +199,29 @@ public partial class SelectPage
             .Select(city => (IReadOnlyList<string>)[Region(city.Uf), city.Nome])
             .ToArray();
     }
+
+    private readonly List<string> batchOptions = ["Café", "Chá", "Mel", "Café torrado"];
+    private static readonly string[] batchFavorites = ["Mel"];
+    private IReadOnlyList<string> batchRecent = [];
+    private IEnumerable<string>? batchSelected;
+    private static readonly OptionSearch<string> BatchSearch = new()
+    {
+        HighlightMatches = true,
+        Relevance = (item, term) => -item.Length
+    };
+
+    private static string BatchCode(string item) => item switch
+    {
+        "Café" => "CAF",
+        "Chá" => "CHA",
+        "Mel" => "MEL",
+        _ => item
+    };
+
+    private ValueTask<string> CreateBatchItemAsync(string term, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        batchOptions.Add(term);
+        return ValueTask.FromResult(term);
+    }
 }

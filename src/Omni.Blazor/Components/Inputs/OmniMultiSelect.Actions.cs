@@ -181,7 +181,7 @@ public partial class OmniMultiSelect<TValue>
 
     private IEnumerable<(string Title, TValue Item)> Shortcuts()
     {
-        if (!CanEditChoices || Query is not null || (FavoriteValues is null && RecentValues is null))
+        if (!CanEditChoices || Query is not null)
             yield break;
 
         var selected = new HashSet<TValue>(Value ?? [], Comparer);

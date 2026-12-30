@@ -251,6 +251,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     /// <summary>Use compact chip styling without shrinking the remove action.</summary>
     [Parameter] public bool CompactChips { get; set; }
 
+    /// <summary>Use a bottom panel on narrow screens with a visible close action and safe-area padding.</summary>
+    [Parameter] public bool AdaptivePanel { get; set; }
+
     private string RootCss => CssBuilder.Default("omni-multiselect")
         .AddClass("omni-multiselect-disabled", Disabled)
         .AddClass("omni-multiselect-compact", CompactChips)

@@ -168,6 +168,20 @@
                 </div>
             </OmniForm>
         </ShowcaseSection>
+        <ShowcaseSection Title="SELEÇÃO EM LOTE"
+                         Description="Cole CAF, CHA ou MEL para incluir produtos de uma vez. Pesquise cafe para destacar correspondências ou crie um produto novo nesta sessão."
+                         Code="@(@"<OmniMultiSelect TValue=""string"" Items=""batchOptions"" AllowPaste PasteKey=""BatchCode""
+                 Searchable AdaptivePanel CreateItem=""CreateBatchItemAsync"" FavoriteValues=""batchFavorites""
+                 @bind-RecentValues=""batchRecent"" SearchOptions=""BatchSearch"" @bind-Value=""batchSelected"" />")">
+            <OmniStack Gap="12" data-testid="choice-tools">
+                <OmniMultiSelect TValue="string" Items="batchOptions" AllowPaste PasteKey="BatchCode" Searchable AdaptivePanel
+                                 CreateItem="CreateBatchItemAsync" FavoriteValues="batchFavorites" @bind-RecentValues="batchRecent"
+                                 SearchOptions="BatchSearch" aria-label="Produtos em lote" Placeholder="Selecionar produtos"
+                                 @bind-Value="batchSelected" />
+                <output aria-live="polite">@string.Join(", ", batchSelected ?? [])</output>
+            </OmniStack>
+        </ShowcaseSection>
+
         <ShowcaseSection Title="SELEÇÃO HIERÁRQUICA"
                          Description="Marque Sul para incluir a região e seus dois estados. Use as setas para navegar e Espaço para alternar a seleção."
                          Code="@(@"<OmniTreeSelect TValue=""string"" @bind-Value=""locations"" aria-label=""Locais"">

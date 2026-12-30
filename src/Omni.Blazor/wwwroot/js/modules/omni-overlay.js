@@ -789,6 +789,8 @@ ns.viewportHeight = function () {
     popoverRegistry.set(wrap, true);
     if (!popoverListenerAttached) {
       window.addEventListener('resize', popoverOnResize, { passive: true });
+      window.visualViewport?.addEventListener('resize', popoverOnResize, { passive: true });
+      window.visualViewport?.addEventListener('scroll', popoverOnResize, { passive: true });
       window.addEventListener('scroll', popoverOnResize, { passive: true, capture: true });
       popoverListenerAttached = true;
     }
@@ -799,6 +801,8 @@ ns.viewportHeight = function () {
     popoverRegistry.delete(wrap);
     if (popoverRegistry.size === 0 && popoverListenerAttached) {
       window.removeEventListener('resize', popoverOnResize);
+      window.visualViewport?.removeEventListener('resize', popoverOnResize);
+      window.visualViewport?.removeEventListener('scroll', popoverOnResize);
       window.removeEventListener('scroll', popoverOnResize, { capture: true });
       popoverListenerAttached = false;
       if (popoverResizeTimer) { clearTimeout(popoverResizeTimer); popoverResizeTimer = null; }
@@ -857,6 +861,26 @@ ns.viewportHeight = function () {
       pop.style.position = 'fixed';
       pop.style.transform = 'none';
       if (!floatingPopoverIsOpen(pop)) pop.showPopover();
+      if (wrap.parentElement.dataset.omniTopLayer === 'choices') {
+        if (window.matchMedia('(max-width: 600px)').matches) {
+          const view = window.visualViewport;
+          const width = view?.width ?? document.documentElement.clientWidth;
+          const height = view?.height ?? window.innerHeight;
+          if (!pop.hasAttribute('data-sheet-width')) pop.dataset.sheetWidth = pop.style.width;
+          Object.assign(pop.style, {
+            inset: 'auto', margin: '0', overflow: 'auto',
+            left: (view?.offsetLeft ?? 0) + 'px',
+            bottom: Math.max(0, window.innerHeight - height - (view?.offsetTop ?? 0)) + 'px',
+            maxHeight: Math.floor(height * 0.9) + 'px',
+            width: width + 'px', maxWidth: width + 'px'
+          });
+          return;
+        }
+        if (pop.hasAttribute('data-sheet-width')) {
+          pop.style.width = pop.dataset.sheetWidth;
+          delete pop.dataset.sheetWidth;
+        }
+      }
       positionFloatingPopover({ anchor: wrap, floating: pop, gap: 4 });
       pop.dataset.tvsPosInit = 'floating';
       return;
