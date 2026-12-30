@@ -855,6 +855,10 @@ ns.mountChoiceKeys = function (root) {
     if (!awaitingFocus) return;
     const next = root.querySelector('.omni-multiselect-search input, [role="listbox"], [role="alert"] button');
     if (!next) return;
+    // The panel can arrive before its top-layer registration on Blazor Server.
+    // Keep the keyboard request pending until the popover attribute mutation.
+    if (root.hasAttribute('data-omni-top-layer') && CSS.supports('selector(:popover-open)') &&
+        !next.closest(':popover-open')) return;
     awaitingFocus = false;
     if (document.activeElement === trigger()) next.focus({ preventScroll: true });
   }
@@ -901,7 +905,7 @@ ns.mountChoiceKeys = function (root) {
   const observer = new MutationObserver(syncFocus);
   observer.observe(root, list
     ? { childList: true, attributes: true, attributeFilter: ['aria-activedescendant', 'aria-disabled', 'aria-readonly', 'data-virtual-active'] }
-    : { childList: true, subtree: true });
+    : { childList: true, subtree: true, attributes: true, attributeFilter: ['popover'] });
   root.addEventListener('keydown', onKey);
   if (list) root.addEventListener('scroll', requestNextPage, { passive: true });
   if (list || awaitingFocus) syncFocus();

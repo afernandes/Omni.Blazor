@@ -10961,6 +10961,11 @@ button.omni-upload-file-remove:hover {
   width: 100%;
 }
 
+@supports selector(:popover-open) {
+  .omni-multiselect[data-omni-top-layer] > .omni-popover-wrap > .omni-popover:not([popover]) {
+    display: none;
+  }
+}
 .omni-listbox[aria-invalid=true],
 .omni-multiselect-trigger[aria-invalid=true] {
   border-color: var(--omni-danger);

@@ -613,8 +613,10 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
                     let frames = 0;
                     for (let i = 0; i < 5; i++) {
                         await new Promise(requestAnimationFrame);
-                        const css = getComputedStyle(pending.querySelector('.omni-choice-shortcuts button'));
-                        if (css.visibility === 'visible' && css.pointerEvents !== 'none') frames++;
+                        const shortcut = pending.querySelector('.omni-choice-shortcuts button');
+                        const css = getComputedStyle(shortcut);
+                        if (shortcut.getClientRects().length && css.visibility === 'visible' && css.pointerEvents !== 'none')
+                            frames++;
                     }
                     return frames;
                 } finally { pending.remove(); }
@@ -635,18 +637,31 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var grid = page.GetByTestId("channel-grid").First;
-        await grid.EvaluateAsync("""
-            el => {
-                Object.assign(el.style, { height: '140px', overflow: 'auto' });
-                Object.assign(el.firstElementChild.style, { flexShrink: '0', marginBottom: '180px' });
-                el.scrollIntoView({ block: 'center' });
-            }
-            """);
+        await grid.EvaluateAsync("el => el.scrollIntoView({ block: 'center' })");
         await grid.GetByRole(AriaRole.Combobox).First.ClickAsync();
         var panel = grid.Locator(".omni-popover:popover-open");
         await Assertions.Expect(panel).ToBeVisibleAsync();
-        await grid.EvaluateAsync("el => { el.style.zoom = '1.25'; el.scrollTop = 24; }");
+        // Opening rerenders the grid. Apply the scroll fixture to its current DOM.
+        await grid.EvaluateAsync("""
+            el => {
+                Object.assign(el.style, { display: 'block', height: '140px', overflow: 'auto', zoom: '1.25' });
+                el.firstElementChild.style.marginBottom = '180px';
+            }
+            """);
         await page.SetViewportSizeAsync(1180, 810);
+        // Setting scrollTop before the scroll range exists silently clamps it to zero.
+        await page.WaitForFunctionAsync("""
+            () => {
+                const el = document.querySelector('[data-testid=channel-grid]');
+                return el.clientHeight === 140 && el.scrollHeight > el.clientHeight + 30;
+            }
+            """);
+        await grid.EvaluateAsync("""
+            el => {
+                el.scrollIntoView({ block: 'center', behavior: 'instant' });
+                el.scrollTop = 24;
+            }
+            """);
         await page.WaitForFunctionAsync("""
             () => {
                 const grid = document.querySelector('[data-testid=channel-grid]');
@@ -699,5 +714,50 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
             }
             """);
         Assert.Equal(0, remaining);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Open_LateChoiceRegistrationSL60_OnlyMovesFocusIfTriggerStillOwnsIt(bool leave)
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var focused = await page.EvaluateAsync<bool>("""
+            async leave => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-inputs.js', document.baseURI));
+                const root = document.createElement('div');
+                root.className = 'omni-multiselect';
+                root.dataset.omniTopLayer = 'choice-list';
+                const wrap = root.appendChild(document.createElement('span'));
+                wrap.className = 'omni-popover-wrap';
+                const trigger = wrap.appendChild(document.createElement('button'));
+                trigger.className = 'omni-multiselect-trigger';
+                const other = root.appendChild(document.createElement('button'));
+                document.body.appendChild(root);
+                const keys = invoke('mountChoiceKeys', [root]);
+                try {
+                    trigger.focus();
+                    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+                    const panel = wrap.appendChild(document.createElement('div'));
+                    panel.className = 'omni-popover';
+                    const input = panel.appendChild(document.createElement('input'));
+                    input.setAttribute('role', 'listbox');
+                    await new Promise(requestAnimationFrame);
+                    if (document.activeElement !== trigger) return false;
+                    if (leave) other.focus();
+                    panel.setAttribute('popover', 'manual');
+                    panel.showPopover();
+                    await new Promise(requestAnimationFrame);
+                    return document.activeElement === (leave ? other : input);
+                } finally {
+                    keys.dispose();
+                    root.remove();
+                }
+            }
+            """, leave);
+        Assert.True(focused);
     }
 }

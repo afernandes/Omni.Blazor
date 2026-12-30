@@ -159,6 +159,17 @@ ns.viewportHeight = function () {
     return Math.max(margin, Math.min(anchor.bottom + gap, viewport - height - margin));
   }
 
+  function effectiveZoom(element) {
+    if (element.currentCSSZoom) return element.currentCSSZoom;
+
+    // WebKit can apply zoom without exposing the accumulated currentCSSZoom.
+    let zoom = 1;
+    for (let node = element; node; node = node.parentElement) {
+      zoom *= Number(getComputedStyle(node).zoom) || 1;
+    }
+    return zoom;
+  }
+
   function positionFloatingPopover(entry) {
     const anchor = entry.anchor;
     const floating = entry.floating;
@@ -177,7 +188,7 @@ ns.viewportHeight = function () {
     const maxHeight = Math.max(0, viewportHeight - margin * 2);
 
     // Client rectangles are in viewport pixels, but inline lengths inherit CSS zoom.
-    const zoom = floating.currentCSSZoom || 1;
+    const zoom = effectiveZoom(floating);
     floating.style.maxWidth = maxWidth / zoom + 'px';
     const listbox = floating.getAttribute('role') === 'listbox' ||
       floating.hasAttribute('data-virtual-active') || floating.hasAttribute('data-scroll-active');
@@ -888,7 +899,7 @@ ns.viewportHeight = function () {
       if (wrap.parentElement.dataset.omniTopLayer === 'choices') {
         if (window.matchMedia('(max-width: 600px)').matches) {
           const view = window.visualViewport;
-          const zoom = pop.currentCSSZoom || 1;
+          const zoom = effectiveZoom(pop);
           const width = (view?.width ?? document.documentElement.clientWidth) / zoom;
           const height = view?.height ?? window.innerHeight;
           if (!pop.hasAttribute('data-sheet-width')) pop.dataset.sheetWidth = pop.style.width;
