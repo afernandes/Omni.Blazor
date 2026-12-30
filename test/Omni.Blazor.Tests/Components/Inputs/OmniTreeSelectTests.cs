@@ -121,4 +121,11 @@ public class OmniTreeSelectTests : TestContextBase
         Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
         Assert.Equal(2, calls);
     }
+
+    [Fact]
+    public void Render_DropdownSL36_UsesThemedInputSurface()
+    {
+        var cut = Render<OmniTreeSelect<int>>(p => p.Add(c => c.Dropdown, true));
+        Assert.Single(cut.FindAll("button.omni-input.omni-select-trigger[aria-haspopup=tree]"));
+    }
 }

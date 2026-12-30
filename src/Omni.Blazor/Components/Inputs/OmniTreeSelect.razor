@@ -43,7 +43,7 @@
     <OmniPopover @key="(Disabled || ReadOnly)" Position="PopoverPosition.Bottom" ShowArrow="false"
                  Open="@(_open && !Disabled && !ReadOnly)" OpenChanged="Toggle">
         <Trigger>
-            <button type="button" class="omni-select-trigger" disabled="@(Disabled || ReadOnly)"
+            <button type="button" class="omni-input omni-select-trigger" disabled="@(Disabled || ReadOnly)"
                     aria-haspopup="tree" aria-expanded="@(_open && !Disabled && !ReadOnly ? "true" : "false")">
                 @(Attributes?.GetValueOrDefault("aria-label") ?? Name)
                 @string.Format(FormattingCulture, Texts.DataGridFormSelectedCount, Value?.Count() ?? 0)
