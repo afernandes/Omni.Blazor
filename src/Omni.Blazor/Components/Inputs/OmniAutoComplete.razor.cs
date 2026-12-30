@@ -375,6 +375,8 @@ public partial class OmniAutoComplete<TItem>
         switch (args.Key)
         {
             case "ArrowDown":
+                // Focus may still be registering click-outside before local choices are populated.
+                if (OptionCount == 0) break;
                 if (!_loading && _providerError is null && CanLoadMore && _highlightedIndex == _filtered.Count - 1)
                 {
                     await LoadProviderPageAsync(append: true, applyDebounce: false, advance: true);
@@ -443,6 +445,9 @@ public partial class OmniAutoComplete<TItem>
         if (!_open && _clickOutsideHandle is null) return;
         _open = false;
         CancelProviderRequest();
+        _filtered.Clear();
+        _providerError = null;
+        _providerTotalCount = 0;
         var outside = Interlocked.Exchange(ref _clickOutsideHandle, null);
         if (outside is not null) await outside.DisposeAsync();
         if (!IsDisposed) StateHasChanged();

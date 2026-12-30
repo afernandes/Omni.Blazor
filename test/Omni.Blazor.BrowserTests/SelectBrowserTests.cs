@@ -456,8 +456,9 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var demo = page.GetByTestId("choice-tools");
         await demo.GetByRole(AriaRole.Combobox).ClickAsync();
-        await demo.Locator(".omni-choice-shortcuts button").ClickAsync();
         var search = demo.Locator(".omni-multiselect-search input");
+        await demo.Locator(":popover-open .omni-choice-shortcuts button").ClickAsync();
+        await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Mel");
         await search.FillAsync("cafe");
         await Assertions.Expect(demo.Locator("mark")).ToHaveCountAsync(2);
         await search.FillAsync("Gengibre");
@@ -499,5 +500,90 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await search.PressAsync("Escape");
         await Assertions.Expect(trigger).ToBeFocusedAsync();
         await Assertions.Expect(demo.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData("grid")]
+    [InlineData("dialog")]
+    [InlineData("drawer")]
+    public async Task Open_NestedChoicesSL52_ExposesUnclippedOptionsAndKeepsParentOpen(string host)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 1024, height: 740);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var section = page.GetByTestId("choice-containers");
+        var grid = section.GetByTestId("channel-grid");
+        if (host != "grid")
+        {
+            var text = host == "dialog" ? "Abrir janela" : "Abrir painel lateral";
+            await section.GetByRole(AriaRole.Button, new() { Name = text }).ClickAsync();
+            grid = page.GetByTestId("channel-grid").Last;
+            await Assertions.Expect(page.GetByTestId("channel-grid")).ToHaveCountAsync(2);
+        }
+
+        var trigger = grid.GetByRole(AriaRole.Combobox, new() { Name = "Canais de venda" });
+        await trigger.EvaluateAsync("""
+            el => {
+                const container = el.closest('[data-testid="channel-grid"]');
+                container.style.cssText += ';height:128px;overflow:auto;contain:paint';
+                container.scrollTop = 20;
+            }
+            """);
+        await trigger.ScrollIntoViewIfNeededAsync();
+        await trigger.ClickAsync();
+        var last = grid.GetByRole(AriaRole.Option, new() { Name = "Quiosque" });
+        await Assertions.Expect(last).ToBeVisibleAsync();
+        // A clipped option may have a layout box without being reachable by pointer.
+        await Assertions.Expect(last).ToBeInViewportAsync();
+        await last.ClickAsync();
+        await Assertions.Expect(grid.Locator("output")).ToHaveTextAsync("Quiosque");
+        await grid.Locator(".omni-multiselect-search input").PressAsync("Escape");
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+        await Assertions.Expect(grid).ToBeVisibleAsync();
+    }
+
+    [Theory]
+    [InlineData(".omni-select-trigger")]
+    [InlineData(".omni-autocomplete-input")]
+    public async Task Navigate_RtlChoicesSL53_AlignsActiveOptionAndPreservesForcedColorFocus(string selector)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 390, height: 660);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.GetByTestId("select-interactive").WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        await page.EvaluateAsync("() => document.documentElement.dir = 'rtl'");
+        var trigger = page.Locator($".omni-section-demo {selector}").First;
+        await trigger.ClickAsync();
+        await trigger.PressAsync("ArrowDown");
+        var active = page.Locator("[role=option].omni-active:visible").First;
+        await Assertions.Expect(active).ToBeVisibleAsync();
+        foreach (var theme in new[] { "light", "dark" })
+        {
+            foreach (var density in new[] { "compact", "comfortable", "spacious" })
+            {
+                await page.EvaluateAsync("values => Object.assign(document.documentElement.dataset, values)",
+                    new { theme, density });
+                await Assertions.Expect(active).ToBeInViewportAsync();
+                Assert.True(await active.EvaluateAsync<bool>("""
+                    e => {
+                        const css = getComputedStyle(e);
+                        const box = e.getBoundingClientRect();
+                        return css.direction === 'rtl' && ['start', 'right'].includes(css.textAlign)
+                            && box.left >= -1 && box.right <= innerWidth + 1;
+                    }
+                    """));
+            }
+        }
+        await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+        if (await page.EvaluateAsync<bool>("() => matchMedia('(forced-colors: active)').matches"))
+        {
+            await Assertions.Expect(active).ToHaveCSSAsync("outline-style", "solid");
+            await Assertions.Expect(active).ToHaveCSSAsync("outline-width", "2px");
+        }
+        await trigger.PressAsync("Escape");
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
     }
 }

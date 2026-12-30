@@ -1,0 +1,14 @@
+<OmniStack Gap="8" data-testid="channel-grid">
+    <OmniDataGrid TItem="string" Data="@locations">
+        <Columns>
+            <OmniDataGridColumn TItem="string" Title="Loja" Property="@(name => name)" />
+            <OmniDataGridColumn TItem="string" Title="Canais">
+                <Template>
+                    <OmniMultiSelect TValue="string" Items="channels" Searchable aria-label="Canais de venda"
+                                     Placeholder="Escolher canais" @bind-Value="selected" />
+                </Template>
+            </OmniDataGridColumn>
+        </Columns>
+    </OmniDataGrid>
+    <output aria-live="polite">@string.Join(", ", selected ?? [])</output>
+</OmniStack>

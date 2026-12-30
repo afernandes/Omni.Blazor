@@ -4,7 +4,7 @@
 
 @* Multiple selection with chips and bounded local or cancellable server-side options. *@
 
-<div @ref="_choiceRoot" data-omni-top-layer="@(AdaptivePanel ? "choices" : null)" class="@RootCss" style="@Style" @attributes="Attributes"
+<div @ref="_choiceRoot" data-omni-top-layer="@(AdaptivePanel ? "choices" : "choice-list")" class="@RootCss" style="@Style" @attributes="Attributes"
      aria-label="@((string?)null)" aria-labelledby="@((string?)null)">
     @{
         var selectedValues = Value?.Distinct(Comparer).ToArray() ?? [];

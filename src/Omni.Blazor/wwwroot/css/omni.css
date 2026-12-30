@@ -4762,7 +4762,7 @@ button.omni-select-option {
   font: inherit;
   font-size: 13px;
   color: var(--omni-fg);
-  text-align: left;
+  text-align: start;
   transition: background 80ms, color 80ms;
 }
 
@@ -19318,6 +19318,12 @@ span.omni-citation {
 }
 
 @media (forced-colors: active) {
+  button.omni-autocomplete-option.omni-active,
+  button.omni-select-option.omni-active,
+  .omni-listbox-item.omni-listbox-item-focused {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
   :is(.omni-btn, .omni-input, .omni-theme-picker-mode-btn, .omni-theme-picker-swatch-btn):focus-visible {
     outline-color: Highlight;
   }

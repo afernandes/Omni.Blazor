@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Components;
 using Omni.Blazor.Models;
+using Omni.Blazor.Services;
 
 namespace Forneria.Demo.Pages.Pages.Showcase.Forms;
 
@@ -223,5 +225,15 @@ public partial class SelectPage
         token.ThrowIfCancellationRequested();
         batchOptions.Add(term);
         return ValueTask.FromResult(term);
+    }
+
+    [Inject] private DialogService Dialog { get; set; } = default!;
+
+    private async Task OpenChannelsAsync(bool side)
+    {
+        if (side)
+            await Dialog.OpenSideAsync<SelectionChannelsGrid>("Canais de venda", null, new SideDialogOptions { Width = "440px" });
+        else
+            await Dialog.OpenAsync<SelectionChannelsGrid>("Canais de venda", null, new DialogOptions { Width = "560px" });
     }
 }

@@ -182,6 +182,22 @@
             </OmniStack>
         </ShowcaseSection>
 
+        <ShowcaseSection Title="SELEÇÃO EM UMA CÉLULA"
+                         Description="Escolha os canais de venda dentro da grade. Compare o mesmo editor em uma janela ou em um painel lateral."
+                         Code="@(@"<OmniDataGridColumn TItem=""string"" Title=""Canais"">
+    <Template>
+        <OmniMultiSelect TValue=""string"" Items=""channels"" @bind-Value=""selected"" Searchable />
+    </Template>
+</OmniDataGridColumn>")">
+            <OmniStack Gap="12" data-testid="choice-containers">
+                <OmniStack Direction="StackDirection.Row" Gap="8">
+                    <OmniButton Text="Abrir janela" OnClick="@(() => OpenChannelsAsync(false))" />
+                    <OmniButton Text="Abrir painel lateral" OnClick="@(() => OpenChannelsAsync(true))" />
+                </OmniStack>
+                <SelectionChannelsGrid />
+            </OmniStack>
+        </ShowcaseSection>
+
         <ShowcaseSection Title="SELEÇÃO HIERÁRQUICA"
                          Description="Marque Sul para incluir a região e seus dois estados. Use as setas para navegar e Espaço para alternar a seleção."
                          Code="@(@"<OmniTreeSelect TValue=""string"" @bind-Value=""locations"" aria-label=""Locais"">
