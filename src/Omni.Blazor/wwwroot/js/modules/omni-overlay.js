@@ -23,9 +23,10 @@ ns.viewportHeight = function () {
   const outsideRegistry = new Map();
   document.addEventListener('click', function (e) {
     const pending = [];
+    const portal = menuAt(e.target);
     outsideRegistry.forEach(function (entry, key) {
       const target = entry.selector ? document.querySelector(entry.selector) : entry.el;
-      if (target && !target.contains(e.target)) {
+      if (target && !target.contains(e.target) && !target.contains(portal?.owner ?? null)) {
         pending.push({ key: key, entry: entry });
       }
     });
@@ -60,6 +61,7 @@ ns.viewportHeight = function () {
     if (!entry || (generation !== undefined && entry.generation !== generation)) return;
     outsideRegistry.delete(key);
     entry.dispose?.();
+    if (entry.el) watchDetachedPanels();
   };
 
   // Register during the opening event. The DOM batch can arrive on either
@@ -86,6 +88,7 @@ ns.viewportHeight = function () {
       }
     });
     observer.observe(anchor, { childList: true });
+    watchDetachedPanels();
     sync();
   };
 
@@ -101,7 +104,7 @@ ns.viewportHeight = function () {
   // The dialog's capture listener must not dismiss the parent while a
   // registered popup owns the focused control. Pick the innermost owner.
   document.addEventListener('keydown', function (event) {
-    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size || optionOwnsEscape(event)) return;
+    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size || optionOwnsEscape(event) || menuAt(event.target)) return;
     const top = Array.from(overlayStack.values()).at(-1)?.el;
     let selected = null;
     let owner = null;
@@ -143,7 +146,7 @@ ns.viewportHeight = function () {
     catch { return false; }
   }
 
-  function anchoredTop(panel, anchor, height, viewport, gap, margin, zoom = 1) {
+  function anchoredTop(anchor, height, viewport, gap, margin) {
     const below = viewport - margin - anchor.bottom - gap;
     const above = anchor.top - gap - margin;
     if (height <= below) return anchor.bottom + gap;
@@ -152,8 +155,6 @@ ns.viewportHeight = function () {
     // Keep at least one usable row, even if the keyboard leaves almost no space.
     const room = Math.floor(Math.max(above, below));
     if (room >= 48) {
-      panel.style.maxHeight = room / zoom + 'px';
-      panel.style.overflowY = 'auto';
       return below >= above ? anchor.bottom + gap : anchor.top - gap - room;
     }
     return Math.max(margin, Math.min(anchor.bottom + gap, viewport - height - margin));
@@ -170,12 +171,12 @@ ns.viewportHeight = function () {
     return zoom;
   }
 
-  function positionFloatingPopover(entry) {
+  function positionFloatingPopover(entry, { scrollOnly = false, openingMenu = false } = {}) {
     const anchor = entry.anchor;
     const floating = entry.floating;
-    if (!anchor?.isConnected || !floating?.isConnected) return;
+    if ((!entry.point && !anchor?.isConnected) || !floating?.isConnected) return;
 
-    const margin = 8;
+    const margin = entry.margin ?? 8;
     const gap = Math.max(0, Number(entry.gap) || 0);
     // Fixed coordinates are relative to the layout viewport. Pinch zoom and
     // the on-screen keyboard can move or shrink the visible rectangle.
@@ -188,7 +189,30 @@ ns.viewportHeight = function () {
     const maxHeight = Math.max(0, viewportHeight - margin * 2);
 
     // Client rectangles are in viewport pixels, but inline lengths inherit CSS zoom.
-    const zoom = effectiveZoom(floating);
+    // Chromium reports currentCSSZoom = 1 on a closed native popover.
+    // Its visible parent still exposes the inherited scale.
+    const zoom = openingMenu && floating.parentElement
+      ? effectiveZoom(floating.parentElement) * (Number(getComputedStyle(floating).zoom) || 1)
+      : effectiveZoom(floating);
+    const anchorRect = entry.point ?? anchor.getBoundingClientRect();
+    const alignEnd = entry.alignEnd ?? (getComputedStyle(anchor).direction === 'rtl');
+    // Scroll events also bubble from lists within the panel. Keep the last
+    // measurements only for this open entry. Resizes always remeasure content.
+    const previous = entry.position;
+    if (scrollOnly && previous && previous.zoom === zoom && previous.alignEnd === alignEnd &&
+        previous.originX === originX && previous.originY === originY &&
+        previous.viewportWidth === viewportWidth && previous.viewportHeight === viewportHeight &&
+        previous.left === anchorRect.left && previous.right === anchorRect.right &&
+        previous.top === anchorRect.top && previous.bottom === anchorRect.bottom) return;
+    entry.position = {
+      zoom, alignEnd, originX, originY, viewportWidth, viewportHeight,
+      left: anchorRect.left, right: anchorRect.right, top: anchorRect.top, bottom: anchorRect.bottom
+    };
+    if (openingMenu) {
+      floating.style.visibility = 'visible';
+      floating.style.display = 'block';
+      floating.style.boxSizing = 'border-box';
+    }
     floating.style.maxWidth = maxWidth / zoom + 'px';
     const listbox = floating.getAttribute('role') === 'listbox' ||
       floating.hasAttribute('data-virtual-active') || floating.hasAttribute('data-scroll-active');
@@ -199,32 +223,78 @@ ns.viewportHeight = function () {
     floating.style.left = '0px';
     floating.style.top = '0px';
 
-    const anchorRect = anchor.getBoundingClientRect();
     if (listbox) floating.style.width = Math.min(maxWidth, anchorRect.width) / zoom + 'px';
+    // Present the menu with all constraints in place to avoid a layout at its natural size.
+    if (openingMenu && entry.promoted) floating.showPopover();
     const floatingRect = floating.getBoundingClientRect();
-    const direction = getComputedStyle(anchor).direction;
 
-    let left = direction === 'rtl'
+    let left = alignEnd
       ? anchorRect.right - floatingRect.width
       : anchorRect.left;
     left = originX + Math.max(margin, Math.min(left - originX, viewportWidth - floatingRect.width - margin));
 
     const relative = { top: anchorRect.top - originY, bottom: anchorRect.bottom - originY };
-    const preferred = anchoredTop(floating, relative, floatingRect.height, viewportHeight, gap, margin, zoom);
-    const top = originY + Math.max(margin, Math.min(preferred, viewportHeight - floating.getBoundingClientRect().height - margin));
+    const preferred = anchoredTop(relative, floatingRect.height, viewportHeight, gap, margin);
+    const room = Math.floor(Math.max(relative.top, viewportHeight - relative.bottom) - gap - margin);
+    let height = floatingRect.height;
+    if (room >= 48 && height > room) {
+      floating.style.maxHeight = room / zoom + 'px';
+      height = floating.getBoundingClientRect().height;
+    }
+    const top = originY + Math.max(margin, Math.min(preferred, viewportHeight - height - margin));
 
     floating.style.left = Math.round(left) / zoom + 'px';
     floating.style.top = Math.round(top) / zoom + 'px';
   }
 
+  let floatingResizePending = false;
+
   function reflowFloatingPopovers() {
     floatingPopoverFrame = 0;
-    floatingPopoverRegistry.forEach(positionFloatingPopover);
+    const scrollOnly = !floatingResizePending;
+    floatingResizePending = false;
+    for (const entry of floatingPopoverRegistry.values()) positionFloatingPopover(entry, { scrollOnly });
+    for (const entry of contextMenuRegistry.values()) positionFloatingPopover(entry, { scrollOnly });
   }
 
-  function scheduleFloatingPopoverReflow() {
+  function scheduleFloatingPopoverReflow(event) {
+    if (!floatingPopoverRegistry.size && !contextMenuRegistry.size) return;
+    if (event?.type !== 'scroll') floatingResizePending = true;
     if (floatingPopoverFrame) return;
     floatingPopoverFrame = requestAnimationFrame(reflowFloatingPopovers);
+  }
+
+  // A menu and a floating panel can share an anchor. Release the element
+  // only after both owners have closed, even when removed in the same render.
+  const resizeTargets = new Map();
+  let floatingObserver = null;
+
+  function observeFloating(entry) {
+    if (typeof ResizeObserver !== 'function') return;
+    floatingObserver ??= new ResizeObserver(scheduleFloatingPopoverReflow);
+    for (const target of [entry.anchor, entry.floating]) {
+      if (!target) continue;
+      const count = resizeTargets.get(target) ?? 0;
+      if (!count) floatingObserver.observe(target);
+      resizeTargets.set(target, count + 1);
+    }
+  }
+
+  function unobserveFloating(entry) {
+    if (!floatingObserver) return;
+    for (const target of [entry.anchor, entry.floating]) {
+      const count = resizeTargets.get(target);
+      if (!count) continue;
+      if (count > 1) resizeTargets.set(target, count - 1);
+      else {
+        floatingObserver.unobserve(target);
+        resizeTargets.delete(target);
+      }
+    }
+    if (!resizeTargets.size) {
+      floatingObserver.disconnect();
+      floatingObserver = null;
+    }
   }
 
   function attachFloatingPopoverListeners() {
@@ -237,7 +307,7 @@ ns.viewportHeight = function () {
   }
 
   function detachFloatingPopoverListeners() {
-    if (!floatingPopoverListenersAttached || floatingPopoverRegistry.size !== 0) return;
+    if (!floatingPopoverListenersAttached || floatingPopoverRegistry.size || contextMenuRegistry.size) return;
     window.removeEventListener('resize', scheduleFloatingPopoverReflow);
     window.removeEventListener('scroll', scheduleFloatingPopoverReflow, { capture: true });
     floatingPopoverListenersAttached = false;
@@ -245,10 +315,11 @@ ns.viewportHeight = function () {
     window.visualViewport?.removeEventListener('scroll', scheduleFloatingPopoverReflow);
     if (floatingPopoverFrame) cancelAnimationFrame(floatingPopoverFrame);
     floatingPopoverFrame = 0;
+    floatingResizePending = false;
   }
 
   ns.floatingPopoverOpen = function (anchor, floating, gap, autofocusSelector) {
-    if (!anchor || !floating) return false;
+    if (!anchor?.isConnected || !floating?.isConnected) return false;
     ns.floatingPopoverClose(floating);
 
     // An autofocus target must be visible on the first layout. Otherwise
@@ -259,13 +330,10 @@ ns.viewportHeight = function () {
       floating.showPopover();
     }
 
-    const entry = { anchor, floating, gap, observer: null };
-    if (typeof ResizeObserver === 'function') {
-      entry.observer = new ResizeObserver(scheduleFloatingPopoverReflow);
-      entry.observer.observe(anchor);
-      entry.observer.observe(floating);
-    }
+    const entry = { anchor, floating, gap };
+    observeFloating(entry);
     floatingPopoverRegistry.set(floating, entry);
+    watchDetachedPanels();
     attachFloatingPopoverListeners();
     positionFloatingPopover(entry);
     floating.style.visibility = 'visible';
@@ -283,8 +351,9 @@ ns.viewportHeight = function () {
   ns.floatingPopoverClose = function (floating) {
     if (!floating) return;
     const entry = floatingPopoverRegistry.get(floating);
-    if (entry?.observer) entry.observer.disconnect();
+    if (entry) unobserveFloating(entry);
     floatingPopoverRegistry.delete(floating);
+    watchDetachedPanels();
     if (typeof floating.hidePopover === 'function' && floatingPopoverIsOpen(floating)) {
       try { floating.hidePopover(); } catch { }
     }
@@ -607,6 +676,9 @@ ns.viewportHeight = function () {
   // outside/Escape registries this also handles trigger anchoring, roving focus,
   // initial focus and focus restoration as one deterministic unit.
   const contextMenuRegistry = new Map();
+  // The portal can disappear one render before .NET sends its focus decision.
+  // Keep at most the last opener, without retaining the removed tree or callback.
+  let detachedMenu = null;
 
   function menuItemAvailable(item) {
     return !item.matches(':disabled, [aria-disabled="true"]') && !item.closest('[hidden], [inert]')
@@ -666,6 +738,15 @@ ns.viewportHeight = function () {
     menuBindings.delete(root);
   };
 
+  // The portal lives outside its owner in the DOM. Only the overlay containing
+  // the original trigger may delegate focus and keyboard handling to this menu.
+  function menuAt(target) {
+    for (const entry of contextMenuRegistry.values()) {
+      if (entry.root.contains(target)) return entry;
+    }
+    return null;
+  }
+
   function contextMenuOpener(entry) {
     if (entry.opener && entry.opener.isConnected) return entry.opener;
     if (!entry.key) return null;
@@ -675,13 +756,27 @@ ns.viewportHeight = function () {
 
   ns.contextMenuClose = function (key, restoreFocus) {
     const entry = contextMenuRegistry.get(key);
-    if (!entry) return;
+    if (!entry) {
+      if (detachedMenu?.key === key) {
+        const opener = detachedMenu.opener.deref();
+        detachedMenu = null;
+        if (restoreFocus && opener?.isConnected && availableForFocus(opener))
+          opener.focus({ preventScroll: true });
+      }
+      return;
+    }
     document.removeEventListener('mousedown', entry.onPointerDown, true);
     entry.root.removeEventListener('keydown', entry.onKeyDown, true);
     if (entry.focusTimers) entry.focusTimers.forEach(clearTimeout);
     contextMenuRegistry.delete(key);
-    entry.root.style.maxHeight = entry.maxHeight;
-    entry.root.style.overflowY = entry.overflowY;
+    watchDetachedPanels();
+    if (entry.promoted) {
+      if (floatingPopoverIsOpen(entry.root)) entry.root.hidePopover();
+      entry.root.removeAttribute('popover');
+    }
+    unobserveFloating(entry);
+    detachFloatingPopoverListeners();
+    Object.assign(entry.root.style, entry.original);
     const opener = contextMenuOpener(entry);
     if (opener) opener.setAttribute('aria-expanded', 'false');
     if (restoreFocus && opener && typeof opener.focus === 'function') {
@@ -690,40 +785,27 @@ ns.viewportHeight = function () {
   };
 
   ns.contextMenuOpen = function (key, root, x, y, anchored, alignEnd, dotnet) {
-    if (!key || !root) return;
+    if (!key || !root?.isConnected) return;
     ns.contextMenuClose(key, false);
 
     const active = document.activeElement;
     // Pointer activation in WebKit can leave focus on the body or another control.
     // Capture the actual trigger before closing removes its aria-controls attribute.
     const trigger = anchored ? contextMenuOpener({ key }) : null;
-    const opener = trigger || (anchored && active && active !== document.body && !root.contains(active) ? active : null);
+    const pointer = trigger ? null : document.elementFromPoint(x, y);
+    const clicked = anchored && (x || y) ? pointer?.closest('button, a[href], [role="button"]') : null;
+    const opener = trigger || clicked ||
+      (anchored && active && active !== document.body && !root.contains(active) ? active : null);
+    const owner = opener ?? pointer;
     if (opener) opener.setAttribute('aria-expanded', 'true');
-    root.style.visibility = 'hidden';
-    root.style.display = 'block';
-    root.style.left = '0px';
-    root.style.top = '0px';
-    const { maxHeight, overflowY } = root.style;
-    const menuRect = root.getBoundingClientRect();
-    const margin = 4;
-    const gap = 4;
-    let left = x;
-    let top = y;
-
-    if (opener) {
-      const triggerRect = opener.getBoundingClientRect();
-      left = alignEnd ? triggerRect.right - menuRect.width : triggerRect.left;
-      top = anchoredTop(root, triggerRect, menuRect.height, window.innerHeight, gap, margin);
-    } else if (top + menuRect.height > window.innerHeight - margin && y - menuRect.height >= margin) {
-      top = y - menuRect.height;
+    const original = {};
+    for (const property of ['display', 'visibility', 'top', 'right', 'bottom', 'left', 'margin',
+      'maxWidth', 'maxHeight', 'overflowX', 'overflowY', 'boxSizing']) {
+      original[property] = root.style[property];
     }
-
-    left = Math.min(Math.max(margin, left), Math.max(margin, window.innerWidth - menuRect.width - margin));
-    top = Math.min(Math.max(margin, top), Math.max(margin, window.innerHeight - menuRect.height - margin));
-    root.style.left = left + 'px';
-    root.style.top = top + 'px';
-    root.style.visibility = 'visible';
-
+    // Portal menus must paint above their opener, even inside a native popover.
+    const promoted = root.isConnected && typeof root.showPopover === 'function' && !root.hasAttribute('popover');
+    if (promoted) root.setAttribute('popover', 'manual');
     // Snapshot the opening revision. The same DOM node may later host another menu.
     const revision = root.dataset.omniMenuRevision;
     const invoke = function (method) {
@@ -731,12 +813,21 @@ ns.viewportHeight = function () {
       const args = revision === undefined ? [method] : ['OnDismiss', Number(revision), method === 'OnEsc'];
       dotnet.invokeMethodAsync(...args).catch(() => {});
     };
-    const entry = { key, root, opener, maxHeight, overflowY, onPointerDown: null, onKeyDown: null, focusTimers: [] };
+    const entry = {
+      key, root, opener, owner, promoted, original,
+      anchor: opener, floating: root, gap: opener ? 4 : 0, margin: 4,
+      point: opener ? null : { left: x, right: x, top: y, bottom: y },
+      alignEnd: !!opener && alignEnd,
+      onPointerDown: null, onKeyDown: null, focusTimers: []
+    };
+    positionFloatingPopover(entry, { openingMenu: true });
     const onPointerDown = function (event) {
+      if (!root.contains(event.target)) entry.focusTimers.forEach(clearTimeout);
       const currentOpener = contextMenuOpener(entry);
       if (!root.contains(event.target) && (!currentOpener || !currentOpener.contains(event.target))) invoke('OnClickOutside');
     };
     const onKeyDown = function (event) {
+      if (event.isComposing || event.defaultPrevented) return;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         event.stopPropagation();
@@ -751,6 +842,7 @@ ns.viewportHeight = function () {
         if (anchored) entry.opener = contextMenuOpener({ key }) || entry.opener;
         invoke('OnEsc');
       } else if (event.key === 'Tab') {
+        entry.focusTimers.forEach(clearTimeout);
         invoke('OnTab');
       }
     };
@@ -760,10 +852,19 @@ ns.viewportHeight = function () {
     entry.onPointerDown = onPointerDown;
     entry.onKeyDown = onKeyDown;
     contextMenuRegistry.set(key, entry);
+    watchDetachedPanels();
+    attachFloatingPopoverListeners();
+    observeFloating(entry);
     const focusInitial = function () {
       if (contextMenuRegistry.get(key) === entry
           && root.isConnected
-          && !root.contains(document.activeElement)) contextMenuFocus(root, 'first');
+          && !root.contains(document.activeElement)) {
+        for (const item of root.querySelectorAll('[role="menuitem"]')) {
+          if (!menuItemAvailable(item)) continue;
+          contextMenuFocus(root, 'first', [item]);
+          break;
+        }
+      }
     };
     focusInitial();
     entry.focusTimers.push(setTimeout(focusInitial, 0));
@@ -779,8 +880,32 @@ ns.viewportHeight = function () {
   // A disposed Blazor ElementReference may already resolve to null on the client.
   // Observe only while panels are registered and keep nodes moved within the document.
   let popoverRemovalObserver = null;
+  function watchDetachedPanels() {
+    const active = popoverRegistry.size || floatingPopoverRegistry.size || contextMenuRegistry.size ||
+      Array.from(outsideRegistry.values()).some(entry => entry.el);
+    if (active && !popoverRemovalObserver) {
+      popoverRemovalObserver = new MutationObserver(releaseDetachedPopovers);
+      popoverRemovalObserver.observe(document.documentElement, { childList: true, subtree: true });
+    } else if (!active && popoverRemovalObserver) {
+      popoverRemovalObserver.disconnect();
+      popoverRemovalObserver = null;
+    }
+  }
+
   function releaseDetachedPopovers(records) {
     if (!records.some(record => record.removedNodes.length)) return;
+    for (const [key, entry] of outsideRegistry) {
+      if (entry.el && !entry.el.isConnected) ns.unregisterClickOutside(key, entry.generation);
+    }
+    for (const [panel, entry] of floatingPopoverRegistry) {
+      if (!panel.isConnected || !entry.anchor.isConnected) ns.floatingPopoverClose(panel);
+    }
+    for (const [key, entry] of contextMenuRegistry) {
+      if (entry.root.isConnected) continue;
+      if (entry.opener?.isConnected && typeof WeakRef === 'function')
+        detachedMenu = { key, opener: new WeakRef(entry.opener) };
+      ns.contextMenuClose(key, false);
+    }
     for (const wrap of popoverRegistry.keys()) {
       if (!wrap.isConnected) ns.popoverUnregister(wrap);
     }
@@ -819,8 +944,7 @@ ns.viewportHeight = function () {
     }
     popoverRegistry.set(wrap, observer);
     if (!popoverListenerAttached) {
-      popoverRemovalObserver ??= new MutationObserver(releaseDetachedPopovers);
-      popoverRemovalObserver.observe(document.documentElement, { childList: true, subtree: true });
+      watchDetachedPanels();
       window.addEventListener('resize', popoverOnResize, { passive: true });
       window.visualViewport?.addEventListener('resize', popoverOnResize, { passive: true });
       window.visualViewport?.addEventListener('scroll', popoverOnResize, { passive: true });
@@ -838,7 +962,7 @@ ns.viewportHeight = function () {
       window.visualViewport?.removeEventListener('resize', popoverOnResize);
       window.visualViewport?.removeEventListener('scroll', popoverOnResize);
       window.removeEventListener('scroll', popoverOnResize, { capture: true });
-      popoverRemovalObserver.disconnect();
+      watchDetachedPanels();
       popoverListenerAttached = false;
       if (popoverResizeTimer) { clearTimeout(popoverResizeTimer); popoverResizeTimer = null; }
     }
@@ -1327,6 +1451,7 @@ ns.viewportHeight = function () {
     // Combine into one keydown handler on document.
     function keyHandler(e) {
       if (e.isComposing || !isTopmost() || e.defaultPrevented) return;
+      if (el.contains(menuAt(e.target)?.owner ?? null)) return;
       if (standardSheet()) {
         if (el.contains(e.target)) escKey(e);
         return;
@@ -1340,7 +1465,7 @@ ns.viewportHeight = function () {
     // ficam "frozen" focus-wise, focus trap é exclusivo do topo.
     function focusHandler(e) {
       if (!isTopmost() || standardSheet()) return;
-      if (!el.contains(e.target)) {
+      if (!el.contains(e.target) && !el.contains(menuAt(e.target)?.owner ?? null)) {
         const items = focusableWithin(el);
         const target = items[0] || el;
         try { target.focus({ preventScroll: true }); } catch {}
@@ -1364,9 +1489,17 @@ ns.viewportHeight = function () {
     }
     document.removeEventListener('keydown', ctx.keyHandler, true);
     document.removeEventListener('focusin', ctx.focusHandler, true);
-    // Restore focus to the previously-focused element (if it still exists in DOM).
-    if (wasTop && ctx.prevFocus && document.body.contains(ctx.prevFocus)) {
-      try { ctx.prevFocus.focus({ preventScroll: true }); } catch {}
+    if (wasTop && ctx.prevFocus) {
+      const parent = Array.from(overlayStack.values()).at(-1)?.el;
+      if (ctx.prevFocus.isConnected && availableForFocus(ctx.prevFocus)) {
+        try { ctx.prevFocus.focus({ preventScroll: true }); } catch {}
+      }
+      // An edit may have disabled or removed the opener while the child was open.
+      // A non-modal sheet must still allow focus to remain on the page.
+      if (parent?.isConnected && !parent.matches('[data-omni-sheet][aria-modal="false"]') &&
+          !parent.contains(document.activeElement)) {
+        preferredAutofocus(parent).focus({ preventScroll: true });
+      }
     }
     return true;
   };

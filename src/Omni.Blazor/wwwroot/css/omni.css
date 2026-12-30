@@ -8514,7 +8514,9 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-context-menu {
+  display: none;
   position: fixed;
+  color: inherit;
   z-index: var(--omni-z-context-menu);
   background: var(--omni-bg-elev);
   border: 1px solid var(--omni-line-strong);

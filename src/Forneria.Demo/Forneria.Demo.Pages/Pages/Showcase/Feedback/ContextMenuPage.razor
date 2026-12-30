@@ -41,8 +41,8 @@
 
     <ChildContent>
         <ShowcaseSection Title="BOTÃO ⋮ ABRE MENU"
-                         Description="Clique no botão ⋮ para abrir o menu de ações na posição correta."
-                         Code="@(@"Menu.Open(e, new[]
+                         Description="Clique no botão ⋮ para abrir o menu de ações junto ao botão. Pressione Escape para fechar o menu e voltar ao botão."
+                         Code="@(@"Menu.OpenAnchored(e, new[]
 {
     new ContextMenuItem { Text = ""Abrir"", Icon = ""external-link"", OnClick = OnOpen },
     new ContextMenuItem { Text = ""Duplicar"", Icon = ""copy"", Shortcut = ""⌘D"", OnClick = OnDup },
@@ -84,6 +84,8 @@ void OpenRightClick(MouseEventArgs e)
         <ShowcaseApiTable Title="Métodos (ContextMenuService)" ShowDefault="false">
             <ShowcaseApiRow Name="Open" Type="void" ShowDefault="false"
                             Description="Abre o menu. Aceita um MouseEventArgs (posiciona pelo cursor) ou coordenadas (x, y), mais a lista de itens." />
+            <ShowcaseApiRow Name="OpenAnchored" Type="void" ShowDefault="false"
+                            Description="Abre o menu junto ao botão acionado por clique ou teclado e acompanha a rolagem." />
             <ShowcaseApiRow Name="Close" Type="void" ShowDefault="false"
                             Description="Fecha o menu aberto." />
         </ShowcaseApiTable>
@@ -104,42 +106,3 @@ void OpenRightClick(MouseEventArgs e)
     </Api>
 
 </ShowcasePage>
-
-@code {
-    [Inject] ContextMenuService Menu { get; set; } = default!;
-    [Inject] NotificationService Toast { get; set; } = default!;
-
-    private record Item(string Nome, string Email);
-    private readonly Item[] items = new[]
-    {
-        new Item("Marina Costa", "marina@forno.com.br"),
-        new Item("Lucas P.",     "lucas@forno.com.br"),
-        new Item("Beatriz M.",   "beatriz@forno.com.br"),
-    };
-
-    private void OpenMenu(MouseEventArgs e, Item item)
-    {
-        Menu.Open(e, new[]
-        {
-            new ContextMenuItem { Text = "Abrir",     Icon = "external-link", OnClick = () => { Toast.Info($"Abrindo {item.Nome}"); return Task.CompletedTask; } },
-            new ContextMenuItem { Text = "Duplicar",  Icon = "copy",          Shortcut = "⌘D",
-                                   OnClick = () => { Toast.Success("Duplicado", item.Nome); return Task.CompletedTask; } },
-            new ContextMenuItem { Text = "Renomear",  Icon = "edit",
-                                   OnClick = () => { Toast.Info("Renomeando..."); return Task.CompletedTask; } },
-            ContextMenuItem.Separator(),
-            new ContextMenuItem { Text = "Excluir",   Icon = "trash", IsDanger = true,
-                                   OnClick = () => { Toast.Warning("Excluído", item.Nome); return Task.CompletedTask; } },
-        });
-    }
-
-    private void OpenRightClick(MouseEventArgs e)
-    {
-        Menu.Open(e, new[]
-        {
-            new ContextMenuItem { Text = "Atualizar",   Icon = "refresh",  Shortcut = "⌘R",   OnClick = () => Task.CompletedTask },
-            new ContextMenuItem { Text = "Inspecionar", Icon = "settings", Shortcut = "F12",  OnClick = () => Task.CompletedTask },
-            ContextMenuItem.Separator(),
-            new ContextMenuItem { Text = "Copiar link", Icon = "copy",     OnClick = () => Task.CompletedTask },
-        });
-    }
-}

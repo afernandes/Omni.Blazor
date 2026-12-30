@@ -1,0 +1,325 @@
+using Microsoft.Playwright;
+
+namespace Omni.Blazor.BrowserTests;
+
+[Collection(BrowserCollection.Name)]
+public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
+{
+    [Fact]
+    public Task Open_PortalMenuOV01_AbovePopoverAndBelowTooltip() =>
+        VerifyAsync("""
+            dialog.setAttribute('popover', 'manual');
+            dialog.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;margin:0';
+            dialog.showPopover();
+            open();
+            await frame();
+            await frame();
+            const r = item.getBoundingClientRect();
+            const hit = () => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            const above = item.contains(hit());
+            const tip = host.appendChild(document.createElement('div'));
+            tip.setAttribute('popover', 'manual');
+            tip.style.cssText = 'position:fixed;inset:0;margin:0;width:100%;height:100%';
+            invoke('showTooltip', [tip]);
+            return [above, hit() === tip];
+            """);
+
+    [Fact]
+    public Task Escape_PortalInsideModalOV02_DismissesOnlyMenu() =>
+        VerifyAsync("""
+            invoke('setupOverlay', ['ov-modal', dialog, { dotnet, method: 'parent' }]);
+            invoke('registerClickOutside', ['owner', '#owner', dotnet, 'outside']);
+            invoke('registerEsc', ['owner', dotnet, 'owner']);
+            open();
+            await frame();
+            const focused = document.activeElement === item;
+            item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true }));
+            item.click();
+            await new Promise(resolve => setTimeout(resolve, 0));
+            item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+            const escaped = calls.join() === 'OnEsc';
+            document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            return [focused, escaped && calls.join() === 'OnEsc,OnClickOutside'];
+            """);
+
+    [Fact]
+    public Task Resize_ZoomedContextMenuOV03_TracksAnchorAndClampsToViewport() =>
+        VerifyAsync("""
+            host.style.zoom = '1.25';
+            menu.style.width = '1400px';
+            menu.style.height = '1100px';
+            open();
+            const inside = () => {
+                const r = menu.getBoundingClientRect();
+                return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+            };
+            const fits = inside();
+            menu.style.width = '180px';
+            menu.style.height = '80px';
+            trigger.style.left = '180px';
+            window.dispatchEvent(new Event('scroll'));
+            await frame();
+            await frame();
+            const target = trigger.getBoundingClientRect();
+            const r = menu.getBoundingClientRect();
+            const aligned = inside() && Math.abs(r.left - target.left) < 2 && Math.abs(r.top - target.bottom - 4) < 2;
+            invoke('contextMenuOpen', [menu.id, menu, innerWidth - 1, innerHeight - 1, false, false, dotnet]);
+            await frame();
+            await frame();
+            return [fits && inside(), aligned];
+            """);
+
+    [Fact]
+    public Task Close_DisabledOpenerOV04_RestoresFocusInsideParent() =>
+        VerifyAsync("""
+            invoke('setupOverlay', ['ov-modal', dialog, { dotnet }]);
+            const child = host.appendChild(document.createElement('div'));
+            child.innerHTML = '<button>Confirm</button>';
+            let entered = 0, returned = 0;
+            for (const reason of ['disabled', 'inert', 'removed']) {
+                trigger.focus();
+                invoke('setupOverlay', ['ov-child', child, { dotnet }]);
+                if (child.contains(document.activeElement)) entered++;
+                if (reason === 'removed') trigger.remove();
+                else trigger.setAttribute(reason, '');
+                invoke('teardownOverlay', ['ov-child']);
+                if (document.activeElement === dialog.firstElementChild) returned++;
+                trigger.removeAttribute(reason);
+            }
+            return [entered === 3, returned === 3];
+            """);
+
+    [Fact]
+    public Task Dispose_NavigationOV05_ReleasesOrphanedPanelsAndCallbacks() =>
+        VerifyAsync("""
+            const original = window.ResizeObserver;
+            const live = new Set();
+            window.ResizeObserver = class extends original {
+                observe(el, options) {
+                    if (el.dataset.track) live.add(el);
+                    super.observe(el, options);
+                }
+                unobserve(el) { live.delete(el); super.unobserve(el); }
+            };
+            try {
+                for (let n = 0; n < 100; n++) {
+                    const anchor = host.appendChild(document.createElement('div'));
+                    anchor.dataset.track = 'yes';
+                    const panel = anchor.appendChild(document.createElement('div'));
+                    panel.setAttribute('popover', 'manual');
+                    if (n % 4 === 3) {
+                        panel.className = 'omni-datepicker-popover';
+                        invoke('mountCalendar', ['calendar-' + n, anchor, dotnet, n, 4]);
+                    } else invoke('floatingPopoverOpen', [anchor, panel, 4]);
+                    if (n % 2 === 0) invoke('floatingPopoverClose', [panel]);
+                    anchor.remove();
+                }
+                const pending = live.size;
+                open();
+                menu.remove();
+                await frame();
+                document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+                invoke('contextMenuClose', [menu.id, true]);
+                return [pending === 50 && live.size === 0, calls.length === 0 && document.activeElement === trigger];
+            } finally { window.ResizeObserver = original; }
+            """);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Escape_ShowcaseActionsOV06_RestoresTheInvokingButton(bool keyboard)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 800, height: 600);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/context-menu");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var trigger = page.GetByRole(AriaRole.Button, new() { Name = "Mais opções para Marina Costa" });
+        await trigger.ScrollIntoViewIfNeededAsync();
+        if (keyboard) await trigger.PressAsync("Enter");
+        else await trigger.ClickAsync();
+
+        var menu = page.Locator(".omni-context-menu:popover-open");
+        var items = menu.GetByRole(AriaRole.Menuitem);
+        await Assertions.Expect(items.First).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("End");
+        await Assertions.Expect(items.Last).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(menu).ToHaveCountAsync(0);
+        await Assertions.Expect(trigger).ToBeFocusedAsync();
+    }
+
+    [Fact]
+    public Task Open_MenuOV06_TransfersFocusBeforeImmediateKeyboardNavigation() =>
+        VerifyAsync("""
+            menu.style.visibility = 'hidden';
+            trigger.focus();
+            await frame();
+            await frame();
+            open();
+            const transferred = document.activeElement === item;
+            document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            return [transferred, calls.join() === 'OnEsc'];
+            """);
+
+    [Fact]
+    public async Task Tab_PersistentDrawerOV06_MainFitsAndScrollsByKeyboard()
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true, width: 360, height: 540);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/wireframes/appbar-left-drawer-persistent");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var main = page.Locator("#main");
+        await Assertions.Expect(main).ToHaveAttributeAsync("tabindex", "0");
+        Assert.True(await main.EvaluateAsync<bool>("el => el.scrollWidth <= el.clientWidth + 1"));
+        await main.FocusAsync();
+        await page.Keyboard.PressAsync("Shift+Tab");
+        await page.Keyboard.PressAsync("Tab");
+        await Assertions.Expect(main).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("PageDown");
+        await page.WaitForFunctionAsync("() => document.querySelector('#main').scrollTop > 0");
+    }
+
+    [Fact]
+    public Task Open_AnchoredOV08_ReadsMenuOnceAndStopsAtFirstAvailableItem() =>
+        VerifyAsync("""
+            menu.prepend(document.createElement('button'));
+            menu.firstElementChild.setAttribute('role', 'menuitem');
+            menu.firstElementChild.hidden = true;
+            const extra = menu.appendChild(item.cloneNode(true));
+            let reads = 0, scans = 0;
+            const bounds = menu.getBoundingClientRect.bind(menu);
+            menu.getBoundingClientRect = () => { reads++; return bounds(); };
+            extra.getClientRects = () => { scans++; return []; };
+            open();
+            return [reads === 1, scans === 0 && document.activeElement === item];
+            """);
+
+    [Fact]
+    public Task Scroll_StableMenuOV09_SkipsStyleChurnAndRespondsToZoom() =>
+        VerifyAsync("""
+            open();
+            for (let i = 0; i < 4; i++) await frame();
+            const observer = new MutationObserver(() => changes++);
+            let changes = 0;
+            observer.observe(menu, { attributes: true, attributeFilter: ['style'] });
+            for (let i = 0; i < 100; i++) window.dispatchEvent(new Event('scroll'));
+            await frame();
+            await frame();
+            observer.disconnect();
+            host.style.zoom = '1.25';
+            trigger.style.left = '160px';
+            window.dispatchEvent(new Event('resize'));
+            await frame();
+            await frame();
+            return [changes === 0, Math.abs(menu.getBoundingClientRect().left - trigger.getBoundingClientRect().left) <= 1];
+            """);
+
+    [Fact]
+    public Task Observe_SharedAnchorOV10_SurvivesPartialCloseAndReleasesLastTarget() =>
+        VerifyAsync("""
+            const original = window.ResizeObserver;
+            const active = new Set();
+            let created = 0;
+            window.ResizeObserver = class extends original {
+                constructor(callback) { super(callback); created++; }
+                observe(target) { active.add(target); super.observe(target); }
+                unobserve(target) { active.delete(target); super.unobserve(target); }
+                disconnect() { active.clear(); super.disconnect(); }
+            };
+            const panel = host.appendChild(document.createElement('div'));
+            panel.setAttribute('popover', 'manual');
+            try {
+                open();
+                invoke('floatingPopoverOpen', [trigger, panel, 4]);
+                invoke('contextMenuClose', [menu.id, false]);
+                const retained = active.has(trigger) && active.has(panel) && !active.has(menu);
+                trigger.style.width = '250px';
+                await frame();
+                await frame();
+                invoke('floatingPopoverClose', [panel]);
+                return [created === 1 && retained, active.size === 0];
+            } finally {
+                invoke('floatingPopoverClose', [panel]);
+                window.ResizeObserver = original;
+            }
+            """);
+
+    [Fact]
+    public Task Open_InitialZoomOV10_AppliesBoundsBeforeNativePromotion() =>
+        VerifyAsync("""
+            host.style.zoom = '1.25';
+            let constrained = false;
+            const show = menu.showPopover.bind(menu);
+            menu.showPopover = () => {
+                constrained = parseFloat(menu.style.maxWidth) > 0;
+                show();
+            };
+            open();
+            return [constrained, Math.abs(menu.getBoundingClientRect().left - trigger.getBoundingClientRect().left) <= 1];
+            """);
+
+    [Fact]
+    public Task Resize_ScrollAndContentChangeOV12_RemeasuresOnceAndCancelsPendingFrame() =>
+        VerifyAsync("""
+            open();
+            for (let i = 0; i < 4; i++) await frame();
+            item.textContent = 'Updated';
+            let reads = 0;
+            const bounds = menu.getBoundingClientRect.bind(menu);
+            menu.getBoundingClientRect = () => { reads++; return bounds(); };
+            for (let i = 0; i < 50; i++) {
+                window.dispatchEvent(new Event('scroll'));
+                window.dispatchEvent(new Event('resize'));
+            }
+            await frame();
+            const single = reads === 1;
+            window.dispatchEvent(new Event('resize'));
+            invoke('contextMenuClose', [menu.id, false]);
+            await frame();
+            return [single, reads === 1 && !menu.hasAttribute('popover')];
+            """);
+
+    private async Task VerifyAsync(string scenario)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 800, height: 600);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/popover");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var results = await page.EvaluateAsync<bool[]>(Start + Environment.NewLine + scenario + Environment.NewLine + End);
+        Assert.Equal(new[] { true, true }, results);
+    }
+
+    private const string Start = """
+        async () => {
+            const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+            const host = document.body.appendChild(document.createElement('div'));
+            host.innerHTML = `
+                <section tabindex="-1">
+                    <button id="fallback">Back</button>
+                    <div id="owner"><button aria-controls="ov-menu">Open</button></div>
+                </section>
+                <div id="ov-menu" class="omni-context-menu"><button role="menuitem">Choice</button></div>`;
+            const dialog = host.firstElementChild;
+            const trigger = dialog.querySelector('[aria-controls]');
+            const menu = host.lastElementChild;
+            const item = menu.firstElementChild;
+            menu.style.cssText = 'width:180px;transition:none;animation:none;box-sizing:border-box';
+            trigger.style.cssText = 'position:fixed;left:40px;top:40px;transition:none';
+            const calls = [];
+            const dotnet = { invokeMethodAsync: async method => calls.push(method) };
+            const open = () => invoke('contextMenuOpen', [menu.id, menu, 0, 0, true, false, dotnet]);
+            const frame = () => new Promise(requestAnimationFrame);
+            try {
+        """;
+
+    private const string End = """
+            } finally {
+                invoke('contextMenuClose', [menu.id, false]);
+                invoke('unregisterEsc', ['owner']);
+                invoke('unregisterClickOutside', ['owner']);
+                invoke('teardownOverlay', ['ov-modal']);
+                host.remove();
+            }
+        }
+        """;
+}
