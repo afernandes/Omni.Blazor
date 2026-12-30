@@ -204,11 +204,12 @@
             <OmniStack Gap="12" data-testid="city-grid">
                 <OmniLabel For="city-grid-trigger">Cidade de entrega</OmniLabel>
                 <OmniEntityPicker InputId="city-grid-trigger" TItem="Cidade" TKey="string" Items="cidadesTodas" SearchOptions="GridSearch"
+                                  AllowColumnSettings AllowColumnFilter
                                   KeySelector="@(c => c.Uf)" TextSelector="@(c => c.Nome)" Title="Pesquisar cidades"
                                   Placeholder="Escolha no DataGrid" @bind-Value="gridState">
                     <Columns>
                         <OmniDataGridColumn TItem="Cidade" Title="Cidade" Property="@(c => c.Nome)" />
-                        <OmniDataGridColumn TItem="Cidade" Title="UF" Property="@(c => c.Uf)" />
+                        <OmniDataGridColumn TItem="Cidade" Title="UF" Filterable Property="@(c => c.Uf)" />
                         <OmniDataGridColumn TItem="Cidade" Title="Região" Property="@(c => Region(c.Uf))" />
                     </Columns>
                 </OmniEntityPicker>

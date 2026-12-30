@@ -549,4 +549,51 @@ public sealed class OmniEntityPickerTests : TestContextBase
         await cut.Find(".omni-entity-picker-panel input.omni-input").InputAsync(query);
         cut.WaitForAssertion(() => Assert.Contains(expected, Assert.Single(cut.FindAll("tbody tr")).TextContent));
     }
+
+    [Fact]
+    public void Open_AdvancedPickerSL35_FiltersLocalRowsAndComposesActions()
+    {
+        var schema = DataFilterSchema<Produto>.Builder().Field(x => x.Id).Build();
+        var query = schema.Query(root => root.Condition(x => x.Id, FilterOperator.Equals, 2));
+        var cut = Render<OmniEntityPicker<Produto, int>>(p => p
+            .Add(c => c.Items, Produtos)
+            .Add(c => c.KeySelector, x => x.Id)
+            .Add(c => c.TextSelector, x => x.Nome)
+            .Add(c => c.AllowColumnSettings, true)
+            .Add(c => c.AllowColumnFilter, true)
+            .Add(c => c.FilterSchema, schema)
+            .Add(c => c.AdvancedFilter, query)
+            .Add(c => c.ShowFilterBuilder, true)
+            .Add(c => c.PanelActions, "<button type='button' class='create'>Novo</button>"));
+        cut.Find(".omni-entity-picker-trigger").Click();
+        Assert.Single(cut.FindAll(".omni-entity-picker-header .create"));
+        var grid = cut.FindComponent<OmniDataGrid<Produto>>().Instance;
+        Assert.True(grid.AllowSettingsPanel && grid.AllowColumnVisibility && grid.AllowColumnReorder);
+        Assert.True(grid.AllowColumnFilter);
+        Assert.Null(grid.PersistKey);
+        Assert.Same(query, grid.AdvancedFilter);
+        Assert.Contains("Pão", Assert.Single(cut.FindAll(".omni-entity-picker-body tbody tr")).TextContent);
+    }
+
+    [Fact]
+    public void Open_RemotePickerSL35_ForwardsQueryAndPersistenceKey()
+    {
+        var schema = DataFilterSchema<Produto>.Builder().Field(x => x.Id).Build();
+        var query = schema.Query(root => root.Condition(x => x.Id, FilterOperator.Equals, 1));
+        var received = false;
+        var cut = Render<OmniEntityPicker<Produto, int>>(p => p
+            .Add(c => c.DataProvider, (request, _) =>
+            {
+                received = request.AdvancedFilter is not null;
+                return ValueTask.FromResult(new GridLoadResult<Produto>([Produtos[0]], 1));
+            })
+            .Add(c => c.KeySelector, x => x.Id)
+            .Add(c => c.TextSelector, x => x.Nome)
+            .Add(c => c.FilterSchema, schema)
+            .Add(c => c.AdvancedFilter, query)
+            .Add(c => c.GridPersistKey, "products-test"));
+        cut.Find(".omni-entity-picker-trigger").Click();
+        cut.WaitForAssertion(() => Assert.True(received));
+        Assert.Equal("products-test", cut.FindComponent<OmniDataGrid<Produto>>().Instance.PersistKey);
+    }
 }

@@ -1108,6 +1108,7 @@ Parameters:
 - `AllowCheckboxes`: bool = false — Shows a tri-state checkbox on every node.
 - `CheckedValues`: IEnumerable<object> — The set of checked values (two-way bindable).
 - `Data`: IEnumerable — Data source for a data-bound tree (used with OmniTreeLevel).
+- `DescendantKeys`: Func<object, IEnumerable<object>> — Optional complete descendant keys for checking branches before their child rows are loaded.
 - `Value`: object — The currently selected node's value (two-way bindable).
 Events:
 - `CheckedValuesChanged`: EventCallback<IEnumerable<object>> — Fired when the checked set changes (paired with CheckedValues for two-way binding).
@@ -2236,7 +2237,10 @@ Selects a local or server-side entity through OmniDataGrid`1 while binding only 
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniEntityPicker.razor · role: form-input · showcase: /showcase/entity-picker_
 
 Parameters:
+- `AdvancedFilter`: DataFilterQuery<TItem> — Typed filter applied to local data or forwarded to DataProvider.
 - `AllowClear`: bool — Whether the selected value can be cleared. Default true.
+- `AllowColumnFilter`: bool — Enable filters on columns marked Filterable.
+- `AllowColumnSettings`: bool — Enable the grid's column visibility and ordering controls.
 - `AllowPaging`: bool — Whether the entity grid exposes paging. Default true.
 - `AllowSearch`: bool — Whether the entity grid exposes search. Default true.
 - `ClearText`: string — Overrides the clear action text.
@@ -2245,6 +2249,8 @@ Parameters:
 - `DataProvider`: GridDataProvider<TItem> — Cancellable server-side DataGrid source. Supply either DataProvider or Items.
 - `EmptyKey`: Func<TKey, bool> — Determines whether a key represents no selection. Defaults to default(TKey).
 - `EmptyText`: string — DataGrid empty-state text.
+- `FilterSchema`: DataFilterSchema<TItem> — Schema for the embedded grid's advanced query editor.
+- `GridPersistKey`: string — Optional per-picker key for grid state storage. Leave unset to avoid persistence.
 - `GridSchema`: DataGridSchema<TItem> — Optional reusable typed schema for the embedded entity DataGrid.
 - `Items`: IEnumerable<TItem> — Local entity source. Supply either Items or DataProvider.
 - `KeySelector`: Func<TItem, TKey> *required* — Stable key selector stored by the form-bound value.
@@ -2259,16 +2265,19 @@ Parameters:
 - `SelectedItem`: TItem — Optional externally supplied entity corresponding to Value.
 - `SelectedKeys`: IReadOnlyList<TKey> — Ordered stable keys selected across pages in multiple mode.
 - `SelectedKeysExpression`: Expression<Func<IReadOnlyList<TKey>>> — Collection property to notify in an EditContext when using multiple selection.
+- `ShowFilterBuilder`: bool — Show the grid filter builder when a schema is supplied.
 - `TextSelector`: Func<TItem, string> *required* — Human-readable selected entity text.
 - `Title`: string — Selection dialog title.
 - `Width`: string — Picker panel width.
 Events:
+- `AdvancedFilterChanged`: EventCallback<DataFilterQuery<TItem>> — Receives edits to the advanced filter.
 - `ResolveFailed`: EventCallback<Exception> — Raised after an observed entity-resolution failure.
 - `SelectedItemChanged`: EventCallback<TItem> — Raised after a user selects or clears an entity.
 - `SelectedKeysChanged`: EventCallback<IReadOnlyList<TKey>> — Raised with an independent snapshot when the selection changes.
 Slots:
 - `Columns`: RenderFragment — Custom typed DataGrid columns. A text column is generated when omitted.
 - `LoadingTemplate`: RenderFragment — Custom DataGrid loading content.
+- `PanelActions`: RenderFragment — Application actions such as creating or editing a record.
 
 ### OmniFileUpload
 Drag-and-drop file uploader.
@@ -2324,6 +2333,7 @@ _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inpu
 Parameters:
 - `AriaLabel`: string — Accessible name for the combobox.
 - `CascadeKey`: object — Stable parent identity. A change closes the child and clears its selection. Initial values are preserved.
+- `CascadePending`: bool — Wait for parent values before resolving the initial selection. Subsequent changes compare the last complete key.
 - `Clearable`: bool — Offer a clear action. Use a nullable key for empty selections.
 - `GroupSelector`: Func<TItem, string> — Names consecutive option groups in source order. Group headers are not selectable.
 - `Items`: IEnumerable<TItem> — Local objects. Mutually exclusive with ItemsProvider.
@@ -2400,6 +2410,7 @@ _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inpu
 Parameters:
 - `AriaLabel`: string — Accessible name for the combobox.
 - `CascadeKey`: object — Stable parent identity. A change closes the child and clears its selection. Initial values are preserved.
+- `CascadePending`: bool — Wait for parent values before resolving the initial selection. Subsequent changes compare the last complete key.
 - `CompactChips`: bool — Use the compact chip layout.
 - `GroupSelector`: Func<TItem, string> — Names consecutive option groups in source order. Group headers are not selectable.
 - `Items`: IEnumerable<TItem> — Local objects. Mutually exclusive with ItemsProvider.
@@ -2447,7 +2458,9 @@ Parameters:
 - `LoadingText`: string — Text shown while options are loading.
 - `MaxProviderItems`: int — Hard limit for options retained from one provider search.
 - `MaxSelectedItems`: int — Maximum distinct values a user may select. Null means unlimited. Existing values are never truncated.
+- `MaxSelectedResults`: int — Optional maximum count for query-wide selections during form validation.
 - `MaxVisibleChips`: int — Maximum chips displayed before the overflow counter. Null shows all chips.
+- `MinSelectedItems`: int — Optional minimum count for explicit and query-wide selections in an EditContext.
 - `Placeholder`: string — Text displayed when nothing is selected.
 - `PopoverMaxHeight`: string — Maximum list height.
 - `PopoverWidth`: string — Popover width.
@@ -2821,7 +2834,17 @@ _base: FormComponent<T> · accepts ChildContent · form input · source: src/Omn
 Parameters:
 - `AllowCheckChildren`: bool — Propagate checks to descendants.
 - `AllowCheckParents`: bool — Check a parent when all its descendants are checked.
+- `ChildrenProvider`: Func<TValue, CancellationToken, ValueTask<IReadOnlyList<TValue>>> — Load one level on expansion. Use stable unique node values and increment ProviderVersion when roots change.
 - `Data`: IEnumerable<TValue> — Root items for a data-bound tree. Nodes must be assignable to TValue.
+- `DescendantKeys`: Func<TValue, IEnumerable<TValue>> — Return all descendant keys, including unloaded descendants, for branch selection.
+- `Dropdown`: bool — Display the tree in a popover instead of inline.
+- `HasChildren`: Func<TValue, bool> — Identify expandable nodes in provider mode.
+- `LeafOnly`: bool — Only allow leaf selection in provider mode.
+- `ProviderVersion`: long — Invalidate loaded branches when the backing dataset changes.
+- `SearchPaths`: IReadOnlyList<IReadOnlyList<TValue>> — Replace visible roots with matching root-to-result paths. Null restores normal browsing.
+- `TextSelector`: Func<TValue, string> — Display label for provider nodes.
+Events:
+- `LoadFailed`: EventCallback<Exception> — Provider failure notification. Collapse and expand to retry.
 Slots:
 - `ChildContent`: RenderFragment — Inline OmniTreeItem nodes with typed values, or OmniTreeLevel definitions.
 

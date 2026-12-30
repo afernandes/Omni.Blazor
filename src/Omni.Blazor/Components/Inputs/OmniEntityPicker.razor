@@ -81,6 +81,7 @@
                  aria-labelledby="@TitleId">
             <header class="omni-entity-picker-header">
                 <h2 id="@TitleId">@(Title ?? Texts.EntityPickerTitle)</h2>
+                @PanelActions
                 <OmniButton Text="@(CloseText ?? Texts.Close)"
                             Icon="x"
                             Size="ComponentSize.Sm"
@@ -96,6 +97,15 @@
                               AllowMultiSelection="@Multiple"
                               SelectedItems="@(Multiple ? _picked : null)"
                               SelectedItemsChanged="OnPickedAsync"
+                              AllowColumnFilter="@AllowColumnFilter"
+                              FilterSchema="@FilterSchema"
+                              AdvancedFilter="@AdvancedFilter"
+                              AdvancedFilterChanged="@AdvancedFilterChanged"
+                              ShowFilterBuilder="@ShowFilterBuilder"
+                              AllowColumnVisibility="@AllowColumnSettings"
+                              AllowColumnReorder="@AllowColumnSettings"
+                              AllowSettingsPanel="@AllowColumnSettings"
+                              PersistKey="@GridPersistKey"
                               AllowSearch="@AllowSearch"
                               SearchOptions="@SearchOptions"
                               SearchCursorNavigation="@AllowSearch"
