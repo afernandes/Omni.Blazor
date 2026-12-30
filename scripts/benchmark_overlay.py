@@ -4,7 +4,6 @@ import statistics
 import subprocess
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
 
 ROOT = Path("src/Omni.Blazor/wwwroot")
 MODULE = "js/modules/omni-overlay.js"
@@ -82,7 +81,28 @@ def run(browser, source, css):
         page.close()
 
 
+def check_regression(rows, limit=1.15):
+    """Ignore instrumented rounds and tolerate noise in individual pairs."""
+    for engine in ("webkit", "chromium", "firefox"):
+        times = {}
+        for name, pair, version, instrumented, elapsed, *_ in rows:
+            if name != engine or int(instrumented):
+                continue
+            key = int(pair), version
+            if key in times or not 0 < float(elapsed) < float("inf"):
+                raise ValueError(f"Invalid sample for {engine} {key}")
+            times[key] = float(elapsed)
+        expected = {(n, v) for n in range(1, 7) for v in ("OV06", "OV12")}
+        if set(times) != expected:
+            raise ValueError(f"Incomplete paired measurements for {engine}")
+        ratios = [times[n, "OV12"] / times[n, "OV06"] for n in range(1, 7)]
+        if statistics.median(ratios) > limit:
+            raise ValueError(f"{engine} median paired time exceeds {limit:.0%} of OV06")
+
+
 def main():
+    from playwright.sync_api import sync_playwright
+
     baseline = subprocess.check_output(["git", "show", f"{BASE}:{(ROOT / MODULE).as_posix()}"]).decode()
     current = (ROOT / MODULE).read_text(encoding="utf8")
     css = (ROOT / "css/omni.css").read_text(encoding="utf8")
@@ -107,6 +127,7 @@ def main():
         csv.writer(stream, lineterminator="\n").writerows([
             ["engine", "pair", "version", "instrumented", "total_ms", "before_position_ms",
              "position_ms", "after_position_to_focus_ms", "show_included_ms"], *rows])
+    check_regression(rows)
 
 
 if __name__ == "__main__":

@@ -258,6 +258,27 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             return [constrained, Math.abs(menu.getBoundingClientRect().left - trigger.getBoundingClientRect().left) <= 1];
             """);
 
+    [Fact]
+    public Task Resize_ScrollAndContentChangeOV12_RemeasuresOnceAndCancelsPendingFrame() =>
+        VerifyAsync("""
+            open();
+            for (let i = 0; i < 4; i++) await frame();
+            item.textContent = 'Updated';
+            let reads = 0;
+            const bounds = menu.getBoundingClientRect.bind(menu);
+            menu.getBoundingClientRect = () => { reads++; return bounds(); };
+            for (let i = 0; i < 50; i++) {
+                window.dispatchEvent(new Event('scroll'));
+                window.dispatchEvent(new Event('resize'));
+            }
+            await frame();
+            const single = reads === 1;
+            window.dispatchEvent(new Event('resize'));
+            invoke('contextMenuClose', [menu.id, false]);
+            await frame();
+            return [single, reads === 1 && !menu.hasAttribute('popover')];
+            """);
+
     private async Task VerifyAsync(string scenario)
     {
         await using var context = await fixture.CreateContextAsync(width: 800, height: 600);
