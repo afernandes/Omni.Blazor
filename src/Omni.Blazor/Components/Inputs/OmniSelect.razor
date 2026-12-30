@@ -146,7 +146,7 @@
             {
                 @if (ErrorTemplate is not null)
                 {
-                    @ErrorTemplate(new OmniItemsProviderErrorContext(_providerError, RetryProviderAsync))
+                    @ErrorTemplate(ErrorContext(_providerError))
                 }
                 else
                 {

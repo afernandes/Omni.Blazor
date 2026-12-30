@@ -131,21 +131,42 @@
             </div>
             @if (_providerError is not null)
             {
-                <div class="omni-autocomplete-status" role="alert">
-                    <span>@EffectiveLoadErrorText</span>
-                    <button type="button" @onclick="RetryProviderAsync">@EffectiveRetryText</button>
-                </div>
+                @if (ErrorTemplate is not null)
+                {
+                    @ErrorTemplate(ErrorContext(_providerError))
+                }
+                else
+                {
+                    <div class="omni-autocomplete-status" role="alert">
+                        <span>@EffectiveLoadErrorText</span>
+                        <button type="button" @onclick="RetryProviderAsync">@EffectiveRetryText</button>
+                    </div>
+                }
             }
             else if (_loading && _filtered.Count == 0)
             {
-                <div class="omni-autocomplete-status" role="status">
-                    <OmniSpinner Size="ComponentSize.Sm" />
-                    <span>@EffectiveLoadingText</span>
-                </div>
+                @if (LoadingTemplate is not null)
+                {
+                    @LoadingTemplate
+                }
+                else
+                {
+                    <div class="omni-autocomplete-status" role="status">
+                        <OmniSpinner Size="ComponentSize.Sm" />
+                        <span>@EffectiveLoadingText</span>
+                    </div>
+                }
             }
             else if (_filtered.Count == 0)
             {
-                <div class="omni-autocomplete-status" role="status">@EffectiveEmptyText</div>
+                @if (EmptyTemplate is not null)
+                {
+                    @EmptyTemplate
+                }
+                else
+                {
+                    <div class="omni-autocomplete-status" role="status">@EffectiveEmptyText</div>
+                }
             }
             else
             {

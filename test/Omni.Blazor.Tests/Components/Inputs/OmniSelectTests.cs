@@ -603,4 +603,33 @@ public class OmniSelectTests : TestContextBase
         trigger.KeyDown("a");
         Assert.Equal("ABC", cut.Find(".omni-active").TextContent.Trim());
     }
+
+    [Fact]
+    public async Task Retry_PreviousErrorSL47_CannotReloadNewSourceOrClosedPanel()
+    {
+        var calls = 0;
+        OmniItemsProviderErrorContext? error = null;
+        var cut = Render<OmniSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) =>
+            {
+                calls++;
+                throw new InvalidOperationException();
+            })
+            .Add(c => c.ErrorTemplate, context => builder =>
+            {
+                error = context;
+                builder.AddContent(0, "failed");
+            }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        var previous = Assert.IsType<OmniItemsProviderErrorContext>(error);
+        cut.Render(p => p.Add(c => c.ProviderVersion, 2L));
+        Assert.Equal(2, calls);
+        await cut.InvokeAsync(previous.RetryAsync);
+        Assert.Equal(2, calls);
+        var current = Assert.IsType<OmniItemsProviderErrorContext>(error);
+        trigger.KeyDown("Escape");
+        await cut.InvokeAsync(current.RetryAsync);
+        Assert.Equal(2, calls);
+    }
 }

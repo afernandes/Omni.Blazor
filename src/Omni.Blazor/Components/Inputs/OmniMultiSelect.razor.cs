@@ -9,6 +9,15 @@ namespace Omni.Blazor.Components;
 /// <summary>Multiple selection with chips and bounded local or cancellable server-side options.</summary>
 public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 {
+    /// <summary>Content shown while the first page is loading.</summary>
+    [Parameter] public RenderFragment? LoadingTemplate { get; set; }
+
+    /// <summary>Content shown when no matching option or creation action is available.</summary>
+    [Parameter] public RenderFragment? EmptyTemplate { get; set; }
+
+    /// <summary>Content for a failed query. RetryAsync is scoped to this failure and the open panel.</summary>
+    [Parameter] public RenderFragment<OmniItemsProviderErrorContext>? ErrorTemplate { get; set; }
+
     private readonly SelectedItemsResolver<TValue> _resolver = new();
 
     /// <summary>Resolves missing bound values to full options in one cancellable batch without opening the menu.</summary>
@@ -419,7 +428,19 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             ? Task.CompletedTask
             : LoadProviderPageAsync(append: true, applyDebounce: false);
 
-    private Task RetryProviderAsync() => LoadProviderPageAsync(append: false, applyDebounce: false);
+    private OmniItemsProviderErrorContext ErrorContext(Exception error)
+    {
+        var version = _providerVersion;
+        return new(error, () => IsDisposed ? Task.CompletedTask : InvokeAsync(() =>
+            version == _providerVersion && ReferenceEquals(error, _providerError)
+                ? RetryProviderAsync()
+                : Task.CompletedTask));
+    }
+
+    private Task RetryProviderAsync() =>
+        !_open || _loading || _providerError is null || IsDisposed || Disabled || ReadOnly
+            ? Task.CompletedTask
+            : LoadProviderPageAsync(append: false, applyDebounce: false);
 
     private async Task LoadProviderPageAsync(bool append, bool applyDebounce)
     {

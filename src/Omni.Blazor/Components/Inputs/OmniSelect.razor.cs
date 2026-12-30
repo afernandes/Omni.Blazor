@@ -474,7 +474,19 @@ public partial class OmniSelect<TValue>
             ? Task.CompletedTask
             : LoadProviderPageAsync(append: true);
 
-    private Task RetryProviderAsync() => LoadProviderPageAsync(append: false);
+    private OmniItemsProviderErrorContext ErrorContext(Exception error)
+    {
+        var version = _providerVersion;
+        return new(error, () => IsDisposed ? Task.CompletedTask : InvokeAsync(() =>
+            version == _providerVersion && ReferenceEquals(error, _providerError)
+                ? RetryProviderAsync()
+                : Task.CompletedTask));
+    }
+
+    private Task RetryProviderAsync() =>
+        !_open || _loading || _providerError is null || IsDisposed || Disabled || ReadOnly
+            ? Task.CompletedTask
+            : LoadProviderPageAsync(append: false);
 
     private async Task LoadProviderPageAsync(bool append, bool advance = false)
     {

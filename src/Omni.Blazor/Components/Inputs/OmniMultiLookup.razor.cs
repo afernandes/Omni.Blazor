@@ -6,6 +6,15 @@ namespace Omni.Blazor.Components;
 
 public partial class OmniMultiLookup<TItem, TValue> where TItem : class
 {
+    /// <summary>Content shown while the first page is loading.</summary>
+    [Parameter] public RenderFragment? LoadingTemplate { get; set; }
+
+    /// <summary>Content shown when no matching option or creation action is available.</summary>
+    [Parameter] public RenderFragment? EmptyTemplate { get; set; }
+
+    /// <summary>Content for a failed query. RetryAsync is scoped to this failure and the open panel.</summary>
+    [Parameter] public RenderFragment<OmniItemsProviderErrorContext>? ErrorTemplate { get; set; }
+
     private readonly IEqualityComparer<LookupOption<TItem, TValue>> _optionComparer;
     private long _sourceVersion;
     private bool _sourceInitialized;
