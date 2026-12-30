@@ -263,4 +263,32 @@ public class SelectionProviderVolumeTests : TestContextBase
             Assert.Equal("height:36px", row.GetAttribute("style"));
         });
     }
+
+    [Fact]
+    public void TypeAhead_LargeLookupSL48_BindsBestKeyBeyondMountedWindow()
+    {
+        var rows = Enumerable.Range(0, 10000).Select(n => $"SKU {n:D5}").ToArray();
+        var scores = 0;
+        var cut = Render<OmniLookup<string, string>>(p => p
+            .Add(c => c.Items, rows)
+            .Add(c => c.ValueSelector, item => item[4..])
+            .Add(c => c.TextSelector, item => item)
+            .Add(c => c.SearchOptions, new OptionSearch<string>
+            {
+                Mode = OptionMatchMode.StartsWith,
+                Relevance = (item, term) =>
+                {
+                    scores++;
+                    return item == rows[^1] ? 1 : 0;
+                }
+            }));
+        var trigger = cut.Find(".omni-select-trigger");
+        trigger.Click();
+        trigger.KeyDown("s");
+        Assert.Equal(rows.Length, scores);
+        Assert.InRange(cut.FindAll("[role=option]").Count, 1, 38);
+        trigger.KeyDown("Enter");
+        Assert.Equal("09999", cut.Instance.Value);
+        Assert.Equal(rows[^1], cut.Find(".omni-select-value").TextContent.Trim());
+    }
 }

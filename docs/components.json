@@ -15903,11 +15903,26 @@
           "summary": "Debounce window applied to asynchronous searches."
         },
         {
+          "name": "EmptyTemplate",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Content shown when no matching option or creation action is available."
+        },
+        {
           "name": "EmptyText",
           "kind": "parameter",
           "type": "string",
           "required": false,
           "summary": "Text shown when no option matches."
+        },
+        {
+          "name": "ErrorTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<OmniItemsProviderErrorContext>",
+          "contextType": "OmniItemsProviderErrorContext",
+          "required": false,
+          "summary": "Content for a failed query. RetryAsync is scoped to this failure and the open panel."
         },
         {
           "name": "GroupHeaderTemplate",
@@ -15973,6 +15988,13 @@
           "type": "string",
           "required": false,
           "summary": "Text of the action that requests the next provider page."
+        },
+        {
+          "name": "LoadingTemplate",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Content shown while the first page is loading."
         },
         {
           "name": "LoadingText",
@@ -18340,6 +18362,21 @@
           "summary": "Offer a clear action. Use a nullable key for empty selections."
         },
         {
+          "name": "EmptyTemplate",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Content shown when no matching option or creation action is available."
+        },
+        {
+          "name": "ErrorTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<OmniItemsProviderErrorContext>",
+          "contextType": "OmniItemsProviderErrorContext",
+          "required": false,
+          "summary": "Content for a failed query. RetryAsync is scoped to this failure and the open panel."
+        },
+        {
           "name": "GroupHeaderTemplate",
           "kind": "slot",
           "type": "RenderFragment<string>",
@@ -18391,6 +18428,13 @@
           "summary": "Request another page at the scroll boundary."
         },
         {
+          "name": "LoadingTemplate",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Content shown while the first page is loading."
+        },
+        {
           "name": "MaxProviderItems",
           "kind": "parameter",
           "type": "int",
@@ -18438,6 +18482,13 @@
           "type": "OptionRetryPolicy",
           "required": false,
           "summary": "Optional bounded retries for transient page failures. Disabled by default."
+        },
+        {
+          "name": "SearchOptions",
+          "kind": "parameter",
+          "type": "OptionSearch<TItem>",
+          "required": false,
+          "summary": "Optional keyboard search within loaded choices. Defaults to accent-insensitive prefix navigation. Local relevance chooses the active row without reordering options."
         },
         {
           "name": "TextSelector",
@@ -19236,6 +19287,21 @@
           "summary": "Use the compact chip layout."
         },
         {
+          "name": "EmptyTemplate",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Content shown when no matching option or creation action is available."
+        },
+        {
+          "name": "ErrorTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<OmniItemsProviderErrorContext>",
+          "contextType": "OmniItemsProviderErrorContext",
+          "required": false,
+          "summary": "Content for a failed query. RetryAsync is scoped to this failure and the open panel."
+        },
+        {
           "name": "GroupHeaderTemplate",
           "kind": "slot",
           "type": "RenderFragment<string>",
@@ -19285,6 +19351,13 @@
           "type": "bool",
           "required": false,
           "summary": "Request another page at the scroll boundary."
+        },
+        {
+          "name": "LoadingTemplate",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Content shown while the first page is loading."
         },
         {
           "name": "MaxProviderItems",
@@ -19588,6 +19661,21 @@
           "summary": "Determines whether an option is disabled."
         },
         {
+          "name": "EmptyTemplate",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Content shown when no matching option or creation action is available."
+        },
+        {
+          "name": "ErrorTemplate",
+          "kind": "slot",
+          "type": "RenderFragment<OmniItemsProviderErrorContext>",
+          "contextType": "OmniItemsProviderErrorContext",
+          "required": false,
+          "summary": "Content for a failed query. RetryAsync is scoped to this failure and the open panel."
+        },
+        {
           "name": "FavoriteValues",
           "kind": "parameter",
           "type": "IReadOnlyList<TValue>",
@@ -19665,6 +19753,13 @@
           "type": "string",
           "required": false,
           "summary": "Action text for requesting another provider page."
+        },
+        {
+          "name": "LoadingTemplate",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Content shown while the first page is loading."
         },
         {
           "name": "LoadingText",
@@ -21876,6 +21971,13 @@
           "type": "string",
           "required": false,
           "summary": "Provider retry action text."
+        },
+        {
+          "name": "SearchOptions",
+          "kind": "parameter",
+          "type": "OptionSearch<TValue>",
+          "required": false,
+          "summary": "Optional keyboard search within loaded choices. Defaults to accent-insensitive prefix navigation. Local relevance chooses the active row without reordering options."
         },
         {
           "name": "Size",
@@ -30674,6 +30776,20 @@
           "type": "EventCallback<bool>",
           "required": false,
           "summary": "Disparado quando o estado aberto/fechado muda."
+        },
+        {
+          "name": "PanelAriaLabel",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Accessible name for the dialog when the trigger has no usable text."
+        },
+        {
+          "name": "PanelLabelledBy",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "IDs naming the dialog. Takes precedence over PanelAriaLabel and the trigger."
         },
         {
           "name": "Position",
