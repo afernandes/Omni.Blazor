@@ -123,4 +123,41 @@ public class SelectionProviderVolumeTests : TestContextBase
         Assert.Equal(100000, result.TotalItemCount);
         Assert.False(window.ContainsIndex(0));
     }
+
+    [Fact]
+    public async Task Load_ReturnToRetainedRangeSL32_CancelsDistantRequest()
+    {
+        using var coordinator = new ItemsProviderCoordinator<string>();
+        var pending = new TaskCompletionSource<OmniItemsPage<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var loading = new List<bool>();
+        CancellationToken token = default;
+        var window = new RemoteOptionWindow<string>(["first"], 100000, null, 10, (_, ct) =>
+        {
+            token = ct;
+            return new(pending.Task);
+        }, coordinator, null, () => true, loading.Add, Task.FromException);
+        var ct = Xunit.TestContext.Current.CancellationToken;
+        var distant = window.LoadAsync(new(90, 1, ct));
+        var local = await window.LoadAsync(new(0, 1, ct));
+        pending.SetResult(new(["late"], 100000));
+        await distant;
+        Assert.True(token.IsCancellationRequested);
+        Assert.Equal([true, false], loading);
+        Assert.Equal([0], local.Items);
+        Assert.Equal("first", window[0]);
+        Assert.Equal(0, window.Start);
+    }
+
+    [Fact]
+    public async Task Load_ShrinkingRemoteTotalSL32_UsesReportedEnd()
+    {
+        using var coordinator = new ItemsProviderCoordinator<string>();
+        var window = new RemoteOptionWindow<string>(["old"], 100000, null, 10,
+            (_, _) => ValueTask.FromResult(new OmniItemsPage<string>([], 3)),
+            coordinator, null, () => true, _ => { }, Task.FromException);
+        var page = await window.LoadAsync(new(99990, 10, Xunit.TestContext.Current.CancellationToken));
+        Assert.Equal(3, page.TotalItemCount);
+        Assert.Empty(page.Items);
+        Assert.Empty(window);
+    }
 }

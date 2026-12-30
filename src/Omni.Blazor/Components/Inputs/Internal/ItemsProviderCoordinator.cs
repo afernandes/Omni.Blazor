@@ -72,7 +72,8 @@ internal sealed class ItemsProviderCoordinator<TItem> : IDisposable
                 : Copy(items, count);
             // An empty page cannot advance the next offset. Ignore a stale total until
             // the next search or source refresh, but allow short nonempty pages.
-            if (bounded.Count == 0) return new(bounded, request.Skip);
+            if (bounded.Count == 0)
+                return new(bounded, Math.Clamp(page.TotalCount, 0, request.Skip));
             var minimumTotal = checked(request.Skip + bounded.Count);
             return new(bounded, Math.Max(minimumTotal, page.TotalCount));
         }
