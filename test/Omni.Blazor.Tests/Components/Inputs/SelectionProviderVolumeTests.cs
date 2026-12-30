@@ -291,4 +291,50 @@ public class SelectionProviderVolumeTests : TestContextBase
         Assert.Equal("09999", cut.Instance.Value);
         Assert.Equal(rows[^1], cut.Find(".omni-select-value").TextContent.Trim());
     }
+
+    [Fact]
+    public void Search_WarmedRemoteWindowSL49_SeparatesProviderAndRenderCosts()
+    {
+        var rows = Enumerable.Range(0, 1000).Select(n => $"Row {n}").ToArray();
+        var calls = 0;
+        long providerTicks = 0;
+        var cut = Render<OmniAutoComplete<string>>(p => p
+            .Add(c => c.ItemsProvider, (request, _) =>
+            {
+                var start = Stopwatch.GetTimestamp();
+                calls++;
+                var page = new OmniItemsPage<string>(rows, 100000);
+                providerTicks += Stopwatch.GetTimestamp() - start;
+                return ValueTask.FromResult(page);
+            })
+            .Add(c => c.ProviderPageSize, 1000)
+            .Add(c => c.MaxProviderItems, 1000)
+            .Add(c => c.LoadMoreOnScroll, true)
+            .Add(c => c.DebounceMs, 0));
+        var input = cut.Find("input");
+        for (var n = 0; n < 10; n++) input.Input($"warm {n}");
+        for (var round = 0; round < 5; round++)
+        {
+            Measure("input", n => input.Input($"query {n}"));
+            Measure("render", _ => cut.Render());
+        }
+        Assert.Equal(160, calls);
+        Assert.InRange(cut.FindAll("[role=option]").Count, 1, 38);
+
+        void Measure(string phase, Action<int> action)
+        {
+            providerTicks = 0;
+            var renders = cut.RenderCount;
+            var pause = GC.GetTotalPauseDuration();
+            var bytes = GC.GetTotalAllocatedBytes(true);
+            var start = Stopwatch.GetTimestamp();
+            for (var n = 0; n < 30; n++) action(n);
+            var elapsed = Stopwatch.GetElapsedTime(start);
+            var allocated = GC.GetTotalAllocatedBytes(true) - bytes;
+            var gc = GC.GetTotalPauseDuration() - pause;
+            Assert.Equal(30, cut.RenderCount - renders);
+            Xunit.TestContext.Current.TestOutputHelper!.WriteLine(
+                $"SL49 {phase} us={elapsed.TotalMicroseconds:F0} provider={Stopwatch.GetElapsedTime(0, providerTicks).TotalMicroseconds:F0} gc={gc.TotalMicroseconds:F0} bytes={allocated}");
+        }
+    }
 }
