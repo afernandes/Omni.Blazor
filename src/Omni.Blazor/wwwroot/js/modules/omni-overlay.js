@@ -143,7 +143,7 @@ ns.viewportHeight = function () {
     catch { return false; }
   }
 
-  function anchoredTop(panel, anchor, height, viewport, gap, margin) {
+  function anchoredTop(panel, anchor, height, viewport, gap, margin, zoom = 1) {
     const below = viewport - margin - anchor.bottom - gap;
     const above = anchor.top - gap - margin;
     if (height <= below) return anchor.bottom + gap;
@@ -152,11 +152,22 @@ ns.viewportHeight = function () {
     // Keep at least one usable row, even if the keyboard leaves almost no space.
     const room = Math.floor(Math.max(above, below));
     if (room >= 48) {
-      panel.style.maxHeight = room + 'px';
+      panel.style.maxHeight = room / zoom + 'px';
       panel.style.overflowY = 'auto';
       return below >= above ? anchor.bottom + gap : anchor.top - gap - room;
     }
     return Math.max(margin, Math.min(anchor.bottom + gap, viewport - height - margin));
+  }
+
+  function effectiveZoom(element) {
+    if (element.currentCSSZoom) return element.currentCSSZoom;
+
+    // WebKit can apply zoom without exposing the accumulated currentCSSZoom.
+    let zoom = 1;
+    for (let node = element; node; node = node.parentElement) {
+      zoom *= Number(getComputedStyle(node).zoom) || 1;
+    }
+    return zoom;
   }
 
   function positionFloatingPopover(entry) {
@@ -176,10 +187,12 @@ ns.viewportHeight = function () {
     const maxWidth = Math.max(0, viewportWidth - margin * 2);
     const maxHeight = Math.max(0, viewportHeight - margin * 2);
 
-    floating.style.maxWidth = maxWidth + 'px';
+    // Client rectangles are in viewport pixels, but inline lengths inherit CSS zoom.
+    const zoom = effectiveZoom(floating);
+    floating.style.maxWidth = maxWidth / zoom + 'px';
     const listbox = floating.getAttribute('role') === 'listbox' ||
       floating.hasAttribute('data-virtual-active') || floating.hasAttribute('data-scroll-active');
-    floating.style.maxHeight = (listbox ? Math.min(maxHeight, 280) : maxHeight) + 'px';
+    floating.style.maxHeight = (listbox ? Math.min(maxHeight, 280 * zoom) : maxHeight) / zoom + 'px';
     floating.style.overflow = 'auto';
     floating.style.inset = 'auto';
     floating.style.margin = '0';
@@ -187,7 +200,7 @@ ns.viewportHeight = function () {
     floating.style.top = '0px';
 
     const anchorRect = anchor.getBoundingClientRect();
-    if (listbox) floating.style.width = Math.min(maxWidth, anchorRect.width) + 'px';
+    if (listbox) floating.style.width = Math.min(maxWidth, anchorRect.width) / zoom + 'px';
     const floatingRect = floating.getBoundingClientRect();
     const direction = getComputedStyle(anchor).direction;
 
@@ -197,11 +210,11 @@ ns.viewportHeight = function () {
     left = originX + Math.max(margin, Math.min(left - originX, viewportWidth - floatingRect.width - margin));
 
     const relative = { top: anchorRect.top - originY, bottom: anchorRect.bottom - originY };
-    const preferred = anchoredTop(floating, relative, floatingRect.height, viewportHeight, gap, margin);
-    const top = originY + Math.max(margin, Math.min(preferred, viewportHeight - floating.offsetHeight - margin));
+    const preferred = anchoredTop(floating, relative, floatingRect.height, viewportHeight, gap, margin, zoom);
+    const top = originY + Math.max(margin, Math.min(preferred, viewportHeight - floating.getBoundingClientRect().height - margin));
 
-    floating.style.left = Math.round(left) + 'px';
-    floating.style.top = Math.round(top) + 'px';
+    floating.style.left = Math.round(left) / zoom + 'px';
+    floating.style.top = Math.round(top) / zoom + 'px';
   }
 
   function reflowFloatingPopovers() {
@@ -763,6 +776,15 @@ ns.viewportHeight = function () {
   // granular demais — popovers precisam reagir a QUALQUER resize.)
   const popoverRegistry = new Map(); // wrap element → optional size observer
   let popoverResizeTimer = null;
+  // A disposed Blazor ElementReference may already resolve to null on the client.
+  // Observe only while panels are registered and keep nodes moved within the document.
+  let popoverRemovalObserver = null;
+  function releaseDetachedPopovers(records) {
+    if (!records.some(record => record.removedNodes.length)) return;
+    for (const wrap of popoverRegistry.keys()) {
+      if (!wrap.isConnected) ns.popoverUnregister(wrap);
+    }
+  }
   let popoverListenerAttached = false;
 
   function popoverReflowAll() {
@@ -785,8 +807,7 @@ ns.viewportHeight = function () {
   };
 
   ns.popoverRegister = function (wrap) {
-    if (!wrap) return;
-    if (popoverRegistry.has(wrap)) return;
+    if (!wrap?.isConnected || popoverRegistry.has(wrap)) return;
     let observer = null;
     const layer = wrap.parentElement?.dataset?.omniTopLayer;
     if ((layer === 'choice-list' || layer === 'choices') && typeof ResizeObserver === 'function') {
@@ -798,6 +819,8 @@ ns.viewportHeight = function () {
     }
     popoverRegistry.set(wrap, observer);
     if (!popoverListenerAttached) {
+      popoverRemovalObserver ??= new MutationObserver(releaseDetachedPopovers);
+      popoverRemovalObserver.observe(document.documentElement, { childList: true, subtree: true });
       window.addEventListener('resize', popoverOnResize, { passive: true });
       window.visualViewport?.addEventListener('resize', popoverOnResize, { passive: true });
       window.visualViewport?.addEventListener('scroll', popoverOnResize, { passive: true });
@@ -815,6 +838,7 @@ ns.viewportHeight = function () {
       window.visualViewport?.removeEventListener('resize', popoverOnResize);
       window.visualViewport?.removeEventListener('scroll', popoverOnResize);
       window.removeEventListener('scroll', popoverOnResize, { capture: true });
+      popoverRemovalObserver.disconnect();
       popoverListenerAttached = false;
       if (popoverResizeTimer) { clearTimeout(popoverResizeTimer); popoverResizeTimer = null; }
     }
@@ -875,14 +899,15 @@ ns.viewportHeight = function () {
       if (wrap.parentElement.dataset.omniTopLayer === 'choices') {
         if (window.matchMedia('(max-width: 600px)').matches) {
           const view = window.visualViewport;
-          const width = view?.width ?? document.documentElement.clientWidth;
+          const zoom = effectiveZoom(pop);
+          const width = (view?.width ?? document.documentElement.clientWidth) / zoom;
           const height = view?.height ?? window.innerHeight;
           if (!pop.hasAttribute('data-sheet-width')) pop.dataset.sheetWidth = pop.style.width;
           Object.assign(pop.style, {
             inset: 'auto', margin: '0', overflow: 'auto',
-            left: (view?.offsetLeft ?? 0) + 'px',
-            bottom: Math.max(0, window.innerHeight - height - (view?.offsetTop ?? 0)) + 'px',
-            maxHeight: Math.floor(height * 0.9) + 'px',
+            left: (view?.offsetLeft ?? 0) / zoom + 'px',
+            bottom: Math.max(0, window.innerHeight - height - (view?.offsetTop ?? 0)) / zoom + 'px',
+            maxHeight: Math.floor(height * 0.9) / zoom + 'px',
             width: width + 'px', maxWidth: width + 'px'
           });
           return;

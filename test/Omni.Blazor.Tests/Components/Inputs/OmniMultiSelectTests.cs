@@ -890,4 +890,44 @@ public class OmniMultiSelectTests : TestContextBase
             Assert.Equal(["external"], cut.Instance.Value);
         }
     }
+
+    [Fact]
+    public async Task Search_ProviderReplacedWhileResettingResultsSL56_PreservesNewPages()
+    {
+        var reset = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var requests = new List<int>();
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["old"], 1)))
+            .Add(c => c.ProviderPageSize, 1)
+            .Add(c => c.AllowSelectAllResults, true)
+            .Add(c => c.Searchable, true)
+            .Add(c => c.DebounceMs, 0)
+            .Add(c => c.ResultSelectionChanged, async (OptionResultSelection<string>? selection) =>
+            {
+                if (selection is not null) return;
+                started.TrySetResult();
+                await reset.Task;
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find(".omni-multiselect-clear").Click();
+        var search = cut.Find(".omni-multiselect-search input").InputAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "next" });
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+            cut.Render(p => p.Add(c => c.ItemsProvider, (request, _) =>
+            {
+                requests.Add(request.Skip);
+                return ValueTask.FromResult(new OmniItemsPage<string>([$"{request.Search}-{request.Skip}"], 2));
+            }));
+            cut.Find("button[class$='-load-more']").Click();
+        }
+        finally
+        {
+            reset.TrySetResult();
+        }
+        await search;
+        Assert.Equal([0, 1], requests);
+        Assert.Equal(["next-0", "next-1"], cut.FindAll("[role=option]").Select(x => x.TextContent.Trim()));
+    }
 }

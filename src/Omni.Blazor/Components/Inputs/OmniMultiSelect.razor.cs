@@ -388,8 +388,10 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         if (_excluded is not null && Query != ResultSelection?.Search)
         {
             CancelProviderRequest();
+            var version = _providerVersion;
             await ResetResultsAsync();
-            if (_searchText != search || IsDisposed) return;
+            // A replacement source may already have loaded and paged the same query.
+            if (version != _providerVersion || _searchText != search || IsDisposed) return;
         }
         if (ItemsProvider is not null && _open)
             await LoadProviderPageAsync(append: false, applyDebounce: true);
