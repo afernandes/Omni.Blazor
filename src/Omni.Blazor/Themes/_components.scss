@@ -4155,6 +4155,49 @@ div.omni-grid-group-head {
   border-radius: 6px;
   display: inline-flex; align-items: center; justify-content: center;
 }
+// Dialog wrappers fill the viewport. Only the panel itself should intercept
+// the pointer so the sibling backdrop can receive an outside click.
+.omni-dialog-host > :is(.omni-dialog-wrap, .omni-side-dialog-wrap) { pointer-events: none; }
+.omni-dialog { pointer-events: auto; position: relative; }
+.omni-dialog-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.omni-dialog-head:has(> [data-dialog-move]) { cursor: move; touch-action: none; user-select: none; }
+.omni-dialog-tool {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 32px; min-height: 32px; padding: 4px;
+  background: none; border: 0; border-radius: var(--omni-radius);
+  color: var(--omni-fg-muted); cursor: pointer;
+  &:hover, &[aria-pressed="true"] { background: var(--omni-bg-sunken); color: var(--omni-fg); }
+  &:focus-visible { outline: 2px solid var(--omni-accent); outline-offset: -2px; }
+  &[data-dialog-move] { cursor: move; }
+  &:disabled { cursor: default; opacity: .5; }
+}
+.omni-dialog-resize { position: absolute; bottom: 0; right: 0; cursor: nwse-resize; touch-action: none; }
+.omni-dialog:has(> .omni-dialog-resize) > .omni-dialog-body { padding-bottom: 34px; }
+.omni-dialog[data-window-bounds] {
+  position: absolute; left: var(--omni-dialog-x); top: var(--omni-dialog-y);
+  width: var(--omni-dialog-width) !important; height: var(--omni-dialog-height) !important;
+  min-width: 0; max-width: calc(100% - 16px); max-height: calc(100% - 16px);
+}
+.omni-dialog[data-window-maximized] {
+  position: absolute; inset: 0; width: 100% !important; height: 100% !important;
+  min-width: 0; max-width: 100%; max-height: 100%; border-radius: 0;
+  .omni-dialog-resize { display: none; }
+}
+
+// The visual viewport may shrink independently when a software keyboard opens.
+// Even a near-zero duration from reduced motion can defer geometry by a frame.
+.omni-dialog-host > :is(.omni-dialog-wrap, .omni-side-dialog-wrap),
+.omni-dialog-wrap > .omni-dialog, .omni-side-dialog-wrap > .omni-side-dialog {
+  box-sizing: border-box; transition-property: none !important;
+}
+.omni-dialog-wrap { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.omni-dialog-wrap > .omni-dialog:not([data-window-bounds], [data-window-maximized]) {
+  min-width: min(320px, 100%); max-width: min(92vw, 100%); max-height: min(88vh, 100%);
+}
+.omni-side-dialog-wrap > .omni-side-dialog { min-width: 0; max-width: 100%; max-height: 100%; }
+.omni-dialog-head { flex-shrink: 0; max-height: 45%; overflow: auto; }
+.omni-dialog-body { min-height: 0; overscroll-behavior: contain; scroll-behavior: auto; }
+
 .omni-dialog-close:hover { background: var(--omni-bg-sunken); color: var(--omni-fg); }
 
 // ─── Alert / Confirm (DialogService.Alert e .Confirm) ──────────────────────

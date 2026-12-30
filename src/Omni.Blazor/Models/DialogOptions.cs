@@ -18,6 +18,14 @@ public abstract class DialogOptionsBase
 
 public class DialogOptions : DialogOptionsBase
 {
+    /// <summary>Allow moving the dialog using the title bar or the move handle's arrow keys.</summary>
+    public bool Draggable { get; set; }
+
+    /// <summary>Allow resizing the dialog using the resize handle or its arrow keys.</summary>
+    public bool Resizable { get; set; }
+
+    /// <summary>Show a maximize and restore toggle in the title bar.</summary>
+    public bool Maximizable { get; set; }
 }
 
 public class SideDialogOptions : DialogOptionsBase

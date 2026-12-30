@@ -324,4 +324,37 @@ public class OmniDialogHostTests : TestContextBase
         await service.RequestCloseAsync(owner, 123);
         Assert.Equal(123, await result);
     }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 3)]
+    public async Task Open_WindowToolsOV15_AreOptIn(bool enabled, int count)
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var result = service.OpenAsync<OmniMenuSeparator>("Window", options: new()
+        {
+            Draggable = enabled,
+            Resizable = enabled,
+            Maximizable = enabled
+        });
+        var host = Render<OmniDialogHost>();
+        var tools = host.FindAll(".omni-dialog-tool");
+        Assert.Equal(count, tools.Count);
+        Assert.All(tools, tool => Assert.False(string.IsNullOrWhiteSpace(tool.GetAttribute("aria-label"))));
+        service.Close();
+        await result;
+    }
+
+    [Fact]
+    public async Task Open_UntitledOV17_ProvidesAccessibleFallbackAndFocusTarget()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var result = service.Alert("Information", title: null);
+        var host = Render<OmniDialogHost>();
+        var modal = host.Find("[role=dialog]");
+        Assert.False(string.IsNullOrWhiteSpace(modal.GetAttribute("aria-label")));
+        Assert.Equal("-1", modal.GetAttribute("tabindex"));
+        service.Close();
+        await result;
+    }
 }

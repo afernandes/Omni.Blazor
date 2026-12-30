@@ -15,6 +15,15 @@
   <data name="Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="MoveDialog" xml:space="preserve">
+    <value>Move dialog with arrow keys or drag</value>
+  </data>
+  <data name="ResizeDialog" xml:space="preserve">
+    <value>Resize dialog with arrow keys or drag</value>
+  </data>
+  <data name="MaximizeDialog" xml:space="preserve">
+    <value>Maximize dialog</value>
+  </data>
   <data name="Clear" xml:space="preserve">
     <value>Clear</value>
   </data>

@@ -1309,16 +1309,164 @@ ns.viewportHeight = function () {
   //   3. Element with [data-omni-default] (typically the OK button)
   //   4. First focusable of any kind
   //   5. The overlay itself (so focus is contained even with no controls)
+  function availableAction(el, selector) {
+    for (const item of el.querySelectorAll(selector)) {
+      if (item.getAttribute('aria-disabled') !== 'true' && availableForFocus(item)) return item;
+    }
+    return null;
+  }
+
   function preferredAutofocus(el) {
-    const explicit = el.querySelector('.omni-autofocus');
-    if (explicit && availableForFocus(explicit)) return explicit;
+    const explicit = availableAction(el, '.omni-autofocus');
+    if (explicit) return explicit;
     const inputs = Array.from(el.querySelectorAll('input, textarea, select'))
       .filter(n => !n.readOnly && n.type !== 'hidden' && n.tabIndex >= 0 && availableForFocus(n));
     if (inputs.length > 0) return inputs[0];
-    const def = el.querySelector('[data-omni-default]');
-    if (def && def.tabIndex >= 0 && availableForFocus(def)) return def;
+    const def = availableAction(el, '[data-omni-default]');
+    if (def && def.tabIndex >= 0) return def;
     const items = focusableWithin(el);
     return items[0] || el;
+  }
+
+  function bindDialogWindow(el, signal) {
+    const head = el.querySelector(':scope > .omni-dialog-head');
+    const move = head?.querySelector(':scope > [data-dialog-move]');
+    const maximize = head?.querySelector(':scope > [data-dialog-maximize]');
+    const resize = el.querySelector(':scope > [data-dialog-resize]');
+    if (!move && !maximize && !resize) return null;
+
+    const wrap = el.parentElement;
+    let gesture = null;
+    let maximized = false;
+    let bounds = null;
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+    function measure() {
+      const zoom = effectiveZoom(el);
+      const box = el.getBoundingClientRect();
+      const area = wrap.getBoundingClientRect();
+      return {
+        x: (box.left - area.left) / zoom, y: (box.top - area.top) / zoom,
+        width: box.width / zoom, height: box.height / zoom, zoom
+      };
+    }
+
+    function apply(box) {
+      const maxWidth = Math.max(0, wrap.clientWidth - 16);
+      const maxHeight = Math.max(0, wrap.clientHeight - 16);
+      const width = clamp(box.width, 240, maxWidth);
+      const height = clamp(box.height, 120, maxHeight);
+      const x = clamp(box.x, 8, maxWidth + 8 - width);
+      const y = clamp(box.y, 8, maxHeight + 8 - height);
+      bounds = { x, y, width, height };
+      el.setAttribute('data-window-bounds', '');
+      for (const [name, value] of Object.entries(bounds))
+        el.style.setProperty('--omni-dialog-' + name, value + 'px');
+    }
+
+    function adjust(start, sizing, dx, dy) {
+      if (sizing) {
+        apply({ ...start, width: Math.min(start.width + dx, wrap.clientWidth - start.x - 8),
+          height: Math.min(start.height + dy, wrap.clientHeight - start.y - 8) });
+      } else {
+        apply({ ...start, x: start.x + dx, y: start.y + dy });
+      }
+    }
+
+    function begin(event) {
+      if (maximized || gesture || !event.isPrimary || event.button !== 0) return;
+      const sizing = resize?.contains(event.target);
+      if (!sizing && (!move || !head.contains(event.target) ||
+          (!move.contains(event.target) && event.target.closest('button,a,input,select,textarea,[contenteditable]')))) return;
+      const handle = sizing ? resize : head;
+      handle.setPointerCapture(event.pointerId);
+      gesture = { id: event.pointerId, start: measure(), sizing, x: event.clientX, y: event.clientY };
+    }
+
+    function drag(event) {
+      if (gesture?.id !== event.pointerId) return;
+      const { start, sizing, x, y } = gesture;
+      adjust(start, sizing, (event.clientX - x) / start.zoom, (event.clientY - y) / start.zoom);
+    }
+
+    function end(event) {
+      if (gesture?.id === event.pointerId) gesture = null;
+    }
+
+    function key(event) {
+      if (maximized || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      const step = event.shiftKey ? 1 : 12;
+      const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
+      const dy = event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0;
+      if (!dx && !dy) return;
+      event.preventDefault();
+      event.stopPropagation();
+      adjust(measure(), event.currentTarget === resize, dx, dy);
+    }
+
+    move?.addEventListener('keydown', key, { signal });
+    resize?.addEventListener('keydown', key, { signal });
+    el.addEventListener('pointerdown', begin, { signal });
+    el.addEventListener('pointermove', drag, { signal });
+    el.addEventListener('lostpointercapture', end, { signal });
+    el.addEventListener('pointercancel', end, { signal });
+    maximize?.addEventListener('click', () => {
+      maximized = !maximized;
+      gesture = null;
+      maximize.setAttribute('aria-pressed', String(maximized));
+      el.toggleAttribute('data-window-maximized', maximized);
+      if (move) move.disabled = maximized;
+      if (resize) resize.disabled = maximized;
+      if (!maximized && bounds) apply(bounds);
+    }, { signal });
+    return () => { if (bounds && !maximized) apply(bounds); };
+  }
+
+  function watchDialogViewport(el) {
+    const wrap = el.parentElement;
+    if (!wrap?.matches('.omni-dialog-wrap, .omni-side-dialog-wrap')) return null;
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const reposition = bindDialogWindow(el, signal);
+    const viewport = window.visualViewport;
+    let frame = 0;
+
+    function update() {
+      frame = 0;
+      if (!wrap.isConnected) return;
+      const zoom = effectiveZoom(wrap);
+      const width = Math.min(document.documentElement.clientWidth, viewport?.width ?? Infinity);
+      const height = Math.min(document.documentElement.clientHeight, viewport?.height ?? Infinity);
+      Object.assign(wrap.style, {
+        left: (viewport?.offsetLeft ?? 0) / zoom + 'px',
+        top: (viewport?.offsetTop ?? 0) / zoom + 'px',
+        width: width / zoom + 'px', height: height / zoom + 'px'
+      });
+      reposition?.();
+      const active = document.activeElement;
+      if (el.contains(active) && active !== el) {
+        const body = active.closest('.omni-dialog-body');
+        if (!body) return;
+        const rect = active.getBoundingClientRect();
+        const visible = body.getBoundingClientRect();
+        if (rect.bottom > visible.bottom) body.scrollTop += (rect.bottom - visible.bottom) / zoom;
+        else if (rect.top < visible.top) body.scrollTop -= (visible.top - rect.top) / zoom;
+      }
+    }
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+
+    window.addEventListener('resize', schedule, { signal });
+    viewport?.addEventListener('resize', schedule, { signal });
+    viewport?.addEventListener('scroll', schedule, { signal });
+    update();
+    return () => {
+      controller.abort();
+      if (frame) cancelAnimationFrame(frame);
+      for (const name of ['left', 'top', 'width', 'height']) wrap.style.removeProperty(name);
+    };
   }
 
   /// Setup an overlay with focus trap + Esc handler + smart autofocus.
@@ -1346,7 +1494,8 @@ ns.viewportHeight = function () {
     const standardSheet = () => el.matches('[data-omni-sheet][aria-modal="false"]');
     // Publish the new owner before focusin fires synchronously. Otherwise the
     // previous modal immediately pulls focus back to itself.
-    overlayStack.set(id, { el, prevFocus: standardSheet() ? null : prevFocus, keyHandler, focusHandler });
+    const releaseViewport = watchDialogViewport(el);
+    overlayStack.set(id, { el, prevFocus: standardSheet() ? null : prevFocus, keyHandler, focusHandler, releaseViewport });
     const initial = standardSheet() ? null : preferredAutofocus(el);
     try { initial?.focus({ preventScroll: true }); } catch {}
     // If we focused an <input>, position caret at end (better UX than select-all).
@@ -1406,7 +1555,7 @@ ns.viewportHeight = function () {
         e.preventDefault();
         return;
       }
-      const btn = el.querySelector('[data-omni-default]:not([disabled])');
+      const btn = availableAction(el, '[data-omni-default]');
       if (!btn) return;
       e.preventDefault();
       e.stopPropagation();
@@ -1419,7 +1568,7 @@ ns.viewportHeight = function () {
     function escKey(e) {
       if (e.key !== 'Escape' && e.key !== 'Esc') return;
       if (onEsc === false || optionOwnsEscape(e)) return;
-      const cancelBtn = el.querySelector('[data-omni-cancel]:not([disabled])');
+      const cancelBtn = availableAction(el, '[data-omni-cancel]');
       if (cancelBtn) {
         e.preventDefault();
         e.stopPropagation();
@@ -1483,6 +1632,7 @@ ns.viewportHeight = function () {
     if (!ctx) return false;
     const wasTop = Array.from(overlayStack.keys()).at(-1) === id;
     overlayStack.delete(id);
+    ctx.releaseViewport?.();
     // A parent may close before its child, including during navigation.
     for (const remaining of overlayStack.values()) {
       if (remaining.prevFocus && ctx.el.contains(remaining.prevFocus)) remaining.prevFocus = ctx.prevFocus;

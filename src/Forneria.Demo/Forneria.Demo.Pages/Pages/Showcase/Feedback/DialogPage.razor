@@ -9,7 +9,7 @@
 
     <Overview>
         <p>
-            O <code>DialogService</code> é um serviço <strong>singleton</strong> que abre janelas
+            O <code>DialogService</code> é um serviço <strong>scoped</strong> que abre janelas
             modais de forma <strong>programática</strong> — sem markup declarativo na página. Você
             chama um método (<code>OpenAsync</code>, <code>Confirm</code>, <code>Alert</code>,
             <code>OpenSideAsync</code>) e <code>await</code> o resultado: o dialog renderiza num host
@@ -45,7 +45,7 @@
                          Description="OpenAsync&lt;TComponent&gt;(...) renderiza um componente em um modal e retorna dynamic? quando fecha."
                          Code="@(@"var result = await Dialog.OpenAsync<ClienteFormDialog>(
     ""Novo cliente"", null,
-    new DialogOptions { Width = ""640px"" });
+    new DialogOptions { Width = ""640px"", Draggable = true, Resizable = true, Maximizable = true });
 
 if (result is Cliente c)
     Toast.Success(""Salvo"", c.Nome);")">
@@ -152,65 +152,15 @@ await t1;")">
                             Description="Fecha o modal ao clicar fora dele (no overlay)." />
             <ShowcaseApiRow Name="CloseDialogOnEsc" Type="bool" Default="true"
                             Description="Fecha o modal ao pressionar a tecla ESC." />
+            <ShowcaseApiRow Name="Draggable" Type="bool" Default="false"
+                            Description="Arraste o título ou use as setas no controle de movimento." />
+            <ShowcaseApiRow Name="Resizable" Type="bool" Default="false"
+                            Description="Arraste o canto inferior direito ou use as setas nesse controle." />
+            <ShowcaseApiRow Name="Maximizable" Type="bool" Default="false"
+                            Description="Maximize ou restaure a janela pelo botão da barra de título." />
             <ShowcaseApiRow Name="CanClose" Type="Func&lt;Task&lt;bool&gt;&gt;?" Default="null"
-                            Description="Guard assíncrono — retorne false para impedir o fechamento." />
+                            Description="Retorne false para impedir o fechamento pela interface. Close e CloseSide explícitos continuam imediatos." />
         </ShowcaseApiTable>
     </Api>
 
 </ShowcasePage>
-
-@code {
-    [Inject] DialogService Dialog { get; set; } = default!;
-    [Inject] NotificationService Toast { get; set; } = default!;
-
-    private async Task OpenForm(MouseEventArgs _)
-    {
-        var result = await Dialog.OpenAsync<Pages.Cadastros.ClienteFormDialog>("Novo cliente", null,
-            new DialogOptions { Width = "640px" });
-        if (result is Cliente c) Toast.Success("Salvo", c.Nome);
-    }
-
-    private async Task OpenSmall(MouseEventArgs _)
-    {
-        await Dialog.Alert("Modal pequeno com apenas 320px de largura.", "Compacto");
-    }
-
-    private async Task OpenStrict(MouseEventArgs _)
-    {
-        await Dialog.OpenAsync<Pages.Cadastros.ClienteFormDialog>("Não fecha no overlay click", null,
-            new DialogOptions { Width = "560px", CloseDialogOnOverlayClick = false });
-    }
-
-    private async Task OnConfirmAsync(MouseEventArgs _)
-    {
-        var ok = await Dialog.Confirm("Tem certeza que deseja prosseguir?", "Confirmar");
-        if (ok == true) Toast.Success("Confirmado"); else Toast.Info("Cancelado");
-    }
-
-    private async Task OnDestructiveAsync(MouseEventArgs _)
-    {
-        var ok = await Dialog.Confirm(
-            "Excluir esse item? Esta ação não pode ser desfeita.",
-            "Excluir item",
-            new ConfirmOptions { OkButtonText = "Excluir", Icon = "alert-triangle" });
-        if (ok == true) Toast.Info("Excluído"); else Toast.Warning("Mantido");
-    }
-
-    private async Task OnAlertInfo(MouseEventArgs _)
-        => await Dialog.Alert("Seu plano atual permite 3 pontos de venda.", "Limite do plano", new AlertOptions { Icon = "info" });
-
-    private async Task OnAlertSuccess(MouseEventArgs _)
-        => await Dialog.Alert("Tudo certo! Suas alterações foram salvas.", "Sucesso", new AlertOptions { Icon = "check-circle" });
-
-    private Task OpenSideAsync(SidePosition pos)
-        => Dialog.OpenSideAsync<Pages.Cadastros.ClienteFormDialog>("Filtros avançados", null,
-            new SideDialogOptions { Position = pos, Width = "420px" });
-
-    private async Task OnStackAsync(MouseEventArgs _)
-    {
-        var t1 = Dialog.Alert("Este é o primeiro dialog.", "Primeiro");
-        await Task.Delay(200);
-        await Dialog.Alert("Este é o segundo dialog (em cima do primeiro).", "Segundo");
-        await t1;
-    }
-}

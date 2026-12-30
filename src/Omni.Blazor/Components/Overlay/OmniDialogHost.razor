@@ -18,12 +18,27 @@
             }
             <div @key="d.Id" class="@(d.IsSide ? "omni-side-dialog-wrap" : "omni-dialog-wrap")">
                 <div id="@d.Id" class="@(d.IsSide ? SideCss(d) : DialogCss(d))"
-                     style="@DialogStyle(d)" role="dialog" aria-modal="true" aria-label="@d.Title">
+                     style="@DialogStyle(d)" role="dialog" aria-modal="true" tabindex="-1"
+                     aria-label="@(string.IsNullOrWhiteSpace(d.Title) ? Texts.Message : d.Title)">
                     @if (d.Options.ShowTitle)
                     {
                         <div class="omni-dialog-head">
                             @if (d.Options.TitleContent is not null) { @d.Options.TitleContent }
                             else { <h3 class="omni-dialog-title">@d.Title</h3> }
+                            @if (d.Options is DialogOptions { Draggable: true })
+                            {
+                                <button type="button" class="omni-dialog-tool" data-dialog-move
+                                        aria-label="@Texts.MoveDialog" title="@Texts.MoveDialog">
+                                    <OmniIcon Name="grip" Size="ComponentSize.Sm" />
+                                </button>
+                            }
+                            @if (d.Options is DialogOptions { Maximizable: true })
+                            {
+                                <button type="button" class="omni-dialog-tool" data-dialog-maximize
+                                        aria-pressed="false" aria-label="@Texts.MaximizeDialog" title="@Texts.MaximizeDialog">
+                                    <OmniIcon Name="maximize" Size="ComponentSize.Sm" />
+                                </button>
+                            }
                             @if (d.Options.ShowClose)
                             {
                                 <button class="omni-dialog-close" type="button" @onclick="@(() => CloseIfTopmost(d))" aria-label="@Texts.Close">
@@ -37,6 +52,13 @@
                             <DynamicComponent Type="d.ComponentType" Parameters="d.Parameters" />
                         </CascadingValue>
                     </div>
+                    @if (d.Options is DialogOptions { Resizable: true })
+                    {
+                        <button type="button" class="omni-dialog-tool omni-dialog-resize" data-dialog-resize
+                                aria-label="@Texts.ResizeDialog" title="@Texts.ResizeDialog">
+                            <OmniIcon Name="grip" Size="ComponentSize.Sm" />
+                        </button>
+                    }
                 </div>
             </div>
         }
