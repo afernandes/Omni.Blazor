@@ -765,6 +765,15 @@ ns.viewportHeight = function () {
   // granular demais — popovers precisam reagir a QUALQUER resize.)
   const popoverRegistry = new Map(); // wrap element → optional size observer
   let popoverResizeTimer = null;
+  // A disposed Blazor ElementReference may already resolve to null on the client.
+  // Observe only while panels are registered and keep nodes moved within the document.
+  let popoverRemovalObserver = null;
+  function releaseDetachedPopovers(records) {
+    if (!records.some(record => record.removedNodes.length)) return;
+    for (const wrap of popoverRegistry.keys()) {
+      if (!wrap.isConnected) ns.popoverUnregister(wrap);
+    }
+  }
   let popoverListenerAttached = false;
 
   function popoverReflowAll() {
@@ -787,8 +796,7 @@ ns.viewportHeight = function () {
   };
 
   ns.popoverRegister = function (wrap) {
-    if (!wrap) return;
-    if (popoverRegistry.has(wrap)) return;
+    if (!wrap?.isConnected || popoverRegistry.has(wrap)) return;
     let observer = null;
     const layer = wrap.parentElement?.dataset?.omniTopLayer;
     if ((layer === 'choice-list' || layer === 'choices') && typeof ResizeObserver === 'function') {
@@ -800,6 +808,8 @@ ns.viewportHeight = function () {
     }
     popoverRegistry.set(wrap, observer);
     if (!popoverListenerAttached) {
+      popoverRemovalObserver ??= new MutationObserver(releaseDetachedPopovers);
+      popoverRemovalObserver.observe(document.documentElement, { childList: true, subtree: true });
       window.addEventListener('resize', popoverOnResize, { passive: true });
       window.visualViewport?.addEventListener('resize', popoverOnResize, { passive: true });
       window.visualViewport?.addEventListener('scroll', popoverOnResize, { passive: true });
@@ -817,6 +827,7 @@ ns.viewportHeight = function () {
       window.visualViewport?.removeEventListener('resize', popoverOnResize);
       window.visualViewport?.removeEventListener('scroll', popoverOnResize);
       window.removeEventListener('scroll', popoverOnResize, { capture: true });
+      popoverRemovalObserver.disconnect();
       popoverListenerAttached = false;
       if (popoverResizeTimer) { clearTimeout(popoverResizeTimer); popoverResizeTimer = null; }
     }

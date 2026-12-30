@@ -660,4 +660,44 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
             }
             """, null, new() { Timeout = 3000 });
     }
+
+    [Fact]
+    public async Task Dispose_DetachedChoicePanelsSL59_ReleasesAllResizeObservers()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var remaining = await page.EvaluateAsync<int>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const original = window.ResizeObserver;
+                const tracked = new Set();
+                window.ResizeObserver = class extends original {
+                    observe(node, options) {
+                        if (node.hasAttribute('data-test-wrap')) tracked.add(this);
+                        super.observe(node, options);
+                    }
+                    disconnect() { tracked.delete(this); super.disconnect(); }
+                };
+                try {
+                    for (let n = 0; n < 200; n++) {
+                        const root = document.createElement('div');
+                        root.dataset.omniTopLayer = 'choice-list';
+                        const wrap = root.appendChild(document.createElement('span'));
+                        wrap.dataset.testWrap = '';
+                        wrap.appendChild(document.createElement('div')).className = 'omni-popover';
+                        document.body.appendChild(root);
+                        invoke('popoverRegister', [wrap]);
+                        if (n % 2 === 0) invoke('popoverUnregister', [wrap]);
+                        root.remove();
+                    }
+                    if (tracked.size !== 100) throw new Error('Expected 100 pending registrations');
+                    await new Promise(requestAnimationFrame);
+                    return tracked.size;
+                } finally { window.ResizeObserver = original; }
+            }
+            """);
+        Assert.Equal(0, remaining);
+    }
 }
