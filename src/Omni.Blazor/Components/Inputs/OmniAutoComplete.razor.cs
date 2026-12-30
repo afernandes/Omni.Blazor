@@ -195,8 +195,10 @@ public partial class OmniAutoComplete<TItem>
         .AddClass(Class)
         .Build();
 
+    private const string OptionClass = "omni-autocomplete-option";
+
     private static string AutoOptionCss(bool active, bool selected) =>
-        CssBuilder.Default("omni-autocomplete-option")
+        !active && !selected ? OptionClass : CssBuilder.Default(OptionClass)
             .AddClass("omni-active", active)
             .AddClass("omni-selected", selected)
             .Build();

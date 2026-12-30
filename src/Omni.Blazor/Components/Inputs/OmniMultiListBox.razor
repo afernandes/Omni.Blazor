@@ -60,7 +60,7 @@
                  role="option"
                  aria-posinset="@(windowed ? localIdx + 1 : null)"
                  aria-setsize="@(windowed ? count : null)"
-                 style="@(windowed ? $"height:{OptionWindow.RowHeight}px" : null)"
+                 style="@(windowed ? OptionWindow.RowStyle : null)"
                  aria-label="@(ItemTemplate is null ? null : label)"
                  aria-selected="@(selected ? "true" : "false")"
                  aria-disabled="@(itemDisabled ? "true" : null)"

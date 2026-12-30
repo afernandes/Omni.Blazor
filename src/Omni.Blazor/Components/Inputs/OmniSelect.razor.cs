@@ -254,8 +254,10 @@ public partial class OmniSelect<TValue>
         .AddClass(Class)
         .Build();
 
+    private const string OptionClass = "omni-select-option";
+
     private static string OptionCss(bool active, bool selected) =>
-        CssBuilder.Default("omni-select-option")
+        !active && !selected ? OptionClass : CssBuilder.Default(OptionClass)
             .AddClass("omni-active", active)
             .AddClass("omni-selected", selected)
             .Build();
