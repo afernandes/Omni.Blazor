@@ -14,5 +14,5 @@ public partial class AlertDialog
     /// <summary>Opções do alerta (texto do botão OK, ícone). Default <c>new AlertOptions()</c>.</summary>
     [Parameter] public AlertOptions Options { get; set; } = new();
 
-    private void OnOk(MouseEventArgs _) => Dialog.ClosePrompt(Owner, true);
+    private Task OnOk(MouseEventArgs _) => Dialog.RequestCloseAsync(Owner, true);
 }

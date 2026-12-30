@@ -258,4 +258,70 @@ public class OmniDialogHostTests : TestContextBase
         host.Find("[data-omni-default]").Click();
         Assert.True(await result);
     }
+
+    [Fact]
+    public async Task Close_PendingGuardOV14_IgnoresRepeatedEscapeAndStaleCompletion()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int attempts = 0;
+        var first = service.OpenSideAsync<OmniMenuSeparator>("First", options: new()
+        {
+            CanClose = () =>
+            {
+                attempts++;
+                return gate.Task;
+            }
+        });
+        var host = Render<OmniDialogHost>();
+        var closing = host.InvokeAsync(host.Instance.OnEscape);
+        await host.InvokeAsync(host.Instance.OnEscape);
+        var next = service.OpenSideAsync<OmniMenuSeparator>("Next");
+        gate.SetResult(true);
+        await closing;
+
+        Assert.Equal(1, attempts);
+        Assert.Null(await first);
+        Assert.False(next.IsCompleted);
+        service.CloseSide("next");
+        Assert.Equal("next", await next);
+    }
+
+    [Fact]
+    public async Task Confirm_VetoOV14_RetriesWithoutLosingResult()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        int calls = 0;
+        var result = service.Confirm("Continue?", new ConfirmOptions { CanClose = () => Task.FromResult(++calls > 1) });
+        var host = Render<OmniDialogHost>();
+        host.Find("[data-omni-cancel]").Click();
+        Assert.False(result.IsCompleted);
+        host.Find("[data-omni-default]").Click();
+        Assert.True(await result);
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task Close_FailedGuardOV14_AllowsRetryAndIgnoresNestedOwner()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int attempts = 0;
+        var result = service.OpenAsync<OmniMenuSeparator>("Parent", options: new()
+        {
+            CanClose = () => ++attempts == 1 ? Task.FromException<bool>(new InvalidOperationException()) : gate.Task
+        });
+        var owner = service.Topmost();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.RequestCloseAsync(owner));
+        var pending = service.RequestCloseAsync(owner);
+        var child = service.Confirm("Continue?");
+        gate.SetResult(true);
+        await pending;
+        Assert.False(result.IsCompleted);
+        Assert.False(child.IsCompleted);
+        service.Close(false);
+        Assert.False(await child);
+        await service.RequestCloseAsync(owner, 123);
+        Assert.Equal(123, await result);
+    }
 }
