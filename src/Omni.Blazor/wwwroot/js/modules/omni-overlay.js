@@ -253,6 +253,39 @@ ns.viewportHeight = function () {
     floatingPopoverFrame = requestAnimationFrame(reflowFloatingPopovers);
   }
 
+  // A menu and a floating panel can share an anchor. Release the element
+  // only after both owners have closed, even when removed in the same render.
+  const resizeTargets = new Map();
+  let floatingObserver = null;
+
+  function observeFloating(entry) {
+    if (typeof ResizeObserver !== 'function') return;
+    floatingObserver ??= new ResizeObserver(scheduleFloatingPopoverReflow);
+    for (const target of [entry.anchor, entry.floating]) {
+      if (!target) continue;
+      const count = resizeTargets.get(target) ?? 0;
+      if (!count) floatingObserver.observe(target);
+      resizeTargets.set(target, count + 1);
+    }
+  }
+
+  function unobserveFloating(entry) {
+    if (!floatingObserver) return;
+    for (const target of [entry.anchor, entry.floating]) {
+      const count = resizeTargets.get(target);
+      if (!count) continue;
+      if (count > 1) resizeTargets.set(target, count - 1);
+      else {
+        floatingObserver.unobserve(target);
+        resizeTargets.delete(target);
+      }
+    }
+    if (!resizeTargets.size) {
+      floatingObserver.disconnect();
+      floatingObserver = null;
+    }
+  }
+
   function attachFloatingPopoverListeners() {
     if (floatingPopoverListenersAttached) return;
     window.addEventListener('resize', scheduleFloatingPopoverReflow, { passive: true });
@@ -286,12 +319,8 @@ ns.viewportHeight = function () {
       floating.showPopover();
     }
 
-    const entry = { anchor, floating, gap, observer: null };
-    if (typeof ResizeObserver === 'function') {
-      entry.observer = new ResizeObserver(scheduleFloatingPopoverReflow);
-      entry.observer.observe(anchor);
-      entry.observer.observe(floating);
-    }
+    const entry = { anchor, floating, gap };
+    observeFloating(entry);
     floatingPopoverRegistry.set(floating, entry);
     watchDetachedPanels();
     attachFloatingPopoverListeners();
@@ -311,7 +340,7 @@ ns.viewportHeight = function () {
   ns.floatingPopoverClose = function (floating) {
     if (!floating) return;
     const entry = floatingPopoverRegistry.get(floating);
-    if (entry?.observer) entry.observer.disconnect();
+    if (entry) unobserveFloating(entry);
     floatingPopoverRegistry.delete(floating);
     watchDetachedPanels();
     if (typeof floating.hidePopover === 'function' && floatingPopoverIsOpen(floating)) {
@@ -734,7 +763,7 @@ ns.viewportHeight = function () {
       if (floatingPopoverIsOpen(entry.root)) entry.root.hidePopover();
       entry.root.removeAttribute('popover');
     }
-    entry.observer?.disconnect();
+    unobserveFloating(entry);
     detachFloatingPopoverListeners();
     Object.assign(entry.root.style, entry.original);
     const opener = contextMenuOpener(entry);
@@ -787,7 +816,7 @@ ns.viewportHeight = function () {
       key, root, opener, owner, promoted, original,
       anchor: opener, floating: root, gap: opener ? 4 : 0, margin: 4,
       point: opener ? null : { left: x, right: x, top: y, bottom: y },
-      alignEnd: !!opener && alignEnd, observer: null,
+      alignEnd: !!opener && alignEnd,
       onPointerDown: null, onKeyDown: null, focusTimers: []
     };
     const onPointerDown = function (event) {
@@ -824,11 +853,7 @@ ns.viewportHeight = function () {
     watchDetachedPanels();
     attachFloatingPopoverListeners();
     positionFloatingPopover(entry);
-    if (typeof ResizeObserver === 'function') {
-      entry.observer = new ResizeObserver(scheduleFloatingPopoverReflow);
-      entry.observer.observe(root);
-      if (opener) entry.observer.observe(opener);
-    }
+    observeFloating(entry);
     const focusInitial = function () {
       if (contextMenuRegistry.get(key) === entry
           && root.isConnected

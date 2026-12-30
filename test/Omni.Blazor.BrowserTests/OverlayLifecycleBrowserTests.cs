@@ -96,10 +96,10 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             const live = new Set();
             window.ResizeObserver = class extends original {
                 observe(el, options) {
-                    if (el.dataset.track) live.add(this);
+                    if (el.dataset.track) live.add(el);
                     super.observe(el, options);
                 }
-                disconnect() { live.delete(this); super.disconnect(); }
+                unobserve(el) { live.delete(el); super.unobserve(el); }
             };
             try {
                 for (let n = 0; n < 100; n++) {
@@ -212,6 +212,36 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             await frame();
             await frame();
             return [changes === 0, Math.abs(menu.getBoundingClientRect().left - trigger.getBoundingClientRect().left) <= 1];
+            """);
+
+    [Fact]
+    public Task Observe_SharedAnchorOV10_SurvivesPartialCloseAndReleasesLastTarget() =>
+        VerifyAsync("""
+            const original = window.ResizeObserver;
+            const active = new Set();
+            let created = 0;
+            window.ResizeObserver = class extends original {
+                constructor(callback) { super(callback); created++; }
+                observe(target) { active.add(target); super.observe(target); }
+                unobserve(target) { active.delete(target); super.unobserve(target); }
+                disconnect() { active.clear(); super.disconnect(); }
+            };
+            const panel = host.appendChild(document.createElement('div'));
+            panel.setAttribute('popover', 'manual');
+            try {
+                open();
+                invoke('floatingPopoverOpen', [trigger, panel, 4]);
+                invoke('contextMenuClose', [menu.id, false]);
+                const retained = active.has(trigger) && active.has(panel) && !active.has(menu);
+                trigger.style.width = '250px';
+                await frame();
+                await frame();
+                invoke('floatingPopoverClose', [panel]);
+                return [created === 1 && retained, active.size === 0];
+            } finally {
+                invoke('floatingPopoverClose', [panel]);
+                window.ResizeObserver = original;
+            }
             """);
 
     private async Task VerifyAsync(string scenario)
