@@ -636,4 +636,52 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Equal(1, calls);
         Assert.Empty(cut.Instance.Value ?? []);
     }
+
+    [Fact]
+    public void Create_UnmatchedSearchSL38_RequiresExplicitActionAndHonorsLimit()
+    {
+        var items = new List<string> { "A" };
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, items)
+            .Add(c => c.Searchable, true)
+            .Add(c => c.MaxSelectedItems, 1)
+            .Add(c => c.CreateItem, (text, _) =>
+            {
+                items.Add(text);
+                return ValueTask.FromResult(text);
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("input").Input("A");
+        Assert.Empty(cut.FindAll(".omni-choice-create"));
+        cut.Find("input").Input(" B ");
+        Assert.Single(items);
+        cut.Find(".omni-choice-create").Click();
+        Assert.Equal(["B"], cut.Instance.Value);
+        Assert.Equal(["A", "B"], items);
+        cut.Find("input").Input("C");
+        Assert.Empty(cut.FindAll(".omni-choice-create"));
+    }
+
+    [Fact]
+    public async Task Create_ChangedSearchSL38_DiscardsLateReturn()
+    {
+        var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Searchable, true)
+            .Add(c => c.CreateItem, (_, token) =>
+            {
+                started.TrySetResult(token);
+                return new(pending.Task);
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("input").Input("old");
+        var creating = cut.Find(".omni-choice-create").ClickAsync(new());
+        var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        cut.Find("input").Input("new");
+        pending.SetResult("old");
+        await creating;
+        Assert.True(token.IsCancellationRequested);
+        Assert.Empty(cut.Instance.Value ?? []);
+    }
 }

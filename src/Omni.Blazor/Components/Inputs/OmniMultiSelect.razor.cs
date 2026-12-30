@@ -82,7 +82,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             .WithChangeHandler(_ => ResetResultsAsync())
             .Attach();
         RegisterParameter<object>("ChoiceActions")
-            .WithParameter(() => (ItemsProvider, ProviderVersion, ResolvePastedItems, AllowPaste, PasteKey, ValueSelector, ValueComparer))
+            .WithParameter(() => (ItemsProvider, ProviderVersion, ResolvePastedItems, AllowPaste, PasteKey, ValueSelector, ValueComparer, CreateItem))
             .WithChangeHandler(_ => CancelAction())
             .Attach();
         RegisterParameter<bool>("InteractionBlocked")
@@ -354,6 +354,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
 
     private async Task OnSearchChangedAsync(string? search)
     {
+        if (_searchText != search) CancelAction();
         _searchText = search;
         if (_excluded is not null && Query != ResultSelection?.Search)
         {

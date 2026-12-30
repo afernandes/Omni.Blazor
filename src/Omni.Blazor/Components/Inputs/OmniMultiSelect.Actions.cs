@@ -16,6 +16,24 @@ public partial class OmniMultiSelect<TValue>
     /// <summary>Receives exceptions from optional choice actions.</summary>
     [Parameter] public EventCallback<Exception> ActionFailed { get; set; }
 
+    /// <summary>Explicitly create an option for an unmatched search. The application owns validation and persistence.</summary>
+    [Parameter] public Func<string, CancellationToken, ValueTask<TValue>>? CreateItem { get; set; }
+
+    private bool CanCreate => CreateItem is not null && Searchable && Query is not null &&
+        CanEditChoices && !_loading && _providerError is null &&
+        (MaxSelectedItems is null || (Value?.Distinct(Comparer).Count() ?? 0) < MaxSelectedItems);
+
+    private async Task CreateAsync()
+    {
+        if (!CanCreate || _action is not null || FilteredItems?.Any() == true) return;
+        var create = CreateItem!;
+        var term = Query!;
+        var created = false;
+        await AddOptionsAsync(async token => [await create(term, token)], () => created = true);
+        if (created && !IsDisposed && _open && Query == term)
+            await OnSearchChangedAsync(null);
+    }
+
     private CancellationTokenSource? _action;
     private string? _pasteText;
     private string? _actionError;

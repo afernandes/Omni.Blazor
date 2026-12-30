@@ -128,7 +128,16 @@
                     var choices = options as IReadOnlyList<TValue> ?? options?.ToArray() ?? [];
                     @if (choices.Count == 0)
                     {
-                        <div class="omni-select-status" role="status">@Texts.NoOptions</div>
+                        @if (CanCreate)
+                        {
+                            <OmniButton Text="@string.Format(FormattingCulture, Texts.CreateChoice, Query)"
+                                        Class="omni-choice-create" Size="ComponentSize.Sm" Disabled="@(_action is not null)"
+                                        OnClick="@(_ => CreateAsync())" />
+                        }
+                        else
+                        {
+                            <div class="omni-select-status" role="status">@Texts.NoOptions</div>
+                        }
                     }
                     <OmniMultiListBox TValue="TValue"
                                  Items="@choices"
