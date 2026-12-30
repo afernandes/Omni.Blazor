@@ -320,16 +320,19 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         var demo = page.GetByTestId("code-ranges");
         await demo.Locator(".omni-multiselect-trigger").ClickAsync();
         await demo.Locator(".omni-multiselect-clear").ClickAsync();
+        await Assertions.Expect(demo.Locator("output")).ToContainTextAsync("100000");
         var list = demo.GetByRole(AriaRole.Listbox);
         await list.PressAsync("End");
-        var last = list.GetByText("100000", new() { Exact = true });
+        var last = list.GetByRole(AriaRole.Option, new() { Name = "100000", Exact = true });
         await Assertions.Expect(last).ToBeInViewportAsync();
+        await Assertions.Expect(last).ToHaveAttributeAsync("aria-selected", "true");
         await list.PressAsync("Enter");
         await Assertions.Expect(demo.Locator("output")).ToContainTextAsync("99999");
         await list.PressAsync("Home");
         await Assertions.Expect(list.GetByText("000001")).ToBeInViewportAsync();
         await list.PressAsync("End");
         await Assertions.Expect(last).ToBeInViewportAsync();
+        await Assertions.Expect(last).ToHaveAttributeAsync("aria-selected", "false");
         await list.PressAsync("Enter");
         await Assertions.Expect(demo.Locator("output")).ToContainTextAsync("100000");
     }

@@ -18,7 +18,7 @@
                  ShowArrow="false"
                  Offset="4">
         <Trigger>
-            <div id="@InputId" class="@TriggerCss"
+            <div @ref="_choiceTrigger" id="@InputId" class="@TriggerCss"
                  aria-invalid="@(IsInvalid ? "true" : null)"
                  aria-required="@(Required ? "true" : null)"
                  tabindex="@(Disabled ? -1 : 0)"
@@ -87,7 +87,7 @@
                     <div class="omni-choice-header">
                         <strong>@ChoiceLabel</strong>
                         <OmniButton Text="@Texts.Close" Icon="x" Variant="ButtonVariant.Ghost"
-                                    OnClick="@(_ => _popover?.OnEscAsync() ?? Task.CompletedTask)" />
+                                    OnClick="@(_ => CloseSheetAsync())" />
                     </div>
                 }
                 @if (Searchable)

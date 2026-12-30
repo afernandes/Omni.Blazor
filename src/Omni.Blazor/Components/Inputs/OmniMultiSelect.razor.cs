@@ -43,6 +43,20 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
     [Inject] private IOmniInputsJsModule Inputs { get; set; } = default!;
     private readonly ElementRegistration _keys = new();
     private ElementReference _choiceRoot;
+    private ElementReference _choiceTrigger;
+
+    private async Task CloseSheetAsync()
+    {
+        if (!_open || _popover is null) return;
+        await _popover.OnEscAsync();
+        // Touch on WebKit does not necessarily focus the close button.
+        if (!_open && !IsDisposed && !Disabled)
+        {
+            try { await _choiceTrigger.FocusAsync(preventScroll: true); }
+            catch (Microsoft.JSInterop.JSDisconnectedException) { }
+        }
+    }
+
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

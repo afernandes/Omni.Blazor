@@ -2402,6 +2402,7 @@ Parameters:
 Slots:
 - `GroupHeaderTemplate`: RenderFragment<string> (context: string) — Custom visual group heading. The selector still supplies the accessible name.
 - `ItemTemplate`: RenderFragment<TValue> (context: TValue) — Non-interactive option content. Custom rows use sequential rendering.
+- `LabelTemplate`: RenderFragment<string> (context: string) — Optional inline formatting of the standard single-line label. ItemTemplate takes precedence.
 
 ### OmniMultiLookup
 Selects multiple local or remote objects and binds their ordered keys.
@@ -2443,11 +2444,15 @@ Multiple selection with chips and bounded local or cancellable server-side optio
 _base: FormComponent<T> · form input · source: src/Omni.Blazor/Components/Inputs/OmniMultiSelect.razor · role: form-input · showcase: /showcase/selection-extras_
 
 Parameters:
+- `AdaptivePanel`: bool — Use a bottom panel on narrow screens with a visible close action and safe-area padding.
+- `AllowPaste`: bool — Show an optional multiline entry for applying up to 500 distinct codes at once.
 - `AllowSelectAllResults`: bool — Enable query-wide selection for providers without disabled rows or selection limits. Requires ResultSelectionChanged.
 - `CompactChips`: bool — Use compact chip styling without shrinking the remove action.
+- `CreateItem`: Func<string, CancellationToken, ValueTask<TValue>> — Explicitly create an option for an unmatched search. The application owns validation and persistence.
 - `DebounceMs`: int — Debounce applied to provider-backed searches.
 - `DescriptionSelector`: Func<TValue, string> — Maps an option to secondary text.
 - `DisabledSelector`: Func<TValue, bool> — Determines whether an option is disabled.
+- `FavoriteValues`: IReadOnlyList<TValue> — Favorite keys managed by the application. Only available, enabled choices are suggested.
 - `GroupSelector`: Func<TValue, string> — Names consecutive option groups in source order. Group headers are not selectable.
 - `IconSelector`: Func<TValue, string> — Maps an option to an icon name.
 - `Items`: IEnumerable<TValue> — Synchronous options. Mutually exclusive with ItemsProvider.
@@ -2461,12 +2466,15 @@ Parameters:
 - `MaxSelectedResults`: int — Optional maximum count for query-wide selections during form validation.
 - `MaxVisibleChips`: int — Maximum chips displayed before the overflow counter. Null shows all chips.
 - `MinSelectedItems`: int — Optional minimum count for explicit and query-wide selections in an EditContext.
+- `PasteKey`: Func<TValue, string> — Local code to match when pasting. Defaults to display text.
 - `Placeholder`: string — Text displayed when nothing is selected.
 - `PopoverMaxHeight`: string — Maximum list height.
 - `PopoverWidth`: string — Popover width.
 - `ProviderPageSize`: int — Maximum options requested per provider page.
 - `ProviderVersion`: long — Changing this version invalidates provider pages and resolved labels.
+- `RecentValues`: IReadOnlyList<TValue> — Recent keys supplied by the application, newest first.
 - `ResolveItems`: Func<IReadOnlyList<TValue>, CancellationToken, ValueTask<IReadOnlyList<TValue>>> — Resolves missing bound values to full options in one cancellable batch without opening the menu.
+- `ResolvePastedItems`: Func<IReadOnlyList<string>, CancellationToken, ValueTask<IReadOnlyDictionary<string, TValue>>> — Resolve every distinct pasted code by key in one cancellable call. Required for remote sources.
 - `RetryPolicy`: OptionRetryPolicy — Optional bounded retries for transient page failures. Disabled by default.
 - `RetryText`: string — Provider retry action text.
 - `SearchOptions`: OptionSearch<TValue> — Optional local search fields, operator, accent and case sensitivity. Remote filtering belongs to the provider.
@@ -2478,7 +2486,9 @@ Parameters:
 - `ValueSelector`: Func<TValue, TValue> — Extracts the bound value from an option.
 - `VirtualizeProvider`: bool — Load fixed-height remote rows by absolute offset. Requires an accurate total and room for at least 38 items.
 Events:
+- `ActionFailed`: EventCallback<Exception> — Receives exceptions from optional choice actions.
 - `ItemsProviderFailed`: EventCallback<Exception> — Raised when an uncancelled provider request fails.
+- `RecentValuesChanged`: EventCallback<IReadOnlyList<TValue>> — Opt in to receive up to ten recent keys after additions. No browser storage is used.
 - `ResolveFailed`: EventCallback<Exception> — Receives failures from the active resolution. Unresolved values retain their fallback text.
 - `ResultSelectionChanged`: EventCallback<OptionResultSelection<TValue>> — Receives query snapshots, or null when cleared. Value contains explicit keys only.
 Slots:

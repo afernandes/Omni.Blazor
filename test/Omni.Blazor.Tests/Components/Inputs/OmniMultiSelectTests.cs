@@ -722,4 +722,36 @@ public class OmniMultiSelectTests : TestContextBase
         cut.Find("[role=option]").Click();
         Assert.Equal(["cafe Café"], cut.Instance.Value);
     }
+
+    [Fact]
+    public void Paste_RemoteBoundarySL42_RejectsOverflowAndRetriesOneAtomicRequest()
+    {
+        var calls = 0;
+        var changes = 0;
+        Exception? failure = null;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>([], 0)))
+            .Add(c => c.AllowPaste, true)
+            .Add(c => c.ActionFailed, (Exception error) => failure = error)
+            .Add(c => c.ValueChanged, (IEnumerable<string>? _) => changes++)
+            .Add(c => c.ResolvePastedItems, (codes, token) =>
+            {
+                if (++calls == 1) throw new InvalidOperationException();
+                return ValueTask.FromResult<IReadOnlyDictionary<string, string>>(codes.ToDictionary(x => x));
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        var codes = Enumerable.Range(1, 500).Select(n => $"P{n}").ToArray();
+        cut.Find("textarea").Input(string.Join(',', codes.Append("extra")));
+        cut.Find(".omni-choice-apply").Click();
+        Assert.Equal(0, calls);
+        cut.Find("textarea").Input(string.Join(',', codes.Append("P1")));
+        cut.Find(".omni-choice-apply").Click();
+        Assert.IsType<InvalidOperationException>(failure);
+        Assert.Equal(0, changes);
+        cut.Find(".omni-choice-apply").Click();
+        Assert.Equal(2, calls);
+        Assert.Equal(1, changes);
+        Assert.Equal(codes, cut.Instance.Value);
+        Assert.Empty(cut.FindAll("[role=alert]"));
+    }
 }

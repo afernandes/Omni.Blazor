@@ -11063,6 +11063,76 @@ button.omni-upload-file-remove:hover {
   transform: rotate(180deg);
 }
 
+.omni-option-match {
+  background: var(--omni-accent-soft);
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.omni-choice-header {
+  display: none;
+}
+
+.omni-choice-paste,
+.omni-choice-shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.omni-choice-paste textarea {
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+}
+
+.omni-choice-shortcuts {
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--omni-line);
+  font-size: 0.875rem;
+}
+
+.omni-choice-shortcuts button,
+.omni-choice-create {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@media (max-width: 600px) {
+  [data-omni-top-layer=choices] .omni-popover {
+    border-radius: var(--omni-radius) var(--omni-radius) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    overscroll-behavior: contain;
+    min-width: 0;
+    box-sizing: border-box;
+    animation: none;
+  }
+  [data-omni-top-layer=choices] .omni-popover .omni-multiselect-popover {
+    min-width: 0;
+  }
+  [data-omni-top-layer=choices] .omni-popover .omni-choice-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--omni-bg-elev);
+    border-bottom: 1px solid var(--omni-line);
+    overflow-wrap: anywhere;
+  }
+  [data-omni-top-layer=choices] .omni-popover button {
+    min-height: 44px;
+  }
+  [data-omni-top-layer=choices] .omni-popover input, [data-omni-top-layer=choices] .omni-popover textarea {
+    font-size: 1rem;
+  }
+}
 .omni-multiselect-popover {
   display: flex;
   flex-direction: column;
