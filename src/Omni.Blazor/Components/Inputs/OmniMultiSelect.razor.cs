@@ -81,6 +81,10 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             .WithParameter(() => (ItemsProvider, ProviderVersion, CanSelectResults, ValueSelector, ValueComparer, _excluded is not null && Value?.Any() == true))
             .WithChangeHandler(_ => ResetResultsAsync())
             .Attach();
+        RegisterParameter<object>("ChoiceActions")
+            .WithParameter(() => (ItemsProvider, ProviderVersion, ResolvePastedItems, AllowPaste, PasteKey, ValueSelector, ValueComparer))
+            .WithChangeHandler(_ => CancelAction())
+            .Attach();
         RegisterParameter<bool>("InteractionBlocked")
             .WithParameter(() => Disabled || ReadOnly)
             .WithChangeHandler(_ =>
@@ -88,6 +92,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
                 if (_open && (Disabled || ReadOnly))
                 {
                     _open = false;
+                    CancelAction();
                     CancelProviderRequest();
                     StateHasChanged();
                 }
@@ -337,6 +342,8 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         _open = open && !Disabled && !ReadOnly && !IsDisposed;
         if (!_open)
         {
+            CancelAction();
+            _pasteText = null;
             CancelProviderRequest();
             return;
         }
@@ -480,6 +487,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         // handles form-registry removal, EditContext detach and validation cancellation.
         if (Interlocked.Exchange(ref _disposeState, 1) == 0)
         {
+            CancelAction();
             _resolver.Dispose();
             _providerCoordinator.Dispose();
             Interlocked.Increment(ref _providerVersion);
@@ -525,6 +533,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         var version = _providerVersion;
         if (Value?.Any() == true) await SetValueAsync([]);
         if (version != _providerVersion || IsDisposed || !CanSelectResults || Disabled || ReadOnly) return;
+        CancelAction();
         _excluded = new(Comparer);
         await NotifyResultsAsync();
     }
@@ -582,6 +591,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         if (IsDisposed || !CanSelectResults || snapshot.ProviderVersion != ProviderVersion) return;
         CancelProviderRequest();
         _availableItems.Clear();
+        CancelAction();
         _searchText = snapshot.Search;
         _resultTotal = snapshot.TotalCount;
         ResultSelection = null;

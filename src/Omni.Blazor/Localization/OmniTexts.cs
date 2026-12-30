@@ -1207,6 +1207,18 @@ public class OmniTexts
     /// <summary>Load the next page of options.</summary>
     private string _valueForLoadMore = "Carregar mais";
     public string LoadMore { get => Resolve(nameof(LoadMore), _valueForLoadMore); set => _valueForLoadMore = value; }
+    /// <summary>Paste codes separated by commas, semicolons or lines</summary>
+    private string _valueForPasteChoices = "Colar códigos separados por vírgula, ponto e vírgula ou linha";
+    public string PasteChoices { get => Resolve(nameof(PasteChoices), _valueForPasteChoices); set => _valueForPasteChoices = value; }
+    /// <summary>Check the codes, availability and selection limit.</summary>
+    private string _valueForInvalidChoices = "Verifique os códigos, a disponibilidade e o limite de seleção.";
+    public string InvalidChoices { get => Resolve(nameof(InvalidChoices), _valueForInvalidChoices); set => _valueForInvalidChoices = value; }
+    /// <summary>Create “{0}”</summary>
+    private string _valueForCreateChoice = "Criar “{0}”";
+    public string CreateChoice { get => Resolve(nameof(CreateChoice), _valueForCreateChoice); set => _valueForCreateChoice = value; }
+    /// <summary>Favorites</summary>
+    private string _valueForFavoriteChoices = "Favoritos";
+    public string FavoriteChoices { get => Resolve(nameof(FavoriteChoices), _valueForFavoriteChoices); set => _valueForFavoriteChoices = value; }
     /// <summary>Empty choice list.</summary>
     private string _valueForNoOptions = "Sem opções";
     public string NoOptions { get => Resolve(nameof(NoOptions), _valueForNoOptions); set => _valueForNoOptions = value; }
@@ -2008,6 +2020,10 @@ public class OmniTexts
         LoadOptionsError = "The options could not be loaded.",
         Retry = "Try again",
         LoadMore = "Load more",
+        PasteChoices = "Paste codes separated by commas, semicolons or lines",
+        InvalidChoices = "Check the codes, availability and selection limit.",
+        CreateChoice = "Create “{0}”",
+        FavoriteChoices = "Favorites",
         NoOptions = "No options",
         SelectedOption = "Selected option",
         SelectDateRange = "Select date range",

@@ -584,4 +584,56 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Equal(1, changes);
         Assert.Single(context.GetValidationMessages());
     }
+
+    [Fact]
+    public void Paste_MixedCodesSL37_CommitsOnceOrRejectsWholeBatch()
+    {
+        var changes = 0;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "A", "B", "C", "D" })
+            .Add(c => c.AllowPaste, true)
+            .Add(c => c.DisabledSelector, x => x == "D")
+            .Add(c => c.MaxSelectedItems, 2)
+            .Add(c => c.ValueChanged, (IEnumerable<string>? _) => changes++));
+        cut.Find(".omni-multiselect-trigger").Click();
+        foreach (var bad in new[] { "A;X", "A,D", "A B", "A,B,C" })
+        {
+            cut.Find("textarea").Input(bad);
+            cut.Find(".omni-choice-apply").Click();
+            Assert.Single(cut.FindAll("[role=alert]"));
+            Assert.Equal(0, changes);
+        }
+        cut.Find("textarea").Input("b\r\n A;B");
+        cut.Find(".omni-choice-apply").Click();
+        Assert.Equal(["B", "A"], cut.Instance.Value);
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public async Task Paste_RemoteBatchSL37_CancelsOnVersionChange()
+    {
+        var pending = new TaskCompletionSource<IReadOnlyDictionary<string, string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ready = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>([], 0)))
+            .Add(c => c.AllowPaste, true)
+            .Add(c => c.ResolvePastedItems, (codes, token) =>
+            {
+                calls++;
+                Assert.Equal(["a", "b"], codes);
+                ready.TrySetResult(token);
+                return new(pending.Task);
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("textarea").Input("a;b;a");
+        var applying = cut.Find(".omni-choice-apply").ClickAsync(new());
+        var ct = await ready.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        cut.Render(p => p.Add(c => c.ProviderVersion, 2L));
+        pending.SetResult(new Dictionary<string, string> { ["a"] = "A", ["b"] = "B" });
+        await applying;
+        Assert.True(ct.IsCancellationRequested);
+        Assert.Equal(1, calls);
+        Assert.Empty(cut.Instance.Value ?? []);
+    }
 }

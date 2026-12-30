@@ -94,6 +94,20 @@
                     </div>
                 }
 
+                @if (CanPaste)
+                {
+                    <div class="omni-multiselect-search">
+                        <OmniTextArea Rows="2" Value="@_pasteText" ValueChanged="EditPaste"
+                                      Placeholder="@Texts.PasteChoices" aria-label="@Texts.PasteChoices" />
+                        <OmniButton Text="@Texts.Add" Size="ComponentSize.Sm" Class="omni-choice-apply"
+                                    Disabled="@(_action is not null || string.IsNullOrWhiteSpace(_pasteText))"
+                                    OnClick="@(_ => ApplyPasteAsync())" />
+                    </div>
+                }
+                @if (_actionError is not null)
+                {
+                    <div role="alert" class="omni-select-status">@_actionError</div>
+                }
                 @if (_providerError is not null)
                 {
                     <div class="omni-select-status" role="alert">

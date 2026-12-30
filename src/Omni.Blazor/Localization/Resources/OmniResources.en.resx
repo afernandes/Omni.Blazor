@@ -1161,6 +1161,18 @@
   <data name="LoadMore" xml:space="preserve">
     <value>Load more</value>
   </data>
+  <data name="PasteChoices" xml:space="preserve">
+    <value>Paste codes separated by commas, semicolons or lines</value>
+  </data>
+  <data name="InvalidChoices" xml:space="preserve">
+    <value>Check the codes, availability and selection limit.</value>
+  </data>
+  <data name="CreateChoice" xml:space="preserve">
+    <value>Create “{0}”</value>
+  </data>
+  <data name="FavoriteChoices" xml:space="preserve">
+    <value>Favorites</value>
+  </data>
   <data name="NoOptions" xml:space="preserve">
     <value>No options</value>
   </data>
