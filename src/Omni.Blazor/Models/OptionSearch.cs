@@ -17,6 +17,18 @@ public sealed record OptionSearch<TItem>
     /// <summary>Require matching letter case.</summary>
     public bool MatchCase { get; init; }
 
+    /// <summary>Emphasize matching display text in standard AutoComplete and MultiSelect rows.</summary>
+    public bool HighlightMatches { get; init; }
+
+    /// <summary>Higher scores come first for local suggestions and multiple choices. Ties keep source order.</summary>
+    public Func<TItem, string, int>? Relevance { get; init; }
+
+    internal IEnumerable<TItem> Filter(IEnumerable<TItem> items, string term, CompareInfo culture, Func<TItem, string> label)
+    {
+        var matches = items.Where(item => Matches(item, term, culture, label));
+        return Relevance is null ? matches : matches.OrderByDescending(item => Relevance(item, term));
+    }
+
     internal static OptionSearch<TItem> Default { get; } = new();
 
     internal bool Matches(TItem item, string term, CompareInfo culture, Func<TItem, string> label)
@@ -27,10 +39,12 @@ public sealed record OptionSearch<TItem>
         return false;
     }
 
+    internal CompareOptions Flags => (MatchCase ? CompareOptions.None : CompareOptions.IgnoreCase)
+        | (MatchAccents ? CompareOptions.None : CompareOptions.IgnoreNonSpace);
+
     internal bool MatchesText(string text, string term, CompareInfo culture)
     {
-        var flags = (MatchCase ? CompareOptions.None : CompareOptions.IgnoreCase)
-            | (MatchAccents ? CompareOptions.None : CompareOptions.IgnoreNonSpace);
+        var flags = Flags;
         return Mode switch
         {
             OptionMatchMode.StartsWith => culture.IsPrefix(text, term, flags),

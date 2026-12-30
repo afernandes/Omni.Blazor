@@ -76,6 +76,10 @@
                                 class="@AutoOptionCss(active, selected)"
                                 @onclick="@(_ => SelectAsync(item))">
                             @if (ItemTemplate is not null) { @ItemTemplate(item) }
+                            else if (SearchOptions is { HighlightMatches: true } options)
+                            {
+                                @OptionHighlight.Render(ResolveText(item), _searchText.Trim(), FormattingCulture.CompareInfo, options)
+                            }
                             else { @ResolveText(item) }
                             @if (selected) { <OmniIcon Name="check" Size="ComponentSize.Sm" /> }
                         </button>;

@@ -704,4 +704,22 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Equal(["A", "B"], recent.Take(2));
         Assert.Single(cut.FindAll(".omni-choice-shortcuts button"));
     }
+
+    [Fact]
+    public void Input_AccentInsensitiveSuffixSL40_MarksOnlyFinalMatch()
+    {
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "cafe Café" })
+            .Add(c => c.Searchable, true)
+            .Add(c => c.SearchOptions, new OptionSearch<string>
+            {
+                Mode = OptionMatchMode.EndsWith,
+                HighlightMatches = true
+            }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find("input").Input("cafe");
+        Assert.Equal("Café", Assert.Single(cut.FindAll("mark")).TextContent);
+        cut.Find("[role=option]").Click();
+        Assert.Equal(["cafe Café"], cut.Instance.Value);
+    }
 }

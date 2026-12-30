@@ -6873,6 +6873,13 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 }
 .omni-multiselect-trigger-open .omni-multiselect-chevron { transform: rotate(180deg); }
 
+.omni-option-match {
+  background: var(--omni-accent-soft);
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .12em;
+}
+
 .omni-multiselect-popover {
   display: flex;
   flex-direction: column;

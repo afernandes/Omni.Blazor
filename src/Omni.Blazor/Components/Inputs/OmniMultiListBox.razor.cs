@@ -64,6 +64,9 @@ public partial class OmniMultiListBox<TValue> : IAsyncDisposable
     /// <summary>aria-label for the listbox.</summary>
     [Parameter] public string? AriaLabel { get; set; }
 
+    /// <summary>Optional inline formatting of the standard single-line label. ItemTemplate takes precedence.</summary>
+    [Parameter] public RenderFragment<string>? LabelTemplate { get; set; }
+
     private RemoteOptionWindow<TValue>? Window => Items as RemoteOptionWindow<TValue>;
     private int _focusedIndex = -1;
     private IReadOnlyList<TValue> Options => Items as IReadOnlyList<TValue> ?? Items?.ToArray() ?? [];

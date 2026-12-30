@@ -74,8 +74,9 @@
                 }
                 <span class="omni-listbox-text">
                     <span class="omni-listbox-label">
-                        @if (ItemTemplate is null) { @label }
-                        else { @ItemTemplate(item) }
+                        @if (ItemTemplate is not null) { @ItemTemplate(item) }
+                        else if (LabelTemplate is not null) { @LabelTemplate(label) }
+                        else { @label }
                     </span>
                     @if (!string.IsNullOrEmpty(desc))
                     {

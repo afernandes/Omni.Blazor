@@ -273,7 +273,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             var compare = FormattingCulture.CompareInfo;
             var options = SearchOptions ?? OptionSearch<TValue>.Default;
             Func<TValue, string> label = ItemText;
-            return Items.Where(item => options.Matches(item, search, compare, label));
+            return options.Filter(Items, search, compare, label);
         }
     }
 
@@ -602,4 +602,9 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         if (_open) await LoadProviderPageAsync(append: false, applyDebounce: false);
         StateHasChanged();
     }
+
+    private RenderFragment<string>? HighlightedLabel =>
+        SearchOptions is { HighlightMatches: true } options && Query is { } term
+            ? label => OptionHighlight.Render(label, term, FormattingCulture.CompareInfo, options)
+            : null;
 }
