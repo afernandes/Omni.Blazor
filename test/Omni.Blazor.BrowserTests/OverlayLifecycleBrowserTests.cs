@@ -179,6 +179,21 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
         await page.WaitForFunctionAsync("() => document.querySelector('#main').scrollTop > 0");
     }
 
+    [Fact]
+    public Task Open_AnchoredOV08_ReadsMenuOnceAndStopsAtFirstAvailableItem() =>
+        VerifyAsync("""
+            menu.prepend(document.createElement('button'));
+            menu.firstElementChild.setAttribute('role', 'menuitem');
+            menu.firstElementChild.hidden = true;
+            const extra = menu.appendChild(item.cloneNode(true));
+            let reads = 0, scans = 0;
+            const bounds = menu.getBoundingClientRect.bind(menu);
+            menu.getBoundingClientRect = () => { reads++; return bounds(); };
+            extra.getClientRects = () => { scans++; return []; };
+            open();
+            return [reads === 1, scans === 0 && document.activeElement === item];
+            """);
+
     private async Task VerifyAsync(string scenario)
     {
         await using var context = await fixture.CreateContextAsync(width: 800, height: 600);

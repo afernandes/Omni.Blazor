@@ -146,7 +146,7 @@ ns.viewportHeight = function () {
     catch { return false; }
   }
 
-  function anchoredTop(panel, anchor, height, viewport, gap, margin, zoom = 1) {
+  function anchoredTop(anchor, height, viewport, gap, margin) {
     const below = viewport - margin - anchor.bottom - gap;
     const above = anchor.top - gap - margin;
     if (height <= below) return anchor.bottom + gap;
@@ -155,8 +155,6 @@ ns.viewportHeight = function () {
     // Keep at least one usable row, even if the keyboard leaves almost no space.
     const room = Math.floor(Math.max(above, below));
     if (room >= 48) {
-      panel.style.maxHeight = room / zoom + 'px';
-      panel.style.overflowY = 'auto';
       return below >= above ? anchor.bottom + gap : anchor.top - gap - room;
     }
     return Math.max(margin, Math.min(anchor.bottom + gap, viewport - height - margin));
@@ -192,6 +190,7 @@ ns.viewportHeight = function () {
 
     // Client rectangles are in viewport pixels, but inline lengths inherit CSS zoom.
     const zoom = effectiveZoom(floating);
+    const anchorRect = entry.point ?? anchor.getBoundingClientRect();
     floating.style.maxWidth = maxWidth / zoom + 'px';
     const listbox = floating.getAttribute('role') === 'listbox' ||
       floating.hasAttribute('data-virtual-active') || floating.hasAttribute('data-scroll-active');
@@ -202,7 +201,6 @@ ns.viewportHeight = function () {
     floating.style.left = '0px';
     floating.style.top = '0px';
 
-    const anchorRect = entry.point ?? anchor.getBoundingClientRect();
     if (listbox) floating.style.width = Math.min(maxWidth, anchorRect.width) / zoom + 'px';
     const floatingRect = floating.getBoundingClientRect();
     const alignEnd = entry.alignEnd ?? (getComputedStyle(anchor).direction === 'rtl');
@@ -213,8 +211,14 @@ ns.viewportHeight = function () {
     left = originX + Math.max(margin, Math.min(left - originX, viewportWidth - floatingRect.width - margin));
 
     const relative = { top: anchorRect.top - originY, bottom: anchorRect.bottom - originY };
-    const preferred = anchoredTop(floating, relative, floatingRect.height, viewportHeight, gap, margin, zoom);
-    const top = originY + Math.max(margin, Math.min(preferred, viewportHeight - floating.getBoundingClientRect().height - margin));
+    const preferred = anchoredTop(relative, floatingRect.height, viewportHeight, gap, margin);
+    const room = Math.floor(Math.max(relative.top, viewportHeight - relative.bottom) - gap - margin);
+    let height = floatingRect.height;
+    if (room >= 48 && height > room) {
+      floating.style.maxHeight = room / zoom + 'px';
+      height = floating.getBoundingClientRect().height;
+    }
+    const top = originY + Math.max(margin, Math.min(preferred, viewportHeight - height - margin));
 
     floating.style.left = Math.round(left) / zoom + 'px';
     floating.style.top = Math.round(top) / zoom + 'px';
@@ -729,7 +733,7 @@ ns.viewportHeight = function () {
     // Pointer activation in WebKit can leave focus on the body or another control.
     // Capture the actual trigger before closing removes its aria-controls attribute.
     const trigger = anchored ? contextMenuOpener({ key }) : null;
-    const pointer = document.elementFromPoint(x, y);
+    const pointer = trigger ? null : document.elementFromPoint(x, y);
     const clicked = anchored && (x || y) ? pointer?.closest('button, a[href], [role="button"]') : null;
     const opener = trigger || clicked ||
       (anchored && active && active !== document.body && !root.contains(active) ? active : null);
@@ -809,7 +813,13 @@ ns.viewportHeight = function () {
     const focusInitial = function () {
       if (contextMenuRegistry.get(key) === entry
           && root.isConnected
-          && !root.contains(document.activeElement)) contextMenuFocus(root, 'first');
+          && !root.contains(document.activeElement)) {
+        for (const item of root.querySelectorAll('[role="menuitem"]')) {
+          if (!menuItemAvailable(item)) continue;
+          contextMenuFocus(root, 'first', [item]);
+          break;
+        }
+      }
     };
     focusInitial();
     entry.focusTimers.push(setTimeout(focusInitial, 0));
