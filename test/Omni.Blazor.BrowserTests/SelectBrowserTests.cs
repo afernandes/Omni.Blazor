@@ -626,4 +626,38 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Mel");
         Assert.Equal(0, exposed);
     }
+
+    [Fact]
+    public async Task Scroll_ZoomedChoiceContainerSL58_KeepsPanelAlignedAfterResize()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 1280, height: 850);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var grid = page.GetByTestId("channel-grid").First;
+        await grid.EvaluateAsync("""
+            el => {
+                Object.assign(el.style, { height: '140px', overflow: 'auto' });
+                Object.assign(el.firstElementChild.style, { flexShrink: '0', marginBottom: '180px' });
+                el.scrollIntoView({ block: 'center' });
+            }
+            """);
+        await grid.GetByRole(AriaRole.Combobox).First.ClickAsync();
+        var panel = grid.Locator(".omni-popover:popover-open");
+        await Assertions.Expect(panel).ToBeVisibleAsync();
+        await grid.EvaluateAsync("el => { el.style.zoom = '1.25'; el.scrollTop = 24; }");
+        await page.SetViewportSizeAsync(1180, 810);
+        await page.WaitForFunctionAsync("""
+            () => {
+                const grid = document.querySelector('[data-testid=channel-grid]');
+                const panel = grid.querySelector('.omni-popover:popover-open');
+                if (!panel || grid.scrollTop < 20) return false;
+                const rect = panel.getBoundingClientRect();
+                const anchor = panel.parentElement.getBoundingClientRect();
+                const gap = Math.min(Math.abs(rect.top - anchor.bottom), Math.abs(rect.bottom - anchor.top));
+                return gap <= 6 && rect.left >= 0 && rect.right <= innerWidth &&
+                    rect.left < anchor.right && rect.right > anchor.left;
+            }
+            """, null, new() { Timeout = 3000 });
+    }
 }
