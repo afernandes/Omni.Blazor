@@ -160,4 +160,38 @@ public class SelectionProviderVolumeTests : TestContextBase
         Assert.Empty(page.Items);
         Assert.Empty(window);
     }
+
+    [Theory]
+    [InlineData(10000)]
+    [InlineData(100000)]
+    [InlineData(1000000)]
+    public async Task Load_AlternatingBoundariesSL36_RetainsOneBoundedWindow(int total)
+    {
+        using var coordinator = new ItemsProviderCoordinator<int>();
+        var calls = 0;
+        var rows = 0;
+        var window = new RemoteOptionWindow<int>([], total, null, 20, (request, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            calls++;
+            rows += request.Take;
+            return ValueTask.FromResult(new OmniItemsPage<int>(
+                Enumerable.Range(request.Skip, request.Take).ToArray(), total));
+        }, coordinator, null, () => true, _ => { }, Task.FromException);
+        var timer = Stopwatch.StartNew();
+        for (var cycle = 0; cycle < 100; cycle++)
+        {
+            var start = cycle % 2 == 0 ? total - 38 : 0;
+            var page = await window.LoadAsync(new(start, 80, Xunit.TestContext.Current.CancellationToken));
+            Assert.Equal(total, page.TotalItemCount);
+            Assert.Equal(38, window.Count);
+            Assert.Equal(start, window[0]);
+            Assert.Equal(start + 37, window[^1]);
+        }
+        timer.Stop();
+        Assert.Equal(200, calls);
+        Assert.Equal(3800, rows);
+        Xunit.TestContext.Current.TestOutputHelper!.WriteLine(
+            $"SL36 total={total} rows={rows} calls={calls} retained={window.Count} elapsed={timer.Elapsed.TotalMilliseconds:F2}ms");
+    }
 }

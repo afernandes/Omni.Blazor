@@ -56,6 +56,12 @@ public partial class OmniTreeSelect<TValue> where TValue : notnull
     /// <summary>Tracks provider identity and externally supplied search paths.</summary>
     public OmniTreeSelect()
     {
+        RegisterParameter<bool>("TreeBlocked")
+            .WithParameter(() => Disabled || ReadOnly)
+            .WithChangeHandler(_ =>
+            {
+                if (Disabled || ReadOnly) Toggle(false);
+            }).Attach();
         RegisterParameter<object>("TreeSource")
             .WithParameter(() => (ChildrenProvider, ProviderVersion, SearchPaths))
             .WithChangeHandler(_ =>
@@ -135,7 +141,9 @@ public partial class OmniTreeSelect<TValue> where TValue : notnull
 
     private void Collapse(TreeEventArgs args)
     {
-        if (args.Value is TValue key && _requests.Remove(key, out var source)) source.Cancel();
+        if (args.Value is not TValue key) return;
+        _failed.Remove(key);
+        if (_requests.Remove(key, out var source)) source.Cancel();
     }
 
     private void Toggle(bool open)

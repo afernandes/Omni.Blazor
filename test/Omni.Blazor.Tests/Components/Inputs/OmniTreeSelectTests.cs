@@ -103,4 +103,22 @@ public class OmniTreeSelectTests : TestContextBase
         Assert.Equal(2, cut.FindAll(".omni-tree-check[disabled]").Count);
         Assert.Single(cut.FindAll("[aria-checked=true]"));
     }
+
+    [Fact]
+    public void Expand_FailedBranchSL36_RetriesAndRejectsCycle()
+    {
+        var calls = 0;
+        var cut = Render<OmniTreeSelect<int>>(p => p
+            .Add(c => c.Data, new[] { 1 })
+            .Add(c => c.HasChildren, key => key == 1)
+            .Add(c => c.ChildrenProvider, (_, _) =>
+                ValueTask.FromResult<IReadOnlyList<int>>(++calls == 1 ? [1] : [2])));
+        cut.Find(".omni-tree-toggle").Click();
+        Assert.Single(cut.FindAll("[role=alert]"));
+        cut.Find(".omni-tree-toggle").Click();
+        cut.Find(".omni-tree-toggle").Click();
+        Assert.Empty(cut.FindAll("[role=alert]"));
+        Assert.Equal(2, cut.FindAll("[role=treeitem]").Count);
+        Assert.Equal(2, calls);
+    }
 }

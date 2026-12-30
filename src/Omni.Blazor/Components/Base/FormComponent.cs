@@ -230,6 +230,8 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
 
     private protected async Task NotifyEditAsync(Func<Task>? publish = null)
     {
+        // A query selection changes the field without replacing the explicit key collection.
+        if (publish is not null) InvalidateValue();
         _isDirty = true;
 
         int revision = _bindingRevision;

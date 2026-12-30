@@ -524,4 +524,64 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.Single(context.GetValidationMessages());
         Assert.Equal(4, edits);
     }
+
+    [Fact]
+    public void Click_GlobalResultsSL31_NotifiesFieldAndValidatesLastExclusion()
+    {
+        var model = new Model { Cats = [] };
+        var context = new Microsoft.AspNetCore.Components.Forms.EditContext(model);
+        var changes = 0;
+        context.OnFieldChanged += (_, _) => changes++;
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .AddCascadingValue(context)
+            .Add(c => c.Value, model.Cats)
+            .Add(c => c.ValueExpression, () => model.Cats)
+            .Add(c => c.Required, true)
+            .Add(c => c.ItemsProvider, (_, _) => ValueTask.FromResult(new OmniItemsPage<string>(["A"], 1)))
+            .Add(c => c.AllowSelectAllResults, true)
+            .Add(c => c.ResultSelectionChanged, (OptionResultSelection<string>? _) => { }));
+        cut.Find(".omni-multiselect-trigger").Click();
+        cut.Find(".omni-multiselect-clear").Click();
+        Assert.Equal(1, changes);
+        Assert.True(((IOmniFormComponent)cut.Instance).HasValue);
+        Assert.Empty(context.GetValidationMessages());
+        cut.Find("[role=option]").Click();
+        Assert.Equal(2, changes);
+        Assert.False(((IOmniFormComponent)cut.Instance).HasValue);
+        Assert.Single(context.GetValidationMessages());
+        cut.Find("[role=option]").Click();
+        Assert.Equal(3, changes);
+        Assert.Empty(context.GetValidationMessages());
+    }
+
+    [Fact]
+    public async Task RestoreResults_OverlappingCallbacksSL36_OnlyValidatesLatestScope()
+    {
+        var model = new Model { Cats = [] };
+        var context = new Microsoft.AspNetCore.Components.Forms.EditContext(model);
+        var changes = 0;
+        context.OnFieldChanged += (_, _) => changes++;
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .AddCascadingValue(context)
+            .Add(c => c.ValueExpression, () => model.Cats)
+            .Add(c => c.Required, true)
+            .Add(c => c.ItemsProvider, (_, _) => throw new InvalidOperationException())
+            .Add(c => c.AllowSelectAllResults, true)
+            .Add(c => c.ResultSelectionChanged, async (OptionResultSelection<string>? selection) =>
+            {
+                if (selection is null) return;
+                started.TrySetResult();
+                await pending.Task;
+            }));
+        var restoring = cut.InvokeAsync(() => cut.Instance.RestoreResultsAsync(new("old", 0, 100000, [])));
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        await cut.InvokeAsync(() => cut.Instance.RestoreResultsAsync(null));
+        pending.SetResult();
+        await restoring;
+        Assert.Null(cut.Instance.ResultSelection);
+        Assert.Equal(1, changes);
+        Assert.Single(context.GetValidationMessages());
+    }
 }

@@ -367,4 +367,37 @@ public sealed class SelectBrowserTests(BrowserFixture fixture)
         await tree.GetByRole(AriaRole.Checkbox, new() { Name = "Curitiba" }).ClickAsync();
         await Assertions.Expect(demo.Locator("output")).ToHaveTextAsync("Curitiba");
     }
+
+    [Theory]
+    [InlineData(360)]
+    [InlineData(1280)]
+    public async Task Render_SelectionThemesSL36_PreservesNamesAndVisibleControls(int width)
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: width == 360, width: width, height: 800);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/select");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var cities = page.GetByTestId("lazy-cities");
+        var trigger = cities.GetByRole(AriaRole.Button, new() { Name = "Cidades por região" });
+        foreach (var theme in new[] { "light", "dark" })
+        {
+            foreach (var density in new[] { "compact", "comfortable", "spacious" })
+            {
+                await page.EvaluateAsync("values => Object.assign(document.documentElement.dataset, values)",
+                    new { theme, density });
+                await Assertions.Expect(trigger).ToBeVisibleAsync();
+                Assert.True(await trigger.EvaluateAsync<bool>(
+                    "el => el.getBoundingClientRect().right <= innerWidth + 1 && el.getBoundingClientRect().left >= 0"));
+            }
+        }
+        await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
+        if (width == 360) await trigger.TapAsync();
+        else await trigger.PressAsync("Enter");
+        var tree = cities.GetByRole(AriaRole.Tree);
+        await Assertions.Expect(tree).ToBeVisibleAsync();
+        await tree.Locator(".omni-tree-toggle").First.ClickAsync();
+        await Assertions.Expect(tree.GetByRole(AriaRole.Checkbox, new() { Name = "Curitiba" })).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(tree).ToHaveCountAsync(0);
+    }
 }

@@ -4,7 +4,7 @@
 
 @* Form-bound hierarchical selection with typed checked values and parent and child propagation. *@
 @{
-    RenderFragment content = @<div>
+    RenderFragment content = @<text>
         <OmniTree @key="_generation" Class="@RootCss" Style="@Style" @attributes="Attributes"
                   id="@(InputId ?? Attributes?.GetValueOrDefault("id"))"
                   aria-label="@(Attributes?.GetValueOrDefault("aria-label") ?? Name)"
@@ -36,7 +36,7 @@
         {
             <span role="alert">@Texts.LoadOptionsError</span>
         }
-    </div>;
+    </text>;
 }
 @if (Dropdown)
 {
@@ -44,7 +44,7 @@
                  Open="@(_open && !Disabled && !ReadOnly)" OpenChanged="Toggle">
         <Trigger>
             <button type="button" class="omni-select-trigger" disabled="@(Disabled || ReadOnly)"
-                    aria-haspopup="tree" aria-expanded="@(_open ? "true" : "false")">
+                    aria-haspopup="tree" aria-expanded="@(_open && !Disabled && !ReadOnly ? "true" : "false")">
                 @(Attributes?.GetValueOrDefault("aria-label") ?? Name)
                 @string.Format(FormattingCulture, Texts.DataGridFormSelectedCount, Value?.Count() ?? 0)
                 <OmniIcon Name="chevron-down" />
