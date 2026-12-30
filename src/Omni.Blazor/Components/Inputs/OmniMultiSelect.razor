@@ -108,6 +108,18 @@
                 {
                     <div role="alert" class="omni-select-status">@_actionError</div>
                 }
+                @foreach (var group in Shortcuts().GroupBy(choice => choice.Title))
+                {
+                    <div class="omni-choice-shortcuts" role="group" aria-label="@group.Key">
+                        <span>@group.Key</span>
+                        @foreach (var choice in group)
+                        {
+                            <OmniButton @key="BoundValue(choice.Item)" Size="ComponentSize.Sm" Variant="ButtonVariant.Ghost"
+                                        Text="@ItemText(choice.Item)" Disabled="@(_action is not null)"
+                                        OnClick="@(_ => AddShortcutAsync(choice.Item))" />
+                        }
+                    </div>
+                }
                 @if (_providerError is not null)
                 {
                     <div class="omni-select-status" role="alert">

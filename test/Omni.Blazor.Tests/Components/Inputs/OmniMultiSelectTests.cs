@@ -684,4 +684,24 @@ public class OmniMultiSelectTests : TestContextBase
         Assert.True(token.IsCancellationRequested);
         Assert.Empty(cut.Instance.Value ?? []);
     }
+
+    [Fact]
+    public void Click_ShortcutsSL39_RespectsAvailabilityOrderAndHistoryLimit()
+    {
+        IReadOnlyList<string> recent = ["B", "A", "D", "X", "Y", "Z", "1", "2", "3", "4", "5"];
+        var cut = Render<OmniMultiSelect<string>>(p => p
+            .Add(c => c.Items, new[] { "A", "B", "D" })
+            .Add(c => c.DisabledSelector, item => item == "D")
+            .Add(c => c.FavoriteValues, new[] { "A", "D", "missing" })
+            .Add(c => c.RecentValues, recent)
+            .Add(c => c.RecentValuesChanged, values => recent = values));
+        cut.Find(".omni-multiselect-trigger").Click();
+        var buttons = cut.FindAll(".omni-choice-shortcuts button");
+        Assert.Equal(["A", "B"], buttons.Select(button => button.TextContent.Trim()));
+        buttons[0].Click();
+        Assert.Equal(["A"], cut.Instance.Value);
+        Assert.Equal(10, recent.Count);
+        Assert.Equal(["A", "B"], recent.Take(2));
+        Assert.Single(cut.FindAll(".omni-choice-shortcuts button"));
+    }
 }

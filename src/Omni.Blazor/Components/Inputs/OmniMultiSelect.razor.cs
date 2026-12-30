@@ -380,7 +380,7 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
             await NotifyResultsAsync();
             return;
         }
-        await SetValueAsync(next ?? []);
+        await CommitChoicesAsync(next ?? []);
         if (!IsDisposed && ResolveItems is not null) ResolveSelection();
     }
 

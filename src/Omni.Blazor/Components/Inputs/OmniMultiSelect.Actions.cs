@@ -101,7 +101,7 @@ public partial class OmniMultiSelect<TValue>
     }
 
     private async Task AddOptionsAsync(
-        Func<CancellationToken, ValueTask<IReadOnlyList<TValue>>> resolve, Action completed)
+        Func<CancellationToken, ValueTask<IReadOnlyList<TValue>>> resolve, Action? completed = null)
     {
         using var source = new CancellationTokenSource();
         _action = source;
@@ -138,7 +138,7 @@ public partial class OmniMultiSelect<TValue>
                 _actionError = Texts.InvalidChoices;
                 return;
             }
-            completed();
+            completed?.Invoke();
             if (count != next.Count)
             {
                 if (ItemsProvider is not null) _selectedOptions.AddRange(options);
@@ -150,4 +150,64 @@ public partial class OmniMultiSelect<TValue>
             if (_action == source) _action = null;
         }
     }
+
+    /// <summary>Favorite keys managed by the application. Only available, enabled choices are suggested.</summary>
+    [Parameter] public IReadOnlyList<TValue>? FavoriteValues { get; set; }
+
+    /// <summary>Recent keys supplied by the application, newest first.</summary>
+    [Parameter] public IReadOnlyList<TValue>? RecentValues { get; set; }
+
+    /// <summary>Opt in to receive up to ten recent keys after additions. No browser storage is used.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<TValue>> RecentValuesChanged { get; set; }
+
+    private async Task CommitChoicesAsync(IEnumerable<TValue> next)
+    {
+        if (!RecentValuesChanged.HasDelegate)
+        {
+            await SetValueAsync(next);
+            return;
+        }
+
+        var previous = new HashSet<TValue>(Value ?? [], Comparer);
+        var added = next.Where(key => !previous.Contains(key)).Reverse().ToArray();
+        var version = ProviderVersion;
+        await SetValueAsync(next);
+        if (IsDisposed || version != ProviderVersion || added.Length == 0) return;
+        var committed = new HashSet<TValue>(Value ?? [], Comparer);
+        var recent = added.Where(committed.Contains).Concat(RecentValues ?? [])
+            .Distinct(Comparer).Take(10).ToArray();
+        await RecentValuesChanged.InvokeAsync(Array.AsReadOnly(recent));
+    }
+
+    private IEnumerable<(string Title, TValue Item)> Shortcuts()
+    {
+        if (!CanEditChoices || Query is not null || (FavoriteValues is null && RecentValues is null))
+            yield break;
+
+        var selected = new HashSet<TValue>(Value ?? [], Comparer);
+        if (selected.Count >= MaxSelectedItems) yield break;
+        var favorites = FavoriteValues?.Take(10).ToArray() ?? [];
+        var recent = RecentValues?.Take(10).ToArray() ?? [];
+        var wanted = new HashSet<TValue>(favorites.Concat(recent), Comparer);
+        wanted.ExceptWith(selected);
+        if (wanted.Count == 0) yield break;
+        var options = new List<(TValue Key, TValue Item)>();
+        foreach (var item in ItemsProvider is null ? Items ?? [] : _availableItems)
+        {
+            if (BoundValue(item) is not { } key || !wanted.Remove(key)) continue;
+            if (DisabledSelector?.Invoke(item) != true) options.Add((key, item));
+            if (wanted.Count == 0) break;
+        }
+
+        foreach (var key in favorites.Concat(recent).Distinct(Comparer))
+        {
+            var index = options.FindIndex(pair => Comparer.Equals(pair.Key, key));
+            if (index >= 0)
+                yield return (favorites.Contains(key, Comparer) ? Texts.FavoriteChoices : Texts.Recent, options[index].Item);
+        }
+    }
+
+    private Task AddShortcutAsync(TValue item) =>
+        !CanEditChoices || _action is not null ? Task.CompletedTask :
+            AddOptionsAsync(_ => ValueTask.FromResult<IReadOnlyList<TValue>>([item]));
 }
