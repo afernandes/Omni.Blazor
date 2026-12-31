@@ -129,4 +129,112 @@ public sealed class NavigationDepthBrowserTests(BrowserFixture fixture)
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         return page;
     }
+
+    [Fact]
+    public async Task Scroll_RepeatedOffsetsAndNewWindowInSameFrame_SendsOnlyLatestPositionPerRevision()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context, "tree-grid");
+        await page.GetByTestId("virtual-tree").Locator("tr[aria-rowindex='2']").FocusAsync();
+        var revisions = await page.EvaluateAsync<int[]>("""
+            async () => {
+                const url = performance.getEntriesByType('resource').find(r => r.name.includes('/omni-data.')).name;
+                const module = await import(url);
+                const root = document.createElement('div');
+                const view = document.createElement('div');
+                view.className = 'omni-tree-grid-scroller';
+                view.dataset.rowHeight = '48';
+                root.append(view);
+                const calls = [];
+                const handle = module.invoke('mountTreeGridKeys', [root, {
+                    invokeMethodAsync: (method, first, revision) => calls.push(revision)
+                }]);
+                const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+                const scroll = revision => {
+                    view.dataset.treeWindow = revision;
+                    view.dispatchEvent(new Event('scroll'));
+                };
+                try {
+                    scroll(1);
+                    await frame();
+                    scroll(1);
+                    await frame();
+                    scroll(2);
+                    scroll(3);
+                    await frame();
+                    scroll(4);
+                    view.dataset.treeWindow = '5';
+                    await frame();
+                    scroll(6);
+                } finally {
+                    handle.dispose();
+                }
+                await frame();
+                return calls;
+            }
+            """);
+        Assert.Equal([1, 3], revisions);
+    }
+
+    [Theory]
+    [InlineData("ltr")]
+    [InlineData("rtl")]
+    public async Task Search_NestedMenuRestartsPrefix_StaysInCurrentLevel(string direction)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 390, height: 700);
+        var page = await OpenAsync(context, "popover");
+        var root = page.GetByTestId("report-menu");
+        await root.EvaluateAsync("(el, dir) => el.dir = dir", direction);
+        await root.Locator("[popovertarget]").First.ClickAsync();
+        var sheet = root.GetByRole(AriaRole.Menuitem, new() { Name = "Planilha", Exact = true });
+        await Expect(sheet).ToBeFocusedAsync();
+        var labels = await sheet.EvaluateAsync<string[]>("""
+            () => ['d', 'o', 'p', 'l'].map(key => {
+                document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {
+                    key, bubbles: true, cancelable: true
+                }));
+                return document.activeElement.querySelector('.omni-menu-item-label').textContent.trim();
+            })
+            """);
+        Assert.Equal(["Documento PDF", "Documento PDF", "Planilha", "Planilha"], labels);
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(root.Locator("[popovertarget]").First).ToBeFocusedAsync();
+    }
+
+    [Theory]
+    [InlineData("breadcrumb", "compact-trail", "a")]
+    [InlineData("popover", "report-menu", ".omni-menu-item-label")]
+    [InlineData("tabs", "tab-queue", ".omni-tab > span:last-child")]
+    public async Task Render_LongRtlLabelsAtDoubleZoom_ContainsTextAndKeepsNavigationUsable(
+        string route, string id, string selector)
+    {
+        await using var context = await fixture.CreateContextAsync(width: 640, height: 820);
+        var page = await OpenAsync(context, route);
+        var root = page.GetByTestId(id);
+        await root.EvaluateAsync("""
+            (el, selector) => {
+                el.dir = 'rtl';
+                el.style.cssText = 'width:280px!important;max-width:280px!important;zoom:2!important';
+                el.querySelector(selector).textContent = 'A'.repeat(70);
+            }
+            """, selector);
+        Assert.True(await root.EvaluateAsync<bool>("el => el.scrollWidth <= el.clientWidth + 1"));
+        if (route == "tabs")
+        {
+            Assert.True(await root.Locator(".omni-tab").First.EvaluateAsync<bool>(
+                "tab => tab.offsetWidth <= tab.parentElement.clientWidth + 1"));
+            await root.Locator(".omni-tab-list button").First.ClickAsync();
+            await Expect(root.GetByRole(AriaRole.Menuitem).First).ToBeFocusedAsync();
+        }
+        else if (route == "popover")
+        {
+            await root.Locator("[popovertarget]").First.ClickAsync();
+            await Expect(root.GetByRole(AriaRole.Menuitem, new() { Name = "Planilha", Exact = true })).ToBeFocusedAsync();
+        }
+        else
+        {
+            await root.Locator(".omni-breadcrumb-overflow button").ClickAsync();
+            await Expect(root.GetByRole(AriaRole.Menuitem).First).ToBeFocusedAsync();
+        }
+    }
 }

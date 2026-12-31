@@ -832,18 +832,29 @@ ns.viewportHeight = function () {
     const text = cycling ? key : prefix + key;
     const items = candidates().filter(menuItemAvailable);
     const current = items.indexOf(document.activeElement);
-    const start = current < 0 ? 0 : current + (prefix && !cycling ? 0 : 1);
-    for (let offset = 0; offset < items.length; offset++) {
-      const item = items[(start + offset) % items.length];
-      const label = item.getAttribute('aria-label') ||
-        item.querySelector('.omni-menu-item-label')?.textContent || item.textContent;
-      if (!normalize(label).startsWith(text)) continue;
+    // If the next letter cannot extend the current prefix, try it as a new search.
+    function find(query, includeCurrent) {
+      const start = current < 0 ? 0 : current + (includeCurrent ? 0 : 1);
+      for (let offset = 0; offset < items.length; offset++) {
+        const item = items[(start + offset) % items.length];
+        const label = item.getAttribute('aria-label') ||
+          item.querySelector('.omni-menu-item-label')?.textContent || item.textContent;
+        if (normalize(label).startsWith(query)) return item;
+      }
+    }
+    let query = text;
+    let match = find(query, prefix && !cycling);
+    if (!match && text !== key) {
+      query = key;
+      match = find(query, false);
+    }
+    if (match) {
       event.preventDefault();
       event.stopPropagation();
-      state.prefix = text;
+      state.prefix = query;
       state.last = now;
-      item.focus({ preventScroll: true });
-      item.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      match.focus({ preventScroll: true });
+      match.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       return;
     }
     state.prefix = '';
@@ -856,7 +867,7 @@ ns.viewportHeight = function () {
 
   // Native popovers keep the nested menu outside clipped or scrolling ancestors.
   const openBranches = new Set();
-  function bindMenuBranch(root, items) {
+  function bindMenuBranch(root, items, search) {
     const panel = root.parentElement;
     if (!panel?.matches('.omni-menu-branch[popover]')) return null;
     const trigger = panel.previousElementSibling;
@@ -902,7 +913,8 @@ ns.viewportHeight = function () {
       stop();
       const open = panel.matches(':popover-open');
       trigger.setAttribute('aria-expanded', String(open));
-      if (!open || !root.isConnected || !menuBindings.has(root)) return;
+      search.prefix = '';
+      if (!open || !root.isConnected) return;
       openBranches.add(root);
       watchDetachedPanels();
       active = new AbortController();
@@ -955,8 +967,8 @@ ns.viewportHeight = function () {
       const current = enabled.includes(document.activeElement) ? document.activeElement : enabled[0];
       for (const item of all) item.tabIndex = item === current ? 0 : -1;
     }
-    const branch = bindMenuBranch(root, items);
     const search = {};
+    const branch = bindMenuBranch(root, items, search);
     function navigate(event) {
       if (event.target.closest('[role="menu"]') !== root || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.defaultPrevented || event.isComposing ||
