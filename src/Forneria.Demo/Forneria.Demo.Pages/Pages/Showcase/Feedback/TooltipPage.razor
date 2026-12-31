@@ -67,7 +67,7 @@
         </ShowcaseSection>
         <ShowcaseSection Title="AÇÃO INDISPONÍVEL"
                          Description="Use Tab ou passe o ponteiro para consultar o motivo. Escape fecha a dica.">
-            <span @ref="_anchor" tabindex="0" role="group" aria-label="Publicar" aria-description="@Reason"
+            <span @ref="_anchor" tabindex="0" role="group" aria-label="Publicar"
                   data-omni-tooltip-key="publish" @onmouseenter="ShowReason" @onmouseleave="Leave"
                   @onfocus="Focus" @onblur="Blur" @onkeydown="HandleKey">
                 <OmniButton Text="Publicar" Disabled />
@@ -79,6 +79,8 @@
         <ShowcaseApiTable Title="Métodos" ShowDefault="false">
             <ShowcaseApiRow Name="Open" Type="void" ShowDefault="false"
                             Description="Abre o tooltip nas coordenadas (x, y). Aceita um string de texto ou um RenderFragment de conteúdo." />
+            <ShowcaseApiRow Name="OpenAnchored" Type="void" ShowDefault="false"
+                            Description="Recebe uma referência de elemento e um texto. Em listas virtualizadas, atualize data-omni-tooltip-key quando mudar a linha." />
             <ShowcaseApiRow Name="Close" Type="void" ShowDefault="false"
                             Description="Fecha o tooltip atualmente visível." />
         </ShowcaseApiTable>

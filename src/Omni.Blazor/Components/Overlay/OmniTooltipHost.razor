@@ -9,7 +9,7 @@
 @if (Tooltip.IsOpen)
 {
     _renderedRevision = Tooltip.Revision;
-    <div @ref="_tip" popover="manual" class="omni-tooltip" role="tooltip" style="@Position">
+    <div @ref="_tip" id="@Id" popover="manual" class="omni-tooltip" role="tooltip" style="@Position">
         @if (Tooltip.Content is not null) { @Tooltip.Content }
         else { @Tooltip.Text }
     </div>

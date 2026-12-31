@@ -8558,6 +8558,7 @@ button.omni-upload-file-remove:hover {
   }
 }
 .omni-tooltip {
+  transition-property: none;
   position: fixed;
   inset: auto;
   margin: 0;
@@ -8577,7 +8578,7 @@ button.omni-upload-file-remove:hover {
   box-shadow: var(--omni-shadow);
   max-width: min(240px, 100vw - 16px);
   pointer-events: none;
-  animation: omni-fade-in 100ms ease-out;
+  animation: omni-fade-in var(--omni-motion-enter) var(--omni-motion-easing);
 }
 
 .omni-menu {
@@ -8614,6 +8615,32 @@ button.omni-upload-file-remove:hover {
 .omni-menu-item:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.omni-context-menu .omni-menu-item {
+  text-align: start;
+}
+
+.omni-context-menu .omni-menu-item[aria-haspopup=menu]::after,
+.omni-context-menu .omni-menu-item[data-omni-back]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.omni-context-menu .omni-menu-item[aria-haspopup=menu]:dir(rtl)::after {
+  transform: rotate(-45deg);
+}
+
+.omni-context-menu .omni-menu-item[data-omni-back]::before {
+  transform: rotate(-135deg);
+}
+
+.omni-context-menu .omni-menu-item[data-omni-back]:dir(rtl)::before {
+  transform: rotate(135deg);
 }
 
 .omni-menu-item-content {
@@ -8663,6 +8690,7 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-context-menu {
+  transition-property: none;
   display: none;
   position: fixed;
   color: inherit;
@@ -8672,9 +8700,14 @@ button.omni-upload-file-remove:hover {
   border-radius: var(--omni-radius);
   box-shadow: var(--omni-shadow-lg);
   padding: 4px;
-  animation: omni-fade-in 100ms ease-out;
+  animation: omni-fade-in var(--omni-motion-enter) var(--omni-motion-easing);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .omni-tooltip, .omni-context-menu, .omni-popover {
+    animation: none;
+  }
+}
 .omni-eyebrow {
   display: inline-flex;
   align-items: center;
