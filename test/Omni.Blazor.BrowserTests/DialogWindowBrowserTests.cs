@@ -114,7 +114,7 @@ public sealed class DialogWindowBrowserTests(BrowserFixture fixture)
                 try {
                     for (let n = 0; n < 100; n++) {
                         invoke('setupOverlay', ['cycle', modal, false]);
-                        if (wrap.style.width) opened++;
+                        if (document.activeElement === button) opened++;
                         window.dispatchEvent(new Event('resize'));
                         invoke('teardownOverlay', ['cycle']);
                     }
@@ -155,6 +155,36 @@ public sealed class DialogWindowBrowserTests(BrowserFixture fixture)
         Assert.True(preserved);
     }
 
+    [Fact]
+    public async Task Open_UnobstructedViewportOV19_LeavesSizingToCss()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var result = await page.EvaluateAsync<bool>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const wrap = document.body.appendChild(document.createElement('div'));
+                wrap.className = 'omni-dialog-wrap';
+                wrap.innerHTML = '<div class="omni-dialog"><input></div>';
+                const modal = wrap.firstElementChild;
+                const observer = new MutationObserver(() => {});
+                observer.observe(wrap, { attributeFilter: ['style'] });
+                try {
+                    invoke('setupOverlay', ['normal', modal, false]);
+                    const focused = document.activeElement === modal.firstElementChild;
+                    invoke('teardownOverlay', ['normal']);
+                    return focused && observer.takeRecords().length === 0;
+                } finally {
+                    observer.disconnect();
+                    wrap.remove();
+                }
+            }
+            """);
+        Assert.True(result);
+    }
+
     private async Task<IPage> OpenAsync(IBrowserContext context)
     {
         var page = await context.NewPageAsync();
@@ -162,7 +192,7 @@ public sealed class DialogWindowBrowserTests(BrowserFixture fixture)
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Modal com formulário", Exact = true }).ClickAsync();
         await Expect(page.Locator(".omni-dialog")).ToBeVisibleAsync();
-        await page.WaitForFunctionAsync("() => !!document.querySelector('.omni-dialog-wrap')?.style.width");
+        await Expect(page.Locator(".omni-dialog input:enabled:visible").First).ToBeFocusedAsync();
         return page;
     }
 }

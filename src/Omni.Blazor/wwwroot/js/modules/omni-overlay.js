@@ -1430,23 +1430,38 @@ ns.viewportHeight = function () {
     const reposition = bindDialogWindow(el, signal);
     const viewport = window.visualViewport;
     let frame = 0;
+    let constrained = false;
+
+    function clearConstraints() {
+      if (!constrained) return;
+      for (const name of ['left', 'top', 'width', 'height']) wrap.style.removeProperty(name);
+      constrained = false;
+    }
 
     function update() {
       frame = 0;
       if (!wrap.isConnected) return;
-      const zoom = effectiveZoom(wrap);
-      const width = Math.min(document.documentElement.clientWidth, viewport?.width ?? Infinity);
-      const height = Math.min(document.documentElement.clientHeight, viewport?.height ?? Infinity);
-      Object.assign(wrap.style, {
-        left: (viewport?.offsetLeft ?? 0) / zoom + 'px',
-        top: (viewport?.offsetTop ?? 0) / zoom + 'px',
-        width: width / zoom + 'px', height: height / zoom + 'px'
-      });
+      // The fixed wrapper already fills the layout viewport. Only override
+      // CSS when a keyboard or pinch zoom restricts the visible rectangle.
+      const root = document.documentElement;
+      const clipped = viewport && (viewport.offsetLeft || viewport.offsetTop ||
+        viewport.width < root.clientWidth - 0.5 || viewport.height < root.clientHeight - 0.5);
+      if (clipped) {
+        const zoom = effectiveZoom(wrap);
+        constrained = true;
+        Object.assign(wrap.style, {
+          left: viewport.offsetLeft / zoom + 'px',
+          top: viewport.offsetTop / zoom + 'px',
+          width: Math.min(root.clientWidth, viewport.width) / zoom + 'px',
+          height: Math.min(root.clientHeight, viewport.height) / zoom + 'px'
+        });
+      } else clearConstraints();
       reposition?.();
       const active = document.activeElement;
       if (el.contains(active) && active !== el) {
         const body = active.closest('.omni-dialog-body');
         if (!body) return;
+        const zoom = effectiveZoom(wrap);
         const rect = active.getBoundingClientRect();
         const visible = body.getBoundingClientRect();
         if (rect.bottom > visible.bottom) body.scrollTop += (rect.bottom - visible.bottom) / zoom;
@@ -1465,7 +1480,7 @@ ns.viewportHeight = function () {
     return () => {
       controller.abort();
       if (frame) cancelAnimationFrame(frame);
-      for (const name of ['left', 'top', 'width', 'height']) wrap.style.removeProperty(name);
+      clearConstraints();
     };
   }
 
