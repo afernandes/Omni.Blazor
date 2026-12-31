@@ -103,4 +103,31 @@ public class OmniNotificationHostTests : TestContextBase
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
         Assert.Empty(service.Messages);
     }
+
+    [Fact]
+    public void Render_ActionableMessage_ExposesNativeActionAndContextualClose()
+    {
+        var service = Services.GetRequiredService<NotificationService>();
+        var count = 0;
+        service.Notify(new NotificationMessage
+        {
+            Summary = "Review",
+            Duration = 0,
+            CloseOnClick = false,
+            OnClick = _ => count++
+        });
+        var cut = Render<OmniNotificationHost>(p => p
+            .Add(c => c.Class, "custom")
+            .Add(c => c.Style, "width: 300px")
+            .AddUnmatched("data-owner", "test"));
+        var host = cut.Find(".omni-toast-host.custom[data-owner=test]");
+        Assert.Contains("300px", host.GetAttribute("style"));
+        cut.Find("button.omni-toast-action").Click();
+        Assert.Equal(1, count);
+        var close = cut.Find(".omni-toast-close");
+        Assert.Contains("Review", close.GetAttribute("aria-label"));
+        close.Click();
+        Assert.Equal(1, count);
+        Assert.Empty(service.Messages);
+    }
 }

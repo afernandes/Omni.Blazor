@@ -46,22 +46,28 @@ public partial class OmniNotificationHost
         if (message.CloseOnClick) Notif.Dismiss(entry);
     }
 
-    private string HostCss => "omni-toast-host " + Notif.Position switch
+    private string CloseLabel(NotificationMessage message)
+    {
+        var label = string.IsNullOrWhiteSpace(message.Summary) ? message.Detail : message.Summary;
+        return string.IsNullOrWhiteSpace(label) ? Texts.Close : $"{Texts.Close} — {label}";
+    }
+
+    private string HostCss => CssBuilder.Default("omni-toast-host").AddClass(Notif.Position switch
     {
         NotificationPosition.TopLeft     => "omni-toast-host-top-left",
         NotificationPosition.BottomRight => "omni-toast-host-bot-right",
         NotificationPosition.BottomLeft  => "omni-toast-host-bot-left",
         _ => ""
-    };
+    }).AddClass(Class).Build();
 
-    private string ToastCss(NotificationMessage m) => "omni-toast " + m.Severity switch
+    private static string ToastCss(NotificationMessage m) => CssBuilder.Default("omni-toast").AddClass(m.Severity switch
     {
         NotificationSeverity.Info    => "omni-toast-info",
         NotificationSeverity.Success => "omni-toast-success",
         NotificationSeverity.Warning => "omni-toast-warn",
         NotificationSeverity.Error   => "omni-toast-error",
         _ => "omni-toast-info"
-    };
+    }).Build();
 
     private static string IconFor(NotificationSeverity s) => s switch
     {

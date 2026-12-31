@@ -7580,6 +7580,11 @@ div.omni-grid-group-head {
   gap: 10px;
   width: 360px;
   max-width: 92vw;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   pointer-events: none;
 }
 
@@ -8424,12 +8429,14 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-toast {
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
   background: var(--omni-bg-elev);
   border: 1px solid var(--omni-line-strong);
   border-radius: var(--omni-radius);
   box-shadow: var(--omni-shadow-lg);
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 12px;
   padding: 12px 14px;
   pointer-events: auto;
@@ -8487,6 +8494,17 @@ button.omni-upload-file-remove:hover {
   font-size: 13px;
 }
 
+.omni-toast-action {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+  color: inherit;
+}
+
 .omni-toast-detail {
   font-size: 12px;
   color: var(--omni-fg-muted);
@@ -8494,6 +8512,8 @@ button.omni-upload-file-remove:hover {
 }
 
 .omni-toast-close {
+  min-width: 24px;
+  min-height: 24px;
   background: none;
   border: 0;
   padding: 2px;

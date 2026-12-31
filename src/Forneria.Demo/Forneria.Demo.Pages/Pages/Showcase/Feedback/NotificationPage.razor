@@ -1,6 +1,7 @@
 @page "/showcase/notification"
 @attribute [ShowcaseInfo(Title = "Notification", Category = Cat.Feedback, Icon = "bell", Aliases = "toast,snackbar,aviso")]
 @layout ShowcaseLayout
+@inherits OmniComponent
 
 <PageTitle>Notification — Showcase</PageTitle>
 
@@ -18,7 +19,7 @@
             Tem quatro severidades (<code>Info</code>, <code>Success</code>, <code>Warning</code>,
             <code>Error</code>) e quatro posições. A propriedade <code>Duration</code> controla o
             tempo de exibição — passe <code>0</code> para uma notificação persistente que só fecha
-            no clique do X.
+            por ação do usuário. O tempo pausa enquanto o ponteiro ou o foco estiver na mensagem.
         </p>
     </Overview>
 
@@ -54,6 +55,11 @@ Toast.Clear();")">
                 <OmniButton Text="Error" Icon="alert-circle" Variant="ButtonVariant.Danger" OnClick="@(_ => { Toast.Error("Erro", "Falha ao conectar com a impressora."); return Task.CompletedTask; })" />
                 <OmniButton Text="Limpar todos" Variant="ButtonVariant.Ghost" OnClick="@(_ => { Toast.Clear(); return Task.CompletedTask; })" />
             </div>
+        </ShowcaseSection>
+
+        <ShowcaseSection Title="REVISÃO"
+                         Description="Abra o aviso e use o título para revisar um envio de exemplo.">
+            <OmniButton Text="Solicitar revisão" OnClick="RequestReview" />
         </ShowcaseSection>
 
         <ShowcaseSection Title="POSIÇÃO"
@@ -108,15 +114,3 @@ Toast.Error(""Persistente"", ""Só some clicando no X."", 0);")">
     </Api>
 
 </ShowcasePage>
-
-@code {
-    [Inject] NotificationService Toast { get; set; } = default!;
-
-    private readonly IEnumerable<OmniSegmentedControl<NotificationPosition>.Item> positions = new[]
-    {
-        new OmniSegmentedControl<NotificationPosition>.Item(NotificationPosition.TopRight,    "↗ Top right"),
-        new OmniSegmentedControl<NotificationPosition>.Item(NotificationPosition.TopLeft,     "↖ Top left"),
-        new OmniSegmentedControl<NotificationPosition>.Item(NotificationPosition.BottomRight, "↘ Bot right"),
-        new OmniSegmentedControl<NotificationPosition>.Item(NotificationPosition.BottomLeft,  "↙ Bot left"),
-    };
-}

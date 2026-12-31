@@ -7,33 +7,43 @@
 
 @if (Notif.Entries is { Count: > 0 } entries)
 {
-    <div class="@HostCss">
+    <div @ref="Element" class="@HostCss" style="@Style" @attributes="Attributes">
         @foreach (var entry in entries)
         {
             var m = entry.Message;
+            var urgent = m.Severity == NotificationSeverity.Error;
             <div @key="entry" class="@ToastCss(m)"
                  @onmouseenter="() => Track(ref _hovered, entry, true)"
                  @onmouseleave="() => Track(ref _hovered, entry, false)"
                  @onfocusin="() => Track(ref _focused, entry, true)"
                  @onfocusout="() => Track(ref _focused, entry, false)"
-                 @onclick="@(() => OnClick(entry))" role="@(m.Severity == NotificationSeverity.Error ? "alert" : "status")">
+                 @onclick="@(() => OnClick(entry))"
+                 role="@(urgent ? "alert" : "status")"
+                 aria-live="@(urgent ? null : "polite")" aria-atomic="true">
                 <div class="omni-toast-ico">
                     <OmniIcon Name="@IconFor(m.Severity)" Size="ComponentSize.Sm" />
                 </div>
                 <div>
-                    @if (!string.IsNullOrEmpty(m.Summary))
+                    @if (m.OnClick is not null)
+                    {
+                        <button class="omni-toast-summary omni-toast-action" type="button"
+                                @onclick="() => OnClick(entry)" @onclick:stopPropagation>
+                            @(string.IsNullOrWhiteSpace(m.Summary) ? Texts.Details : m.Summary)
+                        </button>
+                    }
+                    else if (!string.IsNullOrEmpty(m.Summary))
                     {
                         <div class="omni-toast-summary">@m.Summary</div>
                     }
                     @if (m.DetailContent is not null) { @m.DetailContent }
                     else if (!string.IsNullOrEmpty(m.Detail)) { <div class="omni-toast-detail">@m.Detail</div> }
                 </div>
-                <button class="omni-toast-close" type="button" aria-label="@Texts.Close" @onclick="@(() => Notif.Dismiss(entry))" @onclick:stopPropagation>
+                <button class="omni-toast-close" type="button" aria-label="@CloseLabel(m)" @onclick="@(() => Notif.Dismiss(entry))" @onclick:stopPropagation>
                     <OmniIcon Name="x" Size="ComponentSize.Sm" />
                 </button>
                 @if (m.ShowProgress && entry.Duration > 0)
                 {
-                    <div class="omni-toast-progress">
+                    <div class="omni-toast-progress" aria-hidden="true">
                         <div style="animation-duration: @(entry.Duration.ToString(System.Globalization.CultureInfo.InvariantCulture))ms"></div>
                     </div>
                 }
