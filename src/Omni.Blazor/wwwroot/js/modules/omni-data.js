@@ -155,14 +155,23 @@ ns.mountTreeGridKeys = function (root, receiver) {
   const disposeGestures = mountTreeGestures(root, receiver);
   const viewport = root.querySelector('.omni-tree-grid-scroller');
   let frame = 0;
+  let pendingRevision;
+  let sentRevision;
+  let sentFirst;
   const onScroll = () => {
-    if (frame || !viewport.dataset.rowHeight) return;
-    const revision = viewport.dataset.treeWindow;
+    if (!viewport.dataset.rowHeight) return;
+    // A keyboard move may replace the window between two scrolls in one frame.
+    pendingRevision = viewport.dataset.treeWindow;
+    if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
       const height = Number(viewport.dataset.rowHeight);
-      if (height && revision === viewport.dataset.treeWindow)
-        notifyReceiver(receiver, 'ApplyTreeScroll', Math.floor(viewport.scrollTop / height), Number(revision));
+      if (!height || pendingRevision !== viewport.dataset.treeWindow) return;
+      const first = Math.max(0, Math.floor(viewport.scrollTop / height));
+      if (sentRevision === pendingRevision && sentFirst === first) return;
+      sentRevision = pendingRevision;
+      sentFirst = first;
+      notifyReceiver(receiver, 'ApplyTreeScroll', first, Number(pendingRevision));
     });
   };
   viewport?.addEventListener('scroll', onScroll, { passive: true });

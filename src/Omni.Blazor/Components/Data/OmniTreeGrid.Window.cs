@@ -63,6 +63,11 @@ public partial class OmniTreeGrid<TItem>
             _ => -1
         };
         if ((uint)target >= (uint)Rows.Count) return;
+        FocusWindowRow(target);
+    }
+
+    private void FocusWindowRow(int target)
+    {
         _focusedRow = Rows[target].Key;
         _first = Math.Clamp(First, target - Capacity + 1, target);
         _windowRevision++;
