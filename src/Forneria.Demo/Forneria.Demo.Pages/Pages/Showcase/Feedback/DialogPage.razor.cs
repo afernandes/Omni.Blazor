@@ -17,6 +17,13 @@ public partial class DialogPage
         if (result is Cliente c) Toast.Success("Salvo", c.Nome);
     }
 
+    private async Task OpenDispatchAsync(MouseEventArgs _)
+    {
+        var result = await Dialog.OpenAsync<DialogDispatchEditor>("Agendar entrega",
+            options: new DialogOptions { Width = "640px", Resizable = true, Maximizable = true });
+        if (result is string summary) Toast.Success("Agendamento de exemplo", summary);
+    }
+
     private async Task OpenSmall(MouseEventArgs _)
     {
         await Dialog.Alert("Modal pequeno com apenas 320px de largura.", "Compacto", new AlertOptions { Width = "320px" });

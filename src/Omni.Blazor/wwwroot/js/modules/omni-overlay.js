@@ -101,10 +101,18 @@ ns.viewportHeight = function () {
     return event.target?.matches?.(
       ':is([data-omni-scid], [data-omni-acid]) > [role="combobox"][aria-expanded="true"]');
   }
+  // Calendar triggers and the calendar grid both handle keys in Blazor.
+  // Only a currently expanded picker takes precedence over modal actions.
+  function calendarOwnsKey(event) {
+    const picker = event.target?.closest?.('[data-omni-dpid], [data-omni-rpid]');
+    return !!picker?.querySelector(':scope > [aria-haspopup="dialog"][aria-expanded="true"]');
+  }
+
   // The dialog's capture listener must not dismiss the parent while a
   // registered popup owns the focused control. Pick the innermost owner.
   document.addEventListener('keydown', function (event) {
-    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size || optionOwnsEscape(event) || menuAt(event.target)) return;
+    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size ||
+        optionOwnsEscape(event) || calendarOwnsKey(event) || menuAt(event.target)) return;
     const top = Array.from(overlayStack.values()).at(-1)?.el;
     let selected = null;
     let owner = null;
@@ -1319,9 +1327,9 @@ ns.viewportHeight = function () {
   function preferredAutofocus(el) {
     const explicit = availableAction(el, '.omni-autofocus');
     if (explicit) return explicit;
-    const inputs = Array.from(el.querySelectorAll('input, textarea, select'))
-      .filter(n => !n.readOnly && n.type !== 'hidden' && n.tabIndex >= 0 && availableForFocus(n));
-    if (inputs.length > 0) return inputs[0];
+    for (const input of el.querySelectorAll('input, textarea, select')) {
+      if (!input.readOnly && input.type !== 'hidden' && input.tabIndex >= 0 && availableForFocus(input)) return input;
+    }
     const def = availableAction(el, '[data-omni-default]');
     if (def && def.tabIndex >= 0) return def;
     const items = focusableWithin(el);
@@ -1337,6 +1345,7 @@ ns.viewportHeight = function () {
 
     const wrap = el.parentElement;
     let gesture = null;
+    let dragFrame = 0;
     let maximized = false;
     let bounds = null;
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -1383,14 +1392,28 @@ ns.viewportHeight = function () {
       gesture = { id: event.pointerId, start: measure(), sizing, x: event.clientX, y: event.clientY };
     }
 
+    function flushDrag() {
+      dragFrame = 0;
+      if (!gesture || !el.isConnected) return;
+      const { start, sizing, dx, dy } = gesture;
+      adjust(start, sizing, dx, dy);
+    }
+
     function drag(event) {
       if (gesture?.id !== event.pointerId) return;
-      const { start, sizing, x, y } = gesture;
-      adjust(start, sizing, (event.clientX - x) / start.zoom, (event.clientY - y) / start.zoom);
+      gesture.dx = (event.clientX - gesture.x) / gesture.start.zoom;
+      gesture.dy = (event.clientY - gesture.y) / gesture.start.zoom;
+      if (!dragFrame) dragFrame = requestAnimationFrame(flushDrag);
     }
 
     function end(event) {
-      if (gesture?.id === event.pointerId) gesture = null;
+      if (event && gesture?.id !== event.pointerId) return;
+      if (dragFrame) {
+        cancelAnimationFrame(dragFrame);
+        if (event?.type === 'pointerup') flushDrag();
+        dragFrame = 0;
+      }
+      gesture = null;
     }
 
     function key(event) {
@@ -1408,11 +1431,13 @@ ns.viewportHeight = function () {
     resize?.addEventListener('keydown', key, { signal });
     el.addEventListener('pointerdown', begin, { signal });
     el.addEventListener('pointermove', drag, { signal });
+    signal.addEventListener('abort', () => end(), { once: true });
+    el.addEventListener('pointerup', end, { signal });
     el.addEventListener('lostpointercapture', end, { signal });
     el.addEventListener('pointercancel', end, { signal });
     maximize?.addEventListener('click', () => {
+      end();
       maximized = !maximized;
-      gesture = null;
       maximize.setAttribute('aria-pressed', String(maximized));
       el.toggleAttribute('data-window-maximized', maximized);
       if (move) move.disabled = maximized;
@@ -1422,6 +1447,17 @@ ns.viewportHeight = function () {
     return () => { if (bounds && !maximized) apply(bounds); };
   }
 
+  const dialogUpdates = new Set();
+  let dialogFrame = 0;
+
+  function scheduleDialogs() {
+    if (dialogFrame || !dialogUpdates.size) return;
+    dialogFrame = requestAnimationFrame(() => {
+      dialogFrame = 0;
+      for (const update of dialogUpdates) update();
+    });
+  }
+
   function watchDialogViewport(el) {
     const wrap = el.parentElement;
     if (!wrap?.matches('.omni-dialog-wrap, .omni-side-dialog-wrap')) return null;
@@ -1429,24 +1465,37 @@ ns.viewportHeight = function () {
     const signal = controller.signal;
     const reposition = bindDialogWindow(el, signal);
     const viewport = window.visualViewport;
-    let frame = 0;
+    let constrained = false;
+
+    function clearConstraints() {
+      if (!constrained) return;
+      for (const name of ['left', 'top', 'width', 'height']) wrap.style.removeProperty(name);
+      constrained = false;
+    }
 
     function update() {
-      frame = 0;
       if (!wrap.isConnected) return;
-      const zoom = effectiveZoom(wrap);
-      const width = Math.min(document.documentElement.clientWidth, viewport?.width ?? Infinity);
-      const height = Math.min(document.documentElement.clientHeight, viewport?.height ?? Infinity);
-      Object.assign(wrap.style, {
-        left: (viewport?.offsetLeft ?? 0) / zoom + 'px',
-        top: (viewport?.offsetTop ?? 0) / zoom + 'px',
-        width: width / zoom + 'px', height: height / zoom + 'px'
-      });
+      // The fixed wrapper already fills the layout viewport. Only override
+      // CSS when a keyboard or pinch zoom restricts the visible rectangle.
+      const root = document.documentElement;
+      const clipped = viewport && (viewport.offsetLeft || viewport.offsetTop ||
+        viewport.width < root.clientWidth - 0.5 || viewport.height < root.clientHeight - 0.5);
+      if (clipped) {
+        const zoom = effectiveZoom(wrap);
+        constrained = true;
+        Object.assign(wrap.style, {
+          left: viewport.offsetLeft / zoom + 'px',
+          top: viewport.offsetTop / zoom + 'px',
+          width: Math.min(root.clientWidth, viewport.width) / zoom + 'px',
+          height: Math.min(root.clientHeight, viewport.height) / zoom + 'px'
+        });
+      } else clearConstraints();
       reposition?.();
       const active = document.activeElement;
       if (el.contains(active) && active !== el) {
         const body = active.closest('.omni-dialog-body');
         if (!body) return;
+        const zoom = effectiveZoom(wrap);
         const rect = active.getBoundingClientRect();
         const visible = body.getBoundingClientRect();
         if (rect.bottom > visible.bottom) body.scrollTop += (rect.bottom - visible.bottom) / zoom;
@@ -1454,18 +1503,24 @@ ns.viewportHeight = function () {
       }
     }
 
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-
-    window.addEventListener('resize', schedule, { signal });
-    viewport?.addEventListener('resize', schedule, { signal });
-    viewport?.addEventListener('scroll', schedule, { signal });
     update();
+    if (!dialogUpdates.size) {
+      window.addEventListener('resize', scheduleDialogs);
+      viewport?.addEventListener('resize', scheduleDialogs);
+      viewport?.addEventListener('scroll', scheduleDialogs);
+    }
+    dialogUpdates.add(update);
     return () => {
       controller.abort();
-      if (frame) cancelAnimationFrame(frame);
-      for (const name of ['left', 'top', 'width', 'height']) wrap.style.removeProperty(name);
+      dialogUpdates.delete(update);
+      if (!dialogUpdates.size) {
+        window.removeEventListener('resize', scheduleDialogs);
+        viewport?.removeEventListener('resize', scheduleDialogs);
+        viewport?.removeEventListener('scroll', scheduleDialogs);
+        if (dialogFrame) cancelAnimationFrame(dialogFrame);
+        dialogFrame = 0;
+      }
+      clearConstraints();
     };
   }
 
@@ -1536,6 +1591,7 @@ ns.viewportHeight = function () {
     // natively — we don't want to fire twice and clobber custom buttons).
     function enterKey(e) {
       if (e.key !== 'Enter' && e.keyCode !== 13) return;
+      if (calendarOwnsKey(e)) return;
       const target = e.target;
       const tag = target && target.tagName;
       if (tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
@@ -1564,7 +1620,9 @@ ns.viewportHeight = function () {
       if (!btn) return;
       e.preventDefault();
       e.stopPropagation();
-      try { btn.click(); } catch {}
+      if (!e.repeat) {
+        try { btn.click(); } catch {}
+      }
     }
 
     // Esc → prefer clicking [data-omni-cancel] if present (richer semantic
@@ -1572,7 +1630,12 @@ ns.viewportHeight = function () {
     // Esc bubbles up so other listeners can handle it.
     function escKey(e) {
       if (e.key !== 'Escape' && e.key !== 'Esc') return;
-      if (onEsc === false || optionOwnsEscape(e)) return;
+      if (onEsc === false || optionOwnsEscape(e) || calendarOwnsKey(e)) return;
+      // A held Escape must not dismiss the parent after its child closes.
+      if (e.repeat) {
+        e.preventDefault();
+        return;
+      }
       const cancelBtn = availableAction(el, '[data-omni-cancel]');
       if (cancelBtn) {
         e.preventDefault();

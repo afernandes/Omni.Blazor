@@ -1,4 +1,5 @@
 """Measure modal lifecycle, focus return and reachability on a controlled DOM."""
+import argparse
 import csv
 import json
 import statistics
@@ -38,10 +39,13 @@ async ([refs, count]) => {
 """
 
 
+REVISIONS = {"OV12": "0707379b", "OV18": "4505ca4d"}
+
+
 def open_page(browser, baseline):
     def asset(path):
         if baseline:
-            return subprocess.check_output(["git", "show", f"0707379b:{path.as_posix()}"]).decode()
+            return subprocess.check_output(["git", "show", f"{REVISIONS[baseline]}:{path.as_posix()}"]).decode()
         return path.read_text(encoding="utf8")
 
     return create_page(browser, asset(ROOT / MODULE), asset(ROOT / "css/omni.css"))
@@ -66,9 +70,9 @@ def measure(browser, baseline):
         page.close()
 
 
-def measure_timings(browser):
+def measure_timings(browser, before, after):
     rows = []
-    pages = {"OV12": open_page(browser, True), "OV18": open_page(browser, False)}
+    pages = {before: open_page(browser, before), after: open_page(browser, None)}
     default = CYCLES
     for button in ('move>Move', 'maximize>Max', 'resize>Resize'):
         default = default.replace(f'<button data-dialog-{button}</button>', '')
@@ -89,19 +93,23 @@ def measure_timings(browser):
     finally:
         for page in pages.values():
             page.close()
-    with Path("docs/auditoria/dialogs-ov18-timings.csv").open("w", newline="", encoding="utf8") as stream:
+    with Path(f"docs/auditoria/dialogs-{after.lower()}-timings.csv").open("w", newline="", encoding="utf8") as stream:
         csv.writer(stream, lineterminator="\n").writerows([["mode", "pair", "version", "ms_per_100"], *rows])
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--baseline", choices=REVISIONS, default="OV18")
+    before = parser.parse_args().baseline
+    after = "OV24"
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        measure_timings(browser)
-        results = {"OV12": measure(browser, True), "OV18": measure(browser, False)}
+        measure_timings(browser, before, after)
+        results = {before: measure(browser, before), after: measure(browser, None)}
         browser.close()
-    path = Path("docs/auditoria/dialogs-ov18-retention.json")
+    path = Path(f"docs/auditoria/dialogs-{after.lower()}-retention.json")
     path.write_bytes((json.dumps(results, indent=2) + "\n").encode())
-    current = results["OV18"]
+    current = results[after]
     if current["growing"] or any(row["alive"] for row in current["samples"]):
         raise SystemExit("Retained modal elements or growing listener counts")
 

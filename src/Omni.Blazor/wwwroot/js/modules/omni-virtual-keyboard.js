@@ -42,6 +42,15 @@ function edit(field, text, action, beginEdit) {
   field.dispatchEvent(new InputEvent('input', init));
 }
 
+function effectiveZoom(element) {
+  if (element.currentCSSZoom) return element.currentCSSZoom;
+  let zoom = 1;
+  for (let node = element; node; node = node.parentElement) {
+    zoom *= Number(getComputedStyle(node).zoom) || 1;
+  }
+  return zoom;
+}
+
 export function mountVirtualKeyboard(root) {
   const panel = root.querySelector(':scope > .omni-vkb-panel');
   const listeners = new AbortController();
@@ -68,13 +77,15 @@ export function mountVirtualKeyboard(root) {
     const max = Math.max(80, auto
       ? (above ? rect.top - y : y + height - rect.bottom) - 12
       : height * 0.48);
-    panel.style.width = w + 'px';
-    panel.style.maxHeight = Math.min(max, height - 12) + 'px';
-    const h = panel.offsetHeight;
+    // DOMRect and visualViewport use viewport pixels, styles use local CSS pixels.
+    const zoom = effectiveZoom(panel);
+    panel.style.width = w / zoom + 'px';
+    panel.style.maxHeight = Math.min(max, height - 12) / zoom + 'px';
+    const h = panel.getBoundingClientRect().height;
     const left = auto ? Math.min(Math.max(rect.left, x + 6), x + width - w - 6) : x + (width - w) / 2;
     const top = auto ? (above ? rect.top - h - 6 : rect.bottom + 6) : (above ? y + height - h - 6 : y + 6);
-    panel.style.left = left + 'px';
-    panel.style.top = Math.max(y + 6, Math.min(top, y + height - h - 6)) + 'px';
+    panel.style.left = left / zoom + 'px';
+    panel.style.top = Math.max(y + 6, Math.min(top, y + height - h - 6)) / zoom + 'px';
   }
 
   let hold;
