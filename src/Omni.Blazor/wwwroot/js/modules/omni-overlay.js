@@ -154,8 +154,16 @@ ns.viewportHeight = function () {
   // The dialog's capture listener must not dismiss the parent while a
   // registered popup owns the focused control. Pick the innermost owner.
   document.addEventListener('keydown', function (event) {
-    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size ||
-        optionOwnsEscape(event) || calendarOwnsKey(event) || menuAt(event.target)) return;
+    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented) return;
+    // An anchored hint keeps focus on its trigger, even inside a menu or dialog.
+    for (const entry of floatingPopoverRegistry.values()) {
+      if (!entry.tooltip || !entry.lost || !entry.anchor.contains(event.target)) continue;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) entry.lost();
+      return;
+    }
+    if (!escRegistry.size || optionOwnsEscape(event) || calendarOwnsKey(event) || menuAt(event.target)) return;
     const top = Array.from(overlayStack.values()).at(-1)?.el;
     let selected = null;
     let owner = null;
@@ -180,6 +188,7 @@ ns.viewportHeight = function () {
     if (!selected || (popover && (!owner || !popover.contains(owner)))) return;
     event.preventDefault();
     event.stopPropagation();
+    if (event.repeat) return;
     selected.dotnet.invokeMethodAsync(selected.method || 'OnEsc').catch(() => {});
   }, true);
   ns.registerEsc = function (key, dotnet, method) { escRegistry.set(key, { dotnet, method }); };
@@ -254,6 +263,13 @@ ns.viewportHeight = function () {
       const above = anchorRect.top - originY > originY + viewportHeight - anchorRect.bottom;
       const x = (anchorRect.left + anchorRect.right) / 2;
       const y = above ? anchorRect.top - gap : anchorRect.bottom + gap;
+      // CSS percentages track changes to the tooltip's own size. Only its
+      // reference point, scale and viewport can change these constraints.
+      const last = entry.placement;
+      if (last && last.x === x && last.y === y && last.above === above && last.zoom === zoom &&
+          last.originX === originX && last.originY === originY &&
+          last.width === viewportWidth && last.height === viewportHeight) return;
+      entry.placement = { x, y, above, zoom, originX, originY, width: viewportWidth, height: viewportHeight };
       const minX = (originX + margin - x) / zoom;
       const minY = (originY + margin - y) / zoom;
       const maxX = (originX + viewportWidth - margin - x) / zoom;
@@ -370,8 +386,12 @@ ns.viewportHeight = function () {
     }
   }
 
+  const orientationTarget = window.screen?.orientation ?? window;
+  const orientationEvent = window.screen?.orientation ? 'change' : 'orientationchange';
+
   function attachFloatingPopoverListeners() {
     if (floatingPopoverListenersAttached) return;
+    orientationTarget.addEventListener(orientationEvent, scheduleFloatingPopoverReflow);
     window.addEventListener('resize', scheduleFloatingPopoverReflow, { passive: true });
     window.addEventListener('scroll', scheduleFloatingPopoverReflow, { passive: true, capture: true });
     window.visualViewport?.addEventListener('resize', scheduleFloatingPopoverReflow);
@@ -381,6 +401,7 @@ ns.viewportHeight = function () {
 
   function detachFloatingPopoverListeners() {
     if (!floatingPopoverListenersAttached || floatingPopoverRegistry.size || contextMenuRegistry.size) return;
+    orientationTarget.removeEventListener(orientationEvent, scheduleFloatingPopoverReflow);
     window.removeEventListener('resize', scheduleFloatingPopoverReflow);
     window.removeEventListener('scroll', scheduleFloatingPopoverReflow, { capture: true });
     floatingPopoverListenersAttached = false;
@@ -771,6 +792,36 @@ ns.viewportHeight = function () {
     try { items[next].focus({ preventScroll: true }); } catch { items[next].focus(); }
   }
 
+  function searchMenu(event, state, candidates) {
+    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey ||
+        event.key.length !== 1 || !event.key.trim() || event.target.isContentEditable ||
+        event.target.closest('input, textarea, select, [role="textbox"], [role="combobox"]')) return;
+    const normalize = value => value.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const key = normalize(event.key);
+    if (!key) return;
+    const now = performance.now();
+    const prefix = state.prefix && now - state.last < 700 ? state.prefix : '';
+    const cycling = prefix === key;
+    const text = cycling ? key : prefix + key;
+    const items = candidates().filter(menuItemAvailable);
+    const current = items.indexOf(document.activeElement);
+    const start = current < 0 ? 0 : current + (prefix && !cycling ? 0 : 1);
+    for (let offset = 0; offset < items.length; offset++) {
+      const item = items[(start + offset) % items.length];
+      const label = item.getAttribute('aria-label') ||
+        item.querySelector('.omni-menu-item-label')?.textContent || item.textContent;
+      if (!normalize(label).startsWith(text)) continue;
+      event.preventDefault();
+      event.stopPropagation();
+      state.prefix = text;
+      state.last = now;
+      item.focus({ preventScroll: true });
+      item.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      return;
+    }
+    state.prefix = '';
+  }
+
   // Context-menu hosts own their own focus and Escape handling. Other menus
   // need one keyboard entry point, even when their children change.
   const menuBindings = new WeakMap();
@@ -786,10 +837,12 @@ ns.viewportHeight = function () {
       const current = enabled.includes(document.activeElement) ? document.activeElement : enabled[0];
       for (const item of all) item.tabIndex = item === current ? 0 : -1;
     }
+    const search = {};
     function navigate(event) {
       if (event.target.closest('[role="menu"]') !== root || event.altKey || event.ctrlKey || event.metaKey) return;
       const step = menuSteps.get(event.key);
-      if (step === undefined) return;
+      if (step === undefined) return searchMenu(event, search, items);
+      search.prefix = '';
       event.preventDefault();
       event.stopPropagation();
       contextMenuFocus(root, step, items().filter(menuItemAvailable));
@@ -863,6 +916,7 @@ ns.viewportHeight = function () {
     const root = entry.root;
     if (!root.isConnected || contextMenuRegistry.get(entry.key) !== entry ||
         root.dataset.omniMenuRevision !== revision) return;
+    entry.search.prefix = '';
     const index = Number(root.dataset.omniMenuFocus);
     positionFloatingPopover(entry);
     const items = Array.from(root.querySelectorAll('[role="menuitem"]:not([data-omni-back])'));
@@ -907,7 +961,7 @@ ns.viewportHeight = function () {
       anchor: opener, floating: root, gap: opener ? 4 : 0, margin: 4,
       point: opener ? null : { left: x, right: x, top: y, bottom: y },
       alignEnd: !!opener && alignEnd,
-      onPointerDown: null, onKeyDown: null, focusTimers: []
+      onPointerDown: null, onKeyDown: null, focusTimers: [], search: {}
     };
     positionFloatingPopover(entry, { openingMenu: true });
     const onPointerDown = function (event) {
@@ -940,12 +994,17 @@ ns.viewportHeight = function () {
       } else if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
+        if (event.repeat) return;
         if (anchored) entry.opener = contextMenuOpener({ key }) || entry.opener;
         invoke('OnEsc');
       } else if (event.key === 'Tab') {
         entry.focusTimers.forEach(clearTimeout);
         invoke('OnTab');
+      } else {
+        searchMenu(event, entry.search, () => Array.from(root.querySelectorAll('[role="menuitem"]')));
+        return;
       }
+      entry.search.prefix = '';
     };
 
     document.addEventListener('mousedown', onPointerDown, true);
@@ -963,6 +1022,9 @@ ns.viewportHeight = function () {
     attachFloatingPopoverListeners();
     observeFloating(entry);
     const focusInitial = function () {
+      // A delayed retry must not reclaim focus from a newer overlay or field.
+      const current = document.activeElement;
+      if (current && current !== document.body && current !== active && current !== opener) return;
       if (contextMenuRegistry.get(key) === entry
           && root.isConnected
           && !root.contains(document.activeElement)) {
@@ -974,6 +1036,7 @@ ns.viewportHeight = function () {
       }
     };
     focusInitial();
+    if (root.contains(document.activeElement)) return;
     entry.focusTimers.push(setTimeout(focusInitial, 0));
     entry.focusTimers.push(setTimeout(focusInitial, 75));
     entry.focusTimers.push(setTimeout(focusInitial, 250));
@@ -1055,6 +1118,7 @@ ns.viewportHeight = function () {
     popoverRegistry.set(wrap, observer);
     if (!popoverListenerAttached) {
       watchDetachedPanels();
+      orientationTarget.addEventListener(orientationEvent, popoverOnResize);
       window.addEventListener('resize', popoverOnResize, { passive: true });
       window.visualViewport?.addEventListener('resize', popoverOnResize, { passive: true });
       window.visualViewport?.addEventListener('scroll', popoverOnResize, { passive: true });
@@ -1068,6 +1132,7 @@ ns.viewportHeight = function () {
     popoverRegistry.get(wrap)?.disconnect();
     popoverRegistry.delete(wrap);
     if (popoverRegistry.size === 0 && popoverListenerAttached) {
+      orientationTarget.removeEventListener(orientationEvent, popoverOnResize);
       window.removeEventListener('resize', popoverOnResize);
       window.visualViewport?.removeEventListener('resize', popoverOnResize);
       window.visualViewport?.removeEventListener('scroll', popoverOnResize);
