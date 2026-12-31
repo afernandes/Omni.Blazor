@@ -18,10 +18,23 @@
                         role="tab"
                         tabindex="@(active ? 0 : -1)"
                         aria-selected="@(active ? "true" : "false")"
+                        draggable="@(Reorderable && !current.Pinned ? "true" : null)"
+                        aria-keyshortcuts="@Shortcuts(current)"
                         aria-controls="@PanelId(current)"
                         @onclick="@(() => ActivateAsync(current))">
                     @if (!string.IsNullOrEmpty(current.Icon)) { <OmniIcon Name="@current.Icon" Size="ComponentSize.Sm" /> }
+                    @if (current.Pinned)
+                    {
+                        <OmniIcon Name="lock" Size="ComponentSize.Sm" />
+                    }
                     <span>@current.Title</span>
+                    @if (current.Closable && !current.Pinned)
+                    {
+                        <span class="omni-tab-close" aria-hidden="true" title="@Texts.Close"
+                              @onclick:stopPropagation @onclick="() => CloseTabAsync(current)">
+                            <OmniIcon Name="x" Size="ComponentSize.Sm" />
+                        </span>
+                    }
                 </button>
             }
         </div>

@@ -616,6 +616,27 @@
 .omni-brand-tenant { color: var(--omni-fg-muted); font-weight: 500; font-size: 13px; }
 
 // ——— Sidebar / Drawer ————————————————————————————————————————————————
+.omni-drawer:has(> .omni-drawer-grip) {
+  position: relative;
+  width: var(--omni-resize-preview, var(--omni-drawer-w, var(--omni-sidebar-w)));
+  max-width: 86vw;
+}
+.omni-drawer-grip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 1;
+}
+.omni-drawer[data-anchor="right"] > .omni-drawer-grip { right: auto; left: 0; }
+.omni-drawer-grip:is(:focus-visible, :hover) {
+  outline-offset: -2px;
+  background: var(--omni-accent);
+}
+
 .omni-sidebar {
   background: var(--omni-bg-elev);
   padding: 14px 10px;
@@ -3487,6 +3508,17 @@ button.omni-select-load-more:disabled {
   color: var(--omni-fg);
   border-bottom-color: var(--omni-accent);
 }
+.omni-stepper-error { color: color-mix(in oklab, var(--omni-danger) 55%, var(--omni-fg)); }
+.omni-tab-close {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--omni-radius-sm);
+}
+.omni-tab-close:hover { background: var(--omni-bg-sunken); }
+.omni-tab[draggable="true"] { cursor: grab; }
+.omni-panel-menu-item-wrap[hidden], .omni-panel-menu-children[hidden] { display: none; }
 .omni-tabs-body { padding: 16px 0; }
 
 // ——— Breadcrumb ——————————————————————————————————————————————————————

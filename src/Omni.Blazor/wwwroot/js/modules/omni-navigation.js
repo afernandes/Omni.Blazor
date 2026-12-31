@@ -412,9 +412,85 @@ ns.detachPanelMenu = function (menu) {
   panelMenuListeners.delete(menu);
 };
 
+// All input listeners belong to the grip. No document handlers survive removal.
+const grips = new WeakMap();
+ns.detachDrawerGrip = function (drawer) {
+  grips.get(drawer)?.abort();
+  grips.delete(drawer);
+};
+
+ns.attachDrawerGrip = function (grip, dotnet) {
+  const drawer = grip?.parentElement;
+  if (!drawer) return;
+  ns.detachDrawerGrip(drawer);
+  const controller = new AbortController();
+  grips.set(drawer, controller);
+  const direction = () => drawer.dataset.anchor === 'right' ? -1 : 1;
+  const measure = () => Math.round(drawer.getBoundingClientRect().width / (drawer.currentCSSZoom || 1));
+  const limit = n => Math.max(+grip.getAttribute('aria-valuemin'), Math.min(+grip.getAttribute('aria-valuemax'), Math.round(n)));
+  const listen = (type, handler) => grip.addEventListener(type, handler, { signal: controller.signal });
+  let drag = null;
+  let value = measure();
+  function sync() {
+    value = measure();
+    grip.setAttribute('aria-valuenow', limit(value));
+  }
+  function commit(next) {
+    value = limit(next);
+    grip.setAttribute('aria-valuenow', value);
+    dotnet.invokeMethodAsync('ResizeWidthAsync', value).catch(error => {
+      if (grip.isConnected && !controller.signal.aborted) console.error(error);
+    });
+  }
+  function cancel() {
+    if (!drag) return;
+    const id = drag.id;
+    drag = null;
+    drawer.style.removeProperty('--omni-resize-preview');
+    if (grip.hasPointerCapture(id)) grip.releasePointerCapture(id);
+    sync();
+  }
+  sync();
+  controller.signal.addEventListener('abort', cancel, { once: true });
+  listen('focus', sync);
+  listen('pointerdown', e => {
+    if (e.button !== 0 || drag) return;
+    grip.focus();
+    grip.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, x: e.clientX, width: measure() };
+  });
+  listen('pointermove', e => {
+    if (drag?.id !== e.pointerId) return;
+    value = limit(drag.width + direction() * (e.clientX - drag.x) / (drawer.currentCSSZoom || 1));
+    drawer.style.setProperty('--omni-resize-preview', value + 'px');
+    grip.setAttribute('aria-valuenow', value);
+  });
+  listen('pointerup', e => {
+    if (drag?.id !== e.pointerId) return;
+    const next = value;
+    const changed = next !== drag.width;
+    cancel();
+    if (!changed) return;
+    commit(next);
+  });
+  listen('lostpointercapture', cancel);
+  listen('pointercancel', cancel);
+  listen('keydown', e => {
+    if (drag && e.key === 'Escape') { e.preventDefault(); cancel(); return; }
+    if (drag || e.altKey || e.ctrlKey || e.metaKey) return;
+    const delta = direction() * (e.shiftKey ? 1 : 10);
+    const next = { Home: +grip.getAttribute('aria-valuemin'), End: +grip.getAttribute('aria-valuemax'),
+      ArrowLeft: value - delta, ArrowRight: value + delta }[e.key];
+    if (!Number.isFinite(next)) return;
+    e.preventDefault();
+    commit(next);
+  });
+  grip.hidden = false;
+};
+
 const tabListeners = new WeakMap();
 
-ns.attachTabs = function (bar) {
+ns.attachTabs = function (bar, workspace) {
   if (!bar || tabListeners.has(bar)) return;
   const tabs = () => Array.from(bar.querySelectorAll(':scope > [role="tab"]'));
   const selected = () => bar.querySelector(':scope > [aria-selected="true"]');
@@ -449,11 +525,51 @@ ns.attachTabs = function (bar) {
     setStop(selected());
   }
 
+  let dragged = null;
+  function move(source, target) {
+    if (!workspace || !source?.draggable || !target?.draggable || source === target) return;
+    workspace.invokeMethodAsync('MoveTabAsync', source.id, target.id).catch(error => {
+      if (bar.isConnected && tabListeners.has(bar)) console.error(error);
+    });
+  }
+  function dragStart(event) {
+    const tab = event.target.closest('[role=tab]');
+    if (!tab?.draggable || tab.parentElement !== bar) return;
+    dragged = tab;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', tab.id);
+  }
+  function dragEnd() { dragged = null; }
+  function drop(event) {
+    const target = event.target.closest('[role=tab]');
+    if (!dragged || !target?.draggable || target.parentElement !== bar) return;
+    event.preventDefault();
+    if (event.type === 'drop') {
+      move(dragged, target);
+      dragEnd();
+    }
+  }
   function keyDown(event) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.isComposing || event.defaultPrevented) return;
+    if (event.altKey || event.metaKey || event.isComposing || event.defaultPrevented) return;
     const item = event.target;
     if (item.parentElement !== bar || item.getAttribute('role') !== 'tab') return;
+    if (event.ctrlKey || event.shiftKey) {
+      if (workspace && event.ctrlKey && event.shiftKey && item.draggable &&
+          (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        event.preventDefault();
+        const forward = (event.key === 'ArrowRight') !== (getComputedStyle(bar).direction === 'rtl');
+        move(item, forward ? item.nextElementSibling : item.previousElementSibling);
+      }
+      return;
+    }
+    if (event.key === 'Delete') {
+      const close = item.querySelector('.omni-tab-close');
+      if (close && !event.repeat) {
+        event.preventDefault();
+        close.click();
+      }
+      return;
+    }
     let next;
     switch (event.key) {
       case 'Home': next = bar.firstElementChild; break;
@@ -486,7 +602,10 @@ ns.attachTabs = function (bar) {
   bar.addEventListener('keydown', keyDown);
   bar.addEventListener('focusin', focusIn);
   bar.addEventListener('focusout', focusOut);
+  const dragEvents = [['dragstart', dragStart], ['dragover', drop], ['drop', drop], ['dragend', dragEnd]];
+  if (workspace) for (const [type, handler] of dragEvents) bar.addEventListener(type, handler);
   tabListeners.set(bar, () => {
+    if (workspace) for (const [type, handler] of dragEvents) bar.removeEventListener(type, handler);
     observer.disconnect();
     resize?.disconnect();
     bar.removeEventListener('keydown', keyDown);

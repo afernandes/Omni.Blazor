@@ -277,4 +277,64 @@ public class OmniTabsTests : TestContextBase
         cut.Render(p => p.Add(c => c.KeepAlive, false));
         Assert.Empty(cut.FindComponents<OmniButton>());
     }
+
+    [Fact]
+    public async Task CloseAsync_PendingGuard_RejectsDuplicatesAndSupportsVeto()
+    {
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var closed = 0;
+        var cut = Render<OmniTabs>(p => p
+            .Add(c => c.CanCloseAsync, (_, _) => { calls++; return gate.Task; })
+            .Add(c => c.OnClosed, _ => closed++)
+            .AddChildContent<OmniTabItem>(t => t.Add(c => c.Title, "A").Add(c => c.Closable, true)));
+        var pending = cut.InvokeAsync(() => cut.Instance.CloseAsync(0));
+        await cut.InvokeAsync(() => cut.Instance.CloseAsync(0));
+        gate.SetResult(false);
+        await pending;
+        Assert.Equal(1, calls);
+        Assert.Single(cut.FindAll("[role=tab]"));
+        gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        gate.SetResult(true);
+        cut.Find(".omni-tab-close").Click();
+        Assert.Equal(1, closed);
+        Assert.Empty(cut.FindAll("[role=tabpanel]"));
+    }
+
+    [Fact]
+    public async Task MoveTabAsync_PinnedBoundary_PreservesActiveIdentity()
+    {
+        var cut = Render<OmniTabs>(p => p.Add(c => c.Reorderable, true)
+            .AddChildContent<OmniTabItem>(t => t.Add(c => c.Title, "A").AddUnmatched("id", "a"))
+            .AddChildContent<OmniTabItem>(t => t.Add(c => c.Title, "B").AddUnmatched("id", "b"))
+            .AddChildContent<OmniTabItem>(t => t.Add(c => c.Title, "C").AddUnmatched("id", "c").Add(c => c.Pinned, true).Add(c => c.Closable, true)));
+        await cut.InvokeAsync(() => cut.Instance.MoveTabAsync("a-tab", "c-tab"));
+        await cut.InvokeAsync(() => cut.Instance.CloseAsync(0));
+        Assert.Equal("cab", string.Concat(cut.FindAll("[role=tab]").Select(x => x.Id![0])));
+        await cut.InvokeAsync(() => cut.Instance.MoveTabAsync("a-tab", "b-tab"));
+        Assert.Equal("cba", string.Concat(cut.FindAll("[role=tab]").Select(x => x.Id![0])));
+        Assert.Equal("a-tab", cut.Find("[aria-selected=true]").Id);
+    }
+
+    [Fact]
+    public async Task CloseAsync_DisposedDuringGuard_CancelsAndIgnoresLateApproval()
+    {
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken token = default;
+        var closed = false;
+        var cut = Render<OmniTabs>(p => p.Add(c => c.CanCloseAsync, (_, ct) =>
+            {
+                token = ct;
+                return gate.Task;
+            })
+            .Add(c => c.OnClosed, _ => closed = true)
+            .AddChildContent<OmniTabItem>(t => t.Add(c => c.Title, "Draft").Add(c => c.Closable, true)));
+        var pending = cut.InvokeAsync(() => cut.Instance.CloseAsync(0));
+        cut.WaitForAssertion(() => Assert.True(token.CanBeCanceled));
+        await cut.InvokeAsync(async () => await cut.Instance.DisposeAsync());
+        gate.SetResult(true);
+        await pending;
+        Assert.True(token.IsCancellationRequested);
+        Assert.False(closed);
+    }
 }

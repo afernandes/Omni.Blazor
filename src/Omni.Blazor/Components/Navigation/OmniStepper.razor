@@ -56,6 +56,7 @@
                     var canClick = !Linear || status != StepStatus.Pending;
                     <button type="button"
                             class="@($"omni-stepper-compact-dot omni-stepper-{status.ToString().ToLowerInvariant()}")"
+                            aria-invalid="@(!string.IsNullOrWhiteSpace(s.Error) ? "true" : null)"
                             disabled="@(Busy || !canClick || s.Disabled)"
                             aria-label="@string.Format(FormattingCulture, Texts.GoToStep, idx + 1, s.Title)"
                             aria-current="@(idx == ActiveStep ? "step" : null)"
@@ -70,24 +71,39 @@
         <div class="omni-stepper-body">
             @if (ActiveStepInstance is not null)
             {
+                @if (!string.IsNullOrWhiteSpace(ActiveStepInstance.Error))
+                {
+                    <div role="alert" class="omni-stepper-error" id="@(Id + "-error")">@ActiveStepInstance.Error</div>
+                }
                 @ActiveStepInstance.ChildContent
             }
         </div>
 
         <div class="omni-stepper-foot">
-            <OmniButton Text="@EffPrevText" Icon="chevron-left"
-                         Disabled="@(Busy || PreviousStep < 0)"
-                         OnClick="@(_ => GoToAsync(PreviousStep))" />
-            <div class="omni-flex-1"></div>
-            @if (NextStep >= 0)
+            @if (Actions is not null)
             {
-                <OmniButton Text="@EffNextText" Disabled="@Busy" TrailingIcon="chevron-right" Variant="ButtonVariant.Primary"
-                             OnClick="@(_ => GoToAsync(NextStep))" />
+                @Actions(this)
             }
             else
             {
-                <OmniButton Text="@EffCompleteText" Icon="check" Variant="ButtonVariant.Primary"
-                             Disabled="@(Busy || ActiveStepInstance is null)" OnClick="OnCompleteClickAsync" />
+                <OmniButton Text="@EffPrevText" Icon="chevron-left"
+                             Disabled="@(Busy || PreviousStep < 0)"
+                             OnClick="@(_ => GoToAsync(PreviousStep))" />
+                <div class="omni-flex-1"></div>
+                @if (NextStep >= 0)
+                {
+                    @if (!string.IsNullOrWhiteSpace(SkipText) && ActiveStepInstance?.Optional == true)
+                    {
+                        <OmniButton Text="@SkipText" Disabled="@(!CanSkip)" OnClick="@(_ => SkipAsync())" />
+                    }
+                    <OmniButton Text="@EffNextText" Loading="@Busy" Disabled="@Busy" TrailingIcon="chevron-right" Variant="ButtonVariant.Primary"
+                                 OnClick="@(_ => GoToAsync(NextStep))" />
+                }
+                else
+                {
+                    <OmniButton Text="@EffCompleteText" Icon="check" Variant="ButtonVariant.Primary"
+                                 Disabled="@(Busy || ActiveStepInstance is null or { Disabled: true })" OnClick="OnCompleteClickAsync" />
+                }
             }
         </div>
     </div>
@@ -110,6 +126,8 @@
                     <button type="button"
                             class="omni-stepper-bubble"
                             aria-current="@(idx == ActiveStep ? "step" : null)"
+                            aria-invalid="@(!string.IsNullOrWhiteSpace(step.Error) ? "true" : null)"
+                            aria-describedby="@(!string.IsNullOrWhiteSpace(step.Error) ? (idx == ActiveStep ? $"{Id}-error" : $"{Id}-error-{idx}") : null)"
                             aria-label="@string.Format(FormattingCulture, Texts.GoToStep, idx + 1, step.Title)"
                             disabled="@(Busy || !canClick || step.Disabled)"
                             @onclick="@(_ => GoToAsync(idx))">
@@ -135,6 +153,10 @@
                         <span class="omni-stepper-optional"> (opcional)</span>
                     }
                 </div>
+                @if (asButton && idx != ActiveStep && !string.IsNullOrWhiteSpace(step.Error))
+                {
+                    <div class="omni-stepper-error" id="@($"{Id}-error-{idx}")">@step.Error</div>
+                }
                 @if (!string.IsNullOrEmpty(step.Description))
                 {
                     <div class="omni-stepper-description">@step.Description</div>
@@ -154,7 +176,11 @@
 
     private RenderFragment RenderBubbleContent(OmniStep step, StepStatus status, int idx) => __builder =>
     {
-        @if (status == StepStatus.Done)
+        @if (status == StepStatus.Skipped)
+        {
+            <OmniIcon Name="minus" Size="ComponentSize.Sm" />
+        }
+        else if (status == StepStatus.Done)
         {
             <OmniIcon Name="check" Size="ComponentSize.Sm" />
         }

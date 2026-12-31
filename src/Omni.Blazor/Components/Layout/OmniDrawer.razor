@@ -1,6 +1,7 @@
 @namespace Omni.Blazor.Components
 @inherits OmniComponentWithChildren
 @implements IAsyncDisposable
+@inject IOmniNavigationJsModule NavigationJS
 @inject IOmniCoreJsModule CoreJS
 @inject IOmniOverlayJsModule OverlayJS
 @inject Microsoft.AspNetCore.Components.NavigationManager Nav
@@ -25,7 +26,7 @@
     auto-close on navigation (quando o usuário navega para outra rota). *@
 <CascadingValue Value="this" IsFixed="true">
     <CascadingValue Name="DrawerCollapsed" Value="@IsCollapsed">
-        <aside id="@Id"
+        <aside id="@Id" @ref="_aside"
                class="@RootCss"
                inert="@(IsOverlayMode && !IsOpen)"
                role="@(IsOverlayMode && IsOpen ? "dialog" : null)"
@@ -38,6 +39,13 @@
                data-expand-hover="@(ExpandOnHover ? "1" : null)"
                style="@RootStyle"
                @attributes="Attributes">
+            @if (CanResize)
+            {
+                @* The grip becomes interactive only after the browser installs its handlers. *@
+                <div @ref="_grip" class="omni-drawer-grip" role="separator" tabindex="0" hidden
+                     aria-orientation="vertical" aria-label="@Texts.TreeDragWidth" aria-controls="@Id"
+                     aria-valuemin="@Minimum" aria-valuemax="@Maximum" aria-valuenow="@_pixels"></div>
+            }
             @if (Header is not null)
             {
                 <div class="omni-drawer-header">@Header</div>

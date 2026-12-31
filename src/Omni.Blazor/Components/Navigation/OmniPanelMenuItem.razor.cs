@@ -57,6 +57,27 @@ public partial class OmniPanelMenuItem
     /// <summary>Click handler for leaf items without a <see cref="Path"/>.</summary>
     [Parameter] public EventCallback OnClick { get; set; }
 
+    /// <summary>Optional unique local storage key for manual inline expansion.</summary>
+    [Parameter] public string? ExpansionKey { get; set; }
+
+    [CascadingParameter(Name = "MenuFilter")] private string? Filter { get; set; }
+    [CascadingParameter(Name = "MenuDiscover")] private bool Discover { get; set; }
+
+    private bool Filtering => !string.IsNullOrEmpty(Filter);
+    private bool MatchesFilter => !Filtering ||
+        System.Globalization.CultureInfo.CurrentCulture.CompareInfo.IndexOf(Text, Filter!,
+            System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0 ||
+        _children.Any(child => child.MatchesFilter);
+
+    private bool EffectiveExpanded => Filtering ? _children.Any(child => child.MatchesFilter)
+        : _expanded || (Discover && !_manualCollapse && ContainsActiveDescendant());
+
+    private string? StorageKey => HasChildren && !string.IsNullOrWhiteSpace(ExpansionKey)
+        ? $"omni.menu.{ExpansionKey}" : null;
+
+    private string? _loaded;
+    private int _revision;
+    private bool _manualCollapse;
     private bool _expanded;
     private bool _subscribed;
     private readonly List<OmniPanelMenuItem> _children = new();
@@ -83,7 +104,16 @@ public partial class OmniPanelMenuItem
         _expanded = Expanded;
         RegisterParameter<bool>(nameof(Expanded))
             .WithParameter(() => Expanded)
-            .WithChangeHandler(change => _expanded = change.Value)
+            .WithChangeHandler(change =>
+            {
+                _revision++;
+                _manualCollapse = false;
+                _expanded = change.Value;
+            })
+            .Attach();
+        RegisterParameter<(string, string?)>(nameof(Text))
+            .WithParameter(() => (Text, Path))
+            .WithChangeHandler(_ => ParentItem?.RefreshTrail())
             .Attach();
         Nav.LocationChanged += OnLocationChanged;
         _subscribed = true;
@@ -94,7 +124,7 @@ public partial class OmniPanelMenuItem
     {
         // Auto-expand the trail to the active descendant when in non-collapsed mode
         // (matches the design's `containsActive` effect).
-        if (!_expanded && !IsCollapsed && HasChildren && ContainsActiveDescendant())
+        if (!Discover && !Filtering && !_expanded && !IsCollapsed && HasChildren && ContainsActiveDescendant())
         {
             _expanded = true;
         }
@@ -104,14 +134,49 @@ public partial class OmniPanelMenuItem
     {
         if (_children.Contains(child)) return;
         _children.Add(child);
-        ObserveTask(InvokeAsync(StateHasChanged), "OmniPanelMenuItem.Render");
+        RefreshTrail();
     }
 
-    internal void UnregisterChild(OmniPanelMenuItem child) => _children.Remove(child);
+    private void RefreshTrail()
+    {
+        if (!_subscribed) return;
+        ObserveTask(InvokeAsync(StateHasChanged), "OmniPanelMenuItem.Render");
+        if (Discover || Filtering) ParentItem?.RefreshTrail();
+    }
+
+    internal void UnregisterChild(OmniPanelMenuItem child)
+    {
+        if (_children.Remove(child) && (Discover || Filtering)) RefreshTrail();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var key = StorageKey;
+        if (_loaded == key) return;
+        _loaded = key;
+        var revision = ++_revision;
+        _expanded = Expanded;
+        _manualCollapse = false;
+        if (key is not null)
+        {
+            try
+            {
+                var value = await CoreJS.InvokeAsync<string?>("storageGet", key);
+                if (!_subscribed || revision != _revision || key != StorageKey) return;
+                if (value is "0" or "1") _expanded = value == "1";
+            }
+            catch (Microsoft.JSInterop.JSException) { }
+        }
+        if (_subscribed) StateHasChanged();
+    }
 
     private void OnLocationChanged(object? _, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs args)
     {
-        ObserveTask(InvokeAsync(StateHasChanged), "OmniPanelMenuItem.Render");
+        ObserveTask(InvokeAsync(() =>
+        {
+            _manualCollapse = false;
+            StateHasChanged();
+        }), "OmniPanelMenuItem.Render");
     }
 
     /// <summary>True when this item's own <see cref="Path"/> matches the current route.</summary>
@@ -138,22 +203,32 @@ public partial class OmniPanelMenuItem
     public bool ContainsActiveDescendant()
         => _children.Any(c => c.IsActiveSelf() || c.ContainsActiveDescendant());
 
-    private Task ToggleExpanded()
+    private async Task ToggleExpanded()
     {
         // In the collapsed-trigger case, opening/closing is handled by the JS
         // flyout helper on hover; a click is left as a no-op (or a select on
         // mobile where hover doesn't apply — handled by :focus-within in CSS).
-        if (Disabled || IsCollapsedTrigger) return Task.CompletedTask;
+        if (Disabled || IsCollapsedTrigger || Filtering) return;
 
-        _expanded = !_expanded;
-        return ExpandedChanged.HasDelegate ? ExpandedChanged.InvokeAsync(_expanded) : Task.CompletedTask;
+        var revision = ++_revision;
+        _expanded = !EffectiveExpanded;
+        _manualCollapse = !_expanded;
+        var expanded = _expanded;
+        var key = StorageKey;
+        if (key is not null)
+        {
+            try { await CoreJS.InvokeVoidAsync("storageSet", key, expanded ? "1" : "0"); }
+            catch (Microsoft.JSInterop.JSException) { }
+        }
+        if (_subscribed && revision == _revision && key == StorageKey)
+            await ExpandedChanged.InvokeAsync(expanded);
     }
 
     private Task HandleClickAsync()
         => OnClick.HasDelegate ? OnClick.InvokeAsync() : Task.CompletedTask;
 
     private string WrapCss => CssBuilder.Default("omni-panel-menu-item-wrap")
-        .AddClass("omni-expanded", _expanded)
+        .AddClass("omni-expanded", EffectiveExpanded)
         .AddClass("omni-has-children", HasChildren)
         .AddClass("omni-in-trail", ContainsActiveDescendant() && !IsActiveSelf())
         .AddClass(Class)

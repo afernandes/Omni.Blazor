@@ -26023,6 +26023,22 @@
           "summary": "Slot opcional renderizado no topo do drawer — antes do ChildContent. Útil para logo do app, info do usuário, busca rápida. Inspirado em MudDrawerHeader."
         },
         {
+          "name": "MaxWidthPx",
+          "kind": "parameter",
+          "type": "int",
+          "default": "520",
+          "required": false,
+          "summary": "Maximum resize width in CSS pixels."
+        },
+        {
+          "name": "MinWidthPx",
+          "kind": "parameter",
+          "type": "int",
+          "default": "180",
+          "required": false,
+          "summary": "Minimum resize width in CSS pixels."
+        },
+        {
           "name": "MiniWidth",
           "kind": "parameter",
           "type": "string",
@@ -26060,6 +26076,14 @@
           "summary": "Chave custom para persistência. Útil quando há múltiplos drawers e o Id auto-gerado mudaria entre sessões. Default null — usa o Id."
         },
         {
+          "name": "Resizable",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Enable desktop resizing with pointer, arrows, Home and End."
+        },
+        {
           "name": "Variant",
           "kind": "parameter",
           "type": "DrawerVariant",
@@ -26091,6 +26115,20 @@
           "type": "string",
           "required": false,
           "summary": "Largura quando aberto. Default usa CSS var --omni-drawer-w (232px)."
+        },
+        {
+          "name": "WidthChanged",
+          "kind": "event",
+          "type": "EventCallback<string>",
+          "required": false,
+          "summary": "Committed desktop width in CSS pixels, suitable for binding Width."
+        },
+        {
+          "name": "WidthPersistKey",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Optional stable storage key for desktop width, independent of open state."
         },
         {
           "name": "Attributes",
@@ -29130,6 +29168,21 @@
       "source": "src/Omni.Blazor/Components/Navigation/OmniPanelMenu.razor",
       "parameters": [
         {
+          "name": "AutoExpandActivePath",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Discover active links even inside initially closed inline branches."
+        },
+        {
+          "name": "Filter",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Filter nested labels without changing manual expansion. Empty shows all items."
+        },
+        {
           "name": "SectionLabel",
           "kind": "parameter",
           "type": "string",
@@ -29247,6 +29300,13 @@
           "type": "EventCallback<bool>",
           "required": false,
           "summary": "Raised when the inline-accordion expanded state toggles, carrying the new value."
+        },
+        {
+          "name": "ExpansionKey",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Optional unique local storage key for manual inline expansion."
         },
         {
           "name": "Icon",
@@ -29486,6 +29546,13 @@
           "summary": "When true, the step's bubble/dot cannot be clicked. Default false."
         },
         {
+          "name": "Error",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Validation message associated with this step in the header and active panel."
+        },
+        {
           "name": "Icon",
           "kind": "parameter",
           "type": "string",
@@ -29546,6 +29613,14 @@
       "source": "src/Omni.Blazor/Components/Navigation/OmniStepper.razor",
       "parameters": [
         {
+          "name": "Actions",
+          "kind": "slot",
+          "type": "RenderFragment<OmniStepper>",
+          "contextType": "OmniStepper",
+          "required": false,
+          "summary": "Custom footer with access to guarded navigation actions and current availability."
+        },
+        {
           "name": "ActiveStep",
           "kind": "parameter",
           "type": "int",
@@ -29597,11 +29672,25 @@
           "summary": "Raised when the complete button on the last step is clicked."
         },
         {
+          "name": "OnSkipped",
+          "kind": "event",
+          "type": "EventCallback<int>",
+          "required": false,
+          "summary": "Reports the index of a successfully skipped step after navigation."
+        },
+        {
           "name": "PrevText",
           "kind": "parameter",
           "type": "string",
           "required": false,
           "summary": "Label of the \"previous step\" button. Default \"Voltar\"."
+        },
+        {
+          "name": "SkipText",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Label enabling the skip action for a non-final optional step."
         },
         {
           "name": "Attributes",
@@ -29656,11 +29745,27 @@
           "summary": "The tab's panel content, rendered while active or when the parent enables KeepAlive."
         },
         {
+          "name": "Closable",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Allow closing this tab via the close control or Delete."
+        },
+        {
           "name": "Icon",
           "kind": "parameter",
           "type": "string",
           "required": false,
           "summary": "Optional icon name shown before the title on the tab button."
+        },
+        {
+          "name": "Pinned",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Keep this tab at the start and prevent closing and dragging."
         },
         {
           "name": "Title",
@@ -29723,12 +29828,41 @@
           "summary": "Raised when the active tab changes (click or a controlled ActiveIndex update), carrying the new zero-based index."
         },
         {
+          "name": "CanCloseAsync",
+          "kind": "parameter",
+          "type": "Func<OmniTabItem, CancellationToken, Task<bool>>",
+          "required": false,
+          "summary": "Asynchronous close guard. Return false to retain the tab and its state."
+        },
+        {
           "name": "KeepAlive",
           "kind": "parameter",
           "type": "bool",
           "default": "false",
           "required": false,
           "summary": "Keep all tab panels mounted, including inactive ones, to preserve child state. Defaults to false."
+        },
+        {
+          "name": "OnClosed",
+          "kind": "event",
+          "type": "EventCallback<OmniTabItem>",
+          "required": false,
+          "summary": "Raised after removal. Remove the corresponding keyed declaration from dynamic collections."
+        },
+        {
+          "name": "OnReordered",
+          "kind": "event",
+          "type": "EventCallback<ValueTuple<int, int>>",
+          "required": false,
+          "summary": "Reports the original and final display indexes after a move."
+        },
+        {
+          "name": "Reorderable",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Allow moving unpinned tabs by drag or Ctrl+Shift+Left/Right."
         },
         {
           "name": "Attributes",

@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using Omni.Blazor.Utilities;
 
 namespace Omni.Blazor.Components;
@@ -11,7 +10,18 @@ public partial class OmniStepper : IDisposable
 
     private CancellationTokenSource? _validation;
     private bool _disposed;
-    private bool Busy { get; set; }
+
+    /// <summary>Label enabling the skip action for a non-final optional step.</summary>
+    [Parameter] public string? SkipText { get; set; }
+
+    /// <summary>Reports the index of a successfully skipped step after navigation.</summary>
+    [Parameter] public EventCallback<int> OnSkipped { get; set; }
+
+    /// <summary>Custom footer with access to guarded navigation actions and current availability.</summary>
+    [Parameter] public RenderFragment<OmniStepper>? Actions { get; set; }
+
+    /// <summary>True while a transition or completion is in progress.</summary>
+    public bool Busy { get; private set; }
 
     protected override void OnInitialized()
     {
@@ -39,7 +49,32 @@ public partial class OmniStepper : IDisposable
     [Parameter] public string? CompleteText { get; set; }
     private string EffCompleteText => CompleteText ?? Texts.Complete;
 
-    internal enum StepStatus { Done, Active, Pending }
+    private readonly HashSet<OmniStep> _skipped = new();
+
+    internal enum StepStatus { Done, Active, Pending, Skipped }
+
+    internal void RefreshStep() => StateHasChanged();
+
+    /// <summary>Whether an earlier enabled step is available.</summary>
+    public bool CanGoBack => !Busy && PreviousStep >= 0;
+
+    /// <summary>Whether a later enabled step is available.</summary>
+    public bool CanAdvance => !Busy && NextStep >= 0;
+
+    /// <summary>Whether the current step can be skipped.</summary>
+    public bool CanSkip => CanAdvance && ActiveStepInstance is { Optional: true, Disabled: false };
+
+    /// <summary>Move to the next enabled step through the configured guard.</summary>
+    public Task NextAsync() => GoToAsync(NextStep);
+
+    /// <summary>Move to the previous enabled step through the configured guard.</summary>
+    public Task PreviousAsync() => GoToAsync(PreviousStep);
+
+    /// <summary>Skip an optional step through the same guard as normal navigation.</summary>
+    public Task SkipAsync() => CanSkip ? GoToAsync(NextStep, true) : Task.CompletedTask;
+
+    /// <summary>Invoke completion only on the final enabled step.</summary>
+    public Task CompleteAsync() => OnCompleteClickAsync();
 
     private readonly List<OmniStep> _steps = new();
 
@@ -57,12 +92,13 @@ public partial class OmniStepper : IDisposable
     internal void Unregister(OmniStep step)
     {
         if (!_steps.Remove(step) || _disposed) return;
+        _skipped.Remove(step);
         _validation?.Cancel();
         StateHasChanged();
     }
 
     private StepStatus StatusOf(int idx) =>
-        idx < ActiveStep ? StepStatus.Done :
+        idx < ActiveStep ? (_skipped.Contains(_steps[idx]) ? StepStatus.Skipped : StepStatus.Done) :
         idx == ActiveStep ? StepStatus.Active : StepStatus.Pending;
 
     private int PreviousStep => FindEnabledStep(-1);
@@ -81,7 +117,7 @@ public partial class OmniStepper : IDisposable
         index >= 0 && index < _steps.Count && index != ActiveStep && !_steps[index].Disabled &&
         (!Linear || index < ActiveStep || index == NextStep);
 
-    private async Task GoToAsync(int index)
+    private async Task GoToAsync(int index, bool skip = false)
     {
         if (_disposed || Busy || !CanNavigate(index)) return;
 
@@ -89,18 +125,27 @@ public partial class OmniStepper : IDisposable
         var source = ActiveStepInstance;
         var target = _steps[index];
         Busy = true;
+        if (Actions is not null) StateHasChanged();
         try
         {
             if (CanChangeAsync is not null && !await ValidateAsync(CanChangeAsync, from, index)) return;
             if (_disposed || ActiveStep != from || source != ActiveStepInstance ||
                 !CanNavigate(index) || _steps[index] != target) return;
 
+            if (skip && source is not { Optional: true, Disabled: false }) return;
+            if (source is not null && index > from)
+            {
+                if (skip) _skipped.Add(source);
+                else _skipped.Remove(source);
+            }
             ActiveStep = index;
             await ActiveStepChanged.InvokeAsync(index);
+            if (skip && !_disposed) await OnSkipped.InvokeAsync(from);
         }
         finally
         {
             Busy = false;
+            if (!_disposed) StateHasChanged();
         }
     }
 
@@ -122,10 +167,11 @@ public partial class OmniStepper : IDisposable
         }
     }
 
-    private async Task OnCompleteClickAsync(MouseEventArgs _)
+    private async Task OnCompleteClickAsync()
     {
-        if (_disposed || Busy || ActiveStepInstance is null || NextStep >= 0 || !OnComplete.HasDelegate) return;
+        if (_disposed || Busy || ActiveStepInstance is null or { Disabled: true } || NextStep >= 0 || !OnComplete.HasDelegate) return;
         Busy = true;
+        if (Actions is not null) StateHasChanged();
         try
         {
             await OnComplete.InvokeAsync();
@@ -133,6 +179,7 @@ public partial class OmniStepper : IDisposable
         finally
         {
             Busy = false;
+            if (!_disposed) StateHasChanged();
         }
     }
 

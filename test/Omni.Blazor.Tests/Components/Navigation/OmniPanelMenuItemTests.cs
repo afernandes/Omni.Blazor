@@ -189,4 +189,43 @@ public class OmniPanelMenuItemTests : TestContextBase
         nav.NavigateTo("/orders/420");
         Assert.False(cut.Instance.IsActiveSelf());
     }
+
+    [Fact]
+    public void Filter_DeepAccentInsensitiveMatch_RestoresClosedBranch()
+    {
+        var cut = Render<OmniPanelMenu>(p => p.Add(c => c.Filter, "CAFE")
+            .AddChildContent<OmniPanelMenuItem>(a => a.Add(c => c.Text, "Root")
+                .AddChildContent<OmniPanelMenuItem>(b => b.Add(c => c.Text, "Group")
+                    .AddChildContent<OmniPanelMenuItem>(c => c.Add(x => x.Text, "Café"))
+                    .AddChildContent<OmniPanelMenuItem>(c => c.Add(x => x.Text, "Tea")))));
+        Assert.Equal(2, cut.FindAll("[aria-expanded=true]").Count);
+        Assert.Contains("Tea", cut.Find(".omni-panel-menu-item-wrap[hidden]").TextContent);
+        cut.Render(p => p.Add(c => c.Filter, ""));
+        Assert.Empty(cut.FindAll(".omni-panel-menu-children"));
+    }
+
+    [Fact]
+    public void AutoExpandActivePath_InitiallyClosed_RevealsNewRoute()
+    {
+        var cut = Render<OmniPanelMenu>(p => p.Add(c => c.AutoExpandActivePath, true)
+            .AddChildContent<OmniPanelMenuItem>(a => a.Add(c => c.Text, "Root")
+                .AddChildContent<OmniPanelMenuItem>(b => b.Add(c => c.Text, "Orders").Add(c => c.Path, "/orders"))));
+        Assert.Single(cut.FindAll(".omni-panel-menu-children[hidden]"));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/orders/42");
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[aria-expanded=true]")));
+        cut.Find("button").Click();
+        Assert.Single(cut.FindAll("[aria-expanded=false]"));
+    }
+
+    [Fact]
+    public async Task Toggle_LateStorageRead_PreservesManualExpansion()
+    {
+        var read = JSInterop.Setup<string>("omniBlazor.storageGet", "omni.menu.orders");
+        var cut = Render<OmniPanelMenuItem>(p => p.Add(c => c.Text, "Orders")
+            .Add(c => c.ExpansionKey, "orders").AddChildContent("Content"));
+        cut.Find("button").Click();
+        await cut.InvokeAsync(() => read.SetResult("0"));
+        Assert.Equal("true", cut.Find("button").GetAttribute("aria-expanded"));
+        JSInterop.VerifyInvoke("omniBlazor.storageSet");
+    }
 }

@@ -3091,14 +3091,19 @@ Parameters:
 - `Breakpoint`: Breakpoint {Xs | Sm | Md | Lg | Xl | Xxl} = Md — Breakpoint a partir do qual o Responsive vira overlay. Default Md (~1024px).
 - `Collapsed`: bool — Força modo collapsed (icon-only) independente da variante. Útil para Mini estático.
 - `ExpandOnHover`: bool = false — Quando true, o drawer Mini expande on-hover (ficando full-width) e retorna ao icon-only quando o mouse sai. Útil para combinar densidade visual com acesso rápido aos labels. Default false.
+- `MaxWidthPx`: int = 520 — Maximum resize width in CSS pixels.
+- `MinWidthPx`: int = 180 — Minimum resize width in CSS pixels.
 - `MiniWidth`: string — Largura quando em modo Mini (icon-only). Default usa --omni-drawer-w-mini (72px).
 - `Open`: bool = true — Estado aberto/fechado. Two-way binding com @bind-Open. Persistent: ignora (sempre visível); demais variantes: alterna visibilidade.
 - `Persist`: bool = false — Quando true, persiste o estado Open em localStorage (chave omni.drawer.{Id} ou PersistKey). Sobrevive a F5 e navegação. Default false. Padrão shadcn/ui.
 - `PersistKey`: string — Chave custom para persistência. Útil quando há múltiplos drawers e o Id auto-gerado mudaria entre sessões. Default null — usa o Id.
+- `Resizable`: bool = false — Enable desktop resizing with pointer, arrows, Home and End.
 - `Variant`: DrawerVariant {Persistent | Mini | Temporary | Responsive} = Responsive — Variante de comportamento. Default Responsive.
 - `Width`: string — Largura quando aberto. Default usa CSS var --omni-drawer-w (232px).
+- `WidthPersistKey`: string — Optional stable storage key for desktop width, independent of open state.
 Events:
 - `OpenChanged`: EventCallback<bool> — Notifica mudança do estado Open.
+- `WidthChanged`: EventCallback<string> — Committed desktop width in CSS pixels, suitable for binding Width.
 Slots:
 - `Footer`: RenderFragment — Slot opcional renderizado no rodapé do drawer — após o ChildContent. Útil para card de plano/upgrade, link de logout, versão do app. Padrão Slack/Discord/shadcn.
 - `Header`: RenderFragment — Slot opcional renderizado no topo do drawer — antes do ChildContent. Útil para logo do app, info do usuário, busca rápida. Inspirado em MudDrawerHeader.
@@ -3483,6 +3488,8 @@ Vertical navigation list (`<nav>`).
 _base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniPanelMenu.razor · role: component · showcase: /showcase/panel-menu_
 
 Parameters:
+- `AutoExpandActivePath`: bool = false — Discover active links even inside initially closed inline branches.
+- `Filter`: string — Filter nested labels without changing manual expansion. Empty shows all items.
 - `SectionLabel`: string — Optional section label rendered above the menu (e.g. "WORKSPACE").
 
 ### OmniPanelMenuItem
@@ -3495,6 +3502,7 @@ Parameters:
 - `CountText`: string — String count pill (e.g. "!", "74%", "NEW") — alternative to Count.
 - `Disabled`: bool = false — Disables the item.
 - `Expanded`: bool = false — Inline-accordion state for items with children (expanded sidebar mode).
+- `ExpansionKey`: string — Optional unique local storage key for manual inline expansion.
 - `Icon`: string — Optional icon name.
 - `Match`: NavLinkMatch {Prefix | All} = Prefix — Match mode for the active-route highlight.
 - `Path`: string — Navigation URL (leaf items only).
@@ -3531,6 +3539,7 @@ _base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Componen
 Parameters:
 - `Description`: string — Optional secondary line shown under the title in the header.
 - `Disabled`: bool = false — When true, the step's bubble/dot cannot be clicked. Default false.
+- `Error`: string — Validation message associated with this step in the header and active panel.
 - `Icon`: string — Optional icon name shown in the step bubble (replaces the number when the step isn't done).
 - `Optional`: bool = false — When true, appends an "(opcional)" marker after the title. Default false.
 - `Title`: string *required* =  — Step title shown in the header label. Required.
@@ -3548,16 +3557,22 @@ Parameters:
 - `Linear`: bool = true — When true, steps must be completed in order: you cannot jump forward past the next step or click a pending step. Default true.
 - `NextText`: string — Label of the "next step" button. Default "Próximo".
 - `PrevText`: string — Label of the "previous step" button. Default "Voltar".
+- `SkipText`: string — Label enabling the skip action for a non-final optional step.
 Events:
 - `ActiveStepChanged`: EventCallback<int> — Raised when the active step changes, carrying the new zero-based index.
 - `OnComplete`: EventCallback — Raised when the complete button on the last step is clicked.
+- `OnSkipped`: EventCallback<int> — Reports the index of a successfully skipped step after navigation.
+Slots:
+- `Actions`: RenderFragment<OmniStepper> (context: OmniStepper) — Custom footer with access to guarded navigation actions and current availability.
 
 ### OmniTabItem
 A single tab inside an OmniTabs; renders no markup itself and registers with the parent, which draws the tab button and shows its body when active.
 _base: OmniComponent · accepts ChildContent · source: src/Omni.Blazor/Components/Navigation/OmniTabItem.razor · role: component · showcase: /showcase/tabs_
 
 Parameters:
+- `Closable`: bool = false — Allow closing this tab via the close control or Delete.
 - `Icon`: string — Optional icon name shown before the title on the tab button.
+- `Pinned`: bool = false — Keep this tab at the start and prevent closing and dragging.
 - `Title`: string *required* =  — Tab label shown on the tab button. Required.
 Slots:
 - `ChildContent`: RenderFragment — The tab's panel content, rendered while active or when the parent enables KeepAlive.
@@ -3568,9 +3583,13 @@ _base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Bla
 
 Parameters:
 - `ActiveIndex`: int = -1 — Zero-based index of the active tab. Two-way bindable via @bind-ActiveIndex. Default -1 — uncontrolled: the first registered tab becomes active, unchanged from before this parameter existed.
+- `CanCloseAsync`: Func<OmniTabItem, CancellationToken, Task<bool>> — Asynchronous close guard. Return false to retain the tab and its state.
 - `KeepAlive`: bool = false — Keep all tab panels mounted, including inactive ones, to preserve child state. Defaults to false.
+- `Reorderable`: bool = false — Allow moving unpinned tabs by drag or Ctrl+Shift+Left/Right.
 Events:
 - `ActiveIndexChanged`: EventCallback<int> — Raised when the active tab changes (click or a controlled ActiveIndex update), carrying the new zero-based index.
+- `OnClosed`: EventCallback<OmniTabItem> — Raised after removal. Remove the corresponding keyed declaration from dynamic collections.
+- `OnReordered`: EventCallback<ValueTuple<int, int>> — Reports the original and final display indexes after a move.
 
 ## Overlay
 

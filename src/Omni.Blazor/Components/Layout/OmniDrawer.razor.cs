@@ -66,6 +66,32 @@ public partial class OmniDrawer
     /// usa o <see cref="OmniComponent.Id"/>.</summary>
     [Parameter] public string? PersistKey { get; set; }
 
+    /// <summary>Enable desktop resizing with pointer, arrows, Home and End.</summary>
+    [Parameter] public bool Resizable { get; set; }
+
+    /// <summary>Minimum resize width in CSS pixels.</summary>
+    [Parameter] public int MinWidthPx { get; set; } = 180;
+
+    /// <summary>Maximum resize width in CSS pixels.</summary>
+    [Parameter] public int MaxWidthPx { get; set; } = 520;
+
+    /// <summary>Optional stable storage key for desktop width, independent of open state.</summary>
+    [Parameter] public string? WidthPersistKey { get; set; }
+
+    /// <summary>Committed desktop width in CSS pixels, suitable for binding Width.</summary>
+    [Parameter] public EventCallback<string> WidthChanged { get; set; }
+
+    private bool CanResize => Resizable && IsOpen && !IsCollapsed && !IsOverlayMode;
+    private int Minimum => Math.Max(1, MinWidthPx);
+    private int Maximum => Math.Max(Minimum, MaxWidthPx);
+    private string? WidthKey => Resizable && !string.IsNullOrWhiteSpace(WidthPersistKey)
+        ? $"omni.drawer.width.{WidthPersistKey}" : null;
+    private ElementReference _aside;
+    private ElementReference _grip;
+    private bool _gripAttached;
+    private int? _pixels;
+    private string? _widthKey;
+    private int _widthRevision;
     private bool _jsRegistered;
     private bool _registeredLayout;
     private bool _isMobileViewport;          // abaixo do Breakpoint, p/ Responsive
@@ -117,7 +143,8 @@ public partial class OmniDrawer
         get
         {
             var parts = new List<string>(3);
-            if (!string.IsNullOrWhiteSpace(Width)) parts.Add($"--omni-drawer-w: {Width}");
+            var width = CanResize && _pixels.HasValue ? $"{Math.Clamp(_pixels.Value, Minimum, Maximum)}px" : Width;
+            if (!string.IsNullOrWhiteSpace(width)) parts.Add($"--omni-drawer-w: {width}");
             if (!string.IsNullOrWhiteSpace(MiniWidth)) parts.Add($"--omni-drawer-w-mini: {MiniWidth}");
             if (!string.IsNullOrWhiteSpace(Style)) parts.Add(Style!);
             return string.Join("; ", parts);
@@ -126,6 +153,14 @@ public partial class OmniDrawer
 
     protected override void OnInitialized()
     {
+        RegisterParameter<string?>(nameof(Width))
+            .WithParameter(() => Width)
+            .WithChangeHandler(_ =>
+            {
+                _pixels = null;
+                _widthRevision++;
+            })
+            .Attach();
         // Auto-registra no Layout para que DrawerToggle em outros slots
         // (AppBar) consiga encontrar este drawer via cascade do layout.
         if (Layout is not null && !_registeredLayout)
@@ -184,8 +219,64 @@ public partial class OmniDrawer
         if (!_disposed) StateHasChanged();
     }
 
+    private async Task SyncWidthAsync()
+    {
+        if (!CanResize && _gripAttached)
+        {
+            _gripAttached = false;
+            await NavigationJS.InvokeVoidAsync("detachDrawerGrip", _aside);
+        }
+        if (_widthKey != WidthKey)
+        {
+            await RestoreWidthAsync();
+            if (_disposed) return;
+        }
+        if (CanResize && !_gripAttached)
+        {
+            _gripAttached = true;
+            _selfRef ??= DotNetObjectReference.Create(this);
+            await NavigationJS.InvokeVoidAsync("attachDrawerGrip", _grip, _selfRef);
+        }
+    }
+
+    private async Task RestoreWidthAsync()
+    {
+        _widthKey = WidthKey;
+        var revision = ++_widthRevision;
+        _pixels = null;
+        if (_widthKey is not null)
+        {
+            try
+            {
+                var saved = await CoreJS.InvokeAsync<string?>("storageGet", _widthKey);
+                if (_disposed || revision != _widthRevision || _widthKey != WidthKey) return;
+                if (int.TryParse(saved, out var width)) _pixels = Math.Clamp(width, Minimum, Maximum);
+            }
+            catch (JSException) { }
+        }
+        if (!_disposed) StateHasChanged();
+    }
+
+    /// <summary>Commit one desktop resize gesture. Pointer previews remain local to the browser.</summary>
+    [JSInvokable]
+    public async Task ResizeWidthAsync(int width)
+    {
+        if (_disposed || !CanResize) return;
+        var pixels = Math.Clamp(width, Minimum, Maximum);
+        var revision = ++_widthRevision;
+        _pixels = pixels;
+        StateHasChanged();
+        if (WidthKey is string key)
+        {
+            try { await CoreJS.InvokeVoidAsync("storageSet", key, pixels.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+            catch (JSException) { }
+        }
+        if (!_disposed && revision == _widthRevision) await WidthChanged.InvokeAsync($"{pixels}px");
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!_disposed && (Resizable || _gripAttached || _widthKey is not null)) await SyncWidthAsync();
         if (_disposed) return;
         if (firstRender && !_jsRegistered)
         {
@@ -317,6 +408,12 @@ public partial class OmniDrawer
     {
         if (_disposed) return;
         _disposed = true;
+        if (_gripAttached)
+        {
+            try { await NavigationJS.InvokeVoidAsync("detachDrawerGrip", _aside); }
+            catch (JSException) { }
+            catch (ObjectDisposedException) { }
+        }
         if (_navHooked)
         {
             Nav.LocationChanged -= OnLocationChanged;
