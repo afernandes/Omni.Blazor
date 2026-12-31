@@ -1,0 +1,718 @@
+{
+  "OV30": {
+    "tooltip": {
+      "growing_events": [],
+      "samples": [
+        {
+          "cycle": 0,
+          "tracked": 0,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1301216
+        },
+        {
+          "cycle": 500,
+          "tracked": 500,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1385960
+        },
+        {
+          "cycle": 1000,
+          "tracked": 1000,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1400812
+        }
+      ],
+      "delta": {
+        "nodes": 0,
+        "jsEventListeners": 0,
+        "js_bytes": 99596
+      },
+      "growing": false
+    },
+    "popover": {
+      "growing_events": [],
+      "samples": [
+        {
+          "cycle": 0,
+          "tracked": 0,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1341916
+        },
+        {
+          "cycle": 500,
+          "tracked": 500,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1406060
+        },
+        {
+          "cycle": 1000,
+          "tracked": 1000,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1427400
+        }
+      ],
+      "delta": {
+        "nodes": 0,
+        "jsEventListeners": 0,
+        "js_bytes": 85484
+      },
+      "growing": false
+    },
+    "submenu": {
+      "growing_events": [],
+      "samples": [
+        {
+          "cycle": 0,
+          "tracked": 0,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1438372
+        },
+        {
+          "cycle": 500,
+          "tracked": 500,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1472412
+        },
+        {
+          "cycle": 1000,
+          "tracked": 1000,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1488488
+        }
+      ],
+      "delta": {
+        "nodes": 0,
+        "jsEventListeners": 0,
+        "js_bytes": 50116
+      },
+      "growing": false
+    },
+    "nested_menu": {
+      "growing_events": [],
+      "samples": [
+        {
+          "cycle": 0,
+          "tracked": 0,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1380248
+        },
+        {
+          "cycle": 500,
+          "tracked": 500,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1438328
+        },
+        {
+          "cycle": 1000,
+          "tracked": 1000,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1451888
+        }
+      ],
+      "delta": {
+        "nodes": 0,
+        "jsEventListeners": 0,
+        "js_bytes": 71640
+      },
+      "growing": false
+    }
+  },
+  "OV36": {
+    "tooltip": {
+      "growing_events": [],
+      "samples": [
+        {
+          "cycle": 0,
+          "tracked": 0,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1405092
+        },
+        {
+          "cycle": 500,
+          "tracked": 500,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1506984
+        },
+        {
+          "cycle": 1000,
+          "tracked": 1000,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1521944
+        }
+      ],
+      "delta": {
+        "nodes": 0,
+        "jsEventListeners": 0,
+        "js_bytes": 116852
+      },
+      "growing": false
+    },
+    "popover": {
+      "growing_events": [],
+      "samples": [
+        {
+          "cycle": 0,
+          "tracked": 0,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1346420
+        },
+        {
+          "cycle": 500,
+          "tracked": 500,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1412188
+        },
+        {
+          "cycle": 1000,
+          "tracked": 1000,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1433540
+        }
+      ],
+      "delta": {
+        "nodes": 0,
+        "jsEventListeners": 0,
+        "js_bytes": 87120
+      },
+      "growing": false
+    },
+    "submenu": {
+      "growing_events": [],
+      "samples": [
+        {
+          "cycle": 0,
+          "tracked": 0,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1448152
+        },
+        {
+          "cycle": 500,
+          "tracked": 500,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1483108
+        },
+        {
+          "cycle": 1000,
+          "tracked": 1000,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1499328
+        }
+      ],
+      "delta": {
+        "nodes": 0,
+        "jsEventListeners": 0,
+        "js_bytes": 51176
+      },
+      "growing": false
+    },
+    "nested_menu": {
+      "growing_events": [],
+      "samples": [
+        {
+          "cycle": 0,
+          "tracked": 0,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1386228
+        },
+        {
+          "cycle": 500,
+          "tracked": 500,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1442764
+        },
+        {
+          "cycle": 1000,
+          "tracked": 1000,
+          "alive": 0,
+          "documents": 1,
+          "nodes": 17,
+          "jsEventListeners": 20,
+          "listeners": {
+            "document.click": 1,
+            "document.keydown": 4,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 1456288
+        }
+      ],
+      "delta": {
+        "nodes": 0,
+        "jsEventListeners": 0,
+        "js_bytes": 70060
+      },
+      "growing": false
+    }
+  }
+}
