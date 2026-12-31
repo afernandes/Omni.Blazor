@@ -68,4 +68,17 @@ public class OmniNotificationHostTests : TestContextBase
         Assert.Equal("alert", cut.Find(".omni-toast").GetAttribute("role"));
         Assert.Contains("omni-toast-error", cut.Find(".omni-toast").ClassName);
     }
+
+    [Fact]
+    public async Task Position_ChangedWithVisibleNotifications_RepositionsOnce()
+    {
+        var service = Services.GetRequiredService<NotificationService>();
+        service.Info("Saved", duration: 0);
+        var cut = Render<OmniNotificationHost>();
+        var count = cut.RenderCount;
+        await cut.InvokeAsync(() => service.Position = NotificationPosition.BottomLeft);
+        await cut.InvokeAsync(() => service.Position = NotificationPosition.BottomLeft);
+        Assert.Single(cut.FindAll(".omni-toast-host-bot-left"));
+        Assert.Equal(count + 1, cut.RenderCount);
+    }
 }

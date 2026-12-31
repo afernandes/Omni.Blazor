@@ -234,4 +234,21 @@ public class NotificationServiceTests : TestContextBase
         Assert.Empty(svc.Messages);
         Assert.Throws<ObjectDisposedException>(() => svc.Notify(Msg()));
     }
+
+    [Fact]
+    public void Messages_ConcurrentBurst_PreservesPreviousSnapshotAndAllOccurrences()
+    {
+        using var service = new NotificationService();
+        var shared = new NotificationMessage { Duration = 0 };
+        service.Notify(shared);
+        var first = service.Messages;
+        Parallel.For(0, 200, _ => service.Notify(shared));
+        var current = service.Messages;
+        Assert.Same(current, service.Messages);
+        service.Clear();
+        Assert.Single(first);
+        Assert.Equal(201, current.Count);
+        Assert.All(current, item => Assert.Same(shared, item));
+        Assert.Empty(service.Messages);
+    }
 }

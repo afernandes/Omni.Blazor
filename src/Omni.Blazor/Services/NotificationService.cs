@@ -11,10 +11,17 @@ public class NotificationService : IDisposable
 {
     private readonly object _sync = new();
     private readonly List<NotificationEntry> _entries = [];
-    private NotificationEntry[] _visible = [];
-    internal IReadOnlyList<NotificationEntry> Entries => Volatile.Read(ref _visible);
+    private NotificationEntry[]? _visible;
+    internal IReadOnlyList<NotificationEntry> Entries
+    {
+        get
+        {
+            lock (_sync) return _visible ??= [.. _entries];
+        }
+    }
+
     private readonly ILogger<NotificationService>? _logger;
-    private NotificationMessage[] _snapshot = [];
+    private NotificationMessage[]? _snapshot;
     private int _position = (int)NotificationPosition.TopRight;
     private int _disposeState;
 
@@ -36,7 +43,13 @@ public class NotificationService : IDisposable
     /// <summary>
     /// Gets a stable snapshot of the active notifications.
     /// </summary>
-    public IReadOnlyList<NotificationMessage> Messages => Volatile.Read(ref _snapshot);
+    public IReadOnlyList<NotificationMessage> Messages
+    {
+        get
+        {
+            lock (_sync) return _snapshot ??= _entries.Select(entry => entry.Message).ToArray();
+        }
+    }
 
     /// <summary>
     /// Gets or sets where notifications are rendered.
@@ -44,7 +57,16 @@ public class NotificationService : IDisposable
     public NotificationPosition Position
     {
         get => (NotificationPosition)Volatile.Read(ref _position);
-        set => Volatile.Write(ref _position, (int)value);
+        set
+        {
+            if (Interlocked.Exchange(ref _position, (int)value) == (int)value) return;
+            lock (_sync)
+            {
+                if (_entries.Count == 0) return;
+            }
+
+            OnChange?.Invoke();
+        }
     }
 
     /// <summary>
@@ -69,7 +91,7 @@ public class NotificationService : IDisposable
             ThrowIfDisposed();
             entry = new NotificationEntry(message, duration);
             _entries.Add(entry);
-            PublishSnapshot();
+            InvalidateSnapshots();
         }
 
         if (entry.Expiration is { } expiration)
@@ -137,7 +159,7 @@ public class NotificationService : IDisposable
             ThrowIfDisposed();
             occurrence ??= _entries.Find(entry => ReferenceEquals(entry.Message, message));
             if (occurrence is null || !_entries.Remove(occurrence)) return;
-            PublishSnapshot();
+            InvalidateSnapshots();
         }
 
         CancelSafely(occurrence.Expiration);
@@ -161,7 +183,7 @@ public class NotificationService : IDisposable
         {
             ThrowIfDisposed();
             expirationSources = DrainExpirations();
-            PublishSnapshot();
+            InvalidateSnapshots();
         }
 
         Cancel(expirationSources);
@@ -180,7 +202,7 @@ public class NotificationService : IDisposable
         lock (_sync)
         {
             expirationSources = DrainExpirations();
-            PublishSnapshot();
+            InvalidateSnapshots();
             OnChange = null;
         }
 
@@ -203,7 +225,7 @@ public class NotificationService : IDisposable
             {
                 if (_disposeState == 0 && _entries.Remove(entry))
                 {
-                    PublishSnapshot();
+                    InvalidateSnapshots();
                     removed = true;
                 }
             }
@@ -262,10 +284,11 @@ public class NotificationService : IDisposable
         }
     }
 
-    private void PublishSnapshot()
+    private void InvalidateSnapshots()
     {
-        Volatile.Write(ref _visible, [.. _entries]);
-        Volatile.Write(ref _snapshot, _entries.Select(entry => entry.Message).ToArray());
+        // Materialize each view only when requested. Published arrays remain stable.
+        _visible = null;
+        _snapshot = null;
     }
 
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposeState != 0, this);
