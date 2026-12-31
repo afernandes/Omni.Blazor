@@ -93,6 +93,15 @@ public class OmniTexts
     /// <summary>Close (dialogs, alerts, banners). Default "Fechar".</summary>
     private string _valueForClose = "Fechar";
     public string Close { get => Resolve(nameof(Close), _valueForClose); set => _valueForClose = value; }
+    /// <summary>Move dialog with arrow keys or drag.</summary>
+    private string _valueForMoveDialog = "Mover janela com as setas ou arrastar";
+    public string MoveDialog { get => Resolve(nameof(MoveDialog), _valueForMoveDialog); set => _valueForMoveDialog = value; }
+    /// <summary>Resize dialog with arrow keys or drag.</summary>
+    private string _valueForResizeDialog = "Redimensionar janela com as setas ou arrastar";
+    public string ResizeDialog { get => Resolve(nameof(ResizeDialog), _valueForResizeDialog); set => _valueForResizeDialog = value; }
+    /// <summary>Maximize dialog.</summary>
+    private string _valueForMaximizeDialog = "Maximizar janela";
+    public string MaximizeDialog { get => Resolve(nameof(MaximizeDialog), _valueForMaximizeDialog); set => _valueForMaximizeDialog = value; }
     /// <summary>Clear an input or a filter. Default "Limpar".</summary>
     private string _valueForClear = "Limpar";
     public string Clear { get => Resolve(nameof(Clear), _valueForClear); set => _valueForClear = value; }
@@ -1641,6 +1650,9 @@ public class OmniTexts
     public static OmniTexts English() => new(CultureInfo.GetCultureInfo("en"))
     {
         Close = "Close",
+        MaximizeDialog = "Maximize dialog",
+        ResizeDialog = "Resize dialog with arrow keys or drag",
+        MoveDialog = "Move dialog with arrow keys or drag",
         Clear = "Clear",
         ClearAll = "Clear all",
         Cancel = "Cancel",

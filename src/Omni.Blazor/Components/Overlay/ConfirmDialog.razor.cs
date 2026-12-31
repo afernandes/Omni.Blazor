@@ -14,6 +14,6 @@ public partial class ConfirmDialog
     /// <summary>Opções da confirmação (textos dos botões OK/Cancelar, ícone). Default <c>new ConfirmOptions()</c>.</summary>
     [Parameter] public ConfirmOptions Options { get; set; } = new();
 
-    private void OnOk(MouseEventArgs _) => Dialog.ClosePrompt(Owner, true);
-    private void OnCancel(MouseEventArgs _) => Dialog.ClosePrompt(Owner, false);
+    private Task OnOk(MouseEventArgs _) => Dialog.RequestCloseAsync(Owner, true);
+    private Task OnCancel(MouseEventArgs _) => Dialog.RequestCloseAsync(Owner, false);
 }

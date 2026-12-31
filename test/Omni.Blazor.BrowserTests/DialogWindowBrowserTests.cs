@@ -1,0 +1,168 @@
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace Omni.Blazor.BrowserTests;
+
+[Collection(BrowserCollection.Name)]
+public sealed class DialogWindowBrowserTests(BrowserFixture fixture)
+{
+    [Fact]
+    public async Task Move_WindowOV15_DragsResizesAndRestoresBounds()
+    {
+        await using var context = await fixture.CreateContextAsync(width: 1100, height: 900);
+        var page = await OpenAsync(context);
+        var modal = page.Locator(".omni-dialog");
+        var move = modal.Locator("[data-dialog-move]");
+        var size = modal.Locator("[data-dialog-resize]");
+        var toggle = modal.Locator("[data-dialog-maximize]");
+        await move.HoverAsync();
+        var original = (await modal.BoundingBoxAsync())!;
+        var grip = (await move.BoundingBoxAsync())!;
+        await page.Mouse.MoveAsync(grip.X + 8, grip.Y + 8);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(grip.X + 48, grip.Y + 8, new() { Steps = 4 });
+        await page.Mouse.UpAsync();
+        var moved = (await modal.BoundingBoxAsync())!;
+        Assert.InRange(moved.X - original.X, 38, 42);
+        await move.PressAsync("ArrowLeft");
+        await size.PressAsync("ArrowRight");
+        var adjusted = (await modal.BoundingBoxAsync())!;
+        Assert.InRange(moved.X - adjusted.X, 11, 13);
+        Assert.InRange(adjusted.Width - moved.Width, 11, 13);
+
+        await toggle.ClickAsync();
+        await Expect(toggle).ToHaveAttributeAsync("aria-pressed", "true");
+        Assert.InRange((await modal.BoundingBoxAsync())!.Width, 1075, 1101);
+        await toggle.PressAsync("Enter");
+        await Expect(toggle).ToHaveAttributeAsync("aria-pressed", "false");
+        var restored = (await modal.BoundingBoxAsync())!;
+        Assert.InRange(Math.Abs(restored.Width - adjusted.Width), 0, 1);
+        Assert.InRange(Math.Abs(restored.X - adjusted.X), 0, 1);
+        await page.Mouse.ClickAsync(2, 2);
+        await Expect(modal).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Resize_SoftwareKeyboardOV16_KeepsInputAndCloseWithinVisualViewport()
+    {
+        await using var context = await fixture.CreateContextAsync(hasTouch: true, width: 360, height: 740);
+        var page = await OpenAsync(context);
+        var modal = page.Locator(".omni-dialog");
+        await modal.Locator("[data-dialog-maximize]").TapAsync();
+        await Expect(modal).ToHaveAttributeAsync("data-window-maximized", "");
+        var input = modal.Locator("input:enabled:visible").Last;
+        await input.FocusAsync();
+        await page.SetViewportSizeAsync(320, 300);
+        await page.WaitForFunctionAsync("""
+            () => {
+                const box = document.querySelector('.omni-dialog').getBoundingClientRect();
+                const field = document.activeElement.getBoundingClientRect();
+                return document.activeElement.tagName === 'INPUT' && box.right <= 321 && box.bottom <= 301 &&
+                    field.top >= box.top && field.bottom <= box.bottom + 1;
+            }
+            """, null, new() { Timeout = 5000 });
+        await modal.Locator(".omni-dialog-close").TapAsync();
+        await Expect(modal).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Enter_HiddenActionsOV17_UsesOnlyAvailableDefaultsAndCancellation()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var hits = await page.EvaluateAsync<string[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const el = document.body.appendChild(document.createElement('div'));
+                el.innerHTML = '<button class="omni-autofocus" hidden>Hidden</button><input>' +
+                    '<button data-omni-default hidden>Invalid</button><button data-omni-default>OK</button>' +
+                    '<button data-omni-cancel aria-disabled="true">Invalid</button><button data-omni-cancel>Cancel</button>';
+                const hits = [];
+                el.addEventListener('click', event => hits.push(event.target.textContent));
+                invoke('setupOverlay', ['commands', el, null]);
+                try {
+                    for (const key of ['Enter', 'Escape'])
+                        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+                    return hits;
+                } finally {
+                    invoke('teardownOverlay', ['commands']);
+                    el.remove();
+                }
+            }
+            """);
+        Assert.Equal(new[] { "OK", "Cancel" }, hits);
+    }
+
+    [Fact]
+    public async Task Dispose_WindowOV18_AbortsViewportHandlersAndCancelsFrames()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var result = await page.EvaluateAsync<int[]>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const wrap = document.body.appendChild(document.createElement('div'));
+                wrap.className = 'omni-dialog-wrap';
+                wrap.innerHTML = '<div tabindex="-1"><div class="omni-dialog-head"><button data-dialog-maximize>Max</button></div></div>';
+                const modal = wrap.firstElementChild;
+                const button = modal.querySelector('button');
+                let opened = 0;
+                try {
+                    for (let n = 0; n < 100; n++) {
+                        invoke('setupOverlay', ['cycle', modal, false]);
+                        if (wrap.style.width) opened++;
+                        window.dispatchEvent(new Event('resize'));
+                        invoke('teardownOverlay', ['cycle']);
+                    }
+                    window.dispatchEvent(new Event('resize'));
+                    button.click();
+                    await new Promise(requestAnimationFrame);
+                    return [opened, wrap.style.width ? 1 : 0, modal.hasAttribute('data-window-maximized') ? 1 : 0];
+                } finally { wrap.remove(); }
+            }
+            """);
+        Assert.Equal(new[] { 100, 0, 0 }, result);
+    }
+
+    [Fact]
+    public async Task SetupOverlay_LateActivationOV17_PreservesEditingFocusAndSelection()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var preserved = await page.EvaluateAsync<bool>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const modal = document.body.appendChild(document.createElement('section'));
+                modal.innerHTML = '<input><input value="draft">';
+                const field = modal.lastElementChild;
+                field.focus();
+                field.setSelectionRange(1, 3);
+                try {
+                    invoke('setupOverlay', ['late-edit', modal, false]);
+                    return document.activeElement === field && field.selectionStart === 1 && field.selectionEnd === 3;
+                } finally {
+                    invoke('teardownOverlay', ['late-edit']);
+                    modal.remove();
+                }
+            }
+            """);
+        Assert.True(preserved);
+    }
+
+    private async Task<IPage> OpenAsync(IBrowserContext context)
+    {
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Modal com formulário", Exact = true }).ClickAsync();
+        await Expect(page.Locator(".omni-dialog")).ToBeVisibleAsync();
+        await page.WaitForFunctionAsync("() => !!document.querySelector('.omni-dialog-wrap')?.style.width");
+        return page;
+    }
+}

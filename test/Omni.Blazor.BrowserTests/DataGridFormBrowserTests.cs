@@ -95,7 +95,9 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture, ITestOutput
         ILocator collection = page.GetByTestId("data-grid-form-collection");
         await collection.GetByRole(AriaRole.Button, new() { Name = "Adicionar", Exact = true }).ClickAsync();
         ILocator editor = collection.GetByRole(AriaRole.Dialog, new() { Name = "Novo contato" });
-        await editor.GetByRole(AriaRole.Textbox, new() { Name = "Tipo" }).FillAsync("E-mail");
+        var type = editor.GetByRole(AriaRole.Textbox, new() { Name = "Tipo" });
+        await Assertions.Expect(type).ToBeFocusedAsync();
+        await type.FillAsync("E-mail");
         await editor.GetByRole(AriaRole.Textbox, new() { Name = "Contato" }).FillAsync("contato@exemplo.com");
         await editor.GetByRole(AriaRole.Button, new() { Name = "Salvar", Exact = true }).ClickAsync();
         await collection.Locator("tbody tr").Filter(

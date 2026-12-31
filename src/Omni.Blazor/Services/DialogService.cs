@@ -31,11 +31,23 @@ public class DialogService : IDisposable
         _openSideDialog = null;
     }
 
-    internal void ClosePrompt(DialogReference? owner, bool result)
+    // UI requests can overlap while a guard awaits confirmation. Explicit
+    // Close/CloseSide remain synchronous overrides for application code.
+    internal async Task RequestCloseAsync(DialogReference? owner, object? result = null)
     {
-        // Standalone prompts retain their existing behavior outside an OmniDialogHost.
-        if (owner is null || ReferenceEquals(owner, Topmost()))
-            Close(result);
+        owner ??= Topmost();
+        if (owner is null || owner.ClosePending || !ReferenceEquals(owner, Topmost())) return;
+
+        owner.ClosePending = true;
+        try
+        {
+            if (owner.Options.CanClose is { } guard && !await guard()) return;
+            if (ReferenceEquals(owner, Topmost())) Close(result);
+        }
+        finally
+        {
+            owner.ClosePending = false;
+        }
     }
 
     internal IReadOnlyList<DialogReference> OpenDialogs => _openDialogs;
@@ -101,6 +113,20 @@ public class DialogService : IDisposable
         return dialog.Tcs.Task;
     }
 
+    private static DialogOptions PromptOptions(string? title, DialogOptionsBase options) => new()
+    {
+        ShowTitle = options.ShowTitle && (!string.IsNullOrWhiteSpace(title) || options.TitleContent is not null),
+        ShowClose = options.ShowClose,
+        TitleContent = options.TitleContent,
+        Width = options.Width ?? "400px",
+        Height = options.Height,
+        Style = options.Style,
+        CssClass = options.CssClass,
+        CloseDialogOnOverlayClick = false,
+        CloseDialogOnEsc = options.CloseDialogOnEsc,
+        CanClose = options.CanClose
+    };
+
     public Task<bool?> Confirm(string message)
         => Confirm(message, _texts.Confirm);
 
@@ -122,12 +148,7 @@ public class DialogService : IDisposable
         // nome do tipo fazia a barra exibir "Omni.Blazor.Components.ConfirmDialog"
         // e descartava o título informado por quem chamou.
         var raw = await OpenAsync(title, typeof(Components.ConfirmDialog), pars,
-            new DialogOptions
-            {
-                ShowTitle = !string.IsNullOrEmpty(title),
-                CloseDialogOnOverlayClick = false,
-                Width = "400px"
-            });
+            PromptOptions(title, options));
         if (raw is bool b) return b;
         return null;
     }
@@ -151,12 +172,7 @@ public class DialogService : IDisposable
         };
         // Ver a nota em Confirm: o primeiro argumento é o título, não o nome do tipo.
         await OpenAsync(title, typeof(Components.AlertDialog), pars,
-            new DialogOptions
-            {
-                ShowTitle = !string.IsNullOrEmpty(title),
-                CloseDialogOnOverlayClick = false,
-                Width = "400px"
-            });
+            PromptOptions(title, options));
     }
 
     /// <summary>
@@ -227,6 +243,7 @@ internal class DialogReference
     public required DialogOptionsBase Options { get; set; }
     public required TaskCompletionSource<object?> Tcs { get; set; }
     public bool IsSide { get; set; }
+    internal bool ClosePending { get; set; }
 
     /// <summary>Monotonic open-order counter. Used by <c>Close()</c> to decide
     /// which dialog is "topmost" when both a main and a side dialog are open.</summary>

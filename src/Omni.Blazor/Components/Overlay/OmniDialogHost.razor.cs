@@ -196,22 +196,16 @@ public partial class OmniDialogHost
     {
         if (!_disposed && Dialog.Topmost() is { } current &&
             current.Id == id && current.Options.CloseDialogOnEsc)
-            Dialog.Close();
+            return Dialog.RequestCloseAsync(current);
 
         return Task.CompletedTask;
     }
 
-    private void CloseIfTopmost(DialogReference dialog)
-    {
-        if (!_disposed && ReferenceEquals(dialog, Dialog.Topmost()))
-            Dialog.Close();
-    }
+    private Task CloseIfTopmost(DialogReference dialog) =>
+        _disposed ? Task.CompletedTask : Dialog.RequestCloseAsync(dialog);
 
-    private void OverlayClick(DialogReference dialog)
-    {
-        if (dialog.Options.CloseDialogOnOverlayClick)
-            CloseIfTopmost(dialog);
-    }
+    private Task OverlayClick(DialogReference dialog) =>
+        dialog.Options.CloseDialogOnOverlayClick ? CloseIfTopmost(dialog) : Task.CompletedTask;
 
     private string DialogCss(DialogReference d) => "omni-dialog " + (d.Options.CssClass ?? "");
     private string DialogStyle(DialogReference d)

@@ -218,4 +218,143 @@ public class OmniDialogHostTests : TestContextBase
         Assert.NotNull(cut.Find(".omni-dialog-host"));
         Assert.NotNull(cut.Find(".omni-dialog"));
     }
+
+    [Fact]
+    public async Task OpenSideAsync_CustomLayoutOV13_AppliesSizeStyleAndMask()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var result = service.OpenSideAsync<OmniMenuSeparator>("Side", options: new()
+        {
+            Width = "315px",
+            Height = "80vh",
+            Style = "padding:4px",
+            ShowMask = false
+        });
+        var host = Render<OmniDialogHost>();
+
+        Assert.Equal("width:315px;height:80vh;padding:4px", host.Find(".omni-side-dialog").GetAttribute("style"));
+        Assert.Empty(host.FindAll(".omni-dialog-overlay"));
+        service.CloseSide(42);
+        Assert.Equal(42, await result);
+    }
+
+    [Fact]
+    public async Task Confirm_CustomOptionsOV13_PreservesSettingsAndResult()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var result = service.Confirm("Continue?", new ConfirmOptions
+        {
+            Width = "340px",
+            ShowClose = false,
+            CloseDialogOnEsc = false,
+            CssClass = "custom-prompt"
+        });
+        var host = Render<OmniDialogHost>();
+
+        Assert.Equal("width:340px", host.Find(".custom-prompt").GetAttribute("style"));
+        Assert.Empty(host.FindAll(".omni-dialog-close"));
+        await host.InvokeAsync(host.Instance.OnEscape);
+        Assert.False(result.IsCompleted);
+        host.Find("[data-omni-default]").Click();
+        Assert.True(await result);
+    }
+
+    [Fact]
+    public async Task Close_PendingGuardOV14_IgnoresRepeatedEscapeAndStaleCompletion()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int attempts = 0;
+        var first = service.OpenSideAsync<OmniMenuSeparator>("First", options: new()
+        {
+            CanClose = () =>
+            {
+                attempts++;
+                return gate.Task;
+            }
+        });
+        var host = Render<OmniDialogHost>();
+        var closing = host.InvokeAsync(host.Instance.OnEscape);
+        await host.InvokeAsync(host.Instance.OnEscape);
+        var next = service.OpenSideAsync<OmniMenuSeparator>("Next");
+        gate.SetResult(true);
+        await closing;
+
+        Assert.Equal(1, attempts);
+        Assert.Null(await first);
+        Assert.False(next.IsCompleted);
+        service.CloseSide("next");
+        Assert.Equal("next", await next);
+    }
+
+    [Fact]
+    public async Task Confirm_VetoOV14_RetriesWithoutLosingResult()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        int calls = 0;
+        var result = service.Confirm("Continue?", new ConfirmOptions { CanClose = () => Task.FromResult(++calls > 1) });
+        var host = Render<OmniDialogHost>();
+        host.Find("[data-omni-cancel]").Click();
+        Assert.False(result.IsCompleted);
+        host.Find("[data-omni-default]").Click();
+        Assert.True(await result);
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task Close_FailedGuardOV14_AllowsRetryAndIgnoresNestedOwner()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int attempts = 0;
+        var result = service.OpenAsync<OmniMenuSeparator>("Parent", options: new()
+        {
+            CanClose = () => ++attempts == 1 ? Task.FromException<bool>(new InvalidOperationException()) : gate.Task
+        });
+        var owner = service.Topmost();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.RequestCloseAsync(owner));
+        var pending = service.RequestCloseAsync(owner);
+        var child = service.Confirm("Continue?");
+        gate.SetResult(true);
+        await pending;
+        Assert.False(result.IsCompleted);
+        Assert.False(child.IsCompleted);
+        service.Close(false);
+        Assert.False(await child);
+        await service.RequestCloseAsync(owner, 123);
+        Assert.Equal(123, await result);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 3)]
+    public async Task Open_WindowToolsOV15_AreOptIn(bool enabled, int count)
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var result = service.OpenAsync<OmniMenuSeparator>("Window", options: new()
+        {
+            Draggable = enabled,
+            Resizable = enabled,
+            Maximizable = enabled
+        });
+        var host = Render<OmniDialogHost>();
+        var tools = host.FindAll(".omni-dialog-tool");
+        Assert.Equal(count, tools.Count);
+        Assert.All(tools, tool => Assert.False(string.IsNullOrWhiteSpace(tool.GetAttribute("aria-label"))));
+        service.Close();
+        await result;
+    }
+
+    [Fact]
+    public async Task Open_UntitledOV17_ProvidesAccessibleFallbackAndFocusTarget()
+    {
+        var service = Services.GetRequiredService<DialogService>();
+        var result = service.Alert("Information", title: null);
+        var host = Render<OmniDialogHost>();
+        var modal = host.Find("[role=dialog]");
+        Assert.False(string.IsNullOrWhiteSpace(modal.GetAttribute("aria-label")));
+        Assert.Equal("-1", modal.GetAttribute("tabindex"));
+        service.Close();
+        await result;
+    }
 }

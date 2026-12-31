@@ -5,6 +5,12 @@ public static class OmniTranslationKeys
 {
     /// <summary>Translation key for <see cref="OmniTexts.Close"/>.</summary>
     public const string Close = nameof(OmniTexts.Close);
+    /// <summary>Translation key for <see cref="OmniTexts.MoveDialog"/>.</summary>
+    public const string MoveDialog = nameof(OmniTexts.MoveDialog);
+    /// <summary>Translation key for <see cref="OmniTexts.ResizeDialog"/>.</summary>
+    public const string ResizeDialog = nameof(OmniTexts.ResizeDialog);
+    /// <summary>Translation key for <see cref="OmniTexts.MaximizeDialog"/>.</summary>
+    public const string MaximizeDialog = nameof(OmniTexts.MaximizeDialog);
     /// <summary>Translation key for <see cref="OmniTexts.Clear"/>.</summary>
     public const string Clear = nameof(OmniTexts.Clear);
     /// <summary>Translation key for <see cref="OmniTexts.ClearAll"/>.</summary>
@@ -1124,6 +1130,9 @@ public static class OmniTranslationKeys
     public static IReadOnlyList<string> All { get; } = Array.AsReadOnly<string>
     ([
         Close,
+        MoveDialog,
+        ResizeDialog,
+        MaximizeDialog,
         Clear,
         ClearAll,
         Cancel,
@@ -1687,6 +1696,9 @@ public static class OmniTranslationKeys
     public static IReadOnlyList<string> AllCatalogKeys { get; } = Array.AsReadOnly<string>
     ([
         "Close",
+        "MoveDialog",
+        "ResizeDialog",
+        "MaximizeDialog",
         "Clear",
         "ClearAll",
         "Cancel",
