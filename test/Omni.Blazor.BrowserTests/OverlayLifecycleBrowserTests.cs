@@ -352,6 +352,227 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             }
             """);
 
+    [Fact]
+    public Task Escape_AnchoredHintOV37_DismissesHintBeforeOwner() =>
+        VerifyAsync("""
+            invoke('registerClickOutside', ['owner', '#owner', dotnet, 'outside']);
+            invoke('registerEsc', ['owner', dotnet, 'owner']);
+            const tip = host.appendChild(document.createElement('div'));
+            tip.setAttribute('popover', 'manual');
+            tip.id = 'nested-hint';
+            trigger.focus();
+            invoke('showTooltip', [tip, 0, 0, trigger, dotnet, 7]);
+            const escape = repeat => trigger.dispatchEvent(new KeyboardEvent('keydown',
+                { key: 'Escape', bubbles: true, cancelable: true, repeat }));
+            escape(false);
+            const first = !tip.matches(':popover-open') && calls.join() === 'OnAnchorLost';
+            escape(true);
+            escape(false);
+            return [first, calls.join() === 'OnAnchorLost,owner' && document.activeElement === trigger];
+            """);
+
+    [Fact]
+    public Task Rotate_SoftKeyboardOV38_ConstrainsOpenMenuUntilClosed() =>
+        VerifyAsync("""
+            const view = window.visualViewport;
+            const dimensions = { width: 330, height: 240, offsetLeft: 21, offsetTop: 32 };
+            menu.style.cssText = 'width:700px;height:700px;transition:none;animation:none';
+            open();
+            for (let i = 0; i < 6; i++) await frame();
+            try {
+                for (const key of Object.keys(dimensions))
+                    Object.defineProperty(view, key, { configurable: true, get: () => dimensions[key] });
+                const orientation = screen.orientation ?? window;
+                orientation.dispatchEvent(new Event(screen.orientation ? 'change' : 'orientationchange'));
+                await frame();
+                const constrained = () => {
+                    const rect = menu.getBoundingClientRect();
+                    return rect.left >= 20 && rect.top >= 31 && rect.right <= dimensions.width + 21 &&
+                        rect.bottom <= dimensions.height + 32;
+                };
+                const portrait = constrained();
+                dimensions.width = 440;
+                dimensions.height = 156;
+                view.dispatchEvent(new Event('resize'));
+                await frame();
+                return [portrait, constrained() && document.activeElement === item];
+            } finally {
+                for (const key of Object.keys(dimensions)) delete view[key];
+            }
+            """);
+
+    [Fact]
+    public Task Navigate_SubmenuLabelsOV39_SkipsUnavailableAndMatchesAccents() =>
+        VerifyAsync("""
+            item.textContent = 'Voltar';
+            item.dataset.omniBack = 'true';
+            menu.insertAdjacentHTML('beforeend', '<button role="menuitem" disabled>Abrir</button>' +
+                '<button role="menuitem" aria-label="Árvore">One</button><button role="menuitem">Arquivo</button>');
+            open();
+            const press = (key, options = {}) => document.activeElement.dispatchEvent(
+                new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }));
+            press('a', { ctrlKey: true });
+            const guarded = document.activeElement === item;
+            press('a');
+            const first = document.activeElement === menu.children[2];
+            press('a');
+            const second = document.activeElement === menu.lastElementChild;
+            press('r');
+            press('v');
+            return [guarded && first && second, document.activeElement === menu.children[2]];
+            """);
+
+    [Fact]
+    public Task Open_SupersededFocusOV40_DoesNotStealFocusFromNewDialog() =>
+        VerifyAsync("""
+            const timers = [];
+            const original = window.setTimeout;
+            try {
+                window.setTimeout = (fn, delay, ...args) => {
+                    if ([0, 75, 250].includes(delay)) { timers.push(fn); return 0; }
+                    return original(fn, delay, ...args);
+                };
+                open();
+            } finally { window.setTimeout = original; }
+            const focused = document.activeElement === item;
+            const input = host.appendChild(document.createElement('input'));
+            input.focus();
+            for (const callback of timers) callback();
+            return [focused, document.activeElement === input];
+            """);
+
+    [Fact]
+    public Task Scroll_StationaryTooltipOV41_SkipsRepeatedPlacement() =>
+        VerifyAsync("""
+            const tip = host.appendChild(document.createElement('div'));
+            tip.setAttribute('popover', 'manual');
+            tip.className = 'omni-tooltip';
+            invoke('showTooltip', [tip, 60, 80]);
+            await frame();
+            const original = Object.assign;
+            let writes = 0;
+            try {
+                Object.assign = (target, ...values) => {
+                    if (target === tip.style) writes++;
+                    return original(target, ...values);
+                };
+                for (let i = 0; i < 4; i++) {
+                    window.dispatchEvent(new Event('scroll'));
+                    await frame();
+                }
+                const stable = writes === 0;
+                invoke('showTooltip', [tip, 140, 150]);
+                return [stable, writes > 0 && parseFloat(tip.style.left) === 140];
+            } finally {
+                Object.assign = original;
+                invoke('floatingPopoverClose', [tip]);
+            }
+            """);
+
+    [Fact]
+    public Task Close_OverlayBurstOV42_ReleasesObserversAndOrientationHooks() =>
+        VerifyAsync("""
+            const orientation = screen.orientation ?? window;
+            const type = screen.orientation ? 'change' : 'orientationchange';
+            const add = orientation.addEventListener;
+            const remove = orientation.removeEventListener;
+            const active = new Set();
+            let peak = 0;
+            orientation.addEventListener = function (name, listener, ...args) {
+                if (name === type) active.add(listener);
+                peak = Math.max(peak, active.size);
+                return add.call(this, name, listener, ...args);
+            };
+            orientation.removeEventListener = function (name, listener, ...args) {
+                if (name === type) active.delete(listener);
+                return remove.call(this, name, listener, ...args);
+            };
+            try {
+                for (let i = 0; i < 25; i++) {
+                    open();
+                    const tip = host.appendChild(document.createElement('div'));
+                    tip.id = 'hint-' + i;
+                    tip.setAttribute('popover', 'manual');
+                    invoke('showTooltip', [tip, 0, 0, trigger, dotnet, i]);
+                    orientation.dispatchEvent(new Event(type));
+                    tip.remove();
+                    invoke('contextMenuClose', [menu.id, false]);
+                    await Promise.resolve();
+                }
+                await frame();
+                return [peak === 1, active.size === 0 && !trigger.hasAttribute('aria-describedby')];
+            } finally {
+                orientation.addEventListener = add;
+                orientation.removeEventListener = remove;
+            }
+            """);
+
+    [Fact]
+    public Task Navigate_StandaloneMenuOV39_MatchesLabelsWithoutInterceptingComposition() =>
+        VerifyAsync("""
+            const list = host.appendChild(document.createElement('div'));
+            list.setAttribute('role', 'menu');
+            list.innerHTML = '<button role="menuitem">Start</button>' +
+                '<button role="menuitem"><span class="omni-menu-item-label">Éditer</span></button>';
+            invoke('attachMenu', [list]);
+            try {
+                list.firstElementChild.focus();
+                const press = isComposing => list.firstElementChild.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'e', isComposing, bubbles: true, cancelable: true }));
+                const untouched = press(true) && document.activeElement === list.firstElementChild;
+                const moved = !press(false) && document.activeElement === list.lastElementChild;
+                invoke('detachMenu', [list]);
+                list.firstElementChild.focus();
+                return [untouched && moved, press(false) && document.activeElement === list.firstElementChild];
+            } finally { invoke('detachMenu', [list]); }
+            """);
+
+    [Fact]
+    public Task Type_EmbeddedMenuEditorOV39_PreservesInputAndCancelledKeys() =>
+        VerifyAsync("""
+            const list = host.appendChild(document.createElement('div'));
+            list.setAttribute('role', 'menu');
+            list.innerHTML = '<input aria-label="Filter"><button role="menuitem">Rename</button>' +
+                '<button role="menuitem">Share</button>';
+            invoke('attachMenu', [list]);
+            try {
+                const editor = list.firstElementChild;
+                editor.focus();
+                const key = () => new KeyboardEvent('keydown', { key: 's', bubbles: true, cancelable: true });
+                const kept = editor.dispatchEvent(key()) && document.activeElement === editor;
+                const command = list.children[1];
+                command.focus();
+                const cancelled = key();
+                cancelled.preventDefault();
+                command.dispatchEvent(cancelled);
+                return [kept, document.activeElement === command];
+            } finally { invoke('detachMenu', [list]); }
+            """);
+
+    [Fact]
+    public Task Open_LateMenuItemOV40_RetriesOnlyWhileOpenerStillOwnsFocus() =>
+        VerifyAsync("""
+            const retries = [];
+            const original = window.setTimeout;
+            item.disabled = true;
+            trigger.focus();
+            try {
+                window.setTimeout = (fn, delay, ...args) => {
+                    if ([0, 75, 250].includes(delay)) { retries.push(fn); return 0; }
+                    return original(fn, delay, ...args);
+                };
+                open();
+            } finally { window.setTimeout = original; }
+            item.disabled = false;
+            const input = dialog.appendChild(document.createElement('input'));
+            input.focus();
+            retries[0]();
+            const kept = document.activeElement === input;
+            trigger.focus();
+            retries[1]();
+            return [kept, document.activeElement === item];
+            """);
+
     private async Task VerifyAsync(string scenario)
     {
         await using var context = await fixture.CreateContextAsync(width: 800, height: 600);
