@@ -7,8 +7,11 @@ const ns = {};
 // A calendar in the browser top layer outranks every document z-index.
 ns.showTooltip = function (tip, x, y, anchor, receiver, revision) {
   if (!tip?.isConnected) return;
-  if (typeof tip.showPopover === 'function' && !floatingPopoverIsOpen(tip)) tip.showPopover();
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  const opening = typeof tip.showPopover === 'function' && !floatingPopoverIsOpen(tip);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    if (opening) tip.showPopover();
+    return;
+  }
 
   const previous = floatingPopoverRegistry.get(tip);
   if (previous) {
@@ -33,13 +36,22 @@ ns.showTooltip = function (tip, x, y, anchor, receiver, revision) {
       if (anchor.dataset.omniTooltipKey !== key) lost();
     });
     observer.observe(anchor, { attributes: true, attributeFilter: ['data-omni-tooltip-key'] });
-    entry.release = () => observer.disconnect();
+    const describedBy = () => (anchor.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+    const added = tip.id && !describedBy().includes(tip.id);
+    if (added) anchor.setAttribute('aria-describedby', [...describedBy(), tip.id].join(' '));
+    entry.release = () => {
+      observer.disconnect();
+      if (!added) return;
+      const remaining = describedBy().filter(id => id !== tip.id);
+      if (remaining.length) anchor.setAttribute('aria-describedby', remaining.join(' '));
+      else anchor.removeAttribute('aria-describedby');
+    };
   }
-  tip.style.transform = 'none';
-  observeFloating(entry);
+  if (anchor) observeFloating(entry);
   watchDetachedPanels();
   attachFloatingPopoverListeners();
-  positionFloatingPopover(entry);
+  positionFloatingPopover(entry, { openingTip: opening });
+  if (opening) tip.showPopover();
 };
 
 ns.viewportHeight = function () {
@@ -210,7 +222,7 @@ ns.viewportHeight = function () {
     return zoom;
   }
 
-  function positionFloatingPopover(entry, { scrollOnly = false, openingMenu = false } = {}) {
+  function positionFloatingPopover(entry, { scrollOnly = false, openingMenu = false, openingTip = false } = {}) {
     const anchor = entry.anchor;
     const floating = entry.floating;
     if ((!entry.point && !anchor?.isConnected) || !floating?.isConnected) return;
@@ -230,10 +242,30 @@ ns.viewportHeight = function () {
     // Client rectangles are in viewport pixels, but inline lengths inherit CSS zoom.
     // Chromium reports currentCSSZoom = 1 on a closed native popover.
     // Its visible parent still exposes the inherited scale.
-    const zoom = openingMenu && floating.parentElement
+    const zoom = (openingMenu || openingTip) && floating.parentElement
       ? effectiveZoom(floating.parentElement) * (Number(getComputedStyle(floating).zoom) || 1)
       : effectiveZoom(floating);
     const anchorRect = entry.point ?? anchor.getBoundingClientRect();
+    if (entry.tooltip) {
+      // Percentages resolve against the hint itself, including asynchronous
+      // content changes. No second synchronous layout is needed to read its size.
+      const above = anchorRect.top - originY > originY + viewportHeight - anchorRect.bottom;
+      const x = (anchorRect.left + anchorRect.right) / 2;
+      const y = above ? anchorRect.top - gap : anchorRect.bottom + gap;
+      const minX = (originX + margin - x) / zoom;
+      const minY = (originY + margin - y) / zoom;
+      const maxX = (originX + viewportWidth - margin - x) / zoom;
+      const maxY = (originY + viewportHeight - margin - y) / zoom;
+      Object.assign(floating.style, {
+        maxWidth: Math.min(240, maxWidth / zoom) + 'px',
+        maxHeight: maxHeight / zoom + 'px',
+        left: x / zoom + 'px',
+        top: y / zoom + 'px',
+        transform: `translate(clamp(${minX}px, -50%, ${maxX}px - 100%), ` +
+          `clamp(${minY}px, ${above ? '-100%' : '0px'}, ${maxY}px - 100%))`
+      });
+      return;
+    }
     const alignEnd = entry.alignEnd ?? (getComputedStyle(anchor).direction === 'rtl');
     // Scroll events also bubble from lists within the panel. Keep the last
     // measurements only for this open entry. Resizes always remeasure content.
@@ -252,7 +284,7 @@ ns.viewportHeight = function () {
       floating.style.display = 'block';
       floating.style.boxSizing = 'border-box';
     }
-    floating.style.maxWidth = (entry.tooltip ? Math.min(240, maxWidth / zoom) : maxWidth / zoom) + 'px';
+    floating.style.maxWidth = maxWidth / zoom + 'px';
     const listbox = floating.getAttribute('role') === 'listbox' ||
       floating.hasAttribute('data-virtual-active') || floating.hasAttribute('data-scroll-active');
     floating.style.maxHeight = (listbox ? Math.min(maxHeight, 280 * zoom) : maxHeight) / zoom + 'px';
@@ -267,7 +299,7 @@ ns.viewportHeight = function () {
     if (openingMenu && entry.promoted) floating.showPopover();
     const floatingRect = floating.getBoundingClientRect();
 
-    let left = entry.tooltip ? (anchorRect.left + anchorRect.right - floatingRect.width) / 2 : alignEnd
+    let left = alignEnd
       ? anchorRect.right - floatingRect.width
       : anchorRect.left;
     left = originX + Math.max(margin, Math.min(left - originX, viewportWidth - floatingRect.width - margin));
@@ -320,7 +352,7 @@ ns.viewportHeight = function () {
   }
 
   function unobserveFloating(entry) {
-    if (!floatingObserver) return;
+    if (!floatingObserver || (entry.tooltip && !entry.anchor)) return;
     for (const target of [entry.anchor, entry.floating]) {
       const count = resizeTargets.get(target);
       if (!count) continue;
@@ -824,6 +856,20 @@ ns.viewportHeight = function () {
     }
   };
 
+  ns.contextMenuLevel = function (key, revision, level, index) {
+    const entry = contextMenuRegistry.get(key);
+    const root = entry?.root;
+    if (!root?.isConnected || root.dataset.omniMenuRevision !== String(revision) ||
+        root.dataset.omniMenuLevel !== String(level)) return;
+    positionFloatingPopover(entry);
+    const items = Array.from(root.querySelectorAll('[role="menuitem"]:not([data-omni-back])'));
+    const next = items[index];
+    const target = (next && menuItemAvailable(next) ? next : items.find(menuItemAvailable)) ??
+      root.querySelector('[data-omni-back]');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+
   ns.contextMenuOpen = function (key, root, x, y, anchored, alignEnd, dotnet) {
     if (!key || !root?.isConnected) return;
     ns.contextMenuClose(key, false);
@@ -868,6 +914,18 @@ ns.viewportHeight = function () {
     };
     const onKeyDown = function (event) {
       if (event.isComposing || event.defaultPrevented) return;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Escape') {
+        const back = root.querySelector('[data-omni-back]');
+        const forward = event.key === 'Escape' ? false :
+          (event.key === 'ArrowRight') !== (getComputedStyle(root).direction === 'rtl');
+        const target = forward ? event.target.closest('[role="menuitem"][aria-haspopup="menu"]') : back;
+        if (target) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat) target.click();
+          return;
+        }
+      }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         event.stopPropagation();

@@ -150,6 +150,9 @@ public class ContextMenuItem
     /// <summary>Whether activation is unavailable.</summary>
     public bool Disabled { get; set; }
 
+    /// <summary>Optional nested commands. A nonempty branch opens a new level instead of executing OnClick.</summary>
+    public IReadOnlyList<ContextMenuItem> Children { get; set; } = [];
+
     /// <summary>Asynchronous activation callback.</summary>
     public Func<Task>? OnClick { get; set; }
 
