@@ -26,7 +26,7 @@
 *@
 
 <CascadingValue Value="this" IsFixed="true">
-    <div class="@RootCss" style="@Style" @attributes="Attributes">
+    <div class="@RootCss" aria-busy="@(Busy ? "true" : null)" style="@Style" @attributes="Attributes">
         <ol class="omni-stepper-head">
             @for (int i = 0; i < _steps.Count; i++)
             {
@@ -56,7 +56,7 @@
                     var canClick = !Linear || status != StepStatus.Pending;
                     <button type="button"
                             class="@($"omni-stepper-compact-dot omni-stepper-{status.ToString().ToLowerInvariant()}")"
-                            disabled="@(!canClick || s.Disabled)"
+                            disabled="@(Busy || !canClick || s.Disabled)"
                             aria-label="@string.Format(FormattingCulture, Texts.GoToStep, idx + 1, s.Title)"
                             aria-current="@(idx == ActiveStep ? "step" : null)"
                             @onclick="@(_ => GoToAsync(idx))"></button>
@@ -76,80 +76,24 @@
 
         <div class="omni-stepper-foot">
             <OmniButton Text="@EffPrevText" Icon="chevron-left"
-                         Disabled="@(PreviousStep < 0)"
+                         Disabled="@(Busy || PreviousStep < 0)"
                          OnClick="@(_ => GoToAsync(PreviousStep))" />
             <div class="omni-flex-1"></div>
             @if (NextStep >= 0)
             {
-                <OmniButton Text="@EffNextText" TrailingIcon="chevron-right" Variant="ButtonVariant.Primary"
+                <OmniButton Text="@EffNextText" Disabled="@Busy" TrailingIcon="chevron-right" Variant="ButtonVariant.Primary"
                              OnClick="@(_ => GoToAsync(NextStep))" />
             }
             else
             {
                 <OmniButton Text="@EffCompleteText" Icon="check" Variant="ButtonVariant.Primary"
-                             OnClick="OnCompleteClickAsync" />
+                             Disabled="@(Busy || ActiveStepInstance is null)" OnClick="OnCompleteClickAsync" />
             }
         </div>
     </div>
 </CascadingValue>
 
 @code {
-    /// <summary>Zero-based index of the active step. Two-way bindable via @bind-ActiveStep.</summary>
-    [Parameter] public int ActiveStep { get; set; }
-    /// <summary>Raised when the active step changes, carrying the new zero-based index.</summary>
-    [Parameter] public EventCallback<int> ActiveStepChanged { get; set; }
-    /// <summary>When true, steps must be completed in order: you cannot jump forward past the next step or click a pending step. Default true.</summary>
-    [Parameter] public bool Linear { get; set; } = true;
-    /// <summary>Raised when the complete button on the last step is clicked.</summary>
-    [Parameter] public EventCallback OnComplete { get; set; }
-    /// <summary>Label of the "next step" button. Default "Próximo".</summary>
-    [Parameter] public string? NextText { get; set; }
-    private string EffNextText => NextText ?? Texts.Next;
-    /// <summary>Label of the "previous step" button. Default "Voltar".</summary>
-    [Parameter] public string? PrevText { get; set; }
-    private string EffPrevText => PrevText ?? Texts.Back;
-    /// <summary>Label of the final "complete" button shown on the last step. Default "Concluir".</summary>
-    [Parameter] public string? CompleteText { get; set; }
-    private string EffCompleteText => CompleteText ?? Texts.Complete;
-
-    internal enum StepStatus { Done, Active, Pending }
-
-    private readonly List<OmniStep> _steps = new();
-
-    private string RootCss => CssBuilder.Default("omni-stepper")
-        .AddClass(Class)
-        .Build();
-
-    private OmniStep? ActiveStepInstance =>
-        ActiveStep >= 0 && ActiveStep < _steps.Count ? _steps[ActiveStep] : null;
-
-    internal void Register(OmniStep step)
-    {
-        if (!_steps.Contains(step)) { _steps.Add(step); StateHasChanged(); }
-    }
-    internal void Unregister(OmniStep step)
-    {
-        if (_steps.Remove(step)) StateHasChanged();
-    }
-
-    private StepStatus StatusOf(int idx) =>
-        idx < ActiveStep ? StepStatus.Done :
-        idx == ActiveStep ? StepStatus.Active : StepStatus.Pending;
-
-    private async Task GoToAsync(int idx)
-    {
-        if (idx < 0 || idx >= _steps.Count) return;
-        if (_steps[idx].Disabled || idx == ActiveStep) return;
-        if (Linear && idx > ActiveStep && idx != NextStep) return;
-        ActiveStep = idx;
-        if (ActiveStepChanged.HasDelegate) await ActiveStepChanged.InvokeAsync(idx);
-    }
-
-    private async Task OnCompleteClickAsync(MouseEventArgs _)
-    {
-        if (OnComplete.HasDelegate) await OnComplete.InvokeAsync();
-    }
-
     private RenderFragment RenderNode(int idx, bool isLast, bool withConnector, bool asButton) => __builder =>
     {
         if (idx < 0 || idx >= _steps.Count) return;
@@ -165,8 +109,9 @@
                 {
                     <button type="button"
                             class="omni-stepper-bubble"
+                            aria-current="@(idx == ActiveStep ? "step" : null)"
                             aria-label="@string.Format(FormattingCulture, Texts.GoToStep, idx + 1, step.Title)"
-                            disabled="@(!canClick || step.Disabled)"
+                            disabled="@(Busy || !canClick || step.Disabled)"
                             @onclick="@(_ => GoToAsync(idx))">
                         @RenderBubbleContent(step, status, idx)
                     </button>

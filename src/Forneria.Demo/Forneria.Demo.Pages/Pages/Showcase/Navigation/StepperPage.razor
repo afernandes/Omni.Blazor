@@ -107,10 +107,34 @@
                 <OmniStep Title="Avançado" Icon="zap" Optional><p>Configurações avançadas (opcional).</p></OmniStep>
             </OmniStepper>
         </ShowcaseSection>
+        <ShowcaseSection Title="VALIDAÇÃO ANTES DE AVANÇAR"
+                         Description="Informe uma referência com pelo menos três caracteres. Voltar não exige validação."
+                         Code="@(@"<OmniStepper CanChangeAsync=""ValidateAsync"">
+    <OmniStep Title=""Referência"" />
+    <OmniStep Title=""Revisão"" />
+</OmniStepper>")">
+            <OmniStepper CanChangeAsync="ValidateAsync" data-testid="guarded-steps"
+                         OnComplete="@(() => Toast.Success("Concluído", "Referência confirmada."))">
+                <OmniStep Title="Referência">
+                    <OmniFormField For="step-reference" Label="Referência do pedido" Required>
+                        <OmniTextBox InputId="step-reference" @bind-Value="_reference" />
+                    </OmniFormField>
+                    @if (_invalid)
+                    {
+                        <p role="alert">Informe pelo menos três caracteres para avançar.</p>
+                    }
+                </OmniStep>
+                <OmniStep Title="Revisão">
+                    <p>Referência do pedido <strong>@_reference</strong></p>
+                </OmniStep>
+            </OmniStepper>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>
         <ShowcaseApiTable Title="OmniStepper — Parâmetros">
+            <ShowcaseApiRow Name="CanChangeAsync" Type="Func&lt;int, int, CancellationToken, Task&lt;bool&gt;&gt;?" Default="null"
+                            Description="Recebe origem, destino e token de cancelamento. Retorne false para permanecer na etapa atual." />
             <ShowcaseApiRow Name="ActiveStep" Type="int" Default="0"
                             Description="Índice (base 0) da etapa ativa. Suporta bind." />
             <ShowcaseApiRow Name="Linear" Type="bool" Default="true"
@@ -147,9 +171,3 @@
     </Api>
 
 </ShowcasePage>
-
-@code {
-    private int step1, step2;
-    private string? email, senha, estab;
-    private string plano = "pro";
-}

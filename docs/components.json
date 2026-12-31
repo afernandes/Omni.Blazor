@@ -29561,6 +29561,13 @@
           "summary": "Raised when the active step changes, carrying the new zero-based index."
         },
         {
+          "name": "CanChangeAsync",
+          "kind": "parameter",
+          "type": "Func<int, int, CancellationToken, Task<bool>>",
+          "required": false,
+          "summary": "Optional asynchronous guard for user navigation. Receives the current index, destination index and cancellation token. Return false to stay on the current step."
+        },
+        {
           "name": "CompleteText",
           "kind": "parameter",
           "type": "string",
@@ -29646,7 +29653,7 @@
           "kind": "slot",
           "type": "RenderFragment",
           "required": false,
-          "summary": "The tab's panel content, rendered by the parent only while this tab is active."
+          "summary": "The tab's panel content, rendered while active or when the parent enables KeepAlive."
         },
         {
           "name": "Icon",
@@ -29714,6 +29721,14 @@
           "type": "EventCallback<int>",
           "required": false,
           "summary": "Raised when the active tab changes (click or a controlled ActiveIndex update), carrying the new zero-based index."
+        },
+        {
+          "name": "KeepAlive",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Keep all tab panels mounted, including inactive ones, to preserve child state. Defaults to false."
         },
         {
           "name": "Attributes",

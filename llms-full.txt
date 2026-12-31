@@ -3543,6 +3543,7 @@ _base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Bla
 
 Parameters:
 - `ActiveStep`: int = 0 — Zero-based index of the active step. Two-way bindable via @bind-ActiveStep.
+- `CanChangeAsync`: Func<int, int, CancellationToken, Task<bool>> — Optional asynchronous guard for user navigation. Receives the current index, destination index and cancellation token. Return false to stay on the current step.
 - `CompleteText`: string — Label of the final "complete" button shown on the last step. Default "Concluir".
 - `Linear`: bool = true — When true, steps must be completed in order: you cannot jump forward past the next step or click a pending step. Default true.
 - `NextText`: string — Label of the "next step" button. Default "Próximo".
@@ -3559,7 +3560,7 @@ Parameters:
 - `Icon`: string — Optional icon name shown before the title on the tab button.
 - `Title`: string *required* =  — Tab label shown on the tab button. Required.
 Slots:
-- `ChildContent`: RenderFragment — The tab's panel content, rendered by the parent only while this tab is active.
+- `ChildContent`: RenderFragment — The tab's panel content, rendered while active or when the parent enables KeepAlive.
 
 ### OmniTabs
 Tab container: renders a tab bar from its OmniTabItem children and shows the active tab's body.
@@ -3567,6 +3568,7 @@ _base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Bla
 
 Parameters:
 - `ActiveIndex`: int = -1 — Zero-based index of the active tab. Two-way bindable via @bind-ActiveIndex. Default -1 — uncontrolled: the first registered tab becomes active, unchanged from before this parameter existed.
+- `KeepAlive`: bool = false — Keep all tab panels mounted, including inactive ones, to preserve child state. Defaults to false.
 Events:
 - `ActiveIndexChanged`: EventCallback<int> — Raised when the active tab changes (click or a controlled ActiveIndex update), carrying the new zero-based index.
 
