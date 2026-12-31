@@ -294,4 +294,26 @@ public class NotificationServiceTests : TestContextBase
         await delivered.Task.WaitAsync(TimeSpan.FromSeconds(3), Xunit.TestContext.Current.CancellationToken);
         Assert.Empty(service.Messages);
     }
+
+    [Fact]
+    public void Remove_ConcurrentPausesAndRepeatedDismissals_DeliversEachCloseOnce()
+    {
+        using var service = new NotificationService();
+        var closed = 0;
+        var shared = new NotificationMessage
+        {
+            Duration = 60000,
+            OnClose = _ => Interlocked.Increment(ref closed)
+        };
+        for (var n = 0; n < 1000; n++) service.Notify(shared);
+        var entries = service.Entries;
+        Parallel.ForEach(entries.Concat(entries.Reverse()), entry =>
+        {
+            service.SetPaused(entry, true);
+            service.SetPaused(entry, false);
+            service.Dismiss(entry);
+        });
+        Assert.Equal(1000, closed);
+        Assert.Empty(service.Messages);
+    }
 }
