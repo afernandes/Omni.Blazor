@@ -573,6 +573,32 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             return [kept, document.activeElement === item];
             """);
 
+    [Fact]
+    public Task Escape_DrawerBeforeTrapNV01_DismissesOnlyOnceAndReleasesHook() =>
+        VerifyAsync("""
+            const drawer = host.appendChild(document.createElement('aside'));
+            drawer.dataset.open = '1';
+            drawer.setAttribute('aria-modal', 'true');
+            const backdrop = host.appendChild(document.createElement('div'));
+            backdrop.className = 'omni-drawer-backdrop';
+            let closes = 0;
+            backdrop.addEventListener('click', () => closes++);
+            const press = options => document.body.dispatchEvent(new KeyboardEvent('keydown',
+                { key: 'Escape', bubbles: true, cancelable: true, ...options }));
+            invoke('registerPanelMenuFlyout', ['nv-drawer', drawer]);
+            try {
+                press({ isComposing: true });
+                press({ repeat: true });
+                const closed = !press({}) && closes === 1;
+                invoke('setupOverlay', ['ov-modal', dialog, { dotnet, method: 'parent' }]);
+                press({});
+                invoke('teardownOverlay', ['ov-modal']);
+                invoke('unregisterPanelMenuFlyout', ['nv-drawer']);
+                press({});
+                return [closed, closes === 1 && calls.join() === 'parent'];
+            } finally { invoke('unregisterPanelMenuFlyout', ['nv-drawer']); }
+            """);
+
     private async Task VerifyAsync(string scenario)
     {
         await using var context = await fixture.CreateContextAsync(width: 800, height: 600);

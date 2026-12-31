@@ -70,7 +70,8 @@ public partial class OmniDrawer
     private bool _registeredLayout;
     private bool _isMobileViewport;          // abaixo do Breakpoint, p/ Responsive
     private bool _navHooked;
-    private bool _persistLoaded;             // first read from localStorage done
+    private string? _loadedKey;
+    private int _preferenceRevision;
     private DotNetObjectReference<OmniDrawer>? _selfRef;
     private bool _disposed;
     private BreakpointSubscription? _bpSub;
@@ -174,6 +175,7 @@ public partial class OmniDrawer
         var mobile = value < Breakpoint;
         if (_isMobileViewport == mobile) return;
         _isMobileViewport = mobile;
+        _preferenceRevision++;
         if (Open == mobile)
         {
             Open = !mobile;
@@ -198,27 +200,37 @@ public partial class OmniDrawer
 
         if (_disposed) return;
 
-        // First-render load of persisted state. JS interop não funciona em
-        // OnInitializedAsync (pré-interativo) — só após primeiro paint.
-        if (firstRender && Persist && !_persistLoaded)
+        // A profile can change without recreating the layout. Only the current
+        // key may restore state, and explicit actions supersede a pending read.
+        var key = Persist ? PersistStorageKey : null;
+        if (key != _loadedKey)
         {
-            _persistLoaded = true;
-            try
+            _loadedKey = key;
+            var revision = ++_preferenceRevision;
+            if (key is not null)
             {
-                var saved = await CoreJS.InvokeAsync<string?>("storageGet", PersistStorageKey);
-                if (_disposed) return;
-                if (!string.IsNullOrEmpty(saved))
+                var initial = Open;
+                string? saved = null;
+                try
                 {
-                    var newOpen = saved == "1" || saved == "true";
-                    if (newOpen != Open)
+                    saved = await CoreJS.InvokeAsync<string?>("storageGet", key);
+                }
+                catch (JSException) { }
+                catch (JSDisconnectedException) { }
+                catch (OperationCanceledException) { }
+
+                if (_disposed || revision != _preferenceRevision) return;
+                if (Open == initial && saved is "0" or "1" or "true" or "false")
+                {
+                    var restored = saved is "1" or "true";
+                    if (restored != Open)
                     {
-                        Open = newOpen;
-                        if (OpenChanged.HasDelegate) await OpenChanged.InvokeAsync(Open);
+                        Open = restored;
+                        await OpenChanged.InvokeAsync(restored);
                         if (!_disposed) StateHasChanged();
                     }
                 }
             }
-            catch { /* SSR / storage blocked */ }
         }
 
         if (_disposed) return;
@@ -260,9 +272,10 @@ public partial class OmniDrawer
     public async Task OpenAsync()
     {
         if (_disposed || Open) return;
+        var revision = ++_preferenceRevision;
         Open = true;
         if (OpenChanged.HasDelegate) await OpenChanged.InvokeAsync(true);
-        if (_disposed) return;
+        if (_disposed || revision != _preferenceRevision) return;
         await SavePersistedStateAsync();
         if (!_disposed) StateHasChanged();
     }
@@ -271,16 +284,17 @@ public partial class OmniDrawer
     public async Task CloseAsync()
     {
         if (_disposed || !Open) return;
+        var revision = ++_preferenceRevision;
         Open = false;
         if (OpenChanged.HasDelegate) await OpenChanged.InvokeAsync(false);
-        if (_disposed) return;
+        if (_disposed || revision != _preferenceRevision) return;
         await SavePersistedStateAsync();
         if (!_disposed) StateHasChanged();
     }
 
     private async Task SavePersistedStateAsync()
     {
-        if (!Persist || !_persistLoaded) return;
+        if (!Persist || _loadedKey != PersistStorageKey) return;
         try { await CoreJS.InvokeVoidAsync("storageSet", PersistStorageKey, Open ? "1" : "0"); }
         catch { /* storage blocked */ }
     }
