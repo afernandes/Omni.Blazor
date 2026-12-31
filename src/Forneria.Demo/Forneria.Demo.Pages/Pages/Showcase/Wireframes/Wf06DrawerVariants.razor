@@ -16,7 +16,7 @@
 
     @* ExpandOnHover=true só pra Mini (Persistent/Responsive não fazem sentido).
        Sem isso, Mini fica sempre icon-only — user precisaria clicar pra ver labels. *@
-    <OmniDrawer Variant="_current"
+    <OmniDrawer Variant="_current" Resizable="true" WidthPersistKey="wf06"
                  @bind-Open="_open"
                  Breakpoint="Breakpoint.Md"
                  ExpandOnHover="@(_current == DrawerVariant.Mini)">
