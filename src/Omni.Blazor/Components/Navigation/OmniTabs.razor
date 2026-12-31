@@ -38,6 +38,39 @@
                 </button>
             }
         </div>
+        @if (ShowTabList && _tabs.Count > 0)
+        {
+            <OmniPopover Class="omni-tab-list" AlignEnd ShowArrow="false" @bind-Open="_listOpen">
+                <Trigger>
+                    <OmniButton Icon="chevron-down" aria-label="@(TabListLabel ?? Texts.MoreOptions)"
+                                aria-expanded="@(_listOpen ? "true" : "false")" />
+                </Trigger>
+                <ChildContent>
+                    <OmniMenu Class="omni-menu-scroll" aria-label="@(TabListLabel ?? Texts.MoreOptions)" data-omni-focus-menu="true">
+                        @foreach (var item in _tabs)
+                        {
+                            <OmniMenuItem @key="item" Text="@item.Title" Icon="@(item == _active ? "check" : item.Icon)"
+                                          aria-current="@(item == _active ? "true" : null)"
+                                          OnClick="@(_ => SelectFromListAsync(item))" />
+                        }
+                        @if (!string.IsNullOrWhiteSpace(CloseOthersText) || !string.IsNullOrWhiteSpace(CloseFollowingText))
+                        {
+                            <OmniMenuSeparator />
+                            @if (!string.IsNullOrWhiteSpace(CloseOthersText))
+                            {
+                                <OmniMenuItem Text="@CloseOthersText" Disabled="@(!ClosingCandidates(false).Any())"
+                                              OnClick="@(_ => CloseOthersAsync())" />
+                            }
+                            @if (!string.IsNullOrWhiteSpace(CloseFollowingText))
+                            {
+                                <OmniMenuItem Text="@CloseFollowingText" Disabled="@(!ClosingCandidates(true).Any())"
+                                              OnClick="@(_ => CloseFollowingAsync())" />
+                            }
+                        }
+                    </OmniMenu>
+                </ChildContent>
+            </OmniPopover>
+        }
         @ChildContent
         @if (_tabs.Count == 0)
         {

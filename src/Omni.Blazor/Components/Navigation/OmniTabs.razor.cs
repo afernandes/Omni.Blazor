@@ -30,6 +30,20 @@ public partial class OmniTabs
     /// <summary>Reports the original and final display indexes after a move.</summary>
     [Parameter] public EventCallback<(int From, int To)> OnReordered { get; set; }
 
+    /// <summary>Show a keyboard accessible list of open tabs alongside the scrollable tab bar.</summary>
+    [Parameter] public bool ShowTabList { get; set; }
+
+    /// <summary>Accessible label for the open tabs list trigger.</summary>
+    [Parameter] public string? TabListLabel { get; set; }
+
+    /// <summary>Optional list command label to close eligible tabs other than the active one.</summary>
+    [Parameter] public string? CloseOthersText { get; set; }
+
+    /// <summary>Optional list command label to close eligible tabs following the active one in display order.</summary>
+    [Parameter] public string? CloseFollowingText { get; set; }
+
+    private bool _listOpen;
+    private bool _focusSelection;
     private CancellationTokenSource? _closing;
     private OmniTabItem? _pending;
     private DotNetObjectReference<OmniTabs>? _reference;
@@ -39,6 +53,11 @@ public partial class OmniTabs
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_focusSelection && !_disposed)
+        {
+            _focusSelection = false;
+            await NavigationJS.InvokeVoidAsync("focusSelectedTab", _bar);
+        }
         if (_disposed || (!firstRender && Reorderable == (_reference is not null))) return;
         if (_interactive) await NavigationJS.InvokeVoidAsync("detachTabs", _bar);
         if (_disposed) return;
@@ -69,6 +88,7 @@ public partial class OmniTabs
     private OmniTabItem? _active;
 
     private string RootCss => CssBuilder.Default("omni-tabs")
+        .AddClass("omni-tabs-with-list", ShowTabList)
         .AddClass(Class)
         .Build();
 
@@ -79,6 +99,17 @@ public partial class OmniTabs
     private static string TabId(OmniTabItem tab) => $"{tab.Id}-tab";
 
     private static string PanelId(OmniTabItem tab) => $"{tab.Id}-panel";
+
+    protected override void OnInitialized()
+    {
+        RegisterParameter<bool>(nameof(ShowTabList))
+            .WithParameter(() => ShowTabList)
+            .WithChangeHandler(change =>
+            {
+                if (!change.Value) _listOpen = false;
+            })
+            .Attach();
+    }
 
     protected override void OnParametersSet()
     {
@@ -122,6 +153,7 @@ public partial class OmniTabs
         if (index < 0) return;
         if (_pending == tab) _closing?.Cancel();
         _tabs.RemoveAt(index);
+        if (_tabs.Count == 0) _listOpen = false;
         if (_active == tab)
         {
             _active = _tabs.Count == 0 ? null : _tabs[Math.Min(index, _tabs.Count - 1)];
@@ -192,5 +224,42 @@ public partial class OmniTabs
         if (tab.Pinned) return null;
         const string move = "Control+Shift+ArrowLeft Control+Shift+ArrowRight";
         return Reorderable ? (tab.Closable ? "Delete " + move : move) : tab.Closable ? "Delete" : null;
+    }
+
+    private async Task SelectFromListAsync(OmniTabItem tab)
+    {
+        if (_disposed || !_tabs.Contains(tab)) return;
+        _listOpen = false;
+        _focusSelection = true;
+        await ActivateAsync(tab);
+    }
+
+    private IEnumerable<OmniTabItem> ClosingCandidates(bool following)
+    {
+        if (_active is null) return [];
+        var start = following ? SelectedIndex + 1 : 0;
+        return _tabs.Skip(start).Where(tab => tab != _active && tab.Closable && !tab.Pinned);
+    }
+
+    /// <summary>Close other eligible tabs in order, stopping at a veto or a change of active tab.</summary>
+    public Task CloseOthersAsync() => CloseGroupAsync(false);
+
+    /// <summary>Close eligible tabs after the active tab in display order, stopping at a veto.</summary>
+    public Task CloseFollowingAsync() => CloseGroupAsync(true);
+
+    private async Task CloseGroupAsync(bool following)
+    {
+        if (_disposed || _closing is not null || _active is null) return;
+        var active = _active;
+        _listOpen = false;
+        _focusSelection = true;
+        StateHasChanged();
+        foreach (var tab in ClosingCandidates(following).ToArray())
+        {
+            if (_disposed || _active != active) break;
+            if (!_tabs.Contains(tab) || !tab.Closable || tab.Pinned) continue;
+            await CloseTabAsync(tab);
+            if (_tabs.Contains(tab)) break;
+        }
     }
 }

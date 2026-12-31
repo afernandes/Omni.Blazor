@@ -78,6 +78,16 @@ void OpenRightClick(MouseEventArgs e)
                 <span class="omni-muted">Clique direito em qualquer lugar desta caixa</span>
             </div>
         </ShowcaseSection>
+
+        <ShowcaseSection Title="COMANDOS SOB DEMANDA"
+                         Description="As filiais são consultadas ao abrir o submenu. Voltar ou fechar cancela a consulta."
+                         Code="@(@"Menu.OpenAnchored(args, [new ContextMenuItem
+{
+    Text = ""Filiais"",
+    LoadChildrenAsync = LoadBranchesAsync
+}]);")">
+            <OmniButton Text="Transferir pedido" data-testid="transfer-branch" OnClick="OpenTransfer" />
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>

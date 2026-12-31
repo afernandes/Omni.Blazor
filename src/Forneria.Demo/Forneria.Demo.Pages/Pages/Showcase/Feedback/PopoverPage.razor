@@ -148,6 +148,30 @@
                 </ChildContent>
             </OmniPopover>
         </ShowcaseSection>
+
+        <ShowcaseSection Title="MENU MULTINÍVEL"
+                         Description="Abra com um toque, clique ou seta para a frente. Volte um nível com a seta oposta ou Escape."
+                         Code="@(@"<OmniMenu aria-label=""Relatórios"">
+    <OmniMenuItem Text=""Exportar"">
+        <Submenu><OmniMenuItem Text=""Planilha"" /></Submenu>
+    </OmniMenuItem>
+</OmniMenu>")">
+            <OmniMenu data-testid="report-menu" aria-label="Relatórios">
+                <OmniMenuItem Text="Exportar relatório" Icon="download">
+                    <Submenu>
+                        <OmniMenuItem Text="Impressora indisponível" Disabled />
+                        <OmniMenuItem Text="Planilha">
+                            <Submenu>
+                                <OmniMenuItem Text="Planilha completa" OnClick="@(() => Toast.Info("Planilha completa selecionada"))" />
+                                <OmniMenuItem Text="Somente valores" OnClick="@(() => Toast.Info("Valores selecionados"))" />
+                            </Submenu>
+                        </OmniMenuItem>
+                        <OmniMenuItem Text="Documento PDF" OnClick="@(() => Toast.Info("Documento PDF selecionado"))" />
+                    </Submenu>
+                </OmniMenuItem>
+                <OmniMenuItem Text="Atualizar relatório" OnClick="@(() => Toast.Info("Relatório atualizado"))" />
+            </OmniMenu>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>

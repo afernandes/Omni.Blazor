@@ -15,10 +15,12 @@ public partial class OmniTreeGrid<TItem>
     private const int Overscan = 4;
     private DotNetObjectReference<OmniTreeGrid<TItem>>? _receiver;
     private int _first;
+    private int _windowRevision;
     private bool _resetScroll;
 
     private void ResetViewport()
     {
+        _windowRevision++;
         _resetScroll = Virtualize;
         _first = 0;
         _pendingFocus = null;
@@ -41,6 +43,13 @@ public partial class OmniTreeGrid<TItem>
         if (previous != First) StateHasChanged();
     }
 
+    /// <summary>Apply a browser scroll only to the keyboard window that produced it.</summary>
+    [JSInvokable]
+    public void ApplyTreeScroll(int first, int revision)
+    {
+        if (revision == _windowRevision) SetTreeViewport(first);
+    }
+
     private void MoveWindowFocus(int index, string key)
     {
         int target = key switch
@@ -56,6 +65,7 @@ public partial class OmniTreeGrid<TItem>
         if ((uint)target >= (uint)Rows.Count) return;
         _focusedRow = Rows[target].Key;
         _first = Math.Clamp(First, target - Capacity + 1, target);
+        _windowRevision++;
         _pendingFocus = target;
     }
 

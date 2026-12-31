@@ -16,6 +16,16 @@ public partial class OmniContextMenuHost
     private string? _label;
     private int _level;
     private int? _focusIndex;
+    private CancellationTokenSource? _loading;
+    private string? _message;
+
+    private void CancelLoad()
+    {
+        var operation = _loading;
+        _loading = null;
+        _message = null;
+        operation?.Cancel();
+    }
 
     protected override void OnInitialized()
     {
@@ -70,6 +80,7 @@ public partial class OmniContextMenuHost
         if (Volatile.Read(ref _disposeState) != 0) return;
         ObserveTask(InvokeAsync(() =>
         {
+            CancelLoad();
             _parents.Clear();
             _current = null;
             _focusIndex = null;
@@ -82,6 +93,7 @@ public partial class OmniContextMenuHost
     private void Back(int revision, int level)
     {
         if (!IsCurrent(revision) || level != _level || !_parents.TryPop(out var parent)) return;
+        CancelLoad();
         _current = parent.Items;
         _label = parent.Label;
         _focusIndex = parent.Index;
@@ -91,15 +103,16 @@ public partial class OmniContextMenuHost
     private async Task ActivateAsync(ContextMenuItem item, int revision, int level)
     {
         if (!IsCurrent(revision) || level != _level || item.Disabled || item.IsSeparator) return;
-        if (item.Children is { Count: > 0 } children)
+        if (item.LoadChildrenAsync is not null || item.Children is { Count: > 0 })
         {
             var items = _current ?? Menu.Items;
             var index = items.Where(command => !command.IsSeparator).TakeWhile(command => command != item).Count();
             _parents.Push((items, _label, index));
-            _current = children.ToArray();
+            _current = item.LoadChildrenAsync is null ? item.Children.ToArray() : [];
             _label = item.Text;
             _focusIndex = -1;
             _level++;
+            if (item.LoadChildrenAsync is { } load) await LoadLevelAsync(load, revision, _level);
             return;
         }
 
@@ -107,10 +120,37 @@ public partial class OmniContextMenuHost
         if (item.OnClick is not null) await item.OnClick();
     }
 
+    private async Task LoadLevelAsync(Func<CancellationToken, Task<IReadOnlyList<ContextMenuItem>>> load,
+        int revision, int level)
+    {
+        using var request = new CancellationTokenSource();
+        _loading = request;
+        _message = Texts.Loading;
+        try
+        {
+            var entries = await load(request.Token);
+            if (!IsCurrent(revision) || level != _level || request.IsCancellationRequested) return;
+            _current = entries.ToArray();
+            _message = _current.Count == 0 ? Texts.NoResults : null;
+            _level++;
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception) when (IsCurrent(revision) && level == _level)
+        {
+            _message = Texts.LoadOptionsError;
+        }
+        catch (Exception) when (request.IsCancellationRequested || !IsCurrent(revision)) { }
+        finally
+        {
+            if (_loading == request) _loading = null;
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (Interlocked.Exchange(ref _disposeState, 1) != 0) return;
         Menu.OnChange -= Refresh;
+        CancelLoad();
         try
         {
             if (_wasOpen)

@@ -11,17 +11,47 @@
         {
             var item = trail[i];
             var last = i == trail.Count - 1;
+            if (Compact && i == 1 && trail.Count > 2)
+            {
+                <span class="omni-breadcrumb-overflow">
+                    <span class="omni-breadcrumb-sep" aria-hidden="true">/</span>
+                    <OmniPopover @bind-Open="_open" ShowArrow="false">
+                        <Trigger>
+                            <OmniButton Icon="more-horizontal" aria-label="@(OverflowLabel ?? Texts.MoreOptions)"
+                                        aria-expanded="@(_open ? "true" : "false")" />
+                        </Trigger>
+                        <ChildContent>
+                            <OmniMenu Class="omni-menu-scroll" aria-label="@(OverflowLabel ?? Texts.MoreOptions)" data-omni-focus-menu="true">
+                                @for (var j = 1; j < trail.Count - 1; j++)
+                                {
+                                    var level = trail[j];
+                                    @if (!string.IsNullOrWhiteSpace(level.Path))
+                                    {
+                                        <a role="menuitem" class="omni-menu-item" href="@level.Path" tabindex="-1"
+                                           @onclick="@(() => _open = false)">@level.Text</a>
+                                    }
+                                    else
+                                    {
+                                        <OmniMenuItem Text="@level.Text" Disabled />
+                                    }
+                                }
+                            </OmniMenu>
+                        </ChildContent>
+                    </OmniPopover>
+                </span>
+            }
+            var middle = Compact && i > 0 && !last;
             if (i > 0)
             {
-                <span class="omni-breadcrumb-sep" aria-hidden="true">/</span>
+                <span class="omni-breadcrumb-sep" data-middle="@(middle ? "true" : null)" aria-hidden="true">/</span>
             }
             if (last || string.IsNullOrEmpty(item.Path))
             {
-                <span class="omni-breadcrumb-current" aria-current="@(last ? "page" : null)">@item.Text</span>
+                <span class="omni-breadcrumb-current" data-middle="@(middle ? "true" : null)" aria-current="@(last ? "page" : null)">@item.Text</span>
             }
             else
             {
-                <a href="@item.Path">@item.Text</a>
+                <a href="@item.Path" data-middle="@(middle ? "true" : null)">@item.Text</a>
             }
         }
     }

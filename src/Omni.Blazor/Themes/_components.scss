@@ -3481,6 +3481,19 @@ button.omni-select-load-more:disabled {
   display: flex; flex-direction: column;
   width: 100%;
 }
+.omni-tabs.omni-tabs-with-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+.omni-tabs-with-list > .omni-tabs-body { grid-column: 1 / -1; }
+.omni-menu-scroll {
+  max-height: min(45dvh, 320px);
+  max-width: min(75vw, 360px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
 .omni-tabs-bar {
   display: flex; gap: 0;
   min-width: 0;
@@ -3529,6 +3542,20 @@ button.omni-select-load-more:disabled {
   font-family: var(--omni-font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+.omni-breadcrumb-compact {
+  container: omni-trail / inline-size;
+  min-width: 0;
+}
+.omni-breadcrumb-overflow {
+  display: none;
+  gap: 6px;
+  align-items: center;
+}
+.omni-breadcrumb-compact > [aria-current="page"] { overflow-wrap: anywhere; }
+@container omni-trail (width < 32rem) {
+  .omni-breadcrumb-compact > [data-middle] { display: none; }
+  .omni-breadcrumb-compact > .omni-breadcrumb-overflow { display: inline-flex; }
 }
 .omni-breadcrumb a { color: var(--omni-fg-muted); }
 .omni-breadcrumb a:hover { color: var(--omni-fg); }
@@ -4982,6 +5009,30 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   min-width: 200px;
   padding: 4px;
 }
+.omni-menu-branch {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--omni-bg-elev);
+  color: var(--omni-fg);
+  border: 1px solid var(--omni-line-strong);
+  border-radius: var(--omni-radius-sm);
+  box-shadow: var(--omni-shadow-lg);
+}
+.omni-menu-branch > .omni-menu { min-width: min(200px, 80vw); }
+.omni-menu-item[popovertarget]::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-inline-start: auto;
+  border-block-start: 1.5px solid currentColor;
+  border-inline-end: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.omni-menu-item[popovertarget]:dir(rtl)::after { transform: rotate(-45deg); }
 .omni-menu-item {
   display: flex; align-items: center; gap: 10px;
   padding: 8px 10px;

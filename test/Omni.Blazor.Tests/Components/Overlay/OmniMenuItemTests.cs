@@ -128,4 +128,21 @@ public class OmniMenuItemTests : TestContextBase
         Assert.Equal("mi", btn.GetAttribute("data-testid"));
         Assert.Equal("Control+S", btn.GetAttribute("aria-keyshortcuts"));
     }
+
+    [Fact]
+    public void Submenu_Branch_UsesLocalTargetAndDoesNotRunLeafCommand()
+    {
+        var invoked = false;
+        var cut = Render<OmniMenuItem>(p => p.Add(c => c.Text, "Reports")
+            .Add(c => c.OnClick, _ => invoked = true)
+            .Add(c => c.Submenu, b => b.AddContent(0, "Sales")));
+        var button = cut.Find("button");
+        Assert.Equal(cut.Find("[popover]").Id, button.GetAttribute("popovertarget"));
+        Assert.Equal("none", cut.Find("[popover]").GetAttribute("role"));
+        Assert.Equal("menu", button.GetAttribute("aria-haspopup"));
+        button.Click();
+        Assert.False(invoked);
+        cut.Render(p => p.Add(c => c.Disabled, true));
+        Assert.Empty(cut.FindAll("[popover]"));
+    }
 }

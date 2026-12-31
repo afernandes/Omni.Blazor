@@ -614,6 +614,11 @@ ns.attachTabs = function (bar, workspace) {
   });
 };
 
+ns.focusSelectedTab = function (bar) {
+  const selected = bar?.querySelector(':scope > [role=tab][aria-selected=true]');
+  if (selected?.isConnected) selected.focus({ preventScroll: true });
+};
+
 ns.detachTabs = function (bar) {
   tabListeners.get(bar)?.();
   tabListeners.delete(bar);

@@ -28382,11 +28382,26 @@
       "source": "src/Omni.Blazor/Components/Navigation/OmniBreadcrumb.razor",
       "parameters": [
         {
+          "name": "Compact",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Collapse intermediate levels into a disclosure when the trail is narrower than 32rem."
+        },
+        {
           "name": "Items",
           "kind": "parameter",
           "type": "IEnumerable<Item>",
           "required": false,
           "summary": "Ordered trail of crumbs; each Item is a Text plus an optional Path (link). The last item renders as the current page."
+        },
+        {
+          "name": "OverflowLabel",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Accessible name for the collapsed trail disclosure."
         },
         {
           "name": "Attributes",
@@ -29835,6 +29850,20 @@
           "summary": "Asynchronous close guard. Return false to retain the tab and its state."
         },
         {
+          "name": "CloseFollowingText",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Optional list command label to close eligible tabs following the active one in display order."
+        },
+        {
+          "name": "CloseOthersText",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Optional list command label to close eligible tabs other than the active one."
+        },
+        {
           "name": "KeepAlive",
           "kind": "parameter",
           "type": "bool",
@@ -29863,6 +29892,21 @@
           "default": "false",
           "required": false,
           "summary": "Allow moving unpinned tabs by drag or Ctrl+Shift+Left/Right."
+        },
+        {
+          "name": "ShowTabList",
+          "kind": "parameter",
+          "type": "bool",
+          "default": "false",
+          "required": false,
+          "summary": "Show a keyboard accessible list of open tabs alongside the scrollable tab bar."
+        },
+        {
+          "name": "TabListLabel",
+          "kind": "parameter",
+          "type": "string",
+          "required": false,
+          "summary": "Accessible label for the open tabs list trigger."
         },
         {
           "name": "Attributes",
@@ -30622,6 +30666,13 @@
           "type": "string",
           "required": false,
           "summary": "Optional keyboard-shortcut hint shown trailing (e.g. \"⌘D\"), rendered as a kbd."
+        },
+        {
+          "name": "Submenu",
+          "kind": "slot",
+          "type": "RenderFragment",
+          "required": false,
+          "summary": "Nested OmniMenuItem commands opened by click or the forward arrow. Replaces OnClick when present."
         },
         {
           "name": "Text",

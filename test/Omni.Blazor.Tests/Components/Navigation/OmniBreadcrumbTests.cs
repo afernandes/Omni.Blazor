@@ -115,4 +115,18 @@ public class OmniBreadcrumbTests : TestContextBase
         Assert.Equal("Page 99", cut.Find("[aria-current=page]").TextContent);
         Assert.Equal(99, cut.FindAll(".omni-breadcrumb-sep[aria-hidden=true]").Count);
     }
+
+    [Fact]
+    public void Compact_IntermediateLevels_PreservesPathsAndSingleCurrentPage()
+    {
+        var cut = Render<OmniBreadcrumb>(p => p.Add(c => c.Compact, true)
+            .Add(c => c.Items, new OmniBreadcrumb.Item[]
+            {
+                new("Start", "/"), new("Orders", "/orders"), new("Group"), new("Detail")
+            }));
+        cut.Find(".omni-breadcrumb-overflow button").Click();
+        Assert.Equal("/orders", cut.Find("a[role=menuitem]").GetAttribute("href"));
+        Assert.Single(cut.FindAll("button[role=menuitem][disabled]"));
+        Assert.Single(cut.FindAll("[aria-current=page]"));
+    }
 }
