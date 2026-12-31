@@ -264,7 +264,8 @@
                 }
             </div>
         }
-        <div class="omni-tree-grid-scroller" data-row-height="@(Windowed ? RowHeight : null)"
+        <div class="omni-tree-grid-scroller" data-tree-window="@(Windowed ? _windowRevision : null)"
+             data-row-height="@(Windowed ? RowHeight : null)"
              style="@(Windowed ? $"max-height:{Capacity * RowHeight + 42}px" : null)">
             <table class="omni-tree-grid-table" style="@TableSize(columns)"
                    role="treegrid"

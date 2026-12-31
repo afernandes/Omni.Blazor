@@ -1700,4 +1700,28 @@ public class OmniTreeGridTests : TestContextBase
             new FilterDescriptor("Day", FilterOperator.Between, day, day))));
         Assert.Equal(1, grid.Instance.VisibleRowCount);
     }
+
+    [Fact]
+    public async Task SetTreeViewport_PreviousScrollAfterHome_KeepsKeyboardTarget()
+    {
+        var roots = Enumerable.Range(0, 500).Select(i => new Node(i.ToString(), $"Item {i}")).ToArray();
+        var grid = RenderGrid(roots, p => p.Add(g => g.Virtualize, true).Add(g => g.ViewportRows, 10));
+        grid.Find("tr[tabindex='0']").KeyDown("End");
+        var scroller = grid.Find(".omni-tree-grid-scroller");
+        var revision = int.Parse(scroller.GetAttribute("data-tree-window") ?? "0");
+        grid.Find("tr[tabindex='0']").KeyDown("Home");
+        await grid.InvokeAsync(() => grid.Instance.ApplyTreeScroll(490, revision));
+        Assert.Equal("2", grid.Find("tr[tabindex='0']").GetAttribute("aria-rowindex"));
+    }
+
+    [Fact]
+    public async Task ApplyTreeScroll_CurrentWindow_AllowsManualScrolling()
+    {
+        var roots = Enumerable.Range(0, 200).Select(i => new Node(i.ToString(), $"Item {i}")).ToArray();
+        var grid = RenderGrid(roots, p => p.Add(g => g.Virtualize, true));
+        var revision = int.Parse(grid.Find(".omni-tree-grid-scroller").GetAttribute("data-tree-window")!);
+        await grid.InvokeAsync(() => grid.Instance.ApplyTreeScroll(100, revision));
+        Assert.Single(grid.FindAll("[data-tree-index='100']"));
+        Assert.Empty(grid.FindAll("[data-tree-index='0']"));
+    }
 }

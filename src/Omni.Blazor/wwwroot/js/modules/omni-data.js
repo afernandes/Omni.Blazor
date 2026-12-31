@@ -157,10 +157,12 @@ ns.mountTreeGridKeys = function (root, receiver) {
   let frame = 0;
   const onScroll = () => {
     if (frame || !viewport.dataset.rowHeight) return;
+    const revision = viewport.dataset.treeWindow;
     frame = requestAnimationFrame(() => {
       frame = 0;
       const height = Number(viewport.dataset.rowHeight);
-      if (height) notifyReceiver(receiver, 'SetTreeViewport', Math.floor(viewport.scrollTop / height));
+      if (height && revision === viewport.dataset.treeWindow)
+        notifyReceiver(receiver, 'ApplyTreeScroll', Math.floor(viewport.scrollTop / height), Number(revision));
     });
   };
   viewport?.addEventListener('scroll', onScroll, { passive: true });
