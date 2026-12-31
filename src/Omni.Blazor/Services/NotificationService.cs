@@ -258,7 +258,17 @@ public class NotificationService : IDisposable
                 }
                 finally
                 {
-                    OnChange?.Invoke();
+                    foreach (var observer in Delegate.EnumerateInvocationList(OnChange))
+                    {
+                        try
+                        {
+                            observer();
+                        }
+                        catch (Exception exception)
+                        {
+                            LogExpirationFailure(exception);
+                        }
+                    }
                 }
             }
         }
@@ -267,12 +277,19 @@ public class NotificationService : IDisposable
         }
         catch (Exception exception)
         {
-            _logger?.LogError(exception, "An exception occurred while expiring a notification.");
+            LogExpirationFailure(exception);
         }
         finally
         {
             expirationSource.Dispose();
         }
+    }
+
+    private void LogExpirationFailure(Exception exception)
+    {
+        const string message = "An exception occurred while expiring a notification.";
+        if (_logger is not null) _logger.LogError(exception, message);
+        else System.Diagnostics.Trace.TraceError("{0} {1}", message, exception);
     }
 
     private CancellationTokenSource[] DrainExpirations()

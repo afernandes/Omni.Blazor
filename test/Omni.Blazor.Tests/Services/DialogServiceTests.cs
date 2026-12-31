@@ -275,4 +275,39 @@ public class DialogServiceTests : TestContextBase
         Assert.StartsWith("omni-dlg-", id0);
         Assert.NotEqual(id0, id1);
     }
+
+    [Fact]
+    public async Task Confirm_ObserverFailsAfterNestedOpen_RollsBackOnlyFailedPrompt()
+    {
+        using var service = new DialogService();
+        var observed = 0;
+        service.OnChange += () => observed = service.OpenDialogs.Count;
+        Task<object?>? nested = null;
+        service.OnChange += () =>
+        {
+            if (service.OpenDialogs.Count != 1 || nested is not null) return;
+            nested = service.OpenAsync<DummyDialog>("Details");
+            throw new InvalidOperationException("Render failed");
+        };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.Confirm("Continue?"));
+        Assert.Equal("Details", Assert.Single(service.OpenDialogs).Title);
+        Assert.Equal(1, observed);
+        service.Close(42);
+        Assert.Equal(42, await nested!);
+    }
+
+    [Fact]
+    public async Task Confirm_DisposedWhileGuardAwaits_DoesNotAcceptLateResult()
+    {
+        var service = new DialogService();
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var result = service.Confirm("Continue?", new ConfirmOptions { CanClose = () => gate.Task });
+        var close = service.RequestCloseAsync(service.Topmost(), true);
+        ((IDisposable)service).Dispose();
+        gate.SetResult(true);
+        await close;
+        Assert.Null(await result);
+        Assert.Empty(service.OpenDialogs);
+    }
 }

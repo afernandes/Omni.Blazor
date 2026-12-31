@@ -276,4 +276,22 @@ public class NotificationServiceTests : TestContextBase
         Assert.Null(first.Expiration);
         Assert.Empty(service.Messages);
     }
+
+    [Fact]
+    public async Task Expire_FailingObserver_StillNotifiesRemainingSubscribers()
+    {
+        using var service = new NotificationService();
+        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.OnChange += () =>
+        {
+            if (service.Messages.Count == 0) throw new InvalidOperationException("Observer failed");
+        };
+        service.OnChange += () =>
+        {
+            if (service.Messages.Count == 0) delivered.TrySetResult();
+        };
+        service.Notify(Msg(50));
+        await delivered.Task.WaitAsync(TimeSpan.FromSeconds(3), Xunit.TestContext.Current.CancellationToken);
+        Assert.Empty(service.Messages);
+    }
 }
