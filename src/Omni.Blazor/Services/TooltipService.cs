@@ -12,11 +12,25 @@ public class TooltipService
     public event Action? OnChange;
 
     private object? _owner;
+    internal ElementReference? Anchor { get; private set; }
+    internal long Revision { get; private set; }
+
+    /// <summary>Tracks an element until it is removed or its data-omni-tooltip-key changes.</summary>
+    public void OpenAnchored(ElementReference anchor, string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        OpenText(null, 0, 0, text, anchor);
+    }
 
     public void Open(double x, double y, string text) => OpenFor(null, x, y, text);
 
-    internal void OpenFor(object? owner, double x, double y, string text)
+    internal void OpenFor(object? owner, double x, double y, string text) =>
+        OpenText(owner, x, y, text, null);
+
+    private void OpenText(object? owner, double x, double y, string text, ElementReference? anchor)
     {
+        Revision++;
+        Anchor = anchor;
         _owner = owner;
         X = x; Y = y; Text = text; Content = null; IsOpen = true;
         OnChange?.Invoke();
@@ -24,6 +38,8 @@ public class TooltipService
 
     public void Open(double x, double y, RenderFragment content)
     {
+        Revision++;
+        Anchor = null;
         _owner = null;
         X = x; Y = y; Content = content; Text = null; IsOpen = true;
         OnChange?.Invoke();
@@ -38,6 +54,7 @@ public class TooltipService
     {
         if (!IsOpen) return;
         _owner = null;
+        Anchor = null;
         IsOpen = false; Content = null; Text = null;
         OnChange?.Invoke();
     }

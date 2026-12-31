@@ -5,10 +5,53 @@ import { requestNextPage } from './omni-option-scroll.js';
 const ns = {};
 
 // A calendar in the browser top layer outranks every document z-index.
-ns.showTooltip = function (tip) {
-  if (tip?.isConnected && typeof tip.showPopover === 'function' && !floatingPopoverIsOpen(tip)) {
-    tip.showPopover();
+ns.showTooltip = function (tip, x, y, anchor, receiver, revision) {
+  if (!tip?.isConnected) return;
+  const opening = typeof tip.showPopover === 'function' && !floatingPopoverIsOpen(tip);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    if (opening) tip.showPopover();
+    return;
   }
+
+  const previous = floatingPopoverRegistry.get(tip);
+  if (previous) {
+    previous.release?.();
+    unobserveFloating(previous);
+  }
+  const entry = {
+    anchor, floating: tip, tooltip: true, alignEnd: false, gap: 10,
+    point: anchor ? null : { left: x, right: x, top: y, bottom: y }
+  };
+  floatingPopoverRegistry.set(tip, entry);
+  if (receiver) {
+    const lost = () => {
+      if (floatingPopoverRegistry.get(tip) !== entry) return;
+      ns.floatingPopoverClose(tip);
+      receiver.invokeMethodAsync('OnAnchorLost', revision).catch(() => {});
+    };
+    entry.lost = lost;
+    if (!anchor?.isConnected) return lost();
+    const key = anchor.dataset.omniTooltipKey;
+    const observer = new MutationObserver(() => {
+      if (anchor.dataset.omniTooltipKey !== key) lost();
+    });
+    observer.observe(anchor, { attributes: true, attributeFilter: ['data-omni-tooltip-key'] });
+    const describedBy = () => (anchor.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+    const added = tip.id && !describedBy().includes(tip.id);
+    if (added) anchor.setAttribute('aria-describedby', [...describedBy(), tip.id].join(' '));
+    entry.release = () => {
+      observer.disconnect();
+      if (!added) return;
+      const remaining = describedBy().filter(id => id !== tip.id);
+      if (remaining.length) anchor.setAttribute('aria-describedby', remaining.join(' '));
+      else anchor.removeAttribute('aria-describedby');
+    };
+  }
+  if (anchor) observeFloating(entry);
+  watchDetachedPanels();
+  attachFloatingPopoverListeners();
+  positionFloatingPopover(entry, { openingTip: opening });
+  if (opening) tip.showPopover();
 };
 
 ns.viewportHeight = function () {
@@ -119,6 +162,8 @@ ns.viewportHeight = function () {
     for (const [key, entry] of escRegistry) {
       const selector = outsideRegistry.get(key)?.selector;
       const root = selector && document.querySelector(selector);
+      // The DOM can close a child before its Server unregister call arrives.
+      if (root?.matches('.omni-popover-wrap[data-omni-ppid]:not(.omni-popover-open)')) continue;
       if (top && (!root || !top.contains(root))) continue;
       if (!root?.contains(event.target)) {
         if (!top && !owner) selected = entry;
@@ -179,7 +224,7 @@ ns.viewportHeight = function () {
     return zoom;
   }
 
-  function positionFloatingPopover(entry, { scrollOnly = false, openingMenu = false } = {}) {
+  function positionFloatingPopover(entry, { scrollOnly = false, openingMenu = false, openingTip = false } = {}) {
     const anchor = entry.anchor;
     const floating = entry.floating;
     if ((!entry.point && !anchor?.isConnected) || !floating?.isConnected) return;
@@ -199,10 +244,30 @@ ns.viewportHeight = function () {
     // Client rectangles are in viewport pixels, but inline lengths inherit CSS zoom.
     // Chromium reports currentCSSZoom = 1 on a closed native popover.
     // Its visible parent still exposes the inherited scale.
-    const zoom = openingMenu && floating.parentElement
+    const zoom = (openingMenu || openingTip) && floating.parentElement
       ? effectiveZoom(floating.parentElement) * (Number(getComputedStyle(floating).zoom) || 1)
       : effectiveZoom(floating);
     const anchorRect = entry.point ?? anchor.getBoundingClientRect();
+    if (entry.tooltip) {
+      // Percentages resolve against the hint itself, including asynchronous
+      // content changes. No second synchronous layout is needed to read its size.
+      const above = anchorRect.top - originY > originY + viewportHeight - anchorRect.bottom;
+      const x = (anchorRect.left + anchorRect.right) / 2;
+      const y = above ? anchorRect.top - gap : anchorRect.bottom + gap;
+      const minX = (originX + margin - x) / zoom;
+      const minY = (originY + margin - y) / zoom;
+      const maxX = (originX + viewportWidth - margin - x) / zoom;
+      const maxY = (originY + viewportHeight - margin - y) / zoom;
+      Object.assign(floating.style, {
+        maxWidth: Math.min(240, maxWidth / zoom) + 'px',
+        maxHeight: maxHeight / zoom + 'px',
+        left: x / zoom + 'px',
+        top: y / zoom + 'px',
+        transform: `translate(clamp(${minX}px, -50%, ${maxX}px - 100%), ` +
+          `clamp(${minY}px, ${above ? '-100%' : '0px'}, ${maxY}px - 100%))`
+      });
+      return;
+    }
     const alignEnd = entry.alignEnd ?? (getComputedStyle(anchor).direction === 'rtl');
     // Scroll events also bubble from lists within the panel. Keep the last
     // measurements only for this open entry. Resizes always remeasure content.
@@ -289,7 +354,7 @@ ns.viewportHeight = function () {
   }
 
   function unobserveFloating(entry) {
-    if (!floatingObserver) return;
+    if (!floatingObserver || (entry.tooltip && !entry.anchor)) return;
     for (const target of [entry.anchor, entry.floating]) {
       const count = resizeTargets.get(target);
       if (!count) continue;
@@ -359,6 +424,7 @@ ns.viewportHeight = function () {
   ns.floatingPopoverClose = function (floating) {
     if (!floating) return;
     const entry = floatingPopoverRegistry.get(floating);
+    entry?.release?.();
     if (entry) unobserveFloating(entry);
     floatingPopoverRegistry.delete(floating);
     watchDetachedPanels();
@@ -775,6 +841,7 @@ ns.viewportHeight = function () {
     }
     document.removeEventListener('mousedown', entry.onPointerDown, true);
     entry.root.removeEventListener('keydown', entry.onKeyDown, true);
+    entry.levelObserver?.disconnect();
     if (entry.focusTimers) entry.focusTimers.forEach(clearTimeout);
     contextMenuRegistry.delete(key);
     watchDetachedPanels();
@@ -791,6 +858,20 @@ ns.viewportHeight = function () {
       try { opener.focus({ preventScroll: true }); } catch { opener.focus(); }
     }
   };
+
+  function focusMenuLevel(entry, revision) {
+    const root = entry.root;
+    if (!root.isConnected || contextMenuRegistry.get(entry.key) !== entry ||
+        root.dataset.omniMenuRevision !== revision) return;
+    const index = Number(root.dataset.omniMenuFocus);
+    positionFloatingPopover(entry);
+    const items = Array.from(root.querySelectorAll('[role="menuitem"]:not([data-omni-back])'));
+    const next = items[index];
+    const target = (next && menuItemAvailable(next) ? next : items.find(menuItemAvailable)) ??
+      root.querySelector('[data-omni-back]');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 
   ns.contextMenuOpen = function (key, root, x, y, anchored, alignEnd, dotnet) {
     if (!key || !root?.isConnected) return;
@@ -836,6 +917,18 @@ ns.viewportHeight = function () {
     };
     const onKeyDown = function (event) {
       if (event.isComposing || event.defaultPrevented) return;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Escape') {
+        const back = root.querySelector('[data-omni-back]');
+        const forward = event.key === 'Escape' ? false :
+          (event.key === 'ArrowRight') !== (getComputedStyle(root).direction === 'rtl');
+        const target = forward ? event.target.closest('[role="menuitem"][aria-haspopup="menu"]') : back;
+        if (target) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat) target.click();
+          return;
+        }
+      }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         event.stopPropagation();
@@ -860,6 +953,12 @@ ns.viewportHeight = function () {
     entry.onPointerDown = onPointerDown;
     entry.onKeyDown = onKeyDown;
     contextMenuRegistry.set(key, entry);
+    if (root.querySelector('[role="menuitem"][aria-haspopup="menu"]')) {
+      // Restore focus in the same DOM update, before a second key can be
+      // directed at document.body during a Blazor Server round trip.
+      entry.levelObserver = new MutationObserver(() => focusMenuLevel(entry, revision));
+      entry.levelObserver.observe(root, { attributes: true, attributeFilter: ['data-omni-menu-level'] });
+    }
     watchDetachedPanels();
     attachFloatingPopoverListeners();
     observeFloating(entry);
@@ -884,7 +983,7 @@ ns.viewportHeight = function () {
   // (subscribeViewport só dispara em mudança de breakpoint, que é
   // granular demais — popovers precisam reagir a QUALQUER resize.)
   const popoverRegistry = new Map(); // wrap element → optional size observer
-  let popoverResizeTimer = null;
+  let popoverResizeFrame = null;
   // A disposed Blazor ElementReference may already resolve to null on the client.
   // Observe only while panels are registered and keep nodes moved within the document.
   let popoverRemovalObserver = null;
@@ -906,7 +1005,11 @@ ns.viewportHeight = function () {
       if (entry.el && !entry.el.isConnected) ns.unregisterClickOutside(key, entry.generation);
     }
     for (const [panel, entry] of floatingPopoverRegistry) {
-      if (!panel.isConnected || !entry.anchor.isConnected) ns.floatingPopoverClose(panel);
+      if (!panel.isConnected) ns.floatingPopoverClose(panel);
+      else if (entry.anchor && !entry.anchor.isConnected) {
+        if (entry.lost) entry.lost();
+        else ns.floatingPopoverClose(panel);
+      }
     }
     for (const [key, entry] of contextMenuRegistry) {
       if (entry.root.isConnected) continue;
@@ -921,14 +1024,14 @@ ns.viewportHeight = function () {
   let popoverListenerAttached = false;
 
   function popoverReflowAll() {
+    popoverResizeFrame = null;
     popoverRegistry.forEach((_, wrap) => {
       if (document.body.contains(wrap)) ns.popoverAutoFlip(wrap);
     });
   }
 
   function popoverOnResize() {
-    if (popoverResizeTimer) clearTimeout(popoverResizeTimer);
-    popoverResizeTimer = setTimeout(popoverReflowAll, 60);
+    if (!popoverResizeFrame && popoverRegistry.size) popoverResizeFrame = requestAnimationFrame(popoverReflowAll);
   }
 
   ns.restorePopoverTrigger = function (wrap) {
@@ -942,9 +1045,8 @@ ns.viewportHeight = function () {
   ns.popoverRegister = function (wrap) {
     if (!wrap?.isConnected || popoverRegistry.has(wrap)) return;
     let observer = null;
-    const layer = wrap.parentElement?.dataset?.omniTopLayer;
-    if ((layer === 'choice-list' || layer === 'choices') && typeof ResizeObserver === 'function') {
-      // Remote results and wrapped chips can change either end of the anchor.
+    if (typeof ResizeObserver === 'function') {
+      // Child components can finish loading without rerendering the wrapper.
       const panel = wrap.querySelector(':scope > .omni-popover');
       observer = new ResizeObserver(popoverOnResize);
       observer.observe(wrap);
@@ -972,27 +1074,32 @@ ns.viewportHeight = function () {
       window.removeEventListener('scroll', popoverOnResize, { capture: true });
       watchDetachedPanels();
       popoverListenerAttached = false;
-      if (popoverResizeTimer) { clearTimeout(popoverResizeTimer); popoverResizeTimer = null; }
+      if (popoverResizeFrame) { cancelAnimationFrame(popoverResizeFrame); popoverResizeFrame = null; }
     }
   };
 
   // Only the intersection of the viewport and all clipping ancestors is visible.
   function popoverClippingRect(el) {
-    const bounds = { left: 0, top: 0, right: document.documentElement.clientWidth,
-      bottom: document.documentElement.clientHeight };
+    const view = window.visualViewport;
+    const left = view?.offsetLeft ?? 0;
+    const top = view?.offsetTop ?? 0;
+    const bounds = { left, top,
+      right: left + Math.min(document.documentElement.clientWidth, view?.width ?? Infinity),
+      bottom: top + Math.min(document.documentElement.clientHeight, view?.height ?? Infinity) };
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       const style = getComputedStyle(p);
       if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
       const rect = p.getBoundingClientRect();
+      const zoom = effectiveZoom(p);
       if (style.overflowX !== 'visible') {
-        const left = rect.left + p.clientLeft;
+        const left = rect.left + p.clientLeft * zoom;
         bounds.left = Math.max(bounds.left, left);
-        bounds.right = Math.min(bounds.right, left + p.clientWidth);
+        bounds.right = Math.min(bounds.right, left + p.clientWidth * zoom);
       }
       if (style.overflowY !== 'visible') {
-        const top = rect.top + p.clientTop;
+        const top = rect.top + p.clientTop * zoom;
         bounds.top = Math.max(bounds.top, top);
-        bounds.bottom = Math.min(bounds.bottom, top + p.clientHeight);
+        bounds.bottom = Math.min(bounds.bottom, top + p.clientHeight * zoom);
       }
     }
     return bounds;
@@ -1079,8 +1186,9 @@ ns.viewportHeight = function () {
     const bounds = popoverClippingRect(pop);
     // Measure without the previous constraint so a resized panel can grow again.
     pop.style.minWidth = pop.style.maxWidth = pop.style.maxHeight = pop.style.overflow = '';
-    const width = Math.max(0, bounds.right - bounds.left - PAD * 2);
-    const height = Math.max(0, bounds.bottom - bounds.top - PAD * 2);
+    const zoom = effectiveZoom(pop);
+    const width = Math.max(0, bounds.right - bounds.left - PAD * 2) / zoom;
+    const height = Math.max(0, bounds.bottom - bounds.top - PAD * 2) / zoom;
     if (pop.offsetWidth > width) {
       pop.style.minWidth = '0';
       pop.style.maxWidth = width + 'px';
@@ -1152,7 +1260,7 @@ ns.viewportHeight = function () {
     else if (rect.right > bounds.right - PAD) tx = (bounds.right - PAD) - rect.right;
     if (rect.top < bounds.top + PAD) ty = (bounds.top + PAD) - rect.top;
     else if (rect.bottom > bounds.bottom - PAD) ty = (bounds.bottom - PAD) - rect.bottom;
-    if (tx || ty) pop.style.transform = `translate(${tx}px, ${ty}px)`;
+    if (tx || ty) pop.style.transform = `translate(${tx / zoom}px, ${ty / zoom}px)`;
   };
 
   // ——— OmniTour — spotlight (recorte via box-shadow) + posicao do coachmark ———

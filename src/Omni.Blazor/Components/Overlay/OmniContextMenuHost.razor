@@ -9,15 +9,24 @@
 @if (Menu.IsOpen)
 {
     var revision = Menu.Revision;
+    var level = _level;
+    var items = _current ?? Menu.Items;
     <div @ref="_root"
          data-omni-menu-revision="@revision"
+         data-omni-menu-level="@level"
+         data-omni-menu-focus="@_focusIndex"
          id="@Menu.Id"
          class="omni-context-menu"
          style="visibility:hidden; left:0; top:0;"
          @oncontextmenu:preventDefault>
-        <OmniMenu>
+        <OmniMenu @key="level" aria-label="@_label">
+            @if (_parents.Count > 0)
+            {
+                <OmniMenuItem Text="@Texts.Back" data-omni-back="true" OnClick="@(_ => Back(revision, level))" />
+                <OmniMenuSeparator />
+            }
             @{ string? previousGroup = null; }
-            @foreach (ContextMenuItem item in Menu.Items)
+            @foreach (ContextMenuItem item in items)
             {
                 if (!string.Equals(previousGroup, item.Group, StringComparison.Ordinal))
                 {
@@ -38,13 +47,16 @@
                 else
                 {
                     ContextMenuItem captured = item;
+                    var branch = captured.Children is { Count: > 0 };
                     <OmniMenuItem Text="@captured.Text"
+                                  aria-haspopup="@(branch ? "menu" : null)"
+                                  aria-expanded="@(branch ? "false" : null)"
                                   Icon="@captured.Icon"
                                   Shortcut="@captured.Shortcut"
                                   Description="@captured.Description"
                                   IsDanger="captured.IsDanger"
                                   Disabled="captured.Disabled"
-                                  OnClick="@(_ => ActivateAsync(captured, revision))" />
+                                  OnClick="@(_ => ActivateAsync(captured, revision, level))" />
                 }
             }
         </OmniMenu>

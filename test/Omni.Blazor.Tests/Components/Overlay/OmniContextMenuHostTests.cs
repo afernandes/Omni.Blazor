@@ -128,4 +128,33 @@ public class OmniContextMenuHostTests : TestContextBase
 
         Assert.True(cut.Find(".omni-menu-item").HasAttribute("disabled"));
     }
+
+    [Fact]
+    public async Task Activate_NestedCommandsOV34_RejectsStaleCallbacksAndResetsOnReplace()
+    {
+        var service = Services.GetRequiredService<ContextMenuService>();
+        var host = Render<OmniContextMenuHost>();
+        var count = 0;
+        Task CountAsync()
+        {
+            count++;
+            return Task.CompletedTask;
+        }
+
+        var leaf = new ContextMenuItem { Text = "Run", OnClick = CountAsync };
+        var branch = new ContextMenuItem { Text = "More", Children = [leaf], OnClick = CountAsync };
+        await host.InvokeAsync(() => service.Open(5, 5, [branch]));
+        host.Find("[aria-haspopup=menu]").Click();
+        var stale = host.FindComponents<OmniMenuItem>().Last().Instance.OnClick;
+        host.Find("[data-omni-back]").Click();
+        await host.InvokeAsync(() => stale.InvokeAsync(new()));
+        Assert.True(service.IsOpen);
+        Assert.Equal(0, count);
+        host.Find("[aria-haspopup=menu]").Click();
+        await host.InvokeAsync(() => service.Open(10, 20, [leaf]));
+        Assert.Empty(host.FindAll("[data-omni-back]"));
+        host.Find("[role=menuitem]").Click();
+        Assert.Equal(1, count);
+        Assert.False(service.IsOpen);
+    }
 }

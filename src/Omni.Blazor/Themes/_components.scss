@@ -4906,6 +4906,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 
 // ——— Tooltip —————————————————————————————————————————————————————————
 .omni-tooltip {
+  transition-property: none;
   position: fixed;
   inset: auto;
   margin: 0;
@@ -4928,7 +4929,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   box-shadow: var(--omni-shadow);
   max-width: min(240px, 100vw - 16px);
   pointer-events: none;
-  animation: omni-fade-in 100ms ease-out;
+  animation: omni-fade-in var(--omni-motion-enter) var(--omni-motion-easing);
 }
 
 // ——— Menu (reusable list of items) —————————————————————————————————
@@ -4955,6 +4956,19 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 .omni-menu-item:hover:not(:disabled) { background: var(--omni-bg-sunken); }
 .omni-menu-item:focus-visible { outline: 2px solid var(--omni-accent); outline-offset: -2px; }
 .omni-menu-item:disabled { opacity: 0.5; cursor: not-allowed; }
+.omni-context-menu .omni-menu-item { text-align: start; }
+.omni-context-menu .omni-menu-item[aria-haspopup="menu"]::after,
+.omni-context-menu .omni-menu-item[data-omni-back]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.omni-context-menu .omni-menu-item[aria-haspopup="menu"]:dir(rtl)::after { transform: rotate(-45deg); }
+.omni-context-menu .omni-menu-item[data-omni-back]::before { transform: rotate(-135deg); }
+.omni-context-menu .omni-menu-item[data-omni-back]:dir(rtl)::before { transform: rotate(135deg); }
 .omni-menu-item-content { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 2px; }
 .omni-menu-item-label { min-width: 0; }
 .omni-menu-item-description { color: var(--omni-fg-muted); font-size: 11px; line-height: 1.3; }
@@ -4974,6 +4988,7 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 
 // ——— Context menu (positioning + chrome around .omni-menu) ———————————
 .omni-context-menu {
+  transition-property: none;
   // The interop sets display when the portal is positioned and ready for focus.
   display: none;
   position: fixed;
@@ -4984,7 +4999,11 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   border-radius: var(--omni-radius);
   box-shadow: var(--omni-shadow-lg);
   padding: 4px;
-  animation: omni-fade-in 100ms ease-out;
+  animation: omni-fade-in var(--omni-motion-enter) var(--omni-motion-easing);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .omni-tooltip, .omni-context-menu, .omni-popover { animation: none; }
 }
 
 // ——— Eyebrow / Hero / Mosaic (marketing) ————————————————————————————

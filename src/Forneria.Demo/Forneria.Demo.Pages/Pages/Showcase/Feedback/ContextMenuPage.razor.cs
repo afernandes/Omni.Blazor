@@ -25,6 +25,23 @@ public partial class ContextMenuPage
                                    OnClick = () => { Toast.Success("Duplicado", item.Nome); return Task.CompletedTask; } },
             new ContextMenuItem { Text = "Renomear",  Icon = "edit",
                                    OnClick = () => { Toast.Info("Renomeando..."); return Task.CompletedTask; } },
+            new ContextMenuItem
+            {
+                Text = "Compartilhar",
+                Children =
+                [
+                    new ContextMenuItem { Text = "Enviar por SMS", Disabled = true },
+                    new ContextMenuItem
+                    {
+                        Text = "Preparar e-mail",
+                        OnClick = () =>
+                        {
+                            Toast.Info("Destinatário", item.Email);
+                            return Task.CompletedTask;
+                        }
+                    }
+                ]
+            },
             ContextMenuItem.Separator(),
             new ContextMenuItem { Text = "Excluir",   Icon = "trash", IsDanger = true,
                                    OnClick = () => { Toast.Warning("Excluído", item.Nome); return Task.CompletedTask; } },

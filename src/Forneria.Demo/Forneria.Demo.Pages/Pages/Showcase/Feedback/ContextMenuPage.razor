@@ -100,6 +100,8 @@ void OpenRightClick(MouseEventArgs e)
                             Description="Renderiza o item em vermelho — para ações destrutivas." />
             <ShowcaseApiRow Name="IsSeparator" Type="bool" Default="false"
                             Description="Marca o item como divisor. Use ContextMenuItem.Separator() como atalho." />
+            <ShowcaseApiRow Name="Children" Type="IReadOnlyList&lt;ContextMenuItem&gt;" Default="[]"
+                            Description="Abre os comandos filhos no mesmo painel. Escape retorna ao nível anterior. As setas acompanham a direção de leitura." />
             <ShowcaseApiRow Name="OnClick" Type="Func&lt;Task&gt;?" Default="null"
                             Description="Callback executado ao clicar no item." />
         </ShowcaseApiTable>

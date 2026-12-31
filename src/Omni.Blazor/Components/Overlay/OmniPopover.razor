@@ -25,14 +25,14 @@
 *@
 
 <span @ref="_wrapRef" class="@RootCss" style="@Style" data-omni-ppid="@_id" @attributes="Attributes">
-    <span id="@(_id + "-trigger")" class="omni-popover-trigger" @onclick="ToggleAsync" @onkeydown="HandleTriggerKeyAsync">
+    <span id="@(_id + "-trigger")" class="omni-popover-trigger" @onclick="ToggleAsync" @onkeydown="HandleTriggerKeyAsync" @onkeydown:stopPropagation="_open">
         @Trigger
     </span>
     @if (_open)
     {
         <div id="@PanelId" class="@PopoverCss" style="@PopoverInlineStyle" role="dialog" aria-modal="false" aria-labelledby="@EffectiveLabelledBy"
              aria-label="@(EffectiveLabelledBy is null ? PanelAriaLabel : null)"
-             @onkeydown="HandlePanelKeyAsync" @onclick:stopPropagation>
+             @onkeydown="HandlePanelKeyAsync" @onkeydown:stopPropagation @onclick:stopPropagation>
             @ChildContent
         </div>
     }

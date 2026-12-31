@@ -123,6 +123,31 @@
                 </ChildContent>
             </OmniPopover>
         </ShowcaseSection>
+
+        <ShowcaseSection Title="DETALHES EM DOIS NÍVEIS"
+                         Description="Consulte os itens do pedido e use Escape para retornar um nível por vez.">
+            <OmniPopover Width="248px" PanelAriaLabel="Resumo da entrega">
+                <Trigger><OmniButton Text="Consultar entrega" /></Trigger>
+                <ChildContent>
+                    <OmniStack Gap="8" Style="padding: 12px">
+                        <strong>Retirada na loja Centro</strong>
+                        <OmniPopover Width="220px" PanelAriaLabel="Itens da entrega" Position="PopoverPosition.Right">
+                            <Trigger><OmniButton Text="Consultar itens" /></Trigger>
+                            <ChildContent>
+                                <OmniStack Gap="8" Style="padding: 12px">
+                                    <span>2 cafés e 1 pão de queijo</span>
+                                    <OmniButton Text="Instruções de retirada" OnClick="ToggleInstructions" />
+                                    @if (_instructions)
+                                    {
+                                        <p>Apresente o número do pedido no balcão de retirada e confira os itens antes de sair.</p>
+                                    }
+                                </OmniStack>
+                            </ChildContent>
+                        </OmniPopover>
+                    </OmniStack>
+                </ChildContent>
+            </OmniPopover>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>
@@ -147,7 +172,3 @@
     </Api>
 
 </ShowcasePage>
-
-@code {
-    private string? newName;
-}

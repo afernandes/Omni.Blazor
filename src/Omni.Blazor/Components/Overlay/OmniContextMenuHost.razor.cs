@@ -11,6 +11,11 @@ public partial class OmniContextMenuHost
     private bool _wasOpen;
     private int _positionedRevision = -1;
     private int _disposeState;
+    private readonly Stack<(IReadOnlyList<ContextMenuItem> Items, string? Label, int Index)> _parents = new();
+    private IReadOnlyList<ContextMenuItem>? _current;
+    private string? _label;
+    private int _level;
+    private int? _focusIndex;
 
     protected override void OnInitialized()
     {
@@ -63,12 +68,41 @@ public partial class OmniContextMenuHost
     private void Refresh()
     {
         if (Volatile.Read(ref _disposeState) != 0) return;
-        ObserveTask(InvokeAsync(StateHasChanged), "OmniContextMenuHost.Refresh");
+        ObserveTask(InvokeAsync(() =>
+        {
+            _parents.Clear();
+            _current = null;
+            _focusIndex = null;
+            _label = null;
+            _level++;
+            StateHasChanged();
+        }), "OmniContextMenuHost.Refresh");
     }
 
-    private async Task ActivateAsync(ContextMenuItem item, int revision)
+    private void Back(int revision, int level)
     {
-        if (!IsCurrent(revision) || item.Disabled || item.IsSeparator) return;
+        if (!IsCurrent(revision) || level != _level || !_parents.TryPop(out var parent)) return;
+        _current = parent.Items;
+        _label = parent.Label;
+        _focusIndex = parent.Index;
+        _level++;
+    }
+
+    private async Task ActivateAsync(ContextMenuItem item, int revision, int level)
+    {
+        if (!IsCurrent(revision) || level != _level || item.Disabled || item.IsSeparator) return;
+        if (item.Children is { Count: > 0 } children)
+        {
+            var items = _current ?? Menu.Items;
+            var index = items.Where(command => !command.IsSeparator).TakeWhile(command => command != item).Count();
+            _parents.Push((items, _label, index));
+            _current = children.ToArray();
+            _label = item.Text;
+            _focusIndex = -1;
+            _level++;
+            return;
+        }
+
         Menu.Close(restoreFocus: true);
         if (item.OnClick is not null) await item.OnClick();
     }

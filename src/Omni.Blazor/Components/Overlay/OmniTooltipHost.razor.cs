@@ -6,16 +6,20 @@ namespace Omni.Blazor.Components;
 public partial class OmniTooltipHost
 {
     private ElementReference _tip;
+    private DotNetObjectReference<OmniTooltipHost>? _self;
+    private bool _disposed;
+    private long _renderedRevision;
 
     protected override void OnInitialized() => Tooltip.OnChange += Refresh;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!Tooltip.IsOpen) return;
+        if (_disposed || !Tooltip.IsOpen || Tooltip.Revision != _renderedRevision) return;
 
         try
         {
-            await Overlay.InvokeVoidAsync("showTooltip", _tip);
+            var receiver = Tooltip.Anchor.HasValue ? _self ??= DotNetObjectReference.Create(this) : null;
+            await Overlay.InvokeVoidAsync("showTooltip", _tip, Tooltip.X, Tooltip.Y, Tooltip.Anchor, receiver, _renderedRevision);
         }
         catch (JSDisconnectedException)
         {
@@ -23,9 +27,20 @@ public partial class OmniTooltipHost
         }
     }
 
-    public void Dispose() => Tooltip.OnChange -= Refresh;
+    [JSInvokable]
+    public void OnAnchorLost(long revision)
+    {
+        if (!_disposed && Tooltip.Revision == revision && Tooltip.Anchor.HasValue) Tooltip.Close();
+    }
 
-    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose()
+    {
+        _disposed = true;
+        Tooltip.OnChange -= Refresh;
+        _self?.Dispose();
+    }
+
+    private void Refresh() => ObserveTask(InvokeAsync(StateHasChanged), "OmniTooltipHost.Refresh");
 
     private string Position => FormattableString.Invariant(
         $"--omni-tip-x:{Tooltip.X}px; --omni-tip-y:{Tooltip.Y + 10}px;");
