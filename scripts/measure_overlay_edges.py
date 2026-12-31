@@ -65,63 +65,69 @@ async ([mode, count, refs]) => {
 """
 
 
-def assets(baseline):
-    return tuple(subprocess.check_output(["git", "show", f"{BASE}:{path.as_posix()}"]).decode()
+def assets(baseline, base=BASE):
+    return tuple(subprocess.check_output(["git", "show", f"{base}:{path.as_posix()}"]).decode()
                  if baseline else path.read_text(encoding="utf8")
                  for path in (ROOT / MODULE, ROOT / "css/omni.css"))
 
 
-def retain(browser, files, mode):
+def retain(browser, files, mode, cycles=1000):
     page = create_page(browser, *files)
     session = page.context.new_cdp_session(page)
     refs = page.evaluate_handle("[]")
     try:
         page.evaluate(CYCLES, [mode, 20, None])
         samples = [checkpoint(page, session, refs, 0)]
-        for cycle in (500, 1000):
-            page.evaluate(CYCLES, [mode, 500, refs])
+        for cycle in (cycles // 2, cycles):
+            page.evaluate(CYCLES, [mode, cycles // 2, refs])
             samples.append(checkpoint(page, session, refs, cycle))
-        return summarize(samples, 1000)
+        return summarize(samples, cycles)
     finally:
         refs.dispose()
         session.detach()
         page.close()
 
 
-def main():
-    versions = {"OV30": assets(True), "OV36": assets(False)}
+def compare(versions, current, cycles, scroll=None):
     rows = []
     results = {}
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        for mode in ("tooltip", "popover"):
+        modes = ("tooltip", "popover", "scroll") if scroll else ("tooltip", "popover")
+        for mode in modes:
+            script = scroll if mode == "scroll" else CYCLES
             pages = {label: create_page(browser, *files) for label, files in versions.items()}
             for page in pages.values():
-                page.evaluate(CYCLES, [mode, 20, None])
+                page.evaluate(script, 200 if mode == "scroll" else [mode, 20, None])
             for pair in range(1, 11):
                 for label in list(pages)[::1 if pair % 2 else -1]:
                     page = pages[label]
                     page.bring_to_front()
-                    ms, clipped = page.evaluate(CYCLES, [mode, 50, None])
-                    rows.append([mode, pair, label, round(ms, 3), clipped])
+                    ms, count = page.evaluate(script, 1000 if mode == "scroll" else [mode, 50, None])
+                    rows.append([mode, pair, label, round(ms, 3), count])
             for label, page in pages.items():
                 page.close()
                 times = [r[3] for r in rows if r[0] == mode and r[2] == label]
                 print(mode, label, statistics.median(times))
         for label, files in versions.items():
-            results[label] = {mode: retain(browser, files, mode) for mode in ("tooltip", "popover", "submenu")}
+            results[label] = {mode: retain(browser, files, mode, cycles)
+                              for mode in ("tooltip", "popover", "submenu")}
             results[label]["nested_menu"] = measure(browser, *files)
         browser.close()
-    with (OUT / "overlays-ov36-timings.csv").open("w", newline="", encoding="utf8") as stream:
+    stem = f"overlays-{current.lower()}"
+    header = ["mode", "pair", "version", "ms_per_50", "clipped_tooltips"]
+    if scroll:
+        header[3:] = ["ms_per_batch", "clipped_tooltips_or_scroll_writes"]
+    with (OUT / f"{stem}-timings.csv").open("w", newline="", encoding="utf8") as stream:
         csv.writer(stream, lineterminator="\n").writerows(
-            [["mode", "pair", "version", "ms_per_50", "clipped_tooltips"], *rows])
-    (OUT / "overlays-ov36-retention.json").write_bytes((json.dumps(results, indent=2) + "\n").encode())
-    if any(row[2] == "OV36" and row[4] for row in rows):
-        raise SystemExit("Tooltip escaped the viewport")
-    for mode, data in results["OV36"].items():
+            [header, *rows])
+    (OUT / f"{stem}-retention.json").write_bytes((json.dumps(results, indent=2) + "\n").encode())
+    if any(row[2] == current and row[4] for row in rows):
+        raise SystemExit("Unexpected tooltip clipping or redundant scroll placements")
+    for mode, data in results[current].items():
         if data["growing"] or any(sample["alive"] for sample in data["samples"]):
             raise SystemExit(f"Retained elements or growing listeners in {mode}")
 
 
 if __name__ == "__main__":
-    main()
+    compare({"OV30": assets(True), "OV36": assets(False)}, "OV36", 1000)
