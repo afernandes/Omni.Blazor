@@ -10,6 +10,8 @@
         disabled="@Disabled"
         aria-busy="@(_executing ? "true" : null)"
         role="menuitem"
+        popovertarget="@(HasBranch ? BranchId : null)"
+        aria-haspopup="@(HasBranch ? "menu" : null)"
         tabindex="-1"
         aria-label="@AccessibleLabel"
         @onclick="HandleClickAsync"
@@ -34,3 +36,9 @@
         <span class="omni-menu-item-kbd"><OmniKbd Text="@Shortcut" /></span>
     }
 </button>
+@if (HasBranch)
+{
+    <div class="omni-menu-branch" role="none" id="@BranchId" popover="auto">
+        <OmniMenu aria-label="@Text">@Submenu</OmniMenu>
+    </div>
+}

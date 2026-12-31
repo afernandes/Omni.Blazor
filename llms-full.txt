@@ -3378,7 +3378,9 @@ Breadcrumb trail (`<nav>`): renders Items as "/"-separated links, with the last 
 _base: OmniComponent · source: src/Omni.Blazor/Components/Navigation/OmniBreadcrumb.razor · role: component · showcase: /showcase/breadcrumb_
 
 Parameters:
+- `Compact`: bool = false — Collapse intermediate levels into a disclosure when the trail is narrower than 32rem.
 - `Items`: IEnumerable<Item> — Ordered trail of crumbs; each Item is a Text plus an optional Path (link). The last item renders as the current page.
+- `OverflowLabel`: string — Accessible name for the collapsed trail disclosure.
 
 ### OmniExitPrompt
 Intercepts navigation attempts when `When` returns true and asks the user to confirm.
@@ -3584,8 +3586,12 @@ _base: OmniComponentWithChildren · accepts ChildContent · source: src/Omni.Bla
 Parameters:
 - `ActiveIndex`: int = -1 — Zero-based index of the active tab. Two-way bindable via @bind-ActiveIndex. Default -1 — uncontrolled: the first registered tab becomes active, unchanged from before this parameter existed.
 - `CanCloseAsync`: Func<OmniTabItem, CancellationToken, Task<bool>> — Asynchronous close guard. Return false to retain the tab and its state.
+- `CloseFollowingText`: string — Optional list command label to close eligible tabs following the active one in display order.
+- `CloseOthersText`: string — Optional list command label to close eligible tabs other than the active one.
 - `KeepAlive`: bool = false — Keep all tab panels mounted, including inactive ones, to preserve child state. Defaults to false.
 - `Reorderable`: bool = false — Allow moving unpinned tabs by drag or Ctrl+Shift+Left/Right.
+- `ShowTabList`: bool = false — Show a keyboard accessible list of open tabs alongside the scrollable tab bar.
+- `TabListLabel`: string — Accessible label for the open tabs list trigger.
 Events:
 - `ActiveIndexChanged`: EventCallback<int> — Raised when the active tab changes (click or a controlled ActiveIndex update), carrying the new zero-based index.
 - `OnClosed`: EventCallback<OmniTabItem> — Raised after removal. Remove the corresponding keyed declaration from dynamic collections.
@@ -3696,6 +3702,8 @@ Parameters:
 - `Text`: string — Label text (ignored when ChildContent is supplied).
 Events:
 - `OnClick`: EventCallback<MouseEventArgs> — Raised when the item is clicked (suppressed while Disabled).
+Slots:
+- `Submenu`: RenderFragment — Nested OmniMenuItem commands opened by click or the forward arrow. Replaces OnClick when present.
 
 ### OmniMenuSeparator
 Horizontal divider between groups of <OmniMenuItem>s.

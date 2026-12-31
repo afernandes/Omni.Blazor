@@ -34,7 +34,7 @@ public partial class OmniMenuItem
 
     private async Task HandleClickAsync(MouseEventArgs args)
     {
-        if (Disabled || _executing || !OnClick.HasDelegate) return;
+        if (Disabled || HasBranch || _executing || !OnClick.HasDelegate) return;
         _executing = true;
         try
         {
@@ -45,4 +45,10 @@ public partial class OmniMenuItem
             _executing = false;
         }
     }
+
+    /// <summary>Nested OmniMenuItem commands opened by click or the forward arrow. Replaces OnClick when present.</summary>
+    [Parameter] public RenderFragment? Submenu { get; set; }
+
+    private bool HasBranch => Submenu is not null && !Disabled;
+    private string BranchId => $"{Id}-submenu";
 }

@@ -12,6 +12,9 @@
     var level = _level;
     var items = _current ?? Menu.Items;
     <div @ref="_root"
+         role="region"
+         aria-label="@(_label ?? Texts.Menu)"
+         aria-busy="@(_loading is not null ? "true" : null)"
          data-omni-menu-revision="@revision"
          data-omni-menu-level="@level"
          data-omni-menu-focus="@_focusIndex"
@@ -24,6 +27,10 @@
             {
                 <OmniMenuItem Text="@Texts.Back" data-omni-back="true" OnClick="@(_ => Back(revision, level))" />
                 <OmniMenuSeparator />
+            }
+            @if (_message is not null)
+            {
+                <div role="status" class="omni-menu-group-label">@_message</div>
             }
             @{ string? previousGroup = null; }
             @foreach (ContextMenuItem item in items)
@@ -47,7 +54,7 @@
                 else
                 {
                     ContextMenuItem captured = item;
-                    var branch = captured.Children is { Count: > 0 };
+                    var branch = captured.LoadChildrenAsync is not null || captured.Children is { Count: > 0 };
                     <OmniMenuItem Text="@captured.Text"
                                   aria-haspopup="@(branch ? "menu" : null)"
                                   aria-expanded="@(branch ? "false" : null)"

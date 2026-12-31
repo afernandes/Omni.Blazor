@@ -337,4 +337,60 @@ public class OmniTabsTests : TestContextBase
         Assert.True(token.IsCancellationRequested);
         Assert.False(closed);
     }
+
+    [Fact]
+    public void ShowTabList_SelectHiddenTab_UpdatesSelectionAndClosesList()
+    {
+        var cut = Render<OmniTabs>(p => p.Add(c => c.ShowTabList, true)
+            .AddChildContent<OmniTabItem>(x => x.Add(t => t.Title, "One"))
+            .AddChildContent<OmniTabItem>(x => x.Add(t => t.Title, "Two")));
+        cut.Find(".omni-tab-list button").Click();
+        Assert.Equal("One", cut.Find("[aria-current=true]").TextContent.Trim());
+        cut.FindAll("[role=menuitem]")[1].Click();
+        Assert.Empty(cut.FindAll("[role=menu]"));
+        Assert.Equal("Two", cut.Find("[aria-selected=true]").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task CloseOthersAsync_Veto_StopsBeforeLaterTabsAndKeepsPinnedAndSelected()
+    {
+        var cut = Render<OmniTabs>(p => p
+            .Add(c => c.CanCloseAsync, (item, _) => Task.FromResult(item.Title != "Draft"))
+            .AddChildContent<OmniTabItem>(x => x.Add(t => t.Title, "Fixed").Add(t => t.Pinned, true).Add(t => t.Closable, true))
+            .AddChildContent<OmniTabItem>(x => x.Add(t => t.Title, "A").Add(t => t.Closable, true))
+            .AddChildContent<OmniTabItem>(x => x.Add(t => t.Title, "B").Add(t => t.Closable, true))
+            .AddChildContent<OmniTabItem>(x => x.Add(t => t.Title, "Draft").Add(t => t.Closable, true))
+            .AddChildContent<OmniTabItem>(x => x.Add(t => t.Title, "Later").Add(t => t.Closable, true)));
+        cut.FindAll("[role=tab]")[2].Click();
+        await cut.InvokeAsync(cut.Instance.CloseFollowingAsync);
+        Assert.Equal(5, cut.FindAll("[role=tab]").Count);
+        await cut.InvokeAsync(cut.Instance.CloseOthersAsync);
+        Assert.Equal(["Fixed", "B", "Draft", "Later"], cut.FindAll("[role=tab]").Select(x => x.TextContent.Trim()));
+        Assert.Contains("B", cut.Find("[aria-selected=true]").TextContent);
+    }
+
+    [Fact]
+    public async Task CloseFollowingAsync_ReorderedTabs_UsesDisplayOrder()
+    {
+        var cut = Render<OmniTabs>(p => p.Add(c => c.Reorderable, true)
+            .AddChildContent<OmniTabItem>(x => x.AddUnmatched("id", "a").Add(t => t.Title, "A").Add(t => t.Closable, true))
+            .AddChildContent<OmniTabItem>(x => x.AddUnmatched("id", "b").Add(t => t.Title, "B").Add(t => t.Closable, true))
+            .AddChildContent<OmniTabItem>(x => x.AddUnmatched("id", "c").Add(t => t.Title, "C").Add(t => t.Closable, true)));
+        await cut.InvokeAsync(() => cut.Instance.MoveTabAsync("b-tab", "a-tab"));
+        await cut.InvokeAsync(cut.Instance.CloseFollowingAsync);
+        Assert.Equal(["b-tab", "a-tab"], cut.FindAll("[role=tab]").Select(x => x.Id));
+        Assert.Equal("a-tab", cut.Find("[aria-selected=true]").Id);
+    }
+
+    [Fact]
+    public void ShowTabList_ToggleFeature_DoesNotReopenDismissedList()
+    {
+        var cut = Render<OmniTabs>(p => p.Add(c => c.ShowTabList, true)
+            .AddChildContent<OmniTabItem>(x => x.Add(t => t.Title, "Only")));
+        cut.Find(".omni-tab-list button").Click();
+        Assert.Single(cut.FindAll("[role=menu]"));
+        cut.Render(p => p.Add(c => c.ShowTabList, false));
+        cut.Render(p => p.Add(c => c.ShowTabList, true));
+        Assert.Empty(cut.FindAll("[role=menu]"));
+    }
 }

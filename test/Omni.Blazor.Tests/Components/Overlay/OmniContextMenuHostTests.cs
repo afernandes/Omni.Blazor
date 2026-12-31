@@ -157,4 +157,78 @@ public class OmniContextMenuHostTests : TestContextBase
         Assert.Equal(1, count);
         Assert.False(service.IsOpen);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoadChildrenAsync_BackOrReplacement_CancelsAndDiscardsStaleCommands(bool replace)
+    {
+        var gate = new TaskCompletionSource<IReadOnlyList<ContextMenuItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var menu = Services.GetRequiredService<ContextMenuService>();
+        var host = Render<OmniContextMenuHost>();
+        CancellationToken pending = default;
+        var item = new ContextMenuItem
+        {
+            Text = "More",
+            LoadChildrenAsync = token =>
+            {
+                pending = token;
+                return gate.Task;
+            }
+        };
+        await host.InvokeAsync(() => menu.Open(1, 2, [item]));
+        var loading = host.Find("[aria-haspopup=menu]").ClickAsync(new());
+        host.WaitForAssertion(() => Assert.True(pending.CanBeCanceled));
+        if (replace) await host.InvokeAsync(() => menu.Open(1, 2, [new ContextMenuItem { Text = "New" }]));
+        else host.Find("[data-omni-back]").Click();
+        gate.SetResult([new ContextMenuItem { Text = "Stale" }]);
+        await loading;
+        Assert.True(pending.IsCancellationRequested);
+        Assert.Equal(replace ? "New" : "More", host.Find(".omni-menu-item-label").TextContent.Trim());
+        Assert.DoesNotContain("Stale", host.Markup);
+    }
+
+    [Fact]
+    public async Task LoadChildrenAsync_FailedRequest_ShowsRecoverableError()
+    {
+        var menu = Services.GetRequiredService<ContextMenuService>();
+        var host = Render<OmniContextMenuHost>();
+        var branch = new ContextMenuItem
+        {
+            Text = "Recent",
+            LoadChildrenAsync = _ => throw new InvalidOperationException("Private details")
+        };
+        await host.InvokeAsync(() => menu.Open(1, 2, [branch]));
+        host.Find("[aria-haspopup=menu]").Click();
+        Assert.NotEmpty(host.Find("[role=status]").TextContent);
+        Assert.DoesNotContain("Private details", host.Markup);
+        host.Find("[data-omni-back]").Click();
+        Assert.Empty(host.FindAll("[role=status]"));
+    }
+
+    [Fact]
+    public async Task LoadChildrenAsync_DisposeWhileLoading_CancelsPendingOperation()
+    {
+        var menu = Services.GetRequiredService<ContextMenuService>();
+        var host = Render<OmniContextMenuHost>();
+        var gate = new TaskCompletionSource<IReadOnlyList<ContextMenuItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken pending = default;
+        var item = new ContextMenuItem
+        {
+            Text = "Recent",
+            LoadChildrenAsync = token =>
+            {
+                pending = token;
+                return gate.Task;
+            }
+        };
+        await host.InvokeAsync(() => menu.Open(1, 2, [item]));
+        var loading = host.Find("[aria-haspopup=menu]").ClickAsync(new());
+        host.WaitForAssertion(() => Assert.True(pending.CanBeCanceled));
+        await host.InvokeAsync(async () => await host.Instance.DisposeAsync());
+        gate.SetResult([new ContextMenuItem { Text = "Late" }]);
+        await loading;
+        Assert.True(pending.IsCancellationRequested);
+        Assert.DoesNotContain("Late", host.Markup);
+    }
 }

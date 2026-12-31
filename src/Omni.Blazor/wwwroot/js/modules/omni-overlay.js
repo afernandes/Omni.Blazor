@@ -163,6 +163,7 @@ ns.viewportHeight = function () {
       if (!event.repeat) entry.lost();
       return;
     }
+    if (event.target.closest?.('.omni-menu-branch:popover-open')) return;
     if (!escRegistry.size || optionOwnsEscape(event) || calendarOwnsKey(event) || menuAt(event.target)) return;
     const top = Array.from(overlayStack.values()).at(-1)?.el;
     let selected = null;
@@ -302,6 +303,9 @@ ns.viewportHeight = function () {
       floating.style.display = 'block';
       floating.style.boxSizing = 'border-box';
     }
+    // Measuring at viewport height temporarily expands a constrained menu and
+    // clamps its scroll position, even if its final dimensions stay the same.
+    const menuScroll = entry.root === floating && !openingMenu ? floating.scrollTop : 0;
     floating.style.maxWidth = maxWidth / zoom + 'px';
     const listbox = floating.getAttribute('role') === 'listbox' ||
       floating.hasAttribute('data-virtual-active') || floating.hasAttribute('data-scroll-active');
@@ -334,6 +338,7 @@ ns.viewportHeight = function () {
 
     floating.style.left = Math.round(left) / zoom + 'px';
     floating.style.top = Math.round(top) / zoom + 'px';
+    if (menuScroll) floating.scrollTop = menuScroll;
   }
 
   let floatingResizePending = false;
@@ -805,6 +810,13 @@ ns.viewportHeight = function () {
       ? (edgeOrDelta > 0 ? 0 : items.length - 1)
       : (current + edgeOrDelta + items.length) % items.length;
     try { items[next].focus({ preventScroll: true }); } catch { items[next].focus(); }
+    const scroll = items[next].closest('.omni-menu-branch, .omni-context-menu, .omni-menu-scroll');
+    if (scroll && scroll.scrollHeight > scroll.clientHeight) {
+      const rect = items[next].getBoundingClientRect();
+      const bounds = scroll.getBoundingClientRect();
+      const delta = Math.min(0, rect.top - bounds.top) || Math.max(0, rect.bottom - bounds.bottom);
+      if (delta) scroll.scrollTop += delta / effectiveZoom(scroll);
+    }
   }
 
   function searchMenu(event, state, candidates) {
@@ -842,6 +854,97 @@ ns.viewportHeight = function () {
   const menuBindings = new WeakMap();
   const menuSteps = new Map([['ArrowDown', 1], ['ArrowUp', -1], ['Home', 'first'], ['End', 'last']]);
 
+  // Native popovers keep the nested menu outside clipped or scrolling ancestors.
+  const openBranches = new Set();
+  function bindMenuBranch(root, items) {
+    const panel = root.parentElement;
+    if (!panel?.matches('.omni-menu-branch[popover]')) return null;
+    const trigger = panel.previousElementSibling;
+    let active = null;
+    let observer = null;
+    let frame = 0;
+
+    function position() {
+      frame = 0;
+      if (!panel.matches(':popover-open') || !trigger.isConnected) return;
+      const view = window.visualViewport;
+      const left = (view?.offsetLeft || 0) + 6;
+      const top = (view?.offsetTop || 0) + 6;
+      const right = left + (view?.width || document.documentElement.clientWidth) - 12;
+      const bottom = top + (view?.height || document.documentElement.clientHeight) - 12;
+      const zoom = effectiveZoom(panel);
+      panel.style.maxWidth = Math.max(0, right - left) / zoom + 'px';
+      panel.style.maxHeight = Math.max(0, bottom - top) / zoom + 'px';
+      const anchor = trigger.getBoundingClientRect();
+      const rect = panel.getBoundingClientRect();
+      const before = anchor.left - left;
+      const after = right - anchor.right;
+      const rtl = getComputedStyle(trigger).direction === 'rtl';
+      const useLeft = rtl ? before >= rect.width || before > after : after < rect.width && before > after;
+      const x = useLeft ? anchor.left - rect.width : anchor.right;
+      panel.style.left = Math.max(left, Math.min(x, right - rect.width)) / zoom + 'px';
+      panel.style.top = Math.max(top, Math.min(anchor.top, bottom - rect.height)) / zoom + 'px';
+    }
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(position);
+    }
+    function stop() {
+      if (openBranches.delete(root)) watchDetachedPanels();
+      active?.abort();
+      active = null;
+      observer?.disconnect();
+      observer = null;
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    function toggle() {
+      stop();
+      const open = panel.matches(':popover-open');
+      trigger.setAttribute('aria-expanded', String(open));
+      if (!open || !root.isConnected || !menuBindings.has(root)) return;
+      openBranches.add(root);
+      watchDetachedPanels();
+      active = new AbortController();
+      const options = { signal: active.signal, passive: true };
+      window.addEventListener('resize', schedule, options);
+      window.addEventListener('scroll', schedule, { ...options, capture: true });
+      window.visualViewport?.addEventListener('resize', schedule, options);
+      window.visualViewport?.addEventListener('scroll', schedule, options);
+      observer = new ResizeObserver(schedule);
+      observer.observe(trigger);
+      observer.observe(panel);
+      position();
+      const enabled = items().filter(menuItemAvailable);
+      for (const item of enabled) item.tabIndex = -1;
+      if (enabled.length) contextMenuFocus(root, 'first', enabled);
+      else {
+        root.tabIndex = -1;
+        root.focus({ preventScroll: true });
+      }
+    }
+    function close() {
+      if (panel.matches(':popover-open')) panel.hidePopover();
+      if (trigger.isConnected) trigger.focus({ preventScroll: true });
+    }
+    function activate(event) {
+      const command = event.target.closest('[role=menuitem]');
+      if (!command || command.hasAttribute('popovertarget') || command.matches(':disabled,[aria-disabled=true]')) return;
+      close();
+    }
+    panel.addEventListener('click', activate);
+    panel.addEventListener('toggle', toggle);
+    toggle();
+    return {
+      close,
+      dispose() {
+        stop();
+        panel.removeEventListener('click', activate);
+        panel.removeEventListener('toggle', toggle);
+      }
+    };
+  }
+
   ns.attachMenu = function (root) {
     if (!root?.isConnected || root.closest('.omni-context-menu') || menuBindings.has(root)) return;
     const items = () => Array.from(root.querySelectorAll('[role="menuitem"]'))
@@ -852,9 +955,24 @@ ns.viewportHeight = function () {
       const current = enabled.includes(document.activeElement) ? document.activeElement : enabled[0];
       for (const item of all) item.tabIndex = item === current ? 0 : -1;
     }
+    const branch = bindMenuBranch(root, items);
     const search = {};
     function navigate(event) {
       if (event.target.closest('[role="menu"]') !== root || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.defaultPrevented || event.isComposing ||
+          event.target.closest('input, textarea, select, [contenteditable=true], [role=textbox], [role=combobox]')) return;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Escape') {
+        const forward = event.key !== 'Escape' &&
+          (event.key === 'ArrowRight') !== (getComputedStyle(root).direction === 'rtl');
+        const target = event.target.closest('[role=menuitem][popovertarget]');
+        if (forward ? !target : !branch) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.repeat) return;
+        if (forward) target.click();
+        else branch.close();
+        return;
+      }
       const step = menuSteps.get(event.key);
       if (step === undefined) return searchMenu(event, search, items);
       search.prefix = '';
@@ -867,13 +985,19 @@ ns.viewportHeight = function () {
       attributeFilter: ['disabled', 'aria-disabled', 'hidden', 'inert'] });
     root.addEventListener('keydown', navigate);
     root.addEventListener('focusin', sync);
-    menuBindings.set(root, { observer, navigate, sync });
+    menuBindings.set(root, { observer, navigate, sync, branch });
     sync();
+    if (root.hasAttribute('data-omni-focus-menu')) {
+      const enabled = items().filter(menuItemAvailable);
+      const current = enabled.find(item => item.getAttribute('aria-current') === 'true');
+      if (enabled.length) contextMenuFocus(root, 'first', current ? [current] : enabled);
+    }
   };
 
   ns.detachMenu = function (root) {
     const binding = menuBindings.get(root);
     if (!binding) return;
+    binding.branch?.dispose();
     binding.observer.disconnect();
     root.removeEventListener('keydown', binding.navigate);
     root.removeEventListener('focusin', binding.sync);
@@ -909,6 +1033,7 @@ ns.viewportHeight = function () {
     }
     document.removeEventListener('mousedown', entry.onPointerDown, true);
     entry.root.removeEventListener('keydown', entry.onKeyDown, true);
+    entry.root.removeEventListener('focusin', entry.onFocus);
     entry.levelObserver?.disconnect();
     if (entry.focusTimers) entry.focusTimers.forEach(clearTimeout);
     contextMenuRegistry.delete(key);
@@ -1024,6 +1149,14 @@ ns.viewportHeight = function () {
 
     document.addEventListener('mousedown', onPointerDown, true);
     root.addEventListener('keydown', onKeyDown, true);
+    entry.onFocus = event => {
+      const target = event.target.closest('[role=menuitem]');
+      if (!target || !root.contains(target)) return;
+      const previous = root.querySelector('[role=menuitem][tabindex="0"]');
+      if (previous && previous !== target) previous.tabIndex = -1;
+      target.tabIndex = 0;
+    };
+    root.addEventListener('focusin', entry.onFocus);
     entry.onPointerDown = onPointerDown;
     entry.onKeyDown = onKeyDown;
     contextMenuRegistry.set(key, entry);
@@ -1066,7 +1199,7 @@ ns.viewportHeight = function () {
   // Observe only while panels are registered and keep nodes moved within the document.
   let popoverRemovalObserver = null;
   function watchDetachedPanels() {
-    const active = popoverRegistry.size || floatingPopoverRegistry.size || contextMenuRegistry.size ||
+    const active = openBranches.size || popoverRegistry.size || floatingPopoverRegistry.size || contextMenuRegistry.size ||
       Array.from(outsideRegistry.values()).some(entry => entry.el);
     if (active && !popoverRemovalObserver) {
       popoverRemovalObserver = new MutationObserver(releaseDetachedPopovers);
@@ -1094,6 +1227,9 @@ ns.viewportHeight = function () {
       if (entry.opener?.isConnected && typeof WeakRef === 'function')
         detachedMenu = { key, opener: new WeakRef(entry.opener) };
       ns.contextMenuClose(key, false);
+    }
+    for (const menu of openBranches) {
+      if (!menu.isConnected) ns.detachMenu(menu);
     }
     for (const wrap of popoverRegistry.keys()) {
       if (!wrap.isConnected) ns.popoverUnregister(wrap);
