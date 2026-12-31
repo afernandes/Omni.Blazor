@@ -15,6 +15,9 @@ public partial class OmniTabs
     /// update), carrying the new zero-based index.</summary>
     [Parameter] public EventCallback<int> ActiveIndexChanged { get; set; }
 
+    /// <summary>Keep all tab panels mounted, including inactive ones, to preserve child state. Defaults to false.</summary>
+    [Parameter] public bool KeepAlive { get; set; }
+
     private ElementReference _bar;
     private bool _interactive;
 
@@ -79,8 +82,13 @@ public partial class OmniTabs
 
     internal void Unregister(OmniTabItem tab)
     {
-        _tabs.Remove(tab);
-        if (_active == tab) _active = _tabs.FirstOrDefault();
+        var index = _tabs.IndexOf(tab);
+        if (index < 0) return;
+        _tabs.RemoveAt(index);
+        if (_active == tab)
+        {
+            _active = _tabs.Count == 0 ? null : _tabs[Math.Min(index, _tabs.Count - 1)];
+        }
         StateHasChanged();
     }
 

@@ -100,16 +100,43 @@
                 </OmniTabItem>
             </OmniTabs>
         </ShowcaseSection>
+        <ShowcaseSection Title="ABAS DE TRABALHO"
+                         Description="Alterne entre os pedidos sem perder a edição. Feche a aba atual para selecionar a vizinha."
+                         Code="@(@"<OmniTabs KeepAlive>
+    <OmniTabItem Title=""Entrega"">Dados de entrega</OmniTabItem>
+    <OmniTabItem Title=""Cobrança"">Dados de cobrança</OmniTabItem>
+</OmniTabs>")">
+            <div class="omni-stack omni-stack-12" data-testid="tabs-workspace">
+                <OmniTabs KeepAlive @bind-ActiveIndex="_index">
+                    @foreach (var order in _orders)
+                    {
+                        <OmniTabItem @key="order" Title="@($"Pedido {order}")">
+                            <OmniFormField For="@($"note-{order}")" Label="Observação do pedido">
+                                <OmniTextBox InputId="@($"note-{order}")" Placeholder="Digite uma observação" />
+                            </OmniFormField>
+                        </OmniTabItem>
+                    }
+                </OmniTabs>
+                <div>
+                    <OmniButton Text="Fechar aba" Disabled="@(_orders.Count == 1)" OnClick="@(_ => CloseTab())" />
+                    <OmniButton Text="Novo pedido" OnClick="@(_ => AddTab())" />
+                </div>
+            </div>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>
+        <ShowcaseApiTable Title="OmniTabs — Estado">
+            <ShowcaseApiRow Name="KeepAlive" Type="bool" Default="false"
+                            Description="Mantém os painéis inativos montados. Use quando for necessário preservar o estado dos campos." />
+        </ShowcaseApiTable>
         <ShowcaseApiTable Title="OmniTabItem — Parâmetros">
             <ShowcaseApiRow Name="Title" Type="string" Default="&quot;&quot;"
                             Description="Rótulo exibido na barra de abas. Obrigatório." />
             <ShowcaseApiRow Name="Icon" Type="string?" Default="null"
                             Description="Nome do ícone exibido antes do título." />
             <ShowcaseApiRow Name="ChildContent" Type="RenderFragment?" Default="null"
-                            Description="Conteúdo do painel — renderizado apenas quando a aba está ativa." />
+                            Description="Conteúdo do painel. Por padrão, apenas a aba ativa é montada." />
         </ShowcaseApiTable>
         <ShowcaseApiTable Title="OmniTabs — Slots">
             <ShowcaseApiRow Name="ChildContent" Type="RenderFragment?" Default="null"

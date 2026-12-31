@@ -3462,9 +3462,14 @@ button.omni-select-load-more:disabled {
 }
 .omni-tabs-bar {
   display: flex; gap: 0;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
   border-bottom: 1px solid var(--omni-line);
 }
 .omni-tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
   background: none; border: 0;
   padding: 10px 14px;
   font-size: 13px; font-weight: 500;
@@ -5746,10 +5751,6 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
     width: auto;
     max-width: none;
   }
-
-  // Tabs: allow horizontal scroll so they don't squeeze
-  .omni-tabs-bar { overflow-x: auto; flex-wrap: nowrap; }
-  .omni-tab     { flex: 0 0 auto; }
 
   // Segmented control: shrink labels
   .omni-segmented button { padding: 6px 8px; font-size: 11px; }

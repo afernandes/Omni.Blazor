@@ -37,7 +37,7 @@
                  role="tabpanel" hidden="@(!active)"
                  tabindex="@(active ? "0" : null)"
                  id="@PanelId(tab)" aria-labelledby="@TabId(tab)">
-                @if (active)
+                @if (active || KeepAlive)
                 {
                     @tab.ChildContent
                 }
