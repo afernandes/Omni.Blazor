@@ -8099,7 +8099,7 @@ button.omni-stepper-bubble:disabled {
 
 .omni-stepper-active button.omni-stepper-bubble {
   border-color: var(--omni-accent);
-  color: var(--omni-accent);
+  color: var(--omni-fg);
   box-shadow: 0 0 0 4px var(--omni-accent-soft);
 }
 

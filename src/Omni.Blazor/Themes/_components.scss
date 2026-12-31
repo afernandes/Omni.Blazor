@@ -4602,7 +4602,7 @@ button.omni-stepper-bubble:disabled { cursor: not-allowed; }
   background: var(--omni-accent); border-color: var(--omni-accent); color: var(--omni-accent-fg);
 }
 .omni-stepper-active button.omni-stepper-bubble {
-  border-color: var(--omni-accent); color: var(--omni-accent);
+  border-color: var(--omni-accent); color: var(--omni-fg);
   box-shadow: 0 0 0 4px var(--omni-accent-soft);
 }
 .omni-stepper-pending button.omni-stepper-bubble { opacity: 0.6; }
