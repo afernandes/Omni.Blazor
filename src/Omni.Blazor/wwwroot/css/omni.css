@@ -7588,6 +7588,10 @@ div.omni-grid-group-head {
   pointer-events: none;
 }
 
+body:has(.omni-dialog-host > .omni-dialog-overlay) .omni-toast-host {
+  z-index: calc(var(--omni-z-overlay) - 1);
+}
+
 .omni-toast-host-top-left {
   right: auto;
   left: 20px;

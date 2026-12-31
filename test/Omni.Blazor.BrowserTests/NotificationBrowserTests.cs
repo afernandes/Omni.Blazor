@@ -51,13 +51,35 @@ public sealed class NotificationBrowserTests(BrowserFixture fixture)
         await page.GetByRole(AriaRole.Button, new() { Name = "Solicitar revisão" }).ClickAsync();
         var action = page.Locator(".omni-toast-action");
         await action.PressAsync("Enter");
-        await Expect(page.Locator(".omni-dialog")).ToHaveCountAsync(1);
-        await page.Locator(".omni-dialog [data-omni-cancel]").ClickAsync();
-        await Expect(action).ToBeFocusedAsync();
-        await action.PressAsync("Space");
+        for (var cycle = 0; cycle < 4; cycle++)
+        {
+            await Expect(page.Locator(".omni-dialog")).ToHaveCountAsync(1);
+            await page.Locator(".omni-dialog [data-omni-cancel]").ClickAsync();
+            await Expect(action).ToBeFocusedAsync();
+            await page.Keyboard.PressAsync("Space");
+        }
         await page.Locator(".omni-dialog [data-omni-default]").ClickAsync();
         await Expect(page.Locator(".omni-toast")).ToHaveCountAsync(0);
         await Expect(page.Locator(".omni-dialog")).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData(320, 480)]
+    [InlineData(740, 320)]
+    public async Task Confirm_CrowdedViewportOV28_ModalReceivesClickAboveStack(int width, int height)
+    {
+        await using var context = await fixture.CreateContextAsync(width: width, height: height);
+        var page = await OpenAsync(context);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Solicitar revisão" }).ClickAsync();
+        await Persistent(page).EvaluateAsync("el => { for (let i = 0; i < 5; i++) el.click(); }");
+        var stack = page.Locator(".omni-toast");
+        await Expect(stack).ToHaveCountAsync(6);
+        await page.Locator(".omni-toast-action").PressAsync("Enter");
+        await page.Locator(".omni-dialog [data-omni-default]").ClickAsync();
+        await Expect(page.Locator(".omni-dialog")).ToHaveCountAsync(0);
+        await Expect(stack).ToHaveCountAsync(5);
+        await stack.First.Locator(".omni-toast-close").ClickAsync();
+        await Expect(stack).ToHaveCountAsync(4);
     }
 
     [Theory]

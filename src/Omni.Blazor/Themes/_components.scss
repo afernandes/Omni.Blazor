@@ -4303,6 +4303,11 @@ div.omni-grid-group-head {
   scrollbar-width: thin;
   pointer-events: none;
 }
+// A masked dialog owns interaction until it closes. Keep notifications in
+// their host so closing the dialog can restore focus to the invoking action.
+body:has(.omni-dialog-host > .omni-dialog-overlay) .omni-toast-host {
+  z-index: calc(var(--omni-z-overlay) - 1);
+}
 .omni-toast-host-top-left  { right: auto; left: 20px; top: 20px; }
 .omni-toast-host-bot-right { top: auto; bottom: 20px; }
 .omni-toast-host-bot-left  { top: auto; bottom: 20px; right: auto; left: 20px; }

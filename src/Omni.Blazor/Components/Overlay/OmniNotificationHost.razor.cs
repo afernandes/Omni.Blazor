@@ -54,18 +54,18 @@ public partial class OmniNotificationHost
 
     private string HostCss => CssBuilder.Default("omni-toast-host").AddClass(Notif.Position switch
     {
-        NotificationPosition.TopLeft     => "omni-toast-host-top-left",
+        NotificationPosition.TopLeft => "omni-toast-host-top-left",
         NotificationPosition.BottomRight => "omni-toast-host-bot-right",
-        NotificationPosition.BottomLeft  => "omni-toast-host-bot-left",
+        NotificationPosition.BottomLeft => "omni-toast-host-bot-left",
         _ => ""
     }).AddClass(Class).Build();
 
     private static string ToastCss(NotificationMessage m) => CssBuilder.Default("omni-toast").AddClass(m.Severity switch
     {
-        NotificationSeverity.Info    => "omni-toast-info",
+        NotificationSeverity.Info => "omni-toast-info",
         NotificationSeverity.Success => "omni-toast-success",
         NotificationSeverity.Warning => "omni-toast-warn",
-        NotificationSeverity.Error   => "omni-toast-error",
+        NotificationSeverity.Error => "omni-toast-error",
         _ => "omni-toast-info"
     }).Build();
 
@@ -73,7 +73,7 @@ public partial class OmniNotificationHost
     {
         NotificationSeverity.Success => "check-circle",
         NotificationSeverity.Warning => "alert-triangle",
-        NotificationSeverity.Error   => "alert-circle",
+        NotificationSeverity.Error => "alert-circle",
         _ => "info"
     };
 }

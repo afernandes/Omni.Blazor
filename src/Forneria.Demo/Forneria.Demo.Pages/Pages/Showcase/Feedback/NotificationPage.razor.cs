@@ -10,7 +10,7 @@ public partial class NotificationPage : IDisposable
 {
     private NotificationMessage? _request;
     [Inject] private DialogService Dialog { get; set; } = default!;
-    private bool _reviewing;
+    private ConfirmOptions? _review;
 
     private void RequestReview(MouseEventArgs args)
     {
@@ -34,21 +34,31 @@ public partial class NotificationPage : IDisposable
 
     private void Review(NotificationMessage message)
     {
-        if (_reviewing) return;
-        _reviewing = true;
-        ObserveTask(TrackReviewAsync(message), nameof(TrackReviewAsync));
+        if (_review is not null || message != _request) return;
+        var options = new ConfirmOptions
+        {
+            // Focus returns before the awaited continuation runs on WebAssembly.
+            // Accept a new activation as soon as this dialog agrees to close.
+            CanClose = () =>
+            {
+                _review = null;
+                return Task.FromResult(true);
+            }
+        };
+        _review = options;
+        ObserveTask(TrackReviewAsync(message, options), nameof(TrackReviewAsync));
     }
 
-    private async Task TrackReviewAsync(NotificationMessage message)
+    private async Task TrackReviewAsync(NotificationMessage message, ConfirmOptions options)
     {
         try
         {
-            if (await Dialog.Confirm("Confirmar o envio de exemplo?") == true && _request == message)
+            if (await Dialog.Confirm("Confirmar o envio de exemplo?", options) == true && _request == message)
                 Toast.Remove(message);
         }
         finally
         {
-            _reviewing = false;
+            if (_review == options) _review = null;
         }
     }
 
