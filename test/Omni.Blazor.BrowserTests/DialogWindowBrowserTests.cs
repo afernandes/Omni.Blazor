@@ -272,6 +272,59 @@ public sealed class DialogWindowBrowserTests(BrowserFixture fixture)
         Assert.True(result);
     }
 
+    [Fact]
+    public async Task Edit_HeldKeysOV21_CommitsOnceAndPreservesComposition()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var result = await page.EvaluateAsync<bool>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const host = document.body.appendChild(document.createElement('div'));
+                host.innerHTML = '<input><button data-omni-default>Save</button><button data-omni-cancel>Cancel</button>';
+                const hits = [];
+                host.onclick = e => hits.push(e.target.textContent);
+                invoke('setupOverlay', ['rapid', host, null]);
+                try {
+                    for (const key of ['Enter', 'Escape']) {
+                        for (const extra of [{ isComposing: true }, {}, { repeat: true }])
+                            host.firstChild.dispatchEvent(new KeyboardEvent('keydown', { key, ...extra, bubbles: true, cancelable: true }));
+                    }
+                    return hits.join(',') === 'Save,Cancel';
+                } finally {
+                    invoke('teardownOverlay', ['rapid']);
+                    host.remove();
+                }
+            }
+            """);
+        Assert.True(result);
+    }
+
+    [Fact]
+    public async Task Edit_FastFieldSwitchOV21_LeavesLatestTextAndCaretInPlace()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await OpenAsync(context);
+        var fields = page.Locator(".omni-dialog input:enabled:visible");
+        var name = fields.First;
+        var email = page.Locator(".omni-dialog input[type=email]");
+        await name.PressSequentiallyAsync("Ana");
+        await email.FillAsync("ana@example.com");
+        await name.PressAsync("End");
+        await name.PressSequentiallyAsync(" Silva");
+        await email.FillAsync("silva@example.com");
+        await name.PressAsync("Home");
+        await name.PressSequentiallyAsync("X");
+        await Expect(name).ToHaveValueAsync("XAna Silva");
+        await Expect(email).ToHaveValueAsync("silva@example.com");
+        await Expect(name).ToBeFocusedAsync();
+        Assert.Equal(1, await name.EvaluateAsync<int>("el => el.selectionStart"));
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator(".omni-dialog")).ToHaveCountAsync(0);
+    }
+
     private async Task<IPage> OpenAsync(IBrowserContext context)
     {
         var page = await context.NewPageAsync();

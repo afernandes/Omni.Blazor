@@ -1319,9 +1319,9 @@ ns.viewportHeight = function () {
   function preferredAutofocus(el) {
     const explicit = availableAction(el, '.omni-autofocus');
     if (explicit) return explicit;
-    const inputs = Array.from(el.querySelectorAll('input, textarea, select'))
-      .filter(n => !n.readOnly && n.type !== 'hidden' && n.tabIndex >= 0 && availableForFocus(n));
-    if (inputs.length > 0) return inputs[0];
+    for (const input of el.querySelectorAll('input, textarea, select')) {
+      if (!input.readOnly && input.type !== 'hidden' && input.tabIndex >= 0 && availableForFocus(input)) return input;
+    }
     const def = availableAction(el, '[data-omni-default]');
     if (def && def.tabIndex >= 0) return def;
     const items = focusableWithin(el);
@@ -1611,7 +1611,9 @@ ns.viewportHeight = function () {
       if (!btn) return;
       e.preventDefault();
       e.stopPropagation();
-      try { btn.click(); } catch {}
+      if (!e.repeat) {
+        try { btn.click(); } catch {}
+      }
     }
 
     // Esc → prefer clicking [data-omni-cancel] if present (richer semantic
@@ -1620,6 +1622,11 @@ ns.viewportHeight = function () {
     function escKey(e) {
       if (e.key !== 'Escape' && e.key !== 'Esc') return;
       if (onEsc === false || optionOwnsEscape(e)) return;
+      // A held Escape must not dismiss the parent after its child closes.
+      if (e.repeat) {
+        e.preventDefault();
+        return;
+      }
       const cancelBtn = availableAction(el, '[data-omni-cancel]');
       if (cancelBtn) {
         e.preventDefault();
