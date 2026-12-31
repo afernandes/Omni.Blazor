@@ -123,14 +123,39 @@
                 </div>
             </div>
         </ShowcaseSection>
+
+        <ShowcaseSection Title="FILA DE ATENDIMENTO"
+                         Description="Arraste ou use Ctrl + Shift + seta para mover. Delete fecha a aba. Salve as alterações do orçamento antes de fechar."
+                         Code="@(@"<OmniTabs Reorderable KeepAlive CanCloseAsync=""ConfirmCloseAsync"">
+    <OmniTabItem Title=""Fila"" Pinned />
+    <OmniTabItem Title=""Orçamento"" Closable />
+</OmniTabs>")">
+            <OmniTabs Reorderable KeepAlive CanCloseAsync="ConfirmCloseAsync" data-testid="tab-queue">
+                <OmniTabItem Title="Fila" Pinned>Selecione um atendimento para editar.</OmniTabItem>
+                <OmniTabItem Title="Orçamento" Closable>
+                    <OmniFormField For="quote-note" Label="Observação do orçamento">
+                        <OmniTextBox InputId="quote-note" @bind-Value="_quote" />
+                    </OmniFormField>
+                    <OmniButton Text="Salvar" OnClick="SaveQuote" />
+                </OmniTabItem>
+                <OmniTabItem Title="Entrega" Closable>Entrega agendada para amanhã.</OmniTabItem>
+            </OmniTabs>
+            <div role="status" data-testid="queue-status">@_status</div>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>
         <ShowcaseApiTable Title="OmniTabs — Estado">
+            <ShowcaseApiRow Name="Reorderable" Type="bool" Default="false" Description="Arrastar ou mover com Ctrl + Shift e setas." />
+            <ShowcaseApiRow Name="CanCloseAsync" Type="Func" Default="—" Description="Autoriza o fechamento antes da remoção." />
+            <ShowcaseApiRow Name="OnClosed" Type="EventCallback" Default="—" Description="Informa a aba removida." />
+            <ShowcaseApiRow Name="OnReordered" Type="EventCallback" Default="—" Description="Informa os índices de origem e destino." />
             <ShowcaseApiRow Name="KeepAlive" Type="bool" Default="false"
                             Description="Mantém os painéis inativos montados. Use quando for necessário preservar o estado dos campos." />
         </ShowcaseApiTable>
         <ShowcaseApiTable Title="OmniTabItem — Parâmetros">
+            <ShowcaseApiRow Name="Pinned" Type="bool" Default="false" Description="Fixa no início e protege contra fechamento." />
+            <ShowcaseApiRow Name="Closable" Type="bool" Default="false" Description="Habilita o fechamento por clique ou Delete." />
             <ShowcaseApiRow Name="Title" Type="string" Default="&quot;&quot;"
                             Description="Rótulo exibido na barra de abas. Obrigatório." />
             <ShowcaseApiRow Name="Icon" Type="string?" Default="null"

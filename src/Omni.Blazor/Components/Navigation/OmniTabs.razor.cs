@@ -18,18 +18,43 @@ public partial class OmniTabs
     /// <summary>Keep all tab panels mounted, including inactive ones, to preserve child state. Defaults to false.</summary>
     [Parameter] public bool KeepAlive { get; set; }
 
+    /// <summary>Asynchronous close guard. Return false to retain the tab and its state.</summary>
+    [Parameter] public Func<OmniTabItem, CancellationToken, Task<bool>>? CanCloseAsync { get; set; }
+
+    /// <summary>Raised after removal. Remove the corresponding keyed declaration from dynamic collections.</summary>
+    [Parameter] public EventCallback<OmniTabItem> OnClosed { get; set; }
+
+    /// <summary>Allow moving unpinned tabs by drag or Ctrl+Shift+Left/Right.</summary>
+    [Parameter] public bool Reorderable { get; set; }
+
+    /// <summary>Reports the original and final display indexes after a move.</summary>
+    [Parameter] public EventCallback<(int From, int To)> OnReordered { get; set; }
+
+    private CancellationTokenSource? _closing;
+    private OmniTabItem? _pending;
+    private DotNetObjectReference<OmniTabs>? _reference;
+    private bool _disposed;
     private ElementReference _bar;
     private bool _interactive;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (_disposed || (!firstRender && Reorderable == (_reference is not null))) return;
+        if (_interactive) await NavigationJS.InvokeVoidAsync("detachTabs", _bar);
+        if (_disposed) return;
+        _reference?.Dispose();
+        _reference = Reorderable ? DotNetObjectReference.Create(this) : null;
         _interactive = true;
-        await NavigationJS.InvokeVoidAsync("attachTabs", _bar);
+        if (_reference is null) await NavigationJS.InvokeVoidAsync("attachTabs", _bar);
+        else await NavigationJS.InvokeVoidAsync("attachTabs", _bar, _reference);
     }
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
+        _closing?.Cancel();
+        _reference?.Dispose();
+        _reference = null;
         if (!_interactive) return;
         _interactive = false;
         try
@@ -63,12 +88,23 @@ public partial class OmniTabs
         }
     }
 
-    internal void RefreshHeader() => StateHasChanged();
+    private int PinnedCount => _tabs.TakeWhile(tab => tab.Pinned).Count();
+
+    internal void RefreshHeader(OmniTabItem tab, bool pinChanged)
+    {
+        if (pinChanged && _tabs.Remove(tab))
+        {
+            _tabs.Insert(PinnedCount, tab);
+            if (ActiveIndex >= 0 && ActiveIndex < _tabs.Count) _active = _tabs[ActiveIndex];
+        }
+        StateHasChanged();
+    }
 
     internal void Register(OmniTabItem tab)
     {
         if (_tabs.Contains(tab)) return;
-        _tabs.Add(tab);
+        if (tab.Pinned) _tabs.Insert(PinnedCount, tab);
+        else _tabs.Add(tab);
         if (ActiveIndex >= 0 && ActiveIndex < _tabs.Count)
         {
             _active = _tabs[ActiveIndex];
@@ -84,6 +120,7 @@ public partial class OmniTabs
     {
         var index = _tabs.IndexOf(tab);
         if (index < 0) return;
+        if (_pending == tab) _closing?.Cancel();
         _tabs.RemoveAt(index);
         if (_active == tab)
         {
@@ -100,5 +137,60 @@ public partial class OmniTabs
         _active = tab;
         StateHasChanged();
         if (ActiveIndexChanged.HasDelegate) await ActiveIndexChanged.InvokeAsync(_tabs.IndexOf(tab));
+    }
+
+    private int SelectedIndex => _active is null ? -1 : _tabs.IndexOf(_active);
+
+    /// <summary>Close an eligible tab by display index, honoring the close guard.</summary>
+    public Task CloseAsync(int index) => (uint)index < (uint)_tabs.Count
+        ? CloseTabAsync(_tabs[index]) : Task.CompletedTask;
+
+    private async Task CloseTabAsync(OmniTabItem tab)
+    {
+        if (_disposed || _closing is not null || !tab.Closable || tab.Pinned || !_tabs.Contains(tab)) return;
+        using var request = new CancellationTokenSource();
+        _closing = request;
+        _pending = tab;
+        try
+        {
+            if (CanCloseAsync is not null && !await CanCloseAsync(tab, request.Token)) return;
+            if (request.IsCancellationRequested || !tab.Closable || tab.Pinned || !_tabs.Contains(tab)) return;
+            var previous = SelectedIndex;
+            var wasActive = tab == _active;
+            _pending = null;
+            Unregister(tab);
+            if (wasActive || previous != SelectedIndex) await ActiveIndexChanged.InvokeAsync(SelectedIndex);
+            if (!_disposed) await OnClosed.InvokeAsync(tab);
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        finally
+        {
+            _pending = null;
+            _closing = null;
+        }
+    }
+
+    /// <summary>Move an unpinned tab by stable header identity, preserving the active panel.</summary>
+    [JSInvokable]
+    public async Task MoveTabAsync(string sourceId, string targetId)
+    {
+        if (_disposed || !Reorderable || _closing is not null) return;
+        var from = _tabs.FindIndex(tab => !tab.Pinned && TabId(tab) == sourceId);
+        var to = _tabs.FindIndex(tab => !tab.Pinned && TabId(tab) == targetId);
+        if (from < 0 || to < 0 || from == to) return;
+        var previous = SelectedIndex;
+        var tab = _tabs[from];
+        _tabs.RemoveAt(from);
+        _tabs.Insert(to, tab);
+        StateHasChanged();
+        if (previous != SelectedIndex) await ActiveIndexChanged.InvokeAsync(SelectedIndex);
+        if (!_disposed) await OnReordered.InvokeAsync((from, to));
+    }
+
+    private string? Shortcuts(OmniTabItem tab)
+    {
+        if (tab.Pinned) return null;
+        const string move = "Control+Shift+ArrowLeft Control+Shift+ArrowRight";
+        return Reorderable ? (tab.Closable ? "Delete " + move : move) : tab.Closable ? "Delete" : null;
     }
 }

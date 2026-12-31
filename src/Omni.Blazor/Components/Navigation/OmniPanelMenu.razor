@@ -6,7 +6,11 @@
 <CascadingValue Value="this" IsFixed="true">
     <CascadingValue Name="PanelMenuDepth" Value="0" IsFixed="true">
         <nav @ref="_menu" class="@RootCss" style="@Style" @attributes="Attributes">
-            @ChildContent
+            <CascadingValue Name="MenuFilter" Value="@(Filter?.Trim() ?? string.Empty)">
+                <CascadingValue Name="MenuDiscover" Value="@AutoExpandActivePath">
+                    @ChildContent
+                </CascadingValue>
+            </CascadingValue>
         </nav>
     </CascadingValue>
 </CascadingValue>

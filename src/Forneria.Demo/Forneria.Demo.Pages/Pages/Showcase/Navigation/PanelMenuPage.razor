@@ -132,7 +132,7 @@
 
         <ShowcaseSection Title="MODO COLAPSADO + FLYOUT LATERAL"
                          Description="Quando a OmniSidebar está colapsada (icon-only), itens com filhos ganham um flyout lateral em hover/foco. Posicionado via JS (position:fixed escapa do overflow do sidebar), com período de graça de ~220 ms ao sair — o mesmo padrão dos timers de fechamento das libs maduras, mas sem precisar de timer em C#. Os filhos dentro do flyout renderizam em modo expandido normal e podem inclusive aninhar mais níveis."
-                         Code="@(@"<OmniSidebar Collapsed=""true"">
+                         Code="@(@"<OmniDrawer Collapsed=""true"" role=""presentation"">
     <OmniPanelMenu>
         <OmniPanelMenuItem Text=""PDV"" Icon=""shopping-cart"" Path=""/pdv"" Count=""3"" CountKind=""MenuMetaKind.Accent"" />
         <OmniPanelMenuItem Text=""Pedidos"" Icon=""package"" Count=""28"" CountKind=""MenuMetaKind.Warn"">
@@ -142,9 +142,10 @@
             </OmniPanelMenuItem>
         </OmniPanelMenuItem>
     </OmniPanelMenu>
-</OmniSidebar>")">
+</OmniDrawer>")">
             <div style="display:flex; gap:24px; align-items:flex-start;">
-                <OmniDrawer Collapsed="true" Style="position:relative; min-height:340px; padding:14px 6px; border-radius:12px;">
+                @* This is an inline sample inside main, not a page-level complementary landmark. *@
+                <OmniDrawer Collapsed="true" role="presentation" Style="position:relative; min-height:340px; padding:14px 6px; border-radius:12px;">
                     <OmniPanelMenu aria-label="Navegação recolhida">
                         <OmniPanelMenuItem Text="Dashboard" Icon="layout-dashboard" Path="dashboard" />
                         <OmniPanelMenuItem Text="PDV" Icon="shopping-cart" Path="pdv" Count="3" CountKind="MenuMetaKind.Accent" />
@@ -183,16 +184,40 @@
                 </div>
             </div>
         </ShowcaseSection>
+
+        <ShowcaseSection Title="NAVEGAÇÃO DE OPERAÇÕES"
+                         Description="Busque por nome, mesmo sem acentos. Ao limpar a busca, o menu volta à expansão manual e mostra a rota atual."
+                         Code="@(@"<OmniPanelMenu Filter=""@query"" AutoExpandActivePath>
+    <OmniPanelMenuItem Text=""Operações"" ExpansionKey=""operations"">
+        <OmniPanelMenuItem Text=""Expedição"" Path=""expedicao"" />
+    </OmniPanelMenuItem>
+</OmniPanelMenu>")">
+            <OmniFormField For="menu-filter" Label="Buscar no menu">
+                <OmniTextBox InputId="menu-filter" @bind-Value="_query" Clearable />
+            </OmniFormField>
+            <OmniPanelMenu Filter="@_query" AutoExpandActivePath aria-label="Operações" data-testid="operations">
+                <OmniPanelMenuItem Text="Configuração">
+                    <OmniPanelMenuItem Text="Menu atual" Path="showcase/panel-menu" />
+                </OmniPanelMenuItem>
+                <OmniPanelMenuItem Text="Logística" ExpansionKey="showcase-logistics">
+                    <OmniPanelMenuItem Text="Expedição" Path="showcase/stepper" />
+                    <OmniPanelMenuItem Text="Pedidos" Path="showcase/tabs" />
+                </OmniPanelMenuItem>
+            </OmniPanelMenu>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>
         <ShowcaseApiTable Title="OmniPanelMenu — Parâmetros">
+            <ShowcaseApiRow Name="Filter" Type="string?" Default="—" Description="Pesquisa nos rótulos de todos os níveis." />
+            <ShowcaseApiRow Name="AutoExpandActivePath" Type="bool" Default="false" Description="Descobre e revela a rota ativa." />
             <ShowcaseApiRow Name="SectionLabel" Type="string?" Default="null"
                             Description="Rótulo de seção opcional renderizado acima do menu." />
             <ShowcaseApiRow Name="ChildContent" Type="RenderFragment?" Default="null"
                             Description="Os itens OmniPanelMenuItem do menu." />
         </ShowcaseApiTable>
         <ShowcaseApiTable Title="OmniPanelMenuItem — Parâmetros">
+            <ShowcaseApiRow Name="ExpansionKey" Type="string?" Default="—" Description="Chave opcional para lembrar a expansão localmente." />
             <ShowcaseApiRow Name="Text" Type="string" Default="&quot;&quot;"
                             Description="Rótulo exibido no item." />
             <ShowcaseApiRow Name="Icon" Type="string?" Default="null"

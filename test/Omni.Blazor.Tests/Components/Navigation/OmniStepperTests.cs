@@ -197,4 +197,34 @@ public class OmniStepperTests : TestContextBase
         Assert.Equal(0, cut.Instance.ActiveStep);
         Assert.Empty(changes);
     }
+
+    [Fact]
+    public async Task SkipAsync_OptionalStep_RespectsGuardAndMarksOnlyAcceptedSkip()
+    {
+        var allowed = false;
+        var skipped = new List<int>();
+        var cut = Render<OmniStepper>(p => p.Add(c => c.SkipText, "Skip")
+            .Add(c => c.CanChangeAsync, (_, _, _) => Task.FromResult(allowed))
+            .Add(c => c.OnSkipped, skipped.Add)
+            .AddChildContent<OmniStep>(s => s.Add(c => c.Title, "A").Add(c => c.Optional, true).Add(c => c.Error, "Invalid"))
+            .AddChildContent<OmniStep>(s => s.Add(c => c.Title, "B")));
+        Assert.Equal("Invalid", cut.Find("[role=alert]").TextContent);
+        await cut.InvokeAsync(cut.Instance.SkipAsync);
+        Assert.Empty(skipped);
+        allowed = true;
+        cut.FindAll(".omni-stepper-foot button")[1].Click();
+        Assert.Equal(0, Assert.Single(skipped));
+        Assert.Single(cut.FindAll("li.omni-stepper-skipped"));
+        Assert.False(cut.Instance.CanSkip);
+        Assert.Empty(cut.FindAll("[role=alert]"));
+    }
+
+    [Fact]
+    public void Actions_CustomFooter_ReplacesStandardButtons()
+    {
+        var cut = Render<OmniStepper>(p => p.Add(c => c.Actions, x => b => b.AddContent(0, x.CanAdvance ? "Go" : "End"))
+            .AddChildContent<OmniStep>(s => s.Add(c => c.Title, "A")));
+        Assert.Equal("End", cut.Find(".omni-stepper-foot").TextContent.Trim());
+        Assert.Empty(cut.FindAll(".omni-stepper-foot button"));
+    }
 }

@@ -1,6 +1,7 @@
 @namespace Omni.Blazor.Components
 @inherits OmniComponentWithChildren
 @implements IDisposable
+@inject IOmniCoreJsModule CoreJS
 @inject NavigationManager Nav
 @using Omni.Blazor.Models
 @using Omni.Blazor.Utilities
@@ -19,7 +20,7 @@
     Inside the flyout, descendant items render in their expanded inline style
     regardless of the sidebar being collapsed — they're cascaded a higher
     `PanelMenuDepth`, which disables the collapsed-trigger path. *@
-<div class="@WrapCss"
+<div class="@WrapCss" hidden="@(Filtering && !MatchesFilter)"
      style="@Style"
      data-pm-trigger="@(IsCollapsedTrigger && !Disabled ? "1" : null)"
      data-label="@Text"
@@ -30,7 +31,7 @@
         <button type="button" class="@ItemCss"
                 aria-label="@(IsCollapsedTrigger ? Text : null)"
                 disabled="@Disabled"
-                aria-expanded="@(IsCollapsedTrigger ? null : (_expanded ? "true" : "false"))"
+                aria-expanded="@(IsCollapsedTrigger ? null : (EffectiveExpanded ? "true" : "false"))"
                 aria-haspopup="@(IsCollapsedTrigger ? "menu" : null)"
                 @onclick="ToggleExpanded">
             @if (!string.IsNullOrEmpty(Icon))
@@ -73,9 +74,9 @@
                 </div>
             </div>
         }
-        else if (_expanded)
+        else if (EffectiveExpanded || Discover || Filtering)
         {
-            <div class="@ChildrenCss">
+            <div class="@ChildrenCss" hidden="@(!EffectiveExpanded)">
                 <CascadingValue Value="this" IsFixed="true">
                     <CascadingValue Name="PanelMenuDepth" Value="@(Depth + 1)" IsFixed="true">
                         @ChildContent

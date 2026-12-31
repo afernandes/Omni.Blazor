@@ -34,4 +34,10 @@ public partial class OmniPanelMenu : IAsyncDisposable
     private string RootCss => CssBuilder.Default("omni-panel-menu")
         .AddClass(Class)
         .Build();
+
+    /// <summary>Filter nested labels without changing manual expansion. Empty shows all items.</summary>
+    [Parameter] public string? Filter { get; set; }
+
+    /// <summary>Discover active links even inside initially closed inline branches.</summary>
+    [Parameter] public bool AutoExpandActivePath { get; set; }
 }

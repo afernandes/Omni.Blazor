@@ -115,24 +115,37 @@
 </OmniStepper>")">
             <OmniStepper CanChangeAsync="ValidateAsync" data-testid="guarded-steps"
                          OnComplete="@(() => Toast.Success("Concluído", "Referência confirmada."))">
-                <OmniStep Title="Referência">
+                <OmniStep Title="Referência" Error="@(_invalid ? "Informe pelo menos três caracteres para avançar." : null)">
                     <OmniFormField For="step-reference" Label="Referência do pedido" Required>
                         <OmniTextBox InputId="step-reference" @bind-Value="_reference" />
                     </OmniFormField>
-                    @if (_invalid)
-                    {
-                        <p role="alert">Informe pelo menos três caracteres para avançar.</p>
-                    }
                 </OmniStep>
                 <OmniStep Title="Revisão">
                     <p>Referência do pedido <strong>@_reference</strong></p>
                 </OmniStep>
             </OmniStepper>
         </ShowcaseSection>
+
+        <ShowcaseSection Title="REVISÃO OPCIONAL"
+                         Description="Pule a conferência para manter o pedido sem observações adicionais."
+                         Code="@(@"<OmniStepper SkipText=""Pular conferência"">
+    <OmniStep Title=""Conferência"" Optional />
+    <OmniStep Title=""Resumo"" />
+</OmniStepper>")">
+            <OmniStepper data-testid="step-skip" SkipText="Pular conferência"
+                         OnSkipped="@(_ => _skipped = true)" ActiveStepChanged="@(_ => _skipped = false)"
+                         OnComplete="@(() => Toast.Success("Pedido", "Revisão concluída."))">
+                <OmniStep Title="Conferência" Optional>Confira os dados ou avance sem revisar.</OmniStep>
+                <OmniStep Title="Resumo">@(_skipped ? "Conferência pulada." : "Conferência realizada.")</OmniStep>
+            </OmniStepper>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>
         <ShowcaseApiTable Title="OmniStepper — Parâmetros">
+            <ShowcaseApiRow Name="SkipText" Type="string?" Default="—" Description="Exibe a ação de pular etapas opcionais." />
+            <ShowcaseApiRow Name="Actions" Type="RenderFragment" Default="—" Description="Substitui o rodapé com acesso às ações validadas." />
+            <ShowcaseApiRow Name="OnSkipped" Type="EventCallback" Default="—" Description="Informa o índice da etapa pulada." />
             <ShowcaseApiRow Name="CanChangeAsync" Type="Func&lt;int, int, CancellationToken, Task&lt;bool&gt;&gt;?" Default="null"
                             Description="Recebe origem, destino e token de cancelamento. Retorne false para permanecer na etapa atual." />
             <ShowcaseApiRow Name="ActiveStep" Type="int" Default="0"
@@ -155,6 +168,7 @@
                             Description="Disparado ao clicar no botão de concluir da última etapa." />
         </ShowcaseApiTable>
         <ShowcaseApiTable Title="OmniStep — Parâmetros">
+            <ShowcaseApiRow Name="Error" Type="string?" Default="—" Description="Mensagem de validação desta etapa." />
             <ShowcaseApiRow Name="Title" Type="string" Default="&quot;&quot;"
                             Description="Título da etapa exibido no cabeçalho. Obrigatório." />
             <ShowcaseApiRow Name="Description" Type="string?" Default="null"

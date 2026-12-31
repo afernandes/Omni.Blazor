@@ -17,4 +17,5 @@ public partial class StepperPage
         await InvokeAsync(StateHasChanged);
         return !_invalid;
     }
+    private bool _skipped;
 }

@@ -267,4 +267,33 @@ public class OmniDrawerTests : TestContextBase
         Assert.False(cut.Instance.IsCollapsed);
         JSInterop.VerifyInvoke("omniBlazor.storageSet");
     }
+
+    [Fact]
+    public async Task ResizeWidthAsync_SavedWidth_ClampsAndIgnoresOverlay()
+    {
+        JSInterop.Setup<string>("omniBlazor.storageGet", "omni.drawer.width.orders").SetResult("800");
+        var changes = new List<string>();
+        var cut = Render<OmniDrawer>(p => p.Add(d => d.Resizable, true)
+            .Add(d => d.WidthPersistKey, "orders").Add(d => d.WidthChanged, changes.Add)
+            .Add(d => d.Variant, DrawerVariant.Persistent));
+        Assert.Contains("520px", cut.Find("aside").GetAttribute("style"));
+        await cut.InvokeAsync(() => cut.Instance.ResizeWidthAsync(100));
+        Assert.Equal("180px", Assert.Single(changes));
+        cut.Render(p => p.Add(d => d.Variant, DrawerVariant.Temporary));
+        Assert.Empty(cut.FindAll("[role=separator]"));
+        await cut.InvokeAsync(() => cut.Instance.ResizeWidthAsync(300));
+        Assert.Single(changes);
+        JSInterop.VerifyInvoke("omniBlazor.storageSet");
+    }
+
+    [Fact]
+    public async Task ResizeWidthAsync_LatePreference_DoesNotOverrideUserResize()
+    {
+        var read = JSInterop.Setup<string>("omniBlazor.storageGet", _ => true);
+        var cut = Render<OmniDrawer>(p => p.Add(d => d.Resizable, true)
+            .Add(d => d.WidthPersistKey, "late").Add(d => d.Variant, DrawerVariant.Persistent));
+        await cut.InvokeAsync(() => cut.Instance.ResizeWidthAsync(265));
+        await cut.InvokeAsync(() => read.SetResult("300"));
+        Assert.Contains("265px", cut.Find("aside").GetAttribute("style"));
+    }
 }
