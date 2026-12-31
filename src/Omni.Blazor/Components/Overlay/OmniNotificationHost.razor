@@ -11,7 +11,12 @@
         @foreach (var entry in entries)
         {
             var m = entry.Message;
-            <div @key="entry" class="@ToastCss(m)" @onclick="@(() => OnClick(entry))" role="@(m.Severity == NotificationSeverity.Error ? "alert" : "status")">
+            <div @key="entry" class="@ToastCss(m)"
+                 @onmouseenter="() => Track(ref _hovered, entry, true)"
+                 @onmouseleave="() => Track(ref _hovered, entry, false)"
+                 @onfocusin="() => Track(ref _focused, entry, true)"
+                 @onfocusout="() => Track(ref _focused, entry, false)"
+                 @onclick="@(() => OnClick(entry))" role="@(m.Severity == NotificationSeverity.Error ? "alert" : "status")">
                 <div class="omni-toast-ico">
                     <OmniIcon Name="@IconFor(m.Severity)" Size="ComponentSize.Sm" />
                 </div>
@@ -35,42 +40,4 @@
             </div>
         }
     </div>
-}
-
-@code {
-    protected override void OnInitialized() => Notif.OnChange += Refresh;
-    public void Dispose() => Notif.OnChange -= Refresh;
-    private void Refresh() => ObserveTask(InvokeAsync(StateHasChanged), "OmniNotificationHost.Refresh");
-
-    private void OnClick(NotificationEntry entry)
-    {
-        var message = entry.Message;
-        message.OnClick?.Invoke(message);
-        if (message.CloseOnClick) Notif.Dismiss(entry);
-    }
-
-    private string HostCss => "omni-toast-host " + Notif.Position switch
-    {
-        NotificationPosition.TopLeft     => "omni-toast-host-top-left",
-        NotificationPosition.BottomRight => "omni-toast-host-bot-right",
-        NotificationPosition.BottomLeft  => "omni-toast-host-bot-left",
-        _ => ""
-    };
-
-    private string ToastCss(NotificationMessage m) => "omni-toast " + m.Severity switch
-    {
-        NotificationSeverity.Info    => "omni-toast-info",
-        NotificationSeverity.Success => "omni-toast-success",
-        NotificationSeverity.Warning => "omni-toast-warn",
-        NotificationSeverity.Error   => "omni-toast-error",
-        _ => "omni-toast-info"
-    };
-
-    private static string IconFor(NotificationSeverity s) => s switch
-    {
-        NotificationSeverity.Success => "check-circle",
-        NotificationSeverity.Warning => "alert-triangle",
-        NotificationSeverity.Error   => "alert-circle",
-        _ => "info"
-    };
 }

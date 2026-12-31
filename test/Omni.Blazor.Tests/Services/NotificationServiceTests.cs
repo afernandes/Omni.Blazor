@@ -251,4 +251,29 @@ public class NotificationServiceTests : TestContextBase
         Assert.All(current, item => Assert.Same(shared, item));
         Assert.Empty(service.Messages);
     }
+
+    [Fact]
+    public void Pause_ReusedMessageAndClear_CancelsOnlyTheSelectedDeadline()
+    {
+        using var service = new NotificationService();
+        var message = Msg(60000);
+        service.Notify(message);
+        service.Notify(message);
+        var first = service.Entries[0];
+        var second = service.Entries[1];
+        var deadline = first.Expiration;
+        service.SetPaused(first, true);
+        Assert.Null(first.Expiration);
+        Assert.True(deadline!.IsCancellationRequested);
+        Assert.NotNull(second.Expiration);
+        var remaining = first.Remaining;
+        service.SetPaused(first, false);
+        Assert.NotSame(deadline, first.Expiration);
+        Assert.Equal(remaining, first.Remaining);
+        service.SetPaused(first, true);
+        service.Clear();
+        service.SetPaused(first, false);
+        Assert.Null(first.Expiration);
+        Assert.Empty(service.Messages);
+    }
 }

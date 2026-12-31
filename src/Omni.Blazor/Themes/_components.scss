@@ -4875,6 +4875,9 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
   height: 100%; background: currentColor;
   animation: omni-toast-progress linear forwards;
 }
+.omni-toast:is(:hover, :focus-within) .omni-toast-progress > div {
+  animation-play-state: paused;
+}
 @keyframes omni-toast-progress { from { width: 100% } to { width: 0 } }
 
 // ——— Tooltip —————————————————————————————————————————————————————————

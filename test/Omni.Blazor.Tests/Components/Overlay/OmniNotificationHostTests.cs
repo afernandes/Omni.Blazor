@@ -81,4 +81,26 @@ public class OmniNotificationHostTests : TestContextBase
         Assert.Single(cut.FindAll(".omni-toast-host-bot-left"));
         Assert.Equal(count + 1, cut.RenderCount);
     }
+
+    [Fact]
+    public async Task Pause_OverlappingFocusAndHover_ResumesOnHostDisposal()
+    {
+        var service = Services.GetRequiredService<NotificationService>();
+        var cut = Render<OmniNotificationHost>();
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await cut.InvokeAsync(() => service.Notify(new NotificationMessage
+        {
+            Duration = 400,
+            OnClose = _ => closed.TrySetResult()
+        }));
+        var toast = cut.Find(".omni-toast");
+        toast.MouseEnter();
+        toast.FocusIn();
+        toast.MouseLeave();
+        await Task.Delay(500, Xunit.TestContext.Current.CancellationToken);
+        Assert.Single(service.Messages);
+        await cut.InvokeAsync(cut.Instance.Dispose);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        Assert.Empty(service.Messages);
+    }
 }

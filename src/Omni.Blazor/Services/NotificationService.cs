@@ -86,16 +86,18 @@ public class NotificationService : IDisposable
             throw new ArgumentOutOfRangeException(nameof(message), duration, "Invalid notification duration.");
 
         NotificationEntry entry;
+        CancellationTokenSource? expiration;
         lock (_sync)
         {
             ThrowIfDisposed();
             entry = new NotificationEntry(message, duration);
+            expiration = entry.Expiration;
             _entries.Add(entry);
             InvalidateSnapshots();
         }
 
-        if (entry.Expiration is { } expiration)
-            TaskObserver.Observe(ExpireAsync(entry, expiration), operation: "NotificationService.Expire");
+        if (expiration is not null)
+            TaskObserver.Observe(ExpireAsync(entry, expiration, duration), operation: "NotificationService.Expire");
 
         OnChange?.Invoke();
     }
@@ -210,20 +212,38 @@ public class NotificationService : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    internal void SetPaused(NotificationEntry entry, bool paused)
+    {
+        if (entry.Duration <= 0) return;
+        double remaining;
+        CancellationTokenSource? source;
+        lock (_sync)
+        {
+            if (_disposeState != 0 || !_entries.Contains(entry)) return;
+            source = paused ? entry.Pause() : entry.Resume();
+            remaining = entry.Remaining;
+        }
+
+        if (source is null) return;
+        if (paused) CancelSafely(source);
+        else TaskObserver.Observe(ExpireAsync(entry, source, remaining), operation: "NotificationService.Resume");
+    }
+
     private async Task ExpireAsync(
         NotificationEntry entry,
-        CancellationTokenSource expirationSource)
+        CancellationTokenSource expirationSource,
+        double remaining)
     {
         try
         {
             await Task.Delay(
-                TimeSpan.FromMilliseconds(entry.Duration),
+                TimeSpan.FromMilliseconds(remaining),
                 expirationSource.Token).ConfigureAwait(false);
 
             var removed = false;
             lock (_sync)
             {
-                if (_disposeState == 0 && _entries.Remove(entry))
+                if (_disposeState == 0 && ReferenceEquals(entry.Expiration, expirationSource) && _entries.Remove(entry))
                 {
                     InvalidateSnapshots();
                     removed = true;
