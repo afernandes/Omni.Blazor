@@ -77,8 +77,43 @@ public class DialogService : IDisposable
             Sequence = ++_sequence
         };
         _openDialogs.Add(dialog);
-        OnChange?.Invoke();
+        foreach (var observer in Delegate.EnumerateInvocationList(OnChange))
+        {
+            try
+            {
+                observer();
+            }
+            catch
+            {
+                // OpenAsync cannot return its handle. Never pop a nested dialog
+                // that a subscriber might have opened during this notification.
+                if (_openDialogs.Remove(dialog))
+                {
+                    dialog.Tcs.TrySetResult(null);
+                    RefreshAfterFailedOpen(observer);
+                }
+
+                throw;
+            }
+        }
         return dialog.Tcs.Task;
+    }
+
+    private void RefreshAfterFailedOpen(Action failed)
+    {
+        foreach (var observer in Delegate.EnumerateInvocationList(OnChange))
+        {
+            if (observer == failed) continue;
+            try
+            {
+                observer();
+            }
+            catch (Exception exception)
+            {
+                // Preserve the original failure for the caller.
+                System.Diagnostics.Trace.TraceError("Dialog rollback observer failed: {0}", exception);
+            }
+        }
     }
 
     public Task<object?> OpenSideAsync<

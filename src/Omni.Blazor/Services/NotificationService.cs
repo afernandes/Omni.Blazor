@@ -11,10 +11,17 @@ public class NotificationService : IDisposable
 {
     private readonly object _sync = new();
     private readonly List<NotificationEntry> _entries = [];
-    private NotificationEntry[] _visible = [];
-    internal IReadOnlyList<NotificationEntry> Entries => Volatile.Read(ref _visible);
+    private NotificationEntry[]? _visible;
+    internal IReadOnlyList<NotificationEntry> Entries
+    {
+        get
+        {
+            lock (_sync) return _visible ??= [.. _entries];
+        }
+    }
+
     private readonly ILogger<NotificationService>? _logger;
-    private NotificationMessage[] _snapshot = [];
+    private NotificationMessage[]? _snapshot;
     private int _position = (int)NotificationPosition.TopRight;
     private int _disposeState;
 
@@ -36,7 +43,13 @@ public class NotificationService : IDisposable
     /// <summary>
     /// Gets a stable snapshot of the active notifications.
     /// </summary>
-    public IReadOnlyList<NotificationMessage> Messages => Volatile.Read(ref _snapshot);
+    public IReadOnlyList<NotificationMessage> Messages
+    {
+        get
+        {
+            lock (_sync) return _snapshot ??= _entries.Select(entry => entry.Message).ToArray();
+        }
+    }
 
     /// <summary>
     /// Gets or sets where notifications are rendered.
@@ -44,7 +57,16 @@ public class NotificationService : IDisposable
     public NotificationPosition Position
     {
         get => (NotificationPosition)Volatile.Read(ref _position);
-        set => Volatile.Write(ref _position, (int)value);
+        set
+        {
+            if (Interlocked.Exchange(ref _position, (int)value) == (int)value) return;
+            lock (_sync)
+            {
+                if (_entries.Count == 0) return;
+            }
+
+            OnChange?.Invoke();
+        }
     }
 
     /// <summary>
@@ -64,16 +86,18 @@ public class NotificationService : IDisposable
             throw new ArgumentOutOfRangeException(nameof(message), duration, "Invalid notification duration.");
 
         NotificationEntry entry;
+        CancellationTokenSource? expiration;
         lock (_sync)
         {
             ThrowIfDisposed();
             entry = new NotificationEntry(message, duration);
+            expiration = entry.Expiration;
             _entries.Add(entry);
-            PublishSnapshot();
+            InvalidateSnapshots();
         }
 
-        if (entry.Expiration is { } expiration)
-            TaskObserver.Observe(ExpireAsync(entry, expiration), operation: "NotificationService.Expire");
+        if (expiration is not null)
+            TaskObserver.Observe(ExpireAsync(entry, expiration, duration), operation: "NotificationService.Expire");
 
         OnChange?.Invoke();
     }
@@ -137,7 +161,7 @@ public class NotificationService : IDisposable
             ThrowIfDisposed();
             occurrence ??= _entries.Find(entry => ReferenceEquals(entry.Message, message));
             if (occurrence is null || !_entries.Remove(occurrence)) return;
-            PublishSnapshot();
+            InvalidateSnapshots();
         }
 
         CancelSafely(occurrence.Expiration);
@@ -161,7 +185,7 @@ public class NotificationService : IDisposable
         {
             ThrowIfDisposed();
             expirationSources = DrainExpirations();
-            PublishSnapshot();
+            InvalidateSnapshots();
         }
 
         Cancel(expirationSources);
@@ -180,7 +204,7 @@ public class NotificationService : IDisposable
         lock (_sync)
         {
             expirationSources = DrainExpirations();
-            PublishSnapshot();
+            InvalidateSnapshots();
             OnChange = null;
         }
 
@@ -188,22 +212,40 @@ public class NotificationService : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    internal void SetPaused(NotificationEntry entry, bool paused)
+    {
+        if (entry.Duration <= 0) return;
+        double remaining;
+        CancellationTokenSource? source;
+        lock (_sync)
+        {
+            if (_disposeState != 0 || !_entries.Contains(entry)) return;
+            source = paused ? entry.Pause() : entry.Resume();
+            remaining = entry.Remaining;
+        }
+
+        if (source is null) return;
+        if (paused) CancelSafely(source);
+        else TaskObserver.Observe(ExpireAsync(entry, source, remaining), operation: "NotificationService.Resume");
+    }
+
     private async Task ExpireAsync(
         NotificationEntry entry,
-        CancellationTokenSource expirationSource)
+        CancellationTokenSource expirationSource,
+        double remaining)
     {
         try
         {
             await Task.Delay(
-                TimeSpan.FromMilliseconds(entry.Duration),
+                TimeSpan.FromMilliseconds(remaining),
                 expirationSource.Token).ConfigureAwait(false);
 
             var removed = false;
             lock (_sync)
             {
-                if (_disposeState == 0 && _entries.Remove(entry))
+                if (_disposeState == 0 && ReferenceEquals(entry.Expiration, expirationSource) && _entries.Remove(entry))
                 {
-                    PublishSnapshot();
+                    InvalidateSnapshots();
                     removed = true;
                 }
             }
@@ -216,7 +258,17 @@ public class NotificationService : IDisposable
                 }
                 finally
                 {
-                    OnChange?.Invoke();
+                    foreach (var observer in Delegate.EnumerateInvocationList(OnChange))
+                    {
+                        try
+                        {
+                            observer();
+                        }
+                        catch (Exception exception)
+                        {
+                            LogExpirationFailure(exception);
+                        }
+                    }
                 }
             }
         }
@@ -225,12 +277,19 @@ public class NotificationService : IDisposable
         }
         catch (Exception exception)
         {
-            _logger?.LogError(exception, "An exception occurred while expiring a notification.");
+            LogExpirationFailure(exception);
         }
         finally
         {
             expirationSource.Dispose();
         }
+    }
+
+    private void LogExpirationFailure(Exception exception)
+    {
+        const string message = "An exception occurred while expiring a notification.";
+        if (_logger is not null) _logger.LogError(exception, message);
+        else System.Diagnostics.Trace.TraceError("{0} {1}", message, exception);
     }
 
     private CancellationTokenSource[] DrainExpirations()
@@ -262,10 +321,11 @@ public class NotificationService : IDisposable
         }
     }
 
-    private void PublishSnapshot()
+    private void InvalidateSnapshots()
     {
-        Volatile.Write(ref _visible, [.. _entries]);
-        Volatile.Write(ref _snapshot, _entries.Select(entry => entry.Message).ToArray());
+        // Materialize each view only when requested. Published arrays remain stable.
+        _visible = null;
+        _snapshot = null;
     }
 
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposeState != 0, this);

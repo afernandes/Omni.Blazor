@@ -234,4 +234,86 @@ public class NotificationServiceTests : TestContextBase
         Assert.Empty(svc.Messages);
         Assert.Throws<ObjectDisposedException>(() => svc.Notify(Msg()));
     }
+
+    [Fact]
+    public void Messages_ConcurrentBurst_PreservesPreviousSnapshotAndAllOccurrences()
+    {
+        using var service = new NotificationService();
+        var shared = new NotificationMessage { Duration = 0 };
+        service.Notify(shared);
+        var first = service.Messages;
+        Parallel.For(0, 200, _ => service.Notify(shared));
+        var current = service.Messages;
+        Assert.Same(current, service.Messages);
+        service.Clear();
+        Assert.Single(first);
+        Assert.Equal(201, current.Count);
+        Assert.All(current, item => Assert.Same(shared, item));
+        Assert.Empty(service.Messages);
+    }
+
+    [Fact]
+    public void Pause_ReusedMessageAndClear_CancelsOnlyTheSelectedDeadline()
+    {
+        using var service = new NotificationService();
+        var message = Msg(60000);
+        service.Notify(message);
+        service.Notify(message);
+        var first = service.Entries[0];
+        var second = service.Entries[1];
+        var deadline = first.Expiration;
+        service.SetPaused(first, true);
+        Assert.Null(first.Expiration);
+        Assert.True(deadline!.IsCancellationRequested);
+        Assert.NotNull(second.Expiration);
+        var remaining = first.Remaining;
+        service.SetPaused(first, false);
+        Assert.NotSame(deadline, first.Expiration);
+        Assert.Equal(remaining, first.Remaining);
+        service.SetPaused(first, true);
+        service.Clear();
+        service.SetPaused(first, false);
+        Assert.Null(first.Expiration);
+        Assert.Empty(service.Messages);
+    }
+
+    [Fact]
+    public async Task Expire_FailingObserver_StillNotifiesRemainingSubscribers()
+    {
+        using var service = new NotificationService();
+        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.OnChange += () =>
+        {
+            if (service.Messages.Count == 0) throw new InvalidOperationException("Observer failed");
+        };
+        service.OnChange += () =>
+        {
+            if (service.Messages.Count == 0) delivered.TrySetResult();
+        };
+        service.Notify(Msg(50));
+        await delivered.Task.WaitAsync(TimeSpan.FromSeconds(3), Xunit.TestContext.Current.CancellationToken);
+        Assert.Empty(service.Messages);
+    }
+
+    [Fact]
+    public void Remove_ConcurrentPausesAndRepeatedDismissals_DeliversEachCloseOnce()
+    {
+        using var service = new NotificationService();
+        var closed = 0;
+        var shared = new NotificationMessage
+        {
+            Duration = 60000,
+            OnClose = _ => Interlocked.Increment(ref closed)
+        };
+        for (var n = 0; n < 1000; n++) service.Notify(shared);
+        var entries = service.Entries;
+        Parallel.ForEach(entries.Concat(entries.Reverse()), entry =>
+        {
+            service.SetPaused(entry, true);
+            service.SetPaused(entry, false);
+            service.Dismiss(entry);
+        });
+        Assert.Equal(1000, closed);
+        Assert.Empty(service.Messages);
+    }
 }

@@ -4296,7 +4296,17 @@ div.omni-grid-group-head {
   z-index: var(--omni-z-toast);
   display: flex; flex-direction: column; gap: 10px;
   width: 360px; max-width: 92vw;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   pointer-events: none;
+}
+// A masked dialog owns interaction until it closes. Keep notifications in
+// their host so closing the dialog can restore focus to the invoking action.
+body:has(.omni-dialog-host > .omni-dialog-overlay) .omni-toast-host {
+  z-index: calc(var(--omni-z-overlay) - 1);
 }
 .omni-toast-host-top-left  { right: auto; left: 20px; top: 20px; }
 .omni-toast-host-bot-right { top: auto; bottom: 20px; }
@@ -4830,12 +4840,14 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 }
 
 .omni-toast {
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
   background: var(--omni-bg-elev);
   border: 1px solid var(--omni-line-strong);
   border-radius: var(--omni-radius);
   box-shadow: var(--omni-shadow-lg);
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 12px;
   padding: 12px 14px;
   pointer-events: auto;
@@ -4856,8 +4868,20 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 .omni-toast-warn    .omni-toast-ico { background: color-mix(in oklab, var(--omni-warn) 16%, transparent); color: var(--omni-warn); }
 .omni-toast-error   .omni-toast-ico { background: color-mix(in oklab, var(--omni-danger) 14%, transparent); color: var(--omni-danger); }
 .omni-toast-summary { font-weight: 600; font-size: 13px; }
+.omni-toast-action {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+  color: inherit;
+}
 .omni-toast-detail  { font-size: 12px; color: var(--omni-fg-muted); margin-top: 2px; }
 .omni-toast-close {
+  min-width: 24px;
+  min-height: 24px;
   background: none; border: 0; padding: 2px;
   color: var(--omni-fg-soft); cursor: pointer;
   align-self: start;
@@ -4874,6 +4898,9 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
 .omni-toast-progress > div {
   height: 100%; background: currentColor;
   animation: omni-toast-progress linear forwards;
+}
+.omni-toast:is(:hover, :focus-within) .omni-toast-progress > div {
+  animation-play-state: paused;
 }
 @keyframes omni-toast-progress { from { width: 100% } to { width: 0 } }
 
