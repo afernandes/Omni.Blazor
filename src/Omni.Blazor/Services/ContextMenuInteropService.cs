@@ -32,11 +32,6 @@ public sealed class ContextMenuInteropService
             alignEnd,
             receiver);
 
-    internal ValueTask FocusLevelAsync(string key, int revision, int level, int index)
-    {
-        return _js.InvokeVoidAsync("contextMenuLevel", key, revision, level, index);
-    }
-
     /// <summary>Removes menu listeners and optionally restores focus to the opening trigger.</summary>
     public ValueTask CloseAsync(
         string key,

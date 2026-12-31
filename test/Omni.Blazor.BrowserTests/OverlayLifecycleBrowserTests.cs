@@ -329,6 +329,29 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             } finally { invoke('popoverUnregister', [wrap]); }
             """);
 
+    [Fact]
+    public Task Escape_ClosedNestedTriggerOV33_IgnoresLateRegistration() =>
+        VerifyAsync("""
+            const outer = dialog.appendChild(document.createElement('div'));
+            outer.className = 'omni-popover-wrap omni-popover-open';
+            outer.dataset.omniPpid = 'parent';
+            outer.innerHTML = '<div class="omni-popover"><span data-omni-ppid="child" class="omni-popover-wrap"><button>Child</button></span></div>';
+            try {
+                for (const key of ['parent', 'child']) {
+                    invoke('registerClickOutside', [key, '[data-omni-ppid="' + key + '"]', dotnet, 'outside']);
+                    invoke('registerEsc', [key, dotnet, key]);
+                }
+                const key = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+                outer.querySelector('button').dispatchEvent(key);
+                return [key.defaultPrevented, calls.join() === 'parent'];
+            } finally {
+                for (const key of ['parent', 'child']) {
+                    invoke('unregisterEsc', [key]);
+                    invoke('unregisterClickOutside', [key]);
+                }
+            }
+            """);
+
     private async Task VerifyAsync(string scenario)
     {
         await using var context = await fixture.CreateContextAsync(width: 800, height: 600);

@@ -162,6 +162,8 @@ ns.viewportHeight = function () {
     for (const [key, entry] of escRegistry) {
       const selector = outsideRegistry.get(key)?.selector;
       const root = selector && document.querySelector(selector);
+      // The DOM can close a child before its Server unregister call arrives.
+      if (root?.matches('.omni-popover-wrap[data-omni-ppid]:not(.omni-popover-open)')) continue;
       if (top && (!root || !top.contains(root))) continue;
       if (!root?.contains(event.target)) {
         if (!top && !owner) selected = entry;
@@ -839,6 +841,7 @@ ns.viewportHeight = function () {
     }
     document.removeEventListener('mousedown', entry.onPointerDown, true);
     entry.root.removeEventListener('keydown', entry.onKeyDown, true);
+    entry.levelObserver?.disconnect();
     if (entry.focusTimers) entry.focusTimers.forEach(clearTimeout);
     contextMenuRegistry.delete(key);
     watchDetachedPanels();
@@ -856,11 +859,11 @@ ns.viewportHeight = function () {
     }
   };
 
-  ns.contextMenuLevel = function (key, revision, level, index) {
-    const entry = contextMenuRegistry.get(key);
-    const root = entry?.root;
-    if (!root?.isConnected || root.dataset.omniMenuRevision !== String(revision) ||
-        root.dataset.omniMenuLevel !== String(level)) return;
+  function focusMenuLevel(entry, revision) {
+    const root = entry.root;
+    if (!root.isConnected || contextMenuRegistry.get(entry.key) !== entry ||
+        root.dataset.omniMenuRevision !== revision) return;
+    const index = Number(root.dataset.omniMenuFocus);
     positionFloatingPopover(entry);
     const items = Array.from(root.querySelectorAll('[role="menuitem"]:not([data-omni-back])'));
     const next = items[index];
@@ -868,7 +871,7 @@ ns.viewportHeight = function () {
       root.querySelector('[data-omni-back]');
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  };
+  }
 
   ns.contextMenuOpen = function (key, root, x, y, anchored, alignEnd, dotnet) {
     if (!key || !root?.isConnected) return;
@@ -950,6 +953,12 @@ ns.viewportHeight = function () {
     entry.onPointerDown = onPointerDown;
     entry.onKeyDown = onKeyDown;
     contextMenuRegistry.set(key, entry);
+    if (root.querySelector('[role="menuitem"][aria-haspopup="menu"]')) {
+      // Restore focus in the same DOM update, before a second key can be
+      // directed at document.body during a Blazor Server round trip.
+      entry.levelObserver = new MutationObserver(() => focusMenuLevel(entry, revision));
+      entry.levelObserver.observe(root, { attributes: true, attributeFilter: ['data-omni-menu-level'] });
+    }
     watchDetachedPanels();
     attachFloatingPopoverListeners();
     observeFloating(entry);

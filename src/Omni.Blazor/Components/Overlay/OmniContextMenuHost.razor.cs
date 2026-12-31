@@ -40,11 +40,6 @@ public partial class OmniContextMenuHost
                 Menu.AlignEnd,
                 _self);
         }
-        else if (Menu.IsOpen && _focusIndex is int index)
-        {
-            _focusIndex = null;
-            await Interop.FocusLevelAsync(Menu.Id, Menu.Revision, _level, index);
-        }
         else if (!Menu.IsOpen && _wasOpen)
         {
             _wasOpen = false;
