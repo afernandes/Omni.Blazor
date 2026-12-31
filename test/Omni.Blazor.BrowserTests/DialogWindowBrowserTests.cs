@@ -185,6 +185,93 @@ public sealed class DialogWindowBrowserTests(BrowserFixture fixture)
         Assert.True(result);
     }
 
+    [Fact]
+    public async Task Move_RapidPointerEventsOV20_CoalescesAndFlushesFinalPosition()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var result = await page.EvaluateAsync<bool>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const wrap = document.body.appendChild(document.createElement('div'));
+                wrap.className = 'omni-dialog-wrap';
+                wrap.innerHTML = '<div class="omni-dialog" style="animation:none;width:340px"><div class="omni-dialog-head"><button data-dialog-move>Move</button></div></div>';
+                const modal = wrap.firstElementChild;
+                const head = modal.firstElementChild;
+                head.setPointerCapture = () => {};
+                const send = (type, x) => head.dispatchEvent(new PointerEvent(type, {
+                    pointerId: 23, clientX: x, clientY: 10, bubbles: true, isPrimary: true
+                }));
+                try {
+                    invoke('setupOverlay', ['move', modal, false]);
+                    const start = modal.getBoundingClientRect().left;
+                    send('pointerdown', 0);
+                    for (let i = 1; i <= 100; i++) send('pointermove', i);
+                    const deferred = !modal.hasAttribute('data-window-bounds');
+                    await new Promise(requestAnimationFrame);
+                    const last = Math.abs(modal.getBoundingClientRect().left - start - 100) <= 1;
+                    send('pointermove', 110);
+                    send('pointerup', 110);
+                    return deferred && last && Math.abs(modal.getBoundingClientRect().left - start - 110) <= 1;
+                } finally {
+                    invoke('teardownOverlay', ['move']);
+                    wrap.remove();
+                }
+            }
+            """);
+        Assert.True(result);
+    }
+
+    [Fact]
+    public async Task Resize_StackedWindowsOV20_SharesListenersAndReleasesAfterLastClose()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/dialog");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        var result = await page.EvaluateAsync<bool>("""
+            async () => {
+                const { invoke } = await import(new URL('_content/Omni.Blazor/js/modules/omni-overlay.js', document.baseURI));
+                const original = window.addEventListener;
+                const remove = window.removeEventListener;
+                const live = new Set();
+                let registrations = 0;
+                window.addEventListener = function (name, listener, options) {
+                    if (name === 'resize') {
+                        registrations++;
+                        live.add(listener);
+                        options?.signal?.addEventListener('abort', () => live.delete(listener));
+                    }
+                    original.call(this, name, listener, options);
+                };
+                window.removeEventListener = function (name, listener, options) {
+                    if (name === 'resize') live.delete(listener);
+                    remove.call(this, name, listener, options);
+                };
+                const host = document.body.appendChild(document.createElement('div'));
+                try {
+                    for (const key of ['outer', 'child']) {
+                        const wrap = host.appendChild(document.createElement('div'));
+                        wrap.className = 'omni-dialog-wrap';
+                        wrap.innerHTML = '<div tabindex="-1"><input></div>';
+                        invoke('setupOverlay', [key, wrap.firstElementChild, false]);
+                    }
+                    invoke('teardownOverlay', ['outer']);
+                    const retained = live.size === 1;
+                    invoke('teardownOverlay', ['child']);
+                    return registrations === 1 && retained && live.size === 0;
+                } finally {
+                    window.addEventListener = original;
+                    window.removeEventListener = remove;
+                    host.remove();
+                }
+            }
+            """);
+        Assert.True(result);
+    }
+
     private async Task<IPage> OpenAsync(IBrowserContext context)
     {
         var page = await context.NewPageAsync();

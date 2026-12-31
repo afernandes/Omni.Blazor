@@ -1337,6 +1337,7 @@ ns.viewportHeight = function () {
 
     const wrap = el.parentElement;
     let gesture = null;
+    let dragFrame = 0;
     let maximized = false;
     let bounds = null;
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -1383,14 +1384,28 @@ ns.viewportHeight = function () {
       gesture = { id: event.pointerId, start: measure(), sizing, x: event.clientX, y: event.clientY };
     }
 
+    function flushDrag() {
+      dragFrame = 0;
+      if (!gesture || !el.isConnected) return;
+      const { start, sizing, dx, dy } = gesture;
+      adjust(start, sizing, dx, dy);
+    }
+
     function drag(event) {
       if (gesture?.id !== event.pointerId) return;
-      const { start, sizing, x, y } = gesture;
-      adjust(start, sizing, (event.clientX - x) / start.zoom, (event.clientY - y) / start.zoom);
+      gesture.dx = (event.clientX - gesture.x) / gesture.start.zoom;
+      gesture.dy = (event.clientY - gesture.y) / gesture.start.zoom;
+      if (!dragFrame) dragFrame = requestAnimationFrame(flushDrag);
     }
 
     function end(event) {
-      if (gesture?.id === event.pointerId) gesture = null;
+      if (event && gesture?.id !== event.pointerId) return;
+      if (dragFrame) {
+        cancelAnimationFrame(dragFrame);
+        if (event?.type === 'pointerup') flushDrag();
+        dragFrame = 0;
+      }
+      gesture = null;
     }
 
     function key(event) {
@@ -1408,11 +1423,13 @@ ns.viewportHeight = function () {
     resize?.addEventListener('keydown', key, { signal });
     el.addEventListener('pointerdown', begin, { signal });
     el.addEventListener('pointermove', drag, { signal });
+    signal.addEventListener('abort', () => end(), { once: true });
+    el.addEventListener('pointerup', end, { signal });
     el.addEventListener('lostpointercapture', end, { signal });
     el.addEventListener('pointercancel', end, { signal });
     maximize?.addEventListener('click', () => {
+      end();
       maximized = !maximized;
-      gesture = null;
       maximize.setAttribute('aria-pressed', String(maximized));
       el.toggleAttribute('data-window-maximized', maximized);
       if (move) move.disabled = maximized;
@@ -1422,6 +1439,17 @@ ns.viewportHeight = function () {
     return () => { if (bounds && !maximized) apply(bounds); };
   }
 
+  const dialogUpdates = new Set();
+  let dialogFrame = 0;
+
+  function scheduleDialogs() {
+    if (dialogFrame || !dialogUpdates.size) return;
+    dialogFrame = requestAnimationFrame(() => {
+      dialogFrame = 0;
+      for (const update of dialogUpdates) update();
+    });
+  }
+
   function watchDialogViewport(el) {
     const wrap = el.parentElement;
     if (!wrap?.matches('.omni-dialog-wrap, .omni-side-dialog-wrap')) return null;
@@ -1429,7 +1457,6 @@ ns.viewportHeight = function () {
     const signal = controller.signal;
     const reposition = bindDialogWindow(el, signal);
     const viewport = window.visualViewport;
-    let frame = 0;
     let constrained = false;
 
     function clearConstraints() {
@@ -1439,7 +1466,6 @@ ns.viewportHeight = function () {
     }
 
     function update() {
-      frame = 0;
       if (!wrap.isConnected) return;
       // The fixed wrapper already fills the layout viewport. Only override
       // CSS when a keyboard or pinch zoom restricts the visible rectangle.
@@ -1469,17 +1495,23 @@ ns.viewportHeight = function () {
       }
     }
 
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-
-    window.addEventListener('resize', schedule, { signal });
-    viewport?.addEventListener('resize', schedule, { signal });
-    viewport?.addEventListener('scroll', schedule, { signal });
     update();
+    if (!dialogUpdates.size) {
+      window.addEventListener('resize', scheduleDialogs);
+      viewport?.addEventListener('resize', scheduleDialogs);
+      viewport?.addEventListener('scroll', scheduleDialogs);
+    }
+    dialogUpdates.add(update);
     return () => {
       controller.abort();
-      if (frame) cancelAnimationFrame(frame);
+      dialogUpdates.delete(update);
+      if (!dialogUpdates.size) {
+        window.removeEventListener('resize', scheduleDialogs);
+        viewport?.removeEventListener('resize', scheduleDialogs);
+        viewport?.removeEventListener('scroll', scheduleDialogs);
+        if (dialogFrame) cancelAnimationFrame(dialogFrame);
+        dialogFrame = 0;
+      }
       clearConstraints();
     };
   }
