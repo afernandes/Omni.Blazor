@@ -705,7 +705,22 @@ ns.viewportHeight = function () {
                              entry.open.querySelector(':scope > .omni-panel-menu-flyout').contains(to)));
       if (!within) pmScheduleClose(entry);
     };
-    const onKey = function (e) { if (e.key === 'Escape') pmCloseNow(entry); };
+    const onKey = function (event) {
+      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return;
+      if (entry.open) {
+        pmCloseNow(entry);
+        return;
+      }
+      // Server can render a drawer before its scroll lock and focus trap arrive.
+      // Use the existing backdrop action only while no registered layer owns Escape.
+      if (event.repeat || overlayStack.size || escRegistry.size || contextMenuRegistry.size ||
+          !root.isConnected || !root.matches('aside[aria-modal="true"][data-open]') ||
+          optionOwnsEscape(event) || calendarOwnsKey(event)) return;
+      const backdrop = root.nextElementSibling;
+      if (!backdrop?.matches('.omni-drawer-backdrop')) return;
+      event.preventDefault();
+      backdrop.click();
+    };
     const onScroll = function () { pmCloseNow(entry); };
     const onResize = function () {
       if (!entry.open) return;

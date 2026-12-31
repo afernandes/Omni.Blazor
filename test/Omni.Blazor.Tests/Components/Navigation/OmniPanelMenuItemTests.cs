@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Omni.Blazor.Tests.Components.Navigation;
 
 /// <summary>
@@ -154,5 +157,36 @@ public class OmniPanelMenuItemTests : TestContextBase
             .Add(i => i.Style, "opacity: 0.8")));
 
         Assert.Equal("opacity: 0.8", cut.Find(".omni-panel-menu-item-wrap").GetAttribute("style"));
+    }
+
+    [Fact]
+    public void Render_ControlledBranchNV02_ReflectsCollapseAndDisabledState()
+    {
+        var cut = Render<OmniPanelMenuItem>(p => p.Add(i => i.Expanded, true)
+            .AddChildContent<OmniPanelMenuItem>(c => c.Add(i => i.Text, "Child")));
+        Assert.Equal("true", cut.Find("button").GetAttribute("aria-expanded"));
+        cut.Render(p => p.Add(i => i.Expanded, false).Add(i => i.Disabled, true));
+        Assert.Equal("false", cut.Find("button").GetAttribute("aria-expanded"));
+        Assert.True(cut.Find("button").HasAttribute("disabled"));
+        Assert.Single(cut.FindAll("button"));
+    }
+
+    [Fact]
+    public void Navigate_HistoryAndExternalLinksNV04_MatchesOnlyLocalPage()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        var cut = Render<OmniPanelMenuItem>(p => p.Add(i => i.Path, "/"));
+        Assert.True(cut.Instance.IsActiveSelf());
+        nav.NavigateTo("/orders/42?from=menu#detail");
+        Assert.False(cut.Instance.IsActiveSelf());
+        cut.Render(p => p.Add(i => i.Path, "https://other.example/orders/42"));
+        Assert.False(cut.Instance.IsActiveSelf());
+        cut.Render(p => p.Add(i => i.Path, "/orders"));
+        Assert.True(cut.Instance.IsActiveSelf());
+        Assert.Null(cut.Find("a").GetAttribute("aria-current"));
+        cut.Render(p => p.Add(i => i.Path, "/orders/42/"));
+        Assert.Equal("page", cut.Find("a").GetAttribute("aria-current"));
+        nav.NavigateTo("/orders/420");
+        Assert.False(cut.Instance.IsActiveSelf());
     }
 }

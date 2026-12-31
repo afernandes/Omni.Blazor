@@ -243,4 +243,38 @@ public class OmniTabsTests : TestContextBase
         Assert.Single(cut.FindAll("[role=tab][tabindex='0'][aria-selected=true]"));
         Assert.Single(cut.FindAll("[role=tabpanel]"));
     }
+
+    [Fact]
+    public void Remove_ActiveMiddleTabNV03_SelectsNextSibling()
+    {
+        static Microsoft.AspNetCore.Components.RenderFragment Tabs(params string[] titles) => builder =>
+        {
+            foreach (var title in titles)
+            {
+                builder.OpenComponent<OmniTabItem>(0);
+                builder.SetKey(title);
+                builder.AddAttribute(1, nameof(OmniTabItem.Title), title);
+                builder.CloseComponent();
+            }
+        };
+        var cut = Render<OmniTabs>(p => p.AddChildContent(Tabs("A", "B", "C")));
+        cut.FindAll("[role=tab]")[1].Click();
+        cut.Render(p => p.AddChildContent(Tabs("A", "C")));
+        Assert.Equal("C", cut.Find("[aria-selected=true]").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Render_KeepAliveNV03_PreservesPanelIdentityAndReleasesOnOptOut()
+    {
+        var cut = Render<OmniTabs>(p => p.Add(c => c.KeepAlive, true)
+            .AddChildContent<OmniTabItem>(t => t.Add(c => c.Title, "A")
+                .AddChildContent<OmniButton>(b => b.Add(c => c.Text, "Save")))
+            .AddChildContent<OmniTabItem>(t => t.Add(c => c.Title, "B")));
+        var button = cut.FindComponent<OmniButton>().Instance;
+        cut.FindAll("[role=tab]")[1].Click();
+        Assert.Same(button, cut.FindComponent<OmniButton>().Instance);
+        Assert.Single(cut.FindAll("[role=tabpanel][hidden] button"));
+        cut.Render(p => p.Add(c => c.KeepAlive, false));
+        Assert.Empty(cut.FindComponents<OmniButton>());
+    }
 }

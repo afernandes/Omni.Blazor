@@ -232,4 +232,39 @@ public class OmniDrawerTests : TestContextBase
         Assert.Equal("true", panel.GetAttribute("aria-modal"));
         Assert.False(string.IsNullOrWhiteSpace(panel.GetAttribute("aria-label")));
     }
+
+    [Fact]
+    public void Persist_SwitchDrawerKeyNV01_ReadsOncePerPreference()
+    {
+        JSInterop.Setup<string>("omniBlazor.storageGet", "omni.drawer.first").SetResult("0");
+        JSInterop.Setup<string>("omniBlazor.storageGet", "omni.drawer.second").SetResult("1");
+        var cut = Render<OmniDrawer>(p => p.Add(d => d.Variant, DrawerVariant.Mini)
+            .Add(d => d.Persist, true).Add(d => d.PersistKey, "first"));
+        Assert.True(cut.Instance.IsCollapsed);
+        cut.Render(p => p.Add(d => d.PersistKey, "second"));
+        cut.Render();
+        Assert.False(cut.Instance.IsCollapsed);
+        JSInterop.VerifyInvoke("omniBlazor.storageGet", 2);
+    }
+
+    [Fact]
+    public void Persist_InvalidValueNV01_PreservesOpenState()
+    {
+        JSInterop.Setup<string>("omniBlazor.storageGet", _ => true).SetResult("broken");
+        var cut = Render<OmniDrawer>(p => p.Add(d => d.Variant, DrawerVariant.Mini)
+            .Add(d => d.Persist, true).Add(d => d.Open, true));
+        Assert.False(cut.Instance.IsCollapsed);
+    }
+
+    [Fact]
+    public async Task Restore_PendingReadNV01_DoesNotOverrideUserAction()
+    {
+        var read = JSInterop.Setup<string>("omniBlazor.storageGet", _ => true);
+        var cut = Render<OmniDrawer>(p => p.Add(d => d.Persist, true)
+            .Add(d => d.Variant, DrawerVariant.Mini).Add(d => d.Open, false));
+        await cut.InvokeAsync(cut.Instance.OpenAsync);
+        await cut.InvokeAsync(() => read.SetResult("0"));
+        Assert.False(cut.Instance.IsCollapsed);
+        JSInterop.VerifyInvoke("omniBlazor.storageSet");
+    }
 }

@@ -3462,9 +3462,14 @@ button.omni-select-load-more:disabled {
 }
 .omni-tabs-bar {
   display: flex; gap: 0;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
   border-bottom: 1px solid var(--omni-line);
 }
 .omni-tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
   background: none; border: 0;
   padding: 10px 14px;
   font-size: 13px; font-weight: 500;
@@ -3475,6 +3480,8 @@ button.omni-select-load-more:disabled {
   transition: color 120ms, border-color 120ms;
   display: inline-flex; align-items: center; gap: 6px;
 }
+// Keep the focus indicator inside the scrollport at both ends.
+.omni-tabs-bar > .omni-tab:focus-visible { outline-offset: -2px; }
 .omni-tab:hover { color: var(--omni-fg); }
 .omni-tab.omni-active {
   color: var(--omni-fg);
@@ -4595,7 +4602,7 @@ button.omni-stepper-bubble:disabled { cursor: not-allowed; }
   background: var(--omni-accent); border-color: var(--omni-accent); color: var(--omni-accent-fg);
 }
 .omni-stepper-active button.omni-stepper-bubble {
-  border-color: var(--omni-accent); color: var(--omni-accent);
+  border-color: var(--omni-accent); color: var(--omni-fg);
   box-shadow: 0 0 0 4px var(--omni-accent-soft);
 }
 .omni-stepper-pending button.omni-stepper-bubble { opacity: 0.6; }
@@ -5746,10 +5753,6 @@ button.omni-upload-file-remove:hover { background: var(--omni-bg-sunken); color:
     width: auto;
     max-width: none;
   }
-
-  // Tabs: allow horizontal scroll so they don't squeeze
-  .omni-tabs-bar { overflow-x: auto; flex-wrap: nowrap; }
-  .omni-tab     { flex: 0 0 auto; }
 
   // Segmented control: shrink labels
   .omni-segmented button { padding: 6px 8px; font-size: 11px; }

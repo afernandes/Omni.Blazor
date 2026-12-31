@@ -10,7 +10,7 @@
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     /// <summary>Optional icon name shown before the title on the tab button.</summary>
     [Parameter] public string? Icon { get; set; }
-    /// <summary>The tab's panel content, rendered by the parent only while this tab is active.</summary>
+    /// <summary>The tab's panel content, rendered while active or when the parent enables KeepAlive.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     public void Dispose() => Parent?.Unregister(this);
