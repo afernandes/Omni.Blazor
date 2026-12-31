@@ -31,4 +31,19 @@ public class OmniTooltipHostTests : TestContextBase
         Assert.Equal("tooltip", div.GetAttribute("role"));
         Assert.Contains("--omni-tip-x:50.5px", div.GetAttribute("style") ?? "");
     }
+
+    [Fact]
+    public async Task OnAnchorLost_StaleRevision_PreservesNewOwner()
+    {
+        var service = Services.GetRequiredService<TooltipService>();
+        var cut = Render<OmniTooltipHost>();
+        await cut.InvokeAsync(() => service.OpenAnchored(default, "Old"));
+        var revision = service.Revision;
+        await cut.InvokeAsync(() => service.OpenAnchored(default, "New"));
+        await cut.InvokeAsync(() => cut.Instance.OnAnchorLost(revision));
+        Assert.Equal("New", service.Text);
+        await cut.InvokeAsync(() => cut.Instance.OnAnchorLost(service.Revision));
+        Assert.False(service.IsOpen);
+        Assert.Null(service.Anchor);
+    }
 }

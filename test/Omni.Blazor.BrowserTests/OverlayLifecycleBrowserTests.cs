@@ -279,6 +279,56 @@ public sealed class OverlayLifecycleBrowserTests(BrowserFixture fixture)
             return [single, reads === 1 && !menu.hasAttribute('popover')];
             """);
 
+    [Fact]
+    public Task Open_BottomRightTooltipOV31_AvoidsPointerAtZoom() =>
+        VerifyAsync("""
+            host.style.zoom = '1.25';
+            const tip = host.appendChild(document.createElement('div'));
+            tip.className = 'omni-tooltip';
+            tip.setAttribute('popover', 'manual');
+            tip.style.cssText = '--omni-tip-x:780px;--omni-tip-y:590px';
+            tip.textContent = 'Delivery details '.repeat(5);
+            invoke('showTooltip', [tip, 780, 580]);
+            await frame();
+            const r = tip.getBoundingClientRect();
+            return [r.right <= 793 && r.left >= 7, r.bottom <= 575 && r.top >= 7];
+            """);
+
+    [Fact]
+    public Task Recycle_DisabledAnchorOV32_DismissesOnlyItsTooltip() =>
+        VerifyAsync("""
+            trigger.disabled = true;
+            trigger.dataset.omniTooltipKey = 'row1';
+            const tip = host.appendChild(document.createElement('div'));
+            tip.className = 'omni-tooltip';
+            tip.setAttribute('popover', 'manual');
+            tip.textContent = 'Unavailable';
+            invoke('showTooltip', [tip, 0, 0, trigger, dotnet, 42]);
+            await frame();
+            const visible = tip.matches(':popover-open') && tip.getBoundingClientRect().top >= trigger.getBoundingClientRect().bottom;
+            trigger.dataset.omniTooltipKey = 'row2';
+            await frame();
+            return [visible, !tip.matches(':popover-open') && calls.join() === 'OnAnchorLost'];
+            """);
+
+    [Fact]
+    public Task Resize_AsyncNestedPanelOV33_RepositionsWithoutWindowEvent() =>
+        VerifyAsync("""
+            const wrap = dialog.appendChild(document.createElement('span'));
+            wrap.style.cssText = 'position:fixed;left:300px;top:410px;width:80px;height:32px;zoom:1.2';
+            wrap.innerHTML = '<div class="omni-popover omni-popover-bottom" style="animation:none;transition:none;width:160px">Info</div>';
+            const panel = wrap.firstElementChild;
+            invoke('popoverRegister', [wrap]);
+            try {
+                invoke('popoverAutoFlip', [wrap]);
+                await new Promise(resolve => setTimeout(resolve, 150));
+                panel.innerHTML = '<div style="height:260px">Loaded</div>';
+                for (let i = 0; i < 50 && panel.getBoundingClientRect().bottom > 593; i++) await frame();
+                const r = panel.getBoundingClientRect();
+                return [r.bottom <= 593, r.top >= 7 && panel.classList.contains('omni-popover-top')];
+            } finally { invoke('popoverUnregister', [wrap]); }
+            """);
+
     private async Task VerifyAsync(string scenario)
     {
         await using var context = await fixture.CreateContextAsync(width: 800, height: 600);

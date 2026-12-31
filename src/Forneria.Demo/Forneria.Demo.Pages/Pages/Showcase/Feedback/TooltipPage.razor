@@ -65,6 +65,14 @@
                 <strong>API:</strong> <code class="omni-mono">Tooltip.Open(x, y, "texto")</code> e <code class="omni-mono">Tooltip.Close()</code>.
             </p>
         </ShowcaseSection>
+        <ShowcaseSection Title="AÇÃO INDISPONÍVEL"
+                         Description="Use Tab ou passe o ponteiro para consultar o motivo. Escape fecha a dica.">
+            <span @ref="_anchor" tabindex="0" role="group" aria-label="Publicar" aria-description="@Reason"
+                  data-omni-tooltip-key="publish" @onmouseenter="ShowReason" @onmouseleave="Leave"
+                  @onfocus="Focus" @onblur="Blur" @onkeydown="HandleKey">
+                <OmniButton Text="Publicar" Disabled />
+            </span>
+        </ShowcaseSection>
     </ChildContent>
 
     <Api>
@@ -89,10 +97,3 @@
     </Api>
 
 </ShowcasePage>
-
-@code {
-    [Inject] TooltipService Tooltip { get; set; } = default!;
-
-    private void ShowTooltip(MouseEventArgs e, string text)
-        => Tooltip.Open(e.ClientX, e.ClientY, text);
-}
