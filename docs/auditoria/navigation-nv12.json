@@ -1,0 +1,711 @@
+{
+  "chromium": "160.0.8195.19",
+  "cycles": 200,
+  "tabs": {
+    "NV06": {
+      "overflow": {
+        "mode": "auto",
+        "content": 449,
+        "width": 180
+      },
+      "rtl_arrow_left_index": 1,
+      "ms_per_50": [
+        3.9,
+        3.6,
+        4.1,
+        4.2,
+        4.2,
+        4.1,
+        4.2,
+        3.8,
+        4,
+        4.2
+      ],
+      "median_ms": 4.1
+    },
+    "NV12": {
+      "overflow": {
+        "mode": "auto",
+        "content": 449,
+        "width": 180
+      },
+      "rtl_arrow_left_index": 1,
+      "ms_per_50": [
+        3.7,
+        3.9,
+        4.3,
+        4,
+        3.9,
+        4.7,
+        4.1,
+        3.8,
+        4.6,
+        4.6
+      ],
+      "median_ms": 4.05
+    }
+  },
+  "NV06": {
+    "routes": {
+      "tabs": {
+        "controls": {
+          "close": 0,
+          "draggable": 0,
+          "delete_shortcut": 0
+        },
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "panel-menu": {
+        "controls": {
+          "filter": 0,
+          "active_path": 0
+        },
+        "axe": {
+          "version": "4.10.3",
+          "violations": [
+            {
+              "rule": "landmark-complementary-is-top-level",
+              "count": 1,
+              "targets": [
+                [
+                  "#omni-f6138525"
+                ]
+              ]
+            }
+          ],
+          "review": []
+        }
+      },
+      "wireframes/drawer-variants": {
+        "controls": {
+          "resize": 0
+        },
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "stepper": {
+        "controls": {
+          "optional_skip": 0
+        },
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        },
+        "contrast": {
+          "rest": {
+            "light": {
+              "measured": 126,
+              "excluded": 4,
+              "complex": 0,
+              "findings": {
+                "omni-stepper-bubble": {
+                  "ratio": 3.186,
+                  "limit": 4.5,
+                  "fg": "rgb(217, 119, 6)",
+                  "bg": "oklch(1 0 0)"
+                }
+              }
+            },
+            "dark": {
+              "measured": 126,
+              "excluded": 4,
+              "complex": 0,
+              "findings": {}
+            }
+          },
+          "hover": {
+            "light": {
+              "measured": 126,
+              "excluded": 4,
+              "complex": 0,
+              "findings": {
+                "omni-stepper-bubble": {
+                  "ratio": 3.186,
+                  "limit": 4.5,
+                  "fg": "rgb(217, 119, 6)",
+                  "bg": "oklch(1 0 0)"
+                }
+              }
+            },
+            "dark": {
+              "measured": 126,
+              "excluded": 4,
+              "complex": 0,
+              "findings": {}
+            }
+          },
+          "focus": {
+            "light": {
+              "measured": 126,
+              "excluded": 4,
+              "complex": 0,
+              "findings": {
+                "omni-stepper-bubble": {
+                  "ratio": 3.186,
+                  "limit": 4.5,
+                  "fg": "rgb(217, 119, 6)",
+                  "bg": "oklch(1 0 0)"
+                }
+              }
+            },
+            "dark": {
+              "measured": 126,
+              "excluded": 4,
+              "complex": 0,
+              "findings": {}
+            }
+          },
+          "active": {
+            "light": {
+              "measured": 126,
+              "excluded": 4,
+              "complex": 0,
+              "findings": {
+                "omni-stepper-bubble": {
+                  "ratio": 3.186,
+                  "limit": 4.5,
+                  "fg": "rgb(217, 119, 6)",
+                  "bg": "oklch(1 0 0)"
+                }
+              }
+            },
+            "dark": {
+              "measured": 126,
+              "excluded": 4,
+              "complex": 0,
+              "findings": {}
+            }
+          }
+        }
+      }
+    },
+    "menu": {
+      "arrow_expanded": true,
+      "retention": {
+        "growing_events": [],
+        "samples": [
+          {
+            "cycle": 0,
+            "tracked": 0,
+            "alive": 0,
+            "documents": 2,
+            "nodes": 3565,
+            "jsEventListeners": 66,
+            "listeners": {
+              "document.click": 3,
+              "document.input": 1,
+              "document.keydown": 9,
+              "document.pointerdown": 1,
+              "window.__playwright_global_listeners_check__": 1,
+              "window.auxclick": 1,
+              "window.click": 1,
+              "window.contextmenu": 1,
+              "window.dblclick": 1,
+              "window.mousedown": 1,
+              "window.mousemove": 1,
+              "window.mouseup": 1,
+              "window.pointerdown": 1,
+              "window.pointerup": 1,
+              "window.popstate": 1,
+              "window.resize": 2,
+              "window.touchcancel": 1,
+              "window.touchend": 1,
+              "window.touchstart": 1
+            },
+            "js_bytes": 5595264
+          },
+          {
+            "cycle": 100,
+            "tracked": 100,
+            "alive": 0,
+            "documents": 2,
+            "nodes": 3565,
+            "jsEventListeners": 66,
+            "listeners": {
+              "document.click": 3,
+              "document.input": 1,
+              "document.keydown": 9,
+              "document.pointerdown": 1,
+              "window.__playwright_global_listeners_check__": 1,
+              "window.auxclick": 1,
+              "window.click": 1,
+              "window.contextmenu": 1,
+              "window.dblclick": 1,
+              "window.mousedown": 1,
+              "window.mousemove": 1,
+              "window.mouseup": 1,
+              "window.pointerdown": 1,
+              "window.pointerup": 1,
+              "window.popstate": 1,
+              "window.resize": 2,
+              "window.touchcancel": 1,
+              "window.touchend": 1,
+              "window.touchstart": 1
+            },
+            "js_bytes": 6066564
+          },
+          {
+            "cycle": 200,
+            "tracked": 200,
+            "alive": 0,
+            "documents": 2,
+            "nodes": 3565,
+            "jsEventListeners": 66,
+            "listeners": {
+              "document.click": 3,
+              "document.input": 1,
+              "document.keydown": 9,
+              "document.pointerdown": 1,
+              "window.__playwright_global_listeners_check__": 1,
+              "window.auxclick": 1,
+              "window.click": 1,
+              "window.contextmenu": 1,
+              "window.dblclick": 1,
+              "window.mousedown": 1,
+              "window.mousemove": 1,
+              "window.mouseup": 1,
+              "window.pointerdown": 1,
+              "window.pointerup": 1,
+              "window.popstate": 1,
+              "window.resize": 2,
+              "window.touchcancel": 1,
+              "window.touchend": 1,
+              "window.touchstart": 1
+            },
+            "js_bytes": 6171112
+          }
+        ],
+        "delta": {
+          "nodes": 0,
+          "jsEventListeners": 0,
+          "js_bytes": 575848
+        },
+        "growing": false
+      }
+    },
+    "tab_retention": {
+      "growing_events": [],
+      "samples": [
+        {
+          "cycle": 0,
+          "tracked": 0,
+          "alive": 0,
+          "documents": 2,
+          "nodes": 2964,
+          "jsEventListeners": 65,
+          "listeners": {
+            "document.click": 3,
+            "document.input": 1,
+            "document.keydown": 8,
+            "document.pointerdown": 1,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.popstate": 1,
+            "window.resize": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 5494752
+        },
+        {
+          "cycle": 100,
+          "tracked": 100,
+          "alive": 0,
+          "documents": 2,
+          "nodes": 2964,
+          "jsEventListeners": 65,
+          "listeners": {
+            "document.click": 3,
+            "document.input": 1,
+            "document.keydown": 8,
+            "document.pointerdown": 1,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.popstate": 1,
+            "window.resize": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 5953864
+        },
+        {
+          "cycle": 200,
+          "tracked": 200,
+          "alive": 0,
+          "documents": 2,
+          "nodes": 2964,
+          "jsEventListeners": 65,
+          "listeners": {
+            "document.click": 3,
+            "document.input": 1,
+            "document.keydown": 8,
+            "document.pointerdown": 1,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.popstate": 1,
+            "window.resize": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 6099144
+        }
+      ],
+      "delta": {
+        "nodes": 0,
+        "jsEventListeners": 0,
+        "js_bytes": 604392
+      },
+      "growing": false
+    }
+  },
+  "NV12": {
+    "routes": {
+      "tabs": {
+        "controls": {
+          "close": 2,
+          "draggable": 2,
+          "delete_shortcut": 2
+        },
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "panel-menu": {
+        "controls": {
+          "filter": 1,
+          "active_path": 1
+        },
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "wireframes/drawer-variants": {
+        "controls": {
+          "resize": 1
+        },
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "stepper": {
+        "controls": {
+          "optional_skip": 1
+        },
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        },
+        "contrast": {
+          "rest": {
+            "light": {
+              "measured": 152,
+              "excluded": 6,
+              "complex": 0,
+              "findings": {}
+            },
+            "dark": {
+              "measured": 152,
+              "excluded": 6,
+              "complex": 0,
+              "findings": {}
+            }
+          },
+          "hover": {
+            "light": {
+              "measured": 152,
+              "excluded": 6,
+              "complex": 0,
+              "findings": {}
+            },
+            "dark": {
+              "measured": 152,
+              "excluded": 6,
+              "complex": 0,
+              "findings": {}
+            }
+          },
+          "focus": {
+            "light": {
+              "measured": 152,
+              "excluded": 6,
+              "complex": 0,
+              "findings": {}
+            },
+            "dark": {
+              "measured": 152,
+              "excluded": 6,
+              "complex": 0,
+              "findings": {}
+            }
+          },
+          "active": {
+            "light": {
+              "measured": 152,
+              "excluded": 6,
+              "complex": 0,
+              "findings": {}
+            },
+            "dark": {
+              "measured": 152,
+              "excluded": 6,
+              "complex": 0,
+              "findings": {}
+            }
+          }
+        }
+      }
+    },
+    "menu": {
+      "arrow_expanded": true,
+      "retention": {
+        "growing_events": [],
+        "samples": [
+          {
+            "cycle": 0,
+            "tracked": 0,
+            "alive": 0,
+            "documents": 2,
+            "nodes": 3747,
+            "jsEventListeners": 67,
+            "listeners": {
+              "document.click": 3,
+              "document.input": 1,
+              "document.keydown": 9,
+              "document.pointerdown": 1,
+              "window.__playwright_global_listeners_check__": 1,
+              "window.auxclick": 1,
+              "window.click": 1,
+              "window.contextmenu": 1,
+              "window.dblclick": 1,
+              "window.mousedown": 1,
+              "window.mousemove": 1,
+              "window.mouseup": 1,
+              "window.pointerdown": 1,
+              "window.pointerup": 1,
+              "window.popstate": 1,
+              "window.resize": 2,
+              "window.touchcancel": 1,
+              "window.touchend": 1,
+              "window.touchstart": 1
+            },
+            "js_bytes": 5638204
+          },
+          {
+            "cycle": 100,
+            "tracked": 100,
+            "alive": 0,
+            "documents": 2,
+            "nodes": 3747,
+            "jsEventListeners": 67,
+            "listeners": {
+              "document.click": 3,
+              "document.input": 1,
+              "document.keydown": 9,
+              "document.pointerdown": 1,
+              "window.__playwright_global_listeners_check__": 1,
+              "window.auxclick": 1,
+              "window.click": 1,
+              "window.contextmenu": 1,
+              "window.dblclick": 1,
+              "window.mousedown": 1,
+              "window.mousemove": 1,
+              "window.mouseup": 1,
+              "window.pointerdown": 1,
+              "window.pointerup": 1,
+              "window.popstate": 1,
+              "window.resize": 2,
+              "window.touchcancel": 1,
+              "window.touchend": 1,
+              "window.touchstart": 1
+            },
+            "js_bytes": 6098100
+          },
+          {
+            "cycle": 200,
+            "tracked": 200,
+            "alive": 0,
+            "documents": 2,
+            "nodes": 3747,
+            "jsEventListeners": 67,
+            "listeners": {
+              "document.click": 3,
+              "document.input": 1,
+              "document.keydown": 9,
+              "document.pointerdown": 1,
+              "window.__playwright_global_listeners_check__": 1,
+              "window.auxclick": 1,
+              "window.click": 1,
+              "window.contextmenu": 1,
+              "window.dblclick": 1,
+              "window.mousedown": 1,
+              "window.mousemove": 1,
+              "window.mouseup": 1,
+              "window.pointerdown": 1,
+              "window.pointerup": 1,
+              "window.popstate": 1,
+              "window.resize": 2,
+              "window.touchcancel": 1,
+              "window.touchend": 1,
+              "window.touchstart": 1
+            },
+            "js_bytes": 6212012
+          }
+        ],
+        "delta": {
+          "nodes": 0,
+          "jsEventListeners": 0,
+          "js_bytes": 573808
+        },
+        "growing": false
+      }
+    },
+    "tab_retention": {
+      "growing_events": [],
+      "samples": [
+        {
+          "cycle": 0,
+          "tracked": 0,
+          "alive": 0,
+          "documents": 2,
+          "nodes": 3175,
+          "jsEventListeners": 72,
+          "listeners": {
+            "document.click": 3,
+            "document.input": 1,
+            "document.keydown": 8,
+            "document.pointerdown": 1,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.popstate": 1,
+            "window.resize": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 5569132
+        },
+        {
+          "cycle": 100,
+          "tracked": 100,
+          "alive": 0,
+          "documents": 2,
+          "nodes": 3175,
+          "jsEventListeners": 72,
+          "listeners": {
+            "document.click": 3,
+            "document.input": 1,
+            "document.keydown": 8,
+            "document.pointerdown": 1,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.popstate": 1,
+            "window.resize": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 6005144
+        },
+        {
+          "cycle": 200,
+          "tracked": 200,
+          "alive": 0,
+          "documents": 2,
+          "nodes": 3175,
+          "jsEventListeners": 72,
+          "listeners": {
+            "document.click": 3,
+            "document.input": 1,
+            "document.keydown": 8,
+            "document.pointerdown": 1,
+            "window.__playwright_global_listeners_check__": 1,
+            "window.auxclick": 1,
+            "window.click": 1,
+            "window.contextmenu": 1,
+            "window.dblclick": 1,
+            "window.mousedown": 1,
+            "window.mousemove": 1,
+            "window.mouseup": 1,
+            "window.pointerdown": 1,
+            "window.pointerup": 1,
+            "window.popstate": 1,
+            "window.resize": 1,
+            "window.touchcancel": 1,
+            "window.touchend": 1,
+            "window.touchstart": 1
+          },
+          "js_bytes": 6136132
+        }
+      ],
+      "delta": {
+        "nodes": 0,
+        "jsEventListeners": 0,
+        "js_bytes": 567000
+      },
+      "growing": false
+    },
+    "queue": {
+      "moves": 200,
+      "preserved_input": true,
+      "removed_after_save": true
+    }
+  }
+}
