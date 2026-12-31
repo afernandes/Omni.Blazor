@@ -1,0 +1,391 @@
+{
+  "chromium": "160.0.8195.19",
+  "cycles": 200,
+  "tabs": {
+    "NV12": {
+      "overflow": {
+        "mode": "auto",
+        "content": 449,
+        "width": 180
+      },
+      "rtl_arrow_left_index": 1,
+      "ms_per_50": [
+        4.3,
+        3.7,
+        4,
+        3.7,
+        3.8,
+        3.8,
+        3.9,
+        3.7,
+        3.6,
+        3.8
+      ],
+      "median_ms": 3.8
+    },
+    "NV18": {
+      "overflow": {
+        "mode": "auto",
+        "content": 449,
+        "width": 180
+      },
+      "rtl_arrow_left_index": 1,
+      "ms_per_50": [
+        3.8,
+        3.7,
+        4,
+        3.6,
+        3.8,
+        3.8,
+        4.3,
+        3.6,
+        4.2,
+        3.6
+      ],
+      "median_ms": 3.8
+    }
+  },
+  "NV12": {
+    "routes": {
+      "tree-grid": {
+        "markers": 0,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "popover": {
+        "markers": 0,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "context-menu": {
+        "markers": 0,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "tabs": {
+        "markers": 0,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "breadcrumb": {
+        "markers": 0,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [
+            {
+              "id": "landmark-unique",
+              "count": 1
+            }
+          ],
+          "review": []
+        }
+      }
+    },
+    "tree": {
+      "round_trip_ms": [
+        51.2,
+        93.3,
+        42.7,
+        38.4,
+        42.5,
+        37.9,
+        34.1,
+        37.9,
+        40.7,
+        36.1,
+        40.5,
+        39.2,
+        42.9,
+        46.8,
+        35.9,
+        35.7,
+        40.6,
+        37.3,
+        34.8,
+        30.8
+      ],
+      "median_ms": 38.8,
+      "visible_window": 12
+    }
+  },
+  "NV18": {
+    "routes": {
+      "tree-grid": {
+        "markers": 1,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "popover": {
+        "markers": 2,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        },
+        "open": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "context-menu": {
+        "markers": 1,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        },
+        "open": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "tabs": {
+        "markers": 1,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        },
+        "open": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      },
+      "breadcrumb": {
+        "markers": 1,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        },
+        "open": {
+          "version": "4.10.3",
+          "violations": [],
+          "review": []
+        }
+      }
+    },
+    "tree": {
+      "round_trip_ms": [
+        39.1,
+        82.4,
+        36.6,
+        40.8,
+        35.6,
+        42.2,
+        40.7,
+        45.1,
+        47.2,
+        37.8,
+        40.9,
+        34.2,
+        36.9,
+        35.9,
+        33.7,
+        32.1,
+        35.5,
+        34.3,
+        37.5,
+        35.7
+      ],
+      "median_ms": 37.2,
+      "visible_window": 12
+    }
+  },
+  "branches": [
+    {
+      "cycle": 0,
+      "listeners": {
+        "document.click": 3,
+        "document.input": 1,
+        "document.keydown": 8,
+        "document.pointerdown": 1,
+        "window.__playwright_global_listeners_check__": 1,
+        "window.auxclick": 1,
+        "window.click": 1,
+        "window.contextmenu": 1,
+        "window.dblclick": 1,
+        "window.mousedown": 1,
+        "window.mousemove": 1,
+        "window.mouseup": 1,
+        "window.pointerdown": 1,
+        "window.pointerup": 1,
+        "window.popstate": 1,
+        "window.resize": 1,
+        "window.touchcancel": 1,
+        "window.touchend": 1,
+        "window.touchstart": 1
+      },
+      "open": 0
+    },
+    {
+      "cycle": 100,
+      "listeners": {
+        "document.click": 3,
+        "document.input": 1,
+        "document.keydown": 8,
+        "document.pointerdown": 1,
+        "window.__playwright_global_listeners_check__": 1,
+        "window.auxclick": 1,
+        "window.click": 1,
+        "window.contextmenu": 1,
+        "window.dblclick": 1,
+        "window.mousedown": 1,
+        "window.mousemove": 1,
+        "window.mouseup": 1,
+        "window.pointerdown": 1,
+        "window.pointerup": 1,
+        "window.popstate": 1,
+        "window.resize": 1,
+        "window.touchcancel": 1,
+        "window.touchend": 1,
+        "window.touchstart": 1
+      },
+      "open": 0
+    },
+    {
+      "cycle": 200,
+      "listeners": {
+        "document.click": 3,
+        "document.input": 1,
+        "document.keydown": 8,
+        "document.pointerdown": 1,
+        "window.__playwright_global_listeners_check__": 1,
+        "window.auxclick": 1,
+        "window.click": 1,
+        "window.contextmenu": 1,
+        "window.dblclick": 1,
+        "window.mousedown": 1,
+        "window.mousemove": 1,
+        "window.mouseup": 1,
+        "window.pointerdown": 1,
+        "window.pointerup": 1,
+        "window.popstate": 1,
+        "window.resize": 1,
+        "window.touchcancel": 1,
+        "window.touchend": 1,
+        "window.touchstart": 1
+      },
+      "open": 0
+    }
+  ],
+  "list": {
+    "growing_events": [],
+    "samples": [
+      {
+        "cycle": 0,
+        "tracked": 0,
+        "alive": 0,
+        "documents": 2,
+        "nodes": 3233,
+        "jsEventListeners": 72,
+        "listeners": {
+          "document.click": 3,
+          "document.input": 1,
+          "document.keydown": 8,
+          "document.pointerdown": 1,
+          "window.__playwright_global_listeners_check__": 1,
+          "window.auxclick": 1,
+          "window.click": 1,
+          "window.contextmenu": 1,
+          "window.dblclick": 1,
+          "window.mousedown": 1,
+          "window.mousemove": 1,
+          "window.mouseup": 1,
+          "window.pointerdown": 1,
+          "window.pointerup": 1,
+          "window.popstate": 1,
+          "window.resize": 1,
+          "window.touchcancel": 1,
+          "window.touchend": 1,
+          "window.touchstart": 1
+        },
+        "js_bytes": 5469952
+      },
+      {
+        "cycle": 100,
+        "tracked": 100,
+        "alive": 0,
+        "documents": 2,
+        "nodes": 3233,
+        "jsEventListeners": 72,
+        "listeners": {
+          "document.click": 3,
+          "document.input": 1,
+          "document.keydown": 8,
+          "document.pointerdown": 1,
+          "window.__playwright_global_listeners_check__": 1,
+          "window.auxclick": 1,
+          "window.click": 1,
+          "window.contextmenu": 1,
+          "window.dblclick": 1,
+          "window.mousedown": 1,
+          "window.mousemove": 1,
+          "window.mouseup": 1,
+          "window.pointerdown": 1,
+          "window.pointerup": 1,
+          "window.popstate": 1,
+          "window.resize": 1,
+          "window.touchcancel": 1,
+          "window.touchend": 1,
+          "window.touchstart": 1
+        },
+        "js_bytes": 6072248
+      },
+      {
+        "cycle": 200,
+        "tracked": 200,
+        "alive": 0,
+        "documents": 2,
+        "nodes": 3233,
+        "jsEventListeners": 72,
+        "listeners": {
+          "document.click": 3,
+          "document.input": 1,
+          "document.keydown": 8,
+          "document.pointerdown": 1,
+          "window.__playwright_global_listeners_check__": 1,
+          "window.auxclick": 1,
+          "window.click": 1,
+          "window.contextmenu": 1,
+          "window.dblclick": 1,
+          "window.mousedown": 1,
+          "window.mousemove": 1,
+          "window.mouseup": 1,
+          "window.pointerdown": 1,
+          "window.pointerup": 1,
+          "window.popstate": 1,
+          "window.resize": 1,
+          "window.touchcancel": 1,
+          "window.touchend": 1,
+          "window.touchstart": 1
+        },
+        "js_bytes": 6418448
+      }
+    ],
+    "delta": {
+      "nodes": 0,
+      "jsEventListeners": 0,
+      "js_bytes": 948496
+    },
+    "growing": false
+  }
+}
