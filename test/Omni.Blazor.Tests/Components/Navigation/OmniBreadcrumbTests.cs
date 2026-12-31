@@ -96,4 +96,23 @@ public class OmniBreadcrumbTests : TestContextBase
         Assert.Equal("bc", nav.GetAttribute("data-testid"));
         Assert.Equal("Trail", nav.GetAttribute("aria-label"));
     }
+
+    [Fact]
+    public void Render_LazyTrailNV04_EnumeratesOnceAndMarksLastCrumb()
+    {
+        var visits = 0;
+        IEnumerable<OmniBreadcrumb.Item> Items()
+        {
+            for (var i = 0; i < 100; i++)
+            {
+                visits++;
+                yield return new OmniBreadcrumb.Item($"Page {i}", $"/{i}");
+            }
+        }
+
+        var cut = Render<OmniBreadcrumb>(p => p.Add(c => c.Items, Items()));
+        Assert.Equal(100, visits);
+        Assert.Equal("Page 99", cut.Find("[aria-current=page]").TextContent);
+        Assert.Equal(99, cut.FindAll(".omni-breadcrumb-sep[aria-hidden=true]").Count);
+    }
 }

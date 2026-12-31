@@ -360,6 +360,58 @@ const ns = {};
   };
 
 // Manual activation keeps panel creation in Blazor. Native buttons handle Enter and Space.
+const panelMenuListeners = new WeakMap();
+
+ns.attachPanelMenu = function (menu) {
+  if (!menu || panelMenuListeners.has(menu)) return;
+  const selector = '.omni-panel-menu-item:not(:disabled):not([aria-disabled="true"])';
+  const available = item => item.closest('.omni-panel-menu') === menu &&
+    !item.closest('[inert], [hidden], .omni-panel-menu-flyout') && item.getClientRects().length &&
+    getComputedStyle(item).visibility !== 'hidden';
+
+  function navigate(event) {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey ||
+        event.metaKey || event.shiftKey || !event.target.matches(selector) || !available(event.target)) return;
+    const item = event.target;
+    let next;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      const forward = (event.key === 'ArrowRight') !== (getComputedStyle(menu).direction === 'rtl');
+      const expanded = item.getAttribute('aria-expanded');
+      if (expanded === (forward ? 'false' : 'true')) {
+        event.preventDefault();
+        if (!event.repeat) item.click();
+        return;
+      }
+      if (forward) {
+        next = Array.from(item.parentElement.querySelectorAll(selector)).find(el => el !== item && available(el));
+      } else {
+        const parent = item.closest('.omni-panel-menu-children')?.parentElement;
+        next = parent?.querySelector(':scope > button.omni-panel-menu-item');
+        if (next && !available(next)) return;
+      }
+    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+      const items = Array.from(menu.querySelectorAll(selector)).filter(available);
+      const index = items.indexOf(item);
+      if (event.key === 'Home') next = items[0];
+      else if (event.key === 'End') next = items.at(-1);
+      else next = items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
+    }
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  }
+
+  menu.addEventListener('keydown', navigate);
+  panelMenuListeners.set(menu, navigate);
+};
+
+ns.detachPanelMenu = function (menu) {
+  const navigate = panelMenuListeners.get(menu);
+  if (navigate) menu.removeEventListener('keydown', navigate);
+  panelMenuListeners.delete(menu);
+};
+
 const tabListeners = new WeakMap();
 
 ns.attachTabs = function (bar) {
@@ -370,13 +422,24 @@ ns.attachTabs = function (bar) {
 
   function setStop(target) {
     for (const tab of tabs()) {
-      tab.tabIndex = tab === target ? 0 : -1;
+      const index = tab === target ? 0 : -1;
+      if (tab.tabIndex !== index) tab.tabIndex = index;
     }
+    // Reveal programmatic selection without scrolling the surrounding page.
+    if (!target || !bar.contains(target) || bar.scrollWidth <= bar.clientWidth) return;
+    const bounds = bar.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    const delta = rect.left < bounds.left ? rect.left - bounds.left : Math.max(0, rect.right - bounds.right);
+    if (delta) bar.scrollLeft += delta / (bar.currentCSSZoom || 1);
   }
 
   function focusIn(event) {
+    // Native focus already reveals the destination. Keep arrow navigation
+    // independent of the number of tabs and avoid forcing a second layout.
+    const previous = focused || selected();
     focused = event.target;
-    setStop(focused);
+    if (previous && previous !== focused) previous.tabIndex = -1;
+    if (focused.tabIndex !== 0) focused.tabIndex = 0;
   }
 
   function focusOut(event) {
@@ -388,19 +451,24 @@ ns.attachTabs = function (bar) {
 
   function keyDown(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const items = tabs();
-    const index = items.indexOf(event.target);
-    if (index < 0) return;
+    if (event.isComposing || event.defaultPrevented) return;
+    const item = event.target;
+    if (item.parentElement !== bar || item.getAttribute('role') !== 'tab') return;
     let next;
     switch (event.key) {
-      case 'Home': next = 0; break;
-      case 'End': next = items.length - 1; break;
-      case 'ArrowLeft': next = (index + items.length - 1) % items.length; break;
-      case 'ArrowRight': next = (index + 1) % items.length; break;
+      case 'Home': next = bar.firstElementChild; break;
+      case 'End': next = bar.lastElementChild; break;
+      case 'ArrowLeft':
+      case 'ArrowRight': {
+        const forward = (event.key === 'ArrowRight') !== (getComputedStyle(bar).direction === 'rtl');
+        next = forward ? item.nextElementSibling || bar.firstElementChild
+          : item.previousElementSibling || bar.lastElementChild;
+        break;
+      }
       default: return;
     }
     event.preventDefault();
-    items[next].focus();
+    next.focus();
   }
 
   const observer = new MutationObserver(() => {
@@ -411,11 +479,16 @@ ns.attachTabs = function (bar) {
     setStop(focused || selected());
   });
   observer.observe(bar, { childList: true, attributes: true, subtree: true, attributeFilter: ['aria-selected'] });
+  const resize = typeof ResizeObserver === 'function'
+    ? new ResizeObserver(() => setStop(focused || selected())) : null;
+  resize?.observe(bar);
+  setStop(selected());
   bar.addEventListener('keydown', keyDown);
   bar.addEventListener('focusin', focusIn);
   bar.addEventListener('focusout', focusOut);
   tabListeners.set(bar, () => {
     observer.disconnect();
+    resize?.disconnect();
     bar.removeEventListener('keydown', keyDown);
     bar.removeEventListener('focusin', focusIn);
     bar.removeEventListener('focusout', focusOut);
