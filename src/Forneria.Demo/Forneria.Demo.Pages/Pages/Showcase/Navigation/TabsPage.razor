@@ -130,7 +130,9 @@
     <OmniTabItem Title=""Fila"" Pinned />
     <OmniTabItem Title=""Orçamento"" Closable />
 </OmniTabs>")">
-            <OmniTabs Reorderable KeepAlive CanCloseAsync="ConfirmCloseAsync" data-testid="tab-queue">
+            <OmniTabs Reorderable KeepAlive ShowTabList TabListLabel="Listar atendimentos"
+                      CloseOthersText="Fechar outras abas" CloseFollowingText="Fechar abas seguintes"
+                      CanCloseAsync="ConfirmCloseAsync" data-testid="tab-queue">
                 <OmniTabItem Title="Fila" Pinned>Selecione um atendimento para editar.</OmniTabItem>
                 <OmniTabItem Title="Orçamento" Closable>
                     <OmniFormField For="quote-note" Label="Observação do orçamento">
@@ -146,6 +148,10 @@
 
     <Api>
         <ShowcaseApiTable Title="OmniTabs — Estado">
+            <ShowcaseApiRow Name="ShowTabList" Type="bool" Default="false" Description="Abre uma lista com todas as abas e indica a atual." />
+            <ShowcaseApiRow Name="TabListLabel" Type="string?" Default="null" Description="Nome acessível do controle da lista." />
+            <ShowcaseApiRow Name="CloseOthersText" Type="string?" Default="null" Description="Habilita o fechamento das outras abas até o primeiro veto." />
+            <ShowcaseApiRow Name="CloseFollowingText" Type="string?" Default="null" Description="Habilita o fechamento das abas seguintes na ordem atual." />
             <ShowcaseApiRow Name="Reorderable" Type="bool" Default="false" Description="Arrastar ou mover com Ctrl + Shift e setas." />
             <ShowcaseApiRow Name="CanCloseAsync" Type="Func" Default="—" Description="Autoriza o fechamento antes da remoção." />
             <ShowcaseApiRow Name="OnClosed" Type="EventCallback" Default="—" Description="Informa a aba removida." />

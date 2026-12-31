@@ -46,7 +46,7 @@
     new OmniBreadcrumb.Item(""Clientes"",  ""/cadastros/clientes""),
     new OmniBreadcrumb.Item(""Editar — Marina Costa"")
 })"" />")">
-            <OmniBreadcrumb Items="@(new[] {
+            <OmniBreadcrumb aria-label="Cadastro de clientes" Items="@(new[] {
                 new OmniBreadcrumb.Item("Cadastros", "/cadastros/clientes"),
                 new OmniBreadcrumb.Item("Clientes",  "/cadastros/clientes"),
                 new OmniBreadcrumb.Item("Editar — Marina Costa")
@@ -61,7 +61,7 @@
     new OmniBreadcrumb.Item(""Permissões"",    ""/settings/team/roles""),
     new OmniBreadcrumb.Item(""Gerente"")
 })"" />")">
-            <OmniBreadcrumb Items="@(new[] {
+            <OmniBreadcrumb aria-label="Permissões da equipe" Items="@(new[] {
                 new OmniBreadcrumb.Item("Configurações", "/settings"),
                 new OmniBreadcrumb.Item("Equipe",        "/settings/team"),
                 new OmniBreadcrumb.Item("Permissões",    "/settings/team/roles"),
@@ -74,12 +74,21 @@
                          Code="@(@"<OmniBreadcrumb Items=""@(new[] {
     new OmniBreadcrumb.Item(""Início"")
 })"" />")">
-            <OmniBreadcrumb Items="@(new[] { new OmniBreadcrumb.Item("Início") })" />
+            <OmniBreadcrumb aria-label="Página inicial" Items="@(new[] { new OmniBreadcrumb.Item("Início") })" />
+        </ShowcaseSection>
+
+        <ShowcaseSection Title="CAMINHO RESPONSIVO"
+                         Description="Abaixo de 32 rem de largura, os níveis intermediários ficam disponíveis pelo botão de opções."
+                         Code="@(@"<OmniBreadcrumb Compact Items=""@trail"" OverflowLabel=""Níveis intermediários"" />")">
+            <OmniBreadcrumb Compact OverflowLabel="Níveis intermediários" data-testid="compact-trail"
+                            aria-label="Navegação de componentes" Items="@Trail" />
         </ShowcaseSection>
     </ChildContent>
 
     <Api>
         <ShowcaseApiTable Title="Parâmetros">
+            <ShowcaseApiRow Name="Compact" Type="bool" Default="false" Description="Agrupa níveis intermediários em contêineres estreitos." />
+            <ShowcaseApiRow Name="OverflowLabel" Type="string?" Default="null" Description="Nome acessível do botão de níveis intermediários." />
             <ShowcaseApiRow Name="Items" Type="IEnumerable<Item>?" Default="null"
                             Description="Coleção de níveis do caminho. O último é tratado como item atual." />
         </ShowcaseApiTable>

@@ -58,4 +58,21 @@ public partial class ContextMenuPage
             new ContextMenuItem { Text = "Copiar link", Icon = "copy",     OnClick = () => Task.CompletedTask },
         });
     }
+
+    private void OpenTransfer(MouseEventArgs args) =>
+        Menu.OpenAnchored(args, [new ContextMenuItem { Text = "Filiais", LoadChildrenAsync = LoadBranchesAsync }]);
+
+    private async Task<IReadOnlyList<ContextMenuItem>> LoadBranchesAsync(CancellationToken token)
+    {
+        await Task.Delay(250, token);
+        return Enumerable.Range(1, 20).Select(number => new ContextMenuItem
+        {
+            Text = $"Filial {number:00}",
+            OnClick = () =>
+            {
+                Toast.Info($"Filial {number:00} selecionada");
+                return Task.CompletedTask;
+            }
+        }).ToArray();
+    }
 }
