@@ -1,0 +1,27 @@
+<OmniStack Gap="12" data-testid="dispatch-editor">
+    <OmniFormField Label="Referência do pedido" For="@ReferenceId">
+        <OmniTextBox InputId="@ReferenceId" @bind-Value="_reference" />
+    </OmniFormField>
+    <OmniDataGrid TItem="string" Data="@Locations">
+        <Columns>
+            <OmniDataGridColumn TItem="string" Title="Loja" Property="@(location => location)" />
+            <OmniDataGridColumn TItem="string" Title="Entrega">
+                <Template>
+                    <OmniSelect TValue="string" Items="@Methods" AriaLabel="Forma de entrega" @bind-Value="_method" />
+                </Template>
+            </OmniDataGridColumn>
+        </Columns>
+    </OmniDataGrid>
+    <OmniFormField Label="Data prevista" For="@DateId">
+        <OmniDatePicker TValue="DateOnly?" InputId="@DateId" @bind-Value="_date" />
+    </OmniFormField>
+    <OmniVirtualKeyboardScope Placement="VirtualKeyboardPlacement.Auto" SuppressNativeKeyboard>
+        <OmniFormField Label="Observação" For="@NoteId" Hint="Use o teclado virtual ou digite diretamente.">
+            <OmniTextBox InputId="@NoteId" @bind-Value="_note" />
+        </OmniFormField>
+    </OmniVirtualKeyboardScope>
+    <div class="omni-row omni-row-end omni-row-gap-8">
+        <OmniButton Text="Cancelar" OnClick="Cancel" data-omni-cancel="true" />
+        <OmniButton Text="Confirmar" Variant="ButtonVariant.Primary" OnClick="Confirm" data-omni-default="true" />
+    </div>
+</OmniStack>

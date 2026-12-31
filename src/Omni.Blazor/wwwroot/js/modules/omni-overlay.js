@@ -101,10 +101,18 @@ ns.viewportHeight = function () {
     return event.target?.matches?.(
       ':is([data-omni-scid], [data-omni-acid]) > [role="combobox"][aria-expanded="true"]');
   }
+  // Calendar triggers and the calendar grid both handle keys in Blazor.
+  // Only a currently expanded picker takes precedence over modal actions.
+  function calendarOwnsKey(event) {
+    const picker = event.target?.closest?.('[data-omni-dpid], [data-omni-rpid]');
+    return !!picker?.querySelector(':scope > [aria-haspopup="dialog"][aria-expanded="true"]');
+  }
+
   // The dialog's capture listener must not dismiss the parent while a
   // registered popup owns the focused control. Pick the innermost owner.
   document.addEventListener('keydown', function (event) {
-    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size || optionOwnsEscape(event) || menuAt(event.target)) return;
+    if (event.isComposing || event.key !== 'Escape' || event.defaultPrevented || !escRegistry.size ||
+        optionOwnsEscape(event) || calendarOwnsKey(event) || menuAt(event.target)) return;
     const top = Array.from(overlayStack.values()).at(-1)?.el;
     let selected = null;
     let owner = null;
@@ -1583,6 +1591,7 @@ ns.viewportHeight = function () {
     // natively — we don't want to fire twice and clobber custom buttons).
     function enterKey(e) {
       if (e.key !== 'Enter' && e.keyCode !== 13) return;
+      if (calendarOwnsKey(e)) return;
       const target = e.target;
       const tag = target && target.tagName;
       if (tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
@@ -1621,7 +1630,7 @@ ns.viewportHeight = function () {
     // Esc bubbles up so other listeners can handle it.
     function escKey(e) {
       if (e.key !== 'Escape' && e.key !== 'Esc') return;
-      if (onEsc === false || optionOwnsEscape(e)) return;
+      if (onEsc === false || optionOwnsEscape(e) || calendarOwnsKey(e)) return;
       // A held Escape must not dismiss the parent after its child closes.
       if (e.repeat) {
         e.preventDefault();

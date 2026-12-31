@@ -51,6 +51,7 @@ if (result is Cliente c)
     Toast.Success(""Salvo"", c.Nome);")">
             <div class="omni-row omni-row-wrap omni-row-gap-8">
                 <OmniButton Text="Modal com formulário" Icon="edit" Variant="ButtonVariant.Primary" OnClick="OpenForm" />
+                <OmniButton Text="Agendar entrega" Icon="calendar" OnClick="OpenDispatchAsync" />
                 <OmniButton Text="Modal pequeno (320px)" OnClick="OpenSmall" />
                 <OmniButton Text="Modal sem overlay click" Icon="lock" OnClick="OpenStrict" />
             </div>
