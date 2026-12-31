@@ -281,9 +281,19 @@ public sealed class CircuitRecoveryBrowserTests(BrowserFixture fixture)
         await Expect(model).ToHaveTextAsync(burst);
         await Expect(field).ToHaveValueAsync(burst);
         await InterruptAsync(page);
-        await field.FocusAsync();
-        await scope.Locator("[data-vk-text=z]:visible").ClickAsync();
+        await Expect(model).ToHaveTextAsync(burst);
+        await Expect(field).ToHaveValueAsync(burst);
+
+        // A restored focus can also restore a selection. Exercise both edit intents explicitly.
+        var key = scope.Locator("[data-vk-text=z]:visible");
+        await field.PressAsync("End");
+        await key.ClickAsync();
         await Expect(model).ToHaveTextAsync(burst + "z");
         await Expect(field).ToHaveValueAsync(burst + "z");
+
+        await field.SelectTextAsync();
+        await key.ClickAsync();
+        await Expect(model).ToHaveTextAsync("z");
+        await Expect(field).ToHaveValueAsync("z");
     }
 }
