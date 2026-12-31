@@ -6403,6 +6403,10 @@ button.omni-select-load-more:disabled {
   gap: 6px;
 }
 
+.omni-tabs-bar > .omni-tab:focus-visible {
+  outline-offset: -2px;
+}
+
 .omni-tab:hover {
   color: var(--omni-fg);
 }

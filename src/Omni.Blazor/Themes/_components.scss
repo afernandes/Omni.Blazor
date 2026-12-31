@@ -3480,6 +3480,8 @@ button.omni-select-load-more:disabled {
   transition: color 120ms, border-color 120ms;
   display: inline-flex; align-items: center; gap: 6px;
 }
+// Keep the focus indicator inside the scrollport at both ends.
+.omni-tabs-bar > .omni-tab:focus-visible { outline-offset: -2px; }
 .omni-tab:hover { color: var(--omni-fg); }
 .omni-tab.omni-active {
   color: var(--omni-fg);
