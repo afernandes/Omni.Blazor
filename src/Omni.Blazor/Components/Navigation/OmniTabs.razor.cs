@@ -86,6 +86,14 @@ public partial class OmniTabs
 
     private readonly List<OmniTabItem> _tabs = new();
     private OmniTabItem? _active;
+    private bool _closingGroup;
+
+    private void SetActive(OmniTabItem? tab)
+    {
+        if (_active == tab) return;
+        _active = tab;
+        if (_closingGroup && _pending is not null) _closing?.Cancel();
+    }
 
     private string RootCss => CssBuilder.Default("omni-tabs")
         .AddClass("omni-tabs-with-list", ShowTabList)
@@ -115,7 +123,7 @@ public partial class OmniTabs
     {
         if (ActiveIndex >= 0 && ActiveIndex < _tabs.Count)
         {
-            _active = _tabs[ActiveIndex];
+            SetActive(_tabs[ActiveIndex]);
         }
     }
 
@@ -126,7 +134,7 @@ public partial class OmniTabs
         if (pinChanged && _tabs.Remove(tab))
         {
             _tabs.Insert(PinnedCount, tab);
-            if (ActiveIndex >= 0 && ActiveIndex < _tabs.Count) _active = _tabs[ActiveIndex];
+            if (ActiveIndex >= 0 && ActiveIndex < _tabs.Count) SetActive(_tabs[ActiveIndex]);
         }
         StateHasChanged();
     }
@@ -138,7 +146,7 @@ public partial class OmniTabs
         else _tabs.Add(tab);
         if (ActiveIndex >= 0 && ActiveIndex < _tabs.Count)
         {
-            _active = _tabs[ActiveIndex];
+            SetActive(_tabs[ActiveIndex]);
         }
         else
         {
@@ -156,7 +164,7 @@ public partial class OmniTabs
         if (_tabs.Count == 0) _listOpen = false;
         if (_active == tab)
         {
-            _active = _tabs.Count == 0 ? null : _tabs[Math.Min(index, _tabs.Count - 1)];
+            SetActive(_tabs.Count == 0 ? null : _tabs[Math.Min(index, _tabs.Count - 1)]);
         }
         StateHasChanged();
     }
@@ -165,8 +173,8 @@ public partial class OmniTabs
 
     private async Task ActivateAsync(OmniTabItem tab)
     {
-        if (_active == tab || !_tabs.Contains(tab)) return;
-        _active = tab;
+        if (_disposed || _active == tab || !_tabs.Contains(tab)) return;
+        SetActive(tab);
         StateHasChanged();
         if (ActiveIndexChanged.HasDelegate) await ActiveIndexChanged.InvokeAsync(_tabs.IndexOf(tab));
     }
@@ -258,7 +266,15 @@ public partial class OmniTabs
         {
             if (_disposed || _active != active) break;
             if (!_tabs.Contains(tab) || !tab.Closable || tab.Pinned) continue;
-            await CloseTabAsync(tab);
+            _closingGroup = true;
+            try
+            {
+                await CloseTabAsync(tab);
+            }
+            finally
+            {
+                _closingGroup = false;
+            }
             if (_tabs.Contains(tab)) break;
         }
     }

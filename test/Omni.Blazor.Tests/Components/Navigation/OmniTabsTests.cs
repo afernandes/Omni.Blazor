@@ -393,4 +393,54 @@ public class OmniTabsTests : TestContextBase
         cut.Render(p => p.Add(c => c.ShowTabList, true));
         Assert.Empty(cut.FindAll("[role=menu]"));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CloseGroupAsync_SelectionChangesDuringApproval_KeepsNewSelection(bool following)
+    {
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken token = default;
+        var closed = new List<string>();
+        var cut = Render<OmniTabs>(p => p.Add(c => c.CanCloseAsync, (_, ct) =>
+            {
+                token = ct;
+                return gate.Task;
+            })
+            .Add(c => c.OnClosed, item => closed.Add(item.Title))
+            .AddChildContent<OmniTabItem>(x => x.Add(c => c.Title, "One"))
+            .AddChildContent<OmniTabItem>(x => x.Add(c => c.Title, "Two").Add(c => c.Closable, true))
+            .AddChildContent<OmniTabItem>(x => x.Add(c => c.Title, "Three").Add(c => c.Closable, true)));
+        var pending = cut.InvokeAsync(() => following
+            ? cut.Instance.CloseFollowingAsync()
+            : cut.Instance.CloseOthersAsync());
+        cut.WaitForAssertion(() => Assert.True(token.CanBeCanceled));
+        cut.FindAll("[role=tab]")[1].Click();
+        gate.SetResult(true);
+        await pending;
+        Assert.Empty(closed);
+        Assert.True(token.IsCancellationRequested);
+        Assert.Equal("Two", cut.Find("[aria-selected=true]").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task CloseAsync_IndividualApprovalDuringNavigation_ClosesRequestedTabOnly()
+    {
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken token = default;
+        var cut = Render<OmniTabs>(p => p.Add(c => c.CanCloseAsync, (_, ct) =>
+            {
+                token = ct;
+                return gate.Task;
+            })
+            .AddChildContent<OmniTabItem>(x => x.Add(c => c.Title, "One").Add(c => c.Closable, true))
+            .AddChildContent<OmniTabItem>(x => x.Add(c => c.Title, "Two")));
+        var pending = cut.InvokeAsync(() => cut.Instance.CloseAsync(0));
+        cut.WaitForAssertion(() => Assert.True(token.CanBeCanceled));
+        cut.FindAll("[role=tab]")[1].Click();
+        gate.SetResult(true);
+        await pending;
+        Assert.False(token.IsCancellationRequested);
+        Assert.Equal("Two", Assert.Single(cut.FindAll("[role=tab]")).TextContent.Trim());
+    }
 }
