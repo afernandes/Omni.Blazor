@@ -318,9 +318,7 @@ else if (_ctx is not null)
     {
         // EditContext.Validate() is synchronous, so we can only call the sync
         // handler from here. The async one runs separately via ValidateAsync().
-        if (_ctx is null || _syncStore is null) return;
-        _syncStore.Clear();
-        Validation?.Invoke(_ctx, _syncStore);
+        if (_ctx is not null && ReferenceEquals(sender, _ctx)) RunSynchronousValidation(_ctx);
     }
 
     private async Task DelayThenRunAsync(int ms, CancellationTokenSource debounceCts)

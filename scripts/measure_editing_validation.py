@@ -16,8 +16,11 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--remaining", action="store_true", help="Audit ED19–ED24 examples")
     group.add_argument("--extended", action="store_true", help="Audit ED13–ED18 examples")
+    group.add_argument("--forms", action="store_true", help="Audit FM01–FM06 examples")
     args = parser.parse_args()
-    if args.remaining:
+    if args.forms:
+        routes = ("form-validation", "data-form", "data-form-wizard", "formfield", "stepper")
+    elif args.remaining:
         routes = ("recurrence-editor", "qty-stepper", "slider-rating", "checkbox-switch-radio",
                   "security-code", "taginput", "prompt-input", "signature-pad", "virtual-keyboard",
                   "html-editor", "data-form")

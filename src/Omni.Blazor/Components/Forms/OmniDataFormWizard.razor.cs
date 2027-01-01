@@ -146,6 +146,14 @@ public partial class OmniDataFormWizard<
 
         bool contextChanged = !ReferenceEquals(_currentEditContext, context);
         bool schemaChanged = !ReferenceEquals(_lastSchema, Schema);
+        if (contextChanged || schemaChanged || Disabled)
+            CancelOperation();
+        if (contextChanged || schemaChanged)
+        {
+            ClearStepErrors();
+            _validatedSteps.Clear();
+            _furthestReached = 0;
+        }
         _currentModel = model;
         _currentEditContext = context;
         _lastSchema = Schema;
@@ -156,15 +164,6 @@ public partial class OmniDataFormWizard<
             _subscribedEditContext = context;
             _subscribedEditContext.OnFieldChanged += OnEditContextFieldChanged;
             _wizardMessages = new ValidationMessageStore(context);
-            _stepErrors.Clear();
-            _validatedSteps.Clear();
-            _furthestReached = 0;
-        }
-        if (schemaChanged)
-        {
-            _stepErrors.Clear();
-            _validatedSteps.Clear();
-            _furthestReached = 0;
         }
 
         RebuildVisibleSteps();
@@ -177,6 +176,9 @@ public partial class OmniDataFormWizard<
     private void OnEditContextFieldChanged(object? sender, FieldChangedEventArgs args)
         => ObserveTask(InvokeAsync(() =>
         {
+            if (_wizardDisposeState != 0 || !ReferenceEquals(sender, _currentEditContext)
+                || _form?.IsExplicitFieldValidation(args.FieldIdentifier) == true) return;
+            CancelOperation();
             string? currentStepId = CurrentStep?.Id;
             RebuildVisibleSteps();
             if (_visibleSteps.Count == 0)
@@ -189,9 +191,22 @@ public partial class OmniDataFormWizard<
         }), "OmniDataFormWizard.FieldChanged");
 
     private void RebuildVisibleSteps()
-        => _visibleSteps = Schema.Steps
+    {
+        var previous = _visibleSteps;
+        _visibleSteps = Schema.Steps
             .Where(step => step.VisibleWhen?.Invoke(_currentModel!) ?? true)
             .ToArray();
+        if (previous.SequenceEqual(_visibleSteps)) return;
+        if (_operation is not null) CancelOperation();
+        bool changed = false;
+        foreach (var step in previous)
+        {
+            if (FindVisibleStepIndex(step.Id) >= 0) continue;
+            _validatedSteps.Remove(step.Id);
+            changed |= _stepErrors.Remove(step.Id);
+        }
+        if (changed) PublishStepErrors();
+    }
 
     private int FindVisibleStepIndex(string? id)
     {
@@ -203,7 +218,7 @@ public partial class OmniDataFormWizard<
 
     private async Task NavigateToAsync(int targetIndex)
     {
-        if (Disabled || (uint)targetIndex >= (uint)_visibleSteps.Count || targetIndex == ActiveStepIndex)
+        if (_wizardDisposeState != 0 || Disabled || (uint)targetIndex >= (uint)_visibleSteps.Count || targetIndex == ActiveStepIndex)
             return;
         if (targetIndex > ActiveStepIndex && Linear && targetIndex > _furthestReached + 1)
             return;
@@ -217,6 +232,8 @@ public partial class OmniDataFormWizard<
             bool movingForward = targetIndex > sourceIndex;
             if (movingForward && !await ValidateCurrentStepAsync(operation.Token)) return;
             operation.Token.ThrowIfCancellationRequested();
+            if (ActiveStepIndex != sourceIndex || (uint)targetIndex >= (uint)_visibleSteps.Count
+                || _visibleSteps[targetIndex].Id != target.Id) return;
             await SetActiveStepAsync(targetIndex, movingForward);
         }
         catch (OperationCanceledException) when (operation.IsCancellationRequested)
@@ -230,14 +247,16 @@ public partial class OmniDataFormWizard<
 
     private async Task RunCompleteAsync()
     {
-        if (Disabled || _busy || CurrentEditContext is null || CurrentStep is null) return;
+        if (_wizardDisposeState != 0 || Disabled || _busy || CurrentEditContext is null || CurrentStep is null) return;
         CancellationTokenSource operation = BeginOperation();
         try
         {
             if (!await ValidateCurrentStepAsync(operation.Token)) return;
-            bool annotationsValid = CurrentEditContext.Validate();
-            bool rulesValid = await ValidateAllStepRulesAsync(operation.Token);
-            if (!annotationsValid || !rulesValid)
+            // A prior step may still own errors that its rule clears during this pass.
+            CurrentEditContext.Validate();
+            bool rulesValid = await ValidateOtherStepRulesAsync(operation.Token);
+            operation.Token.ThrowIfCancellationRequested();
+            if (!rulesValid || CurrentEditContext.GetValidationMessages().Any())
             {
                 int invalidStep = FindFirstInvalidStep();
                 if (invalidStep >= 0 && invalidStep != ActiveStepIndex)
@@ -263,6 +282,8 @@ public partial class OmniDataFormWizard<
         foreach (DataFormField<TModel> field in step.Schema.Fields)
         {
             DataFormValidationResult result = await _form.ValidateFieldAsync(field.Property, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (result.IsCanceled) return false;
             if (result.Status == DataFormValidationStatus.Invalid && firstInvalid is null)
                 firstInvalid = field.Property;
         }
@@ -277,11 +298,14 @@ public partial class OmniDataFormWizard<
         return true;
     }
 
-    private async Task<bool> ValidateAllStepRulesAsync(CancellationToken cancellationToken)
+    private async Task<bool> ValidateOtherStepRulesAsync(CancellationToken cancellationToken)
     {
         bool valid = true;
         foreach (DataFormWizardStep<TModel> step in _visibleSteps)
-            valid &= await ValidateStepRuleAsync(step, cancellationToken);
+        {
+            if (step.Id != CurrentStep?.Id)
+                valid &= await ValidateStepRuleAsync(step, cancellationToken);
+        }
         return valid;
     }
 
@@ -289,15 +313,33 @@ public partial class OmniDataFormWizard<
         DataFormWizardStep<TModel> step,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         string[] errors = step.ValidateAsync is null
             ? []
             : (await step.ValidateAsync(_currentModel!, cancellationToken))
                 .Where(static error => !string.IsNullOrWhiteSpace(error))
                 .Take(MaximumCustomErrorsPerStep)
                 .ToArray();
-        _stepErrors[step.Id] = errors;
-        PublishStepErrors();
+        cancellationToken.ThrowIfCancellationRequested();
+        if (errors.Length == 0)
+        {
+            if (_stepErrors.Remove(step.Id)) PublishStepErrors();
+        }
+        else if (!_stepErrors.TryGetValue(step.Id, out var previous) || !previous.SequenceEqual(errors))
+        {
+            _stepErrors[step.Id] = errors;
+            PublishStepErrors();
+        }
+        cancellationToken.ThrowIfCancellationRequested();
         return errors.Length == 0;
+    }
+
+    private void ClearStepErrors()
+    {
+        if (_stepErrors.Count == 0) return;
+        _stepErrors.Clear();
+        _wizardMessages?.Clear();
+        _currentEditContext?.NotifyValidationStateChanged();
     }
 
     private void PublishStepErrors()
@@ -332,10 +374,11 @@ public partial class OmniDataFormWizard<
     {
         ActiveStepIndex = index;
         _furthestReached = Math.Max(_furthestReached, index);
+        var step = _visibleSteps[index];
         if (ActiveStepIndexChanged.HasDelegate) await ActiveStepIndexChanged.InvokeAsync(index);
-        if (StepChanged.HasDelegate)
+        if (_wizardDisposeState == 0 && ReferenceEquals(CurrentStep, step) && StepChanged.HasDelegate)
             await StepChanged.InvokeAsync(new DataFormWizardStepChangedEventArgs<TModel>(
-                _visibleSteps[index], index, movingForward));
+                step, index, movingForward));
     }
 
     private bool CanNavigateTo(int index)
@@ -408,6 +451,14 @@ public partial class OmniDataFormWizard<
             _subscribedEditContext.OnFieldChanged -= OnEditContextFieldChanged;
             _subscribedEditContext = null;
         }
+        CancelOperation();
+        ClearStepErrors();
+        _lifetime.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    private void CancelOperation()
+    {
         CancellationTokenSource? operation;
         lock (_operationSync)
         {
@@ -417,7 +468,5 @@ public partial class OmniDataFormWizard<
         }
         try { operation?.Cancel(); }
         catch (ObjectDisposedException) { }
-        _lifetime.Dispose();
-        GC.SuppressFinalize(this);
     }
 }

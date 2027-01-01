@@ -338,6 +338,12 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
                 return;
             }
 
+            // Compare only this component's store. Other validators own their notifications.
+            if (errors.Count == 0
+                ? !store[field].Any()
+                : store[field].SequenceEqual(errors.Where(static error => !string.IsNullOrWhiteSpace(error)), StringComparer.Ordinal))
+                return;
+
             store.Clear(field);
             foreach (string error in errors)
             {
@@ -444,9 +450,12 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
 
     // ─── EditContext wiring ────────────────────────────────────────────────
 
+    private Action? _renderValidation;
+
     private void AttachContext()
     {
         if (_editContext is null) return;
+        _renderValidation ??= RenderValidationIfChanged;
         _editContext.OnValidationStateChanged += OnValidationStateChanged;
         _editContext.OnFieldChanged += OnFieldChanged;
         _messageStore = new ValidationMessageStore(_editContext);
@@ -462,7 +471,16 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
     }
 
     private void OnValidationStateChanged(object? sender, ValidationStateChangedEventArgs e)
-        => ObserveTask(RenderAfterValidationAsync(), "FormComponent.ValidationRender");
+    {
+        if (IsDisposed || !ReferenceEquals(sender, _editContext)) return;
+        Task render = RenderAfterValidationAsync();
+        if (!render.IsCompletedSuccessfully) ObserveTask(render, "FormComponent.ValidationRender");
+    }
+
+    private void RenderValidationIfChanged()
+    {
+        if (!IsDisposed && ShouldRenderValidation()) StateHasChanged();
+    }
 
     private void OnFieldChanged(object? sender, FieldChangedEventArgs e)
     {
@@ -513,10 +531,7 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
     {
         try
         {
-            await InvokeAsync(() =>
-            {
-                if (!IsDisposed && ShouldRenderValidation()) StateHasChanged();
-            });
+            await InvokeAsync(_renderValidation!);
         }
         catch (ObjectDisposedException) when (IsDisposed)
         {
