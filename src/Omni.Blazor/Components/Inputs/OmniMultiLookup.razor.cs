@@ -182,4 +182,12 @@ public partial class OmniMultiLookup<TItem, TValue> where TItem : class
     private ValueTask<IReadOnlyList<LookupOption<TItem, TValue>>> ResolveOptionsAsync(
         IReadOnlyList<LookupOption<TItem, TValue>> keys, CancellationToken token) =>
         LookupOption<TItem, TValue>.ResolveOptionsAsync(ResolveItems!, Project, keys, token);
+
+    private bool HasValidationTemplate =>
+        LoadingTemplate is not null ||
+        EmptyTemplate is not null ||
+        ErrorTemplate is not null ||
+        GroupHeaderTemplate is not null ||
+        ItemTemplate is not null ||
+        ChipTemplate is not null;
 }

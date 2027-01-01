@@ -22,7 +22,7 @@
                  Offset="4">
         <Trigger>
             <div @ref="_choiceTrigger" id="@InputId" class="@TriggerCss"
-                 aria-invalid="@(invalid ? "true" : null)"
+                 aria-invalid="@(invalid ? "true" : Attributes?.GetValueOrDefault("aria-invalid"))"
                  aria-required="@(Required ? "true" : null)"
                  tabindex="@(Disabled ? -1 : 0)"
                  role="combobox"

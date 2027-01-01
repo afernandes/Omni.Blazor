@@ -20,7 +20,7 @@
     var options = Options;
 }
 <div @ref="_choiceRoot" id="@InputId" class="@RootCss" style="@RootStyle"
-     aria-invalid="@(IsInvalid ? "true" : null)"
+     aria-invalid="@(TrackInvalid<OmniListBox<TValue>>() ? "true" : null)"
      aria-required="@(Required ? "true" : null)"
      role="listbox"
      aria-label="@AriaLabel"
