@@ -496,7 +496,18 @@ public abstract class FormComponent<TValue> : OmniComponent, IOmniFormComponent,
 
     // Components that only display a validity flag can skip notifications
     // that do not change that flag. Other inputs may render full messages.
-    private protected virtual bool ShouldRenderValidation() => true;
+    private bool? _renderedValidityFlag;
+
+    private protected bool TrackInvalid<TComponent>(bool hasCustomContent = false)
+    {
+        var invalid = IsInvalid;
+        // A consumer subclass or template can display the messages themselves.
+        _renderedValidityFlag = !hasCustomContent && GetType() == typeof(TComponent) ? invalid : null;
+        return invalid;
+    }
+
+    private protected virtual bool ShouldRenderValidation()
+        => _renderedValidityFlag is null || _renderedValidityFlag != IsInvalid;
 
     private async Task RenderAfterValidationAsync()
     {

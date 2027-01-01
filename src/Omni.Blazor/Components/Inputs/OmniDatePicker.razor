@@ -243,7 +243,7 @@ else
         .AddClass("omni-datepicker")
         .AddClass("omni-input-sm", Size == ComponentSize.Sm)
         .AddClass("omni-input-lg", Size == ComponentSize.Lg)
-        .AddClass("omni-invalid",            IsInvalid)
+        .AddClass("omni-invalid",            TrackInvalid<OmniDatePicker<TValue>>(Footer is not null))
         .AddClass("omni-datepicker-open",    _open)
         .AddClass("omni-datepicker-inline-root", Inline)
         .AddClass(Class)
