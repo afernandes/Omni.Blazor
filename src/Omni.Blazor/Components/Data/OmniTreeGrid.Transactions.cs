@@ -150,9 +150,7 @@ public partial class OmniTreeGrid<TItem>
         }
         int index = RowIndex(issue.Key);
         if (index < 0 || !Issues.Contains(issue) || IsDisposed) return;
-        _focusedRow = issue.Key;
-        _first = Math.Clamp(First, index - Capacity + 1, index);
-        _pendingFocus = index;
+        FocusWindowRow(index);
         StateHasChanged();
     }
 

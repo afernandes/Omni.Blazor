@@ -1724,4 +1724,22 @@ public class OmniTreeGridTests : TestContextBase
         Assert.Single(grid.FindAll("[data-tree-index='100']"));
         Assert.Empty(grid.FindAll("[data-tree-index='0']"));
     }
+
+    [Fact]
+    public async Task CommitProvider_VirtualFieldFailure_IgnoresOldScrollAfterReturningToIssue()
+    {
+        var roots = Enumerable.Range(0, 100).Select(i => new Node(i.ToString(), $"Item {i}")).ToArray();
+        var grid = RenderGrid(roots, p => p.Add(g => g.Virtualize, true)
+            .Add(g => g.EditCopy, x => x with { })
+            .Add(g => g.CommitProvider, (request, token) => ValueTask.FromResult(new TreeGridCommitResult<Node>(
+                TreeGridCommitStatus.Rejected, Issues: [new(request.Items.Single().Id, "Nome", "Invalid name")]))));
+        grid.Find(".tree-edit").Click();
+        grid.Find(".tree-save").Click();
+        await grid.InvokeAsync(() => grid.Instance.SetTreeViewport(70));
+        var revision = int.Parse(grid.Find(".omni-tree-grid-scroller").GetAttribute("data-tree-window")!);
+        grid.Find(".tree-commit").Click();
+        grid.WaitForElement("td[aria-invalid=true]");
+        await grid.InvokeAsync(() => grid.Instance.ApplyTreeScroll(70, revision));
+        Assert.Single(grid.FindAll("td[aria-invalid=true]"));
+    }
 }
