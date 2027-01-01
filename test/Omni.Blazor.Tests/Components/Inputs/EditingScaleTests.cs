@@ -107,18 +107,25 @@ public class EditingScaleTests : TestContextBase
     public async Task Dispose_LiveEditContext_ReleasesAllInputs(int size)
     {
         var context = new EditContext(new object());
-        var references = await MountAndDisposeAsync(context, size);
+        var references = new List<WeakReference<OmniCheckBox>>(size);
+        await MountAndDisposeAsync(context, size, references);
+        // Let the renderer unwind its disposal continuation before probing the live context.
+        await Task.Yield();
         GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.Equal(size, references.Count);
         var retained = references.Count(reference => reference.TryGetTarget(out _));
         GC.KeepAlive(context);
         Xunit.TestContext.Current.TestOutputHelper?.WriteLine($"Validation lifetime {size} fields {retained} retained");
         Assert.Equal(0, retained);
     }
 
-    private static async Task<List<WeakReference<OmniCheckBox>>> MountAndDisposeAsync(EditContext context, int size)
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task MountAndDisposeAsync(EditContext context, int size,
+        List<WeakReference<OmniCheckBox>> references)
     {
         await using var scope = new BunitContext();
-        var references = new List<WeakReference<OmniCheckBox>>(size);
         for (int i = 0; i < size; i++)
         {
             var field = new StrongBox<bool>();
@@ -126,6 +133,6 @@ public class EditingScaleTests : TestContextBase
                 .Add(c => c.ValueExpression, () => field.Value));
             references.Add(new(cut.Instance));
         }
-        return references;
+        await scope.DisposeComponentsAsync();
     }
 }
