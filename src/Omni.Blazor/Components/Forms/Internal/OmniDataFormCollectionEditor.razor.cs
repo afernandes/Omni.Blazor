@@ -99,7 +99,12 @@ public partial class OmniDataFormCollectionEditor<TModel, TCollection,
                 $"DataForm collection '{PropertyPath}' is null. Configure CreateCollection before enabling item creation or grid rendering.");
         }
 
-        SynchronizeItems();
+        if (SynchronizeItems() && _subscribedParent is not null)
+        {
+            _subscribedValidationRegistry?.InvalidateFieldValidation(FieldIdentifier);
+            if (_parentStore?[FieldIdentifier].Any() == true)
+                RefreshParentValidation(validateChildren: false);
+        }
     }
 
     private Task PublishFactoryValueAsync()
@@ -235,22 +240,37 @@ public partial class OmniDataFormCollectionEditor<TModel, TCollection,
 
     private async Task NotifyCollectionChangedAsync()
     {
+        _subscribedValidationRegistry?.InvalidateFieldValidation(FieldIdentifier);
         if (ValueChanged.HasDelegate) await ValueChanged.InvokeAsync(_workingValue);
         ParentEditContext?.NotifyFieldChanged(FieldIdentifier);
         RefreshParentValidation(validateChildren: false);
     }
 
-    private void SynchronizeItems()
+    private bool SynchronizeItems()
     {
         IList<TItem>? collection = _workingValue as IList<TItem>;
         if (collection is null)
         {
+            if (_items.Count == 0) return false;
             ReleaseItems([]);
-            return;
+            _items.Clear();
+            return true;
         }
         if (collection.Count > TypedDefinition.MaximumItems)
             throw new InvalidOperationException(
                 $"DataForm collection '{PropertyPath}' contains {collection.Count} items; the configured maximum is {TypedDefinition.MaximumItems}.");
+
+        // A parent render can occur while an async validator is enumerating these
+        // runtimes. Keep the list intact unless the order, identity or key changes.
+        if (collection.Count == _items.Count)
+        {
+            int matched = 0;
+            while (matched < collection.Count && ReferenceEquals(_items[matched].Item, collection[matched])
+                   && (TypedDefinition.KeySelector is null
+                       || Equals(_items[matched].Key, TypedDefinition.KeySelector(collection[matched]))))
+                matched++;
+            if (matched == collection.Count) return false;
+        }
 
         List<ItemRuntime> next = new(collection.Count);
         HashSet<object> keys = [];
@@ -285,6 +305,7 @@ public partial class OmniDataFormCollectionEditor<TModel, TCollection,
         ReleaseItems(next);
         _items.Clear();
         _items.AddRange(next);
+        return true;
     }
 
     private ItemRuntime CreateRuntime(TItem item, object key)
@@ -431,7 +452,7 @@ public partial class OmniDataFormCollectionEditor<TModel, TCollection,
         if (schema is null) return;
         try
         {
-            foreach (ItemRuntime runtime in _items)
+            foreach (ItemRuntime runtime in _items.ToArray())
             {
                 token.ThrowIfCancellationRequested();
                 foreach (DataFormField<TItem> field in schema.Fields)

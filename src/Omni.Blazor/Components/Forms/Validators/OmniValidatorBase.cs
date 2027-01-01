@@ -52,6 +52,15 @@ public abstract class OmniValidatorBase : OmniComponent, IDisposable
 
     protected override void OnInitialized()
     {
+        base.OnInitialized();
+        RegisterParameter<(EditContext?, IOmniFormRegistry?, string)>(nameof(CurrentEditContext))
+            .WithParameter(() => (CurrentEditContext, FormRegistry, Component))
+            .WithChangeHandler(BindTarget)
+            .Attach();
+    }
+
+    private void BindTarget()
+    {
         if (CurrentEditContext is null)
         {
             throw new InvalidOperationException(
@@ -63,6 +72,7 @@ public abstract class OmniValidatorBase : OmniComponent, IDisposable
                 $"{GetType().Name} precisa estar dentro de um <OmniForm>.");
         }
 
+        DetachTarget();
         _editContext = CurrentEditContext;
         _messageStore = new ValidationMessageStore(_editContext);
         _editContext.OnFieldChanged += OnFieldChanged;
@@ -90,6 +100,7 @@ public abstract class OmniValidatorBase : OmniComponent, IDisposable
         // Submit: roda TODOS os validators (independente do que mudou).
         var target = FormRegistry?.FindComponent(Component);
         if (target is not null) RunValidation(target);
+        else _messageStore?.Clear();
     }
 
     /// <summary>Roda a regra e publica/limpa a mensagem no store. Subclasses raramente sobrescrevem.</summary>
@@ -97,7 +108,9 @@ public abstract class OmniValidatorBase : OmniComponent, IDisposable
     {
         if (_messageStore is null || _editContext is null) return;
 
-        _messageStore.Clear(component.FieldIdentifier);
+        // Each validator owns one target. Its identifier can change when a nested
+        // object or a registered input is replaced while the validator survives.
+        _messageStore.Clear();
 
         if (!Validate(component))
         {
@@ -121,7 +134,7 @@ public abstract class OmniValidatorBase : OmniComponent, IDisposable
         var target = FormRegistry?.FindComponent(Component);
         if (target is null) return;
 
-        var msgs = _editContext?.GetValidationMessages(target.FieldIdentifier);
+        var msgs = _messageStore?[target.FieldIdentifier];
         if (msgs is null || !msgs.Any()) return;
 
         // Splat all three, like every other component: the base exposes Class and
@@ -138,7 +151,7 @@ public abstract class OmniValidatorBase : OmniComponent, IDisposable
         builder.CloseElement();
     }
 
-    public void Dispose()
+    private void DetachTarget()
     {
         if (_editContext is not null)
         {
@@ -146,11 +159,17 @@ public abstract class OmniValidatorBase : OmniComponent, IDisposable
             _editContext.OnValidationRequested -= OnValidationRequested;
             // IMPORTANTE: limpa as mensagens *deste* validator antes de sair
             // (senão sobra erro fantasma se o form for re-mountado).
-            var target = FormRegistry?.FindComponent(Component);
-            if (target is not null) _messageStore?.Clear(target.FieldIdentifier);
-            _editContext.NotifyValidationStateChanged();
+            _messageStore?.Clear();
+            var context = _editContext;
+            _editContext = null;
+            context.NotifyValidationStateChanged();
         }
         _messageStore = null;
+    }
+
+    public void Dispose()
+    {
+        DetachTarget();
         GC.SuppressFinalize(this);
     }
 }
