@@ -642,4 +642,12 @@ public partial class OmniSelect<TValue>
             await _triggerKeys.DisposeAsync();
         }
     }
+
+    private bool HasValidationTemplate =>
+        GroupHeaderTemplate is not null ||
+        ItemTemplate is not null ||
+        ValueTemplate is not null ||
+        LoadingTemplate is not null ||
+        EmptyTemplate is not null ||
+        ErrorTemplate is not null;
 }

@@ -53,6 +53,12 @@ public partial class OmniDateRangePicker
     private async Task PublishRangeAsync(DateOnly? from, DateOnly? to, bool close)
     {
         var generation = _floatingGeneration;
+        var context = FormEditContext;
+        var field = _fieldId;
+        var bound = _hasFieldId;
+        bool IsCurrentBinding() => !_disposed && ReferenceEquals(context, FormEditContext) &&
+            bound == _hasFieldId && (!bound || field.Equals(_fieldId));
+
         _publishing = true;
         _pendingFrom = from;
         _pendingTo = to;
@@ -62,9 +68,9 @@ public partial class OmniDateRangePicker
         {
             // Finish the same pair even if the user dismisses the original popup.
             await FromChanged.InvokeAsync(from);
-            if (_disposed) return;
+            if (!IsCurrentBinding()) return;
             await ToChanged.InvokeAsync(to);
-            if (_disposed) return;
+            if (!IsCurrentBinding()) return;
             NotifyEditContext();
             if (close && _open && generation == _floatingGeneration)
                 await CloseAndFocusAsync();

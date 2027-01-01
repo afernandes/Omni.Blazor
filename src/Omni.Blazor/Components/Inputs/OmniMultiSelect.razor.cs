@@ -668,4 +668,12 @@ public partial class OmniMultiSelect<TValue> : IAsyncDisposable
         SearchOptions is { HighlightMatches: true } options && Query is { } term
             ? label => OptionHighlight.Render(label, term, FormattingCulture.CompareInfo, options)
             : null;
+
+    private bool HasValidationTemplate =>
+        LoadingTemplate is not null ||
+        EmptyTemplate is not null ||
+        ErrorTemplate is not null ||
+        GroupHeaderTemplate is not null ||
+        ItemTemplate is not null ||
+        ChipTemplate is not null;
 }

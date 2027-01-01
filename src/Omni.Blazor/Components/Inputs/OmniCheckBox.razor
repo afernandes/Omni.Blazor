@@ -5,7 +5,7 @@
 
 @{
     RenderFragment input = @<input type="checkbox"
-           aria-invalid="@(IsInvalid ? "true" : null)"
+           aria-invalid="@(TrackInvalid<OmniCheckBox>(ChildContent is not null) ? "true" : null)"
            aria-required="@(Required ? "true" : null)"
            id="@InputId"
            class="omni-check-input"

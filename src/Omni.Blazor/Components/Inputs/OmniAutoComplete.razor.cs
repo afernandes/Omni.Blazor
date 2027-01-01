@@ -531,4 +531,11 @@ public partial class OmniAutoComplete<TItem>
             await _triggerKeys.DisposeAsync();
         }
     }
+
+    private bool HasValidationTemplate =>
+        GroupHeaderTemplate is not null ||
+        LoadingTemplate is not null ||
+        EmptyTemplate is not null ||
+        ErrorTemplate is not null ||
+        ItemTemplate is not null;
 }

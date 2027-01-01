@@ -10,7 +10,7 @@
 
 <div class="@RootCss" style="@Style" data-omni-acid="@_id" @attributes="Attributes">
     <input @ref="_trigger" id="@InputId"
-           aria-invalid="@(IsInvalid ? "true" : null)"
+           aria-invalid="@(TrackInvalid<OmniAutoComplete<TItem>>(HasValidationTemplate) ? "true" : null)"
            aria-required="@(Required ? "true" : null)"
            class="omni-input omni-autocomplete-input"
            type="text"

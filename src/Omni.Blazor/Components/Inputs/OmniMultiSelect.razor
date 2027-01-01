@@ -7,6 +7,7 @@
 <div @ref="_choiceRoot" data-omni-top-layer="@(AdaptivePanel ? "choices" : "choice-list")" class="@RootCss" style="@Style" @attributes="Attributes"
      aria-label="@((string?)null)" aria-labelledby="@((string?)null)">
     @{
+        var invalid = TrackInvalid<OmniMultiSelect<TValue>>(HasValidationTemplate);
         var selectedValues = Value?.Distinct(Comparer).ToArray() ?? [];
         var visibleCount = Math.Clamp(MaxVisibleChips ?? selectedValues.Length, 0, selectedValues.Length);
         var labels = ResolveLabels(selectedValues);
@@ -21,7 +22,7 @@
                  Offset="4">
         <Trigger>
             <div @ref="_choiceTrigger" id="@InputId" class="@TriggerCss"
-                 aria-invalid="@(IsInvalid ? "true" : null)"
+                 aria-invalid="@(invalid ? "true" : null)"
                  aria-required="@(Required ? "true" : null)"
                  tabindex="@(Disabled ? -1 : 0)"
                  role="combobox"
