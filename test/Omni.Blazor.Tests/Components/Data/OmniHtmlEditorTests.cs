@@ -130,4 +130,24 @@ public class OmniHtmlEditorTests : TestContextBase
         Assert.True(cut.Instance.State.IsActive("italic"));
         Assert.False(cut.Instance.State.IsActive("bold"));
     }
+
+    [Fact]
+    public async Task CommitAsync_NewInputDuringPendingPublish_CommitsLatestHtmlOnNextBlur()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var values = new List<string?>();
+        var cut = Render(p => p.Add(c => c.ValueChanged, (string? value) =>
+        {
+            values.Add(value);
+            return values.Count == 1 ? gate.Task : Task.CompletedTask;
+        }));
+        await cut.InvokeAsync(() => cut.Instance.OnContentChanged("first"));
+        var pending = cut.Find(".omni-he-content").BlurAsync(new());
+        cut.WaitForAssertion(() => Assert.Single(values));
+        await cut.InvokeAsync(() => cut.Instance.OnContentChanged("latest"));
+        gate.SetResult();
+        await pending;
+        cut.Find(".omni-he-content").Blur();
+        Assert.Equal(["first", "latest"], values);
+    }
 }

@@ -535,22 +535,28 @@ function notifyReceiver(receiver, method, ...args) {
   ns.chatDetach = function (ta) { if (ta && ta.__omniEnter) ta.removeEventListener('keydown', ta.__omniEnter); };
 
 
-  ns.htmlEditorSetHtml = function (ref, html) { if (ref) ref.innerHTML = html == null ? '' : omniSanitizeEditorHtml(html); };
+  ns.htmlEditorSetHtml = function (ref, html) {
+    if (!ref) return;
+    delete ref.__omniRange;
+    ref.innerHTML = html == null ? '' : omniSanitizeEditorHtml(html);
+  };
   ns.htmlEditorGetHtml = function (ref) { return ref ? ref.innerHTML : ''; };
   ns.htmlEditorFocus = function (ref) { if (ref) ref.focus(); };
 
   ns.htmlEditorSaveSelection = function (ref) {
     if (!ref) return;
+    delete ref.__omniRange;
     var sel = getSelection();
     if (sel.rangeCount > 0) {
       var r = sel.getRangeAt(0);
-      if (ref.contains(r.commonAncestorContainer)) ref.__omniRange = r;
+      if (ref.contains(r.commonAncestorContainer)) ref.__omniRange = r.cloneRange();
     }
   };
   ns.htmlEditorRestoreSelection = function (ref) {
     if (!ref || !ref.__omniRange) return;
     var r = ref.__omniRange;
     delete ref.__omniRange;
+    if (!ref.isConnected || !ref.contains(r.commonAncestorContainer)) return;
     ref.focus();
     var sel = getSelection();
     sel.removeAllRanges();
