@@ -13697,6 +13697,7 @@ a.omni-menu-item {
 }
 
 .omni-scheduler-mv-more {
+  min-height: 24px;
   padding: 1px 6px;
   font-size: 11px;
   font-weight: 600;

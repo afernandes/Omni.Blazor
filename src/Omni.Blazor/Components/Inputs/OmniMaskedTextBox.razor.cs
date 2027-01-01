@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.AspNetCore.Components;
 using Omni.Blazor.Models;
 using Omni.Blazor.State;
@@ -46,12 +47,25 @@ public partial class OmniMaskedTextBox : IAsyncDisposable
     private void RebuildDisplay()
         => _display = FormatWithMask(Value ?? "", Mask);
 
-    private string InputCss => CssBuilder.Default("omni-input")
-        .AddClass("omni-input-sm", Size == ComponentSize.Sm)
-        .AddClass("omni-input-lg", Size == ComponentSize.Lg)
-        .AddClass("omni-invalid", IsInvalid)
-        .AddClass(Class)
-        .Build();
+    private bool? _renderedInvalid;
+
+    private protected override bool ShouldRenderValidation()
+        => GetType() != typeof(OmniMaskedTextBox) || _renderedInvalid != IsInvalid;
+
+    private string InputCss
+    {
+        get
+        {
+            var invalid = IsInvalid;
+            _renderedInvalid = invalid;
+            return CssBuilder.Default("omni-input")
+                .AddClass("omni-input-sm", Size == ComponentSize.Sm)
+                .AddClass("omni-input-lg", Size == ComponentSize.Lg)
+                .AddClass("omni-invalid", invalid)
+                .AddClass(Class)
+                .Build();
+        }
+    }
 
     private readonly ElementRegistration _maskRegistration = new();
 
@@ -78,54 +92,69 @@ public partial class OmniMaskedTextBox : IAsyncDisposable
     private static string FormatWithMask(string value, string mask)
     {
         if (string.IsNullOrEmpty(mask) || string.IsNullOrEmpty(value)) return value ?? "";
-        var sb = new System.Text.StringBuilder(mask.Length);
-        int count = 0;
-        var chars = new System.Collections.Generic.List<char>(value.Length);
-        foreach (var c in value)
+        // A mask slot accepts one Unicode scalar. Browser offsets still count UTF-16 units.
+        if (!Ascii.IsValid(value))
         {
-            if (MaskAcceptsAny(c, mask)) chars.Add(c);
+            try { value = value.Normalize(NormalizationForm.FormC); }
+            catch (ArgumentException) { /* EnumerateRunes replaces incomplete UTF-16 below. */ }
         }
-        for (int i = 0; i < mask.Length && count < chars.Count; i++)
+        var output = new StringBuilder(mask.Length);
+        bool letters = mask.Contains('A') || mask.Contains('*');
+        bool digits = mask.Contains('9') || mask.Contains('*');
+        var slots = mask.EnumerateRunes();
+        var hasSlot = slots.MoveNext();
+        foreach (var input in value.EnumerateRunes())
         {
-            var m = mask[i];
-            if (IsMaskSlot(m))
+            if (!hasSlot) break;
+            if (!(digits && Rune.IsDigit(input)) && !(letters && Rune.IsLetter(input))) continue;
+            var consumed = false;
+            while (hasSlot && !IsMaskSlot(slots.Current))
             {
-                if (MaskSlotAccepts(m, chars[count])) { sb.Append(chars[count]); count++; }
-                else { count++; i--; }
+                var literal = slots.Current;
+                AppendScalar(output, literal);
+                hasSlot = slots.MoveNext();
+                if (literal == input)
+                {
+                    consumed = true;
+                    break;
+                }
             }
-            else
-            {
-                sb.Append(m);
-                if (chars[count] == m) count++;
-            }
+            if (consumed || !hasSlot || !MaskSlotAccepts(slots.Current, input)) continue;
+            AppendScalar(output, input);
+            hasSlot = slots.MoveNext();
         }
-        return sb.ToString();
+        return output.ToString();
     }
 
     private static string ExtractClean(string display, string mask)
     {
-        if (string.IsNullOrEmpty(mask)) return display ?? "";
-        var sb = new System.Text.StringBuilder(display.Length);
-        for (int i = 0; i < display.Length && i < mask.Length; i++)
+        if (string.IsNullOrEmpty(mask)) return display;
+        var output = new StringBuilder(display.Length);
+        var slots = mask.EnumerateRunes();
+        foreach (var character in display.EnumerateRunes())
         {
-            if (IsMaskSlot(mask[i])) sb.Append(display[i]);
+            if (!slots.MoveNext()) break;
+            if (IsMaskSlot(slots.Current)) AppendScalar(output, character);
         }
-        return sb.ToString();
+        return output.ToString();
     }
 
-    private static bool IsMaskSlot(char m) => m == '9' || m == 'A' || m == '*';
-    private static bool MaskSlotAccepts(char slot, char c) => slot switch
+    private static void AppendScalar(StringBuilder output, Rune value)
     {
-        '9' => char.IsDigit(c),
-        'A' => char.IsLetter(c),
-        '*' => char.IsLetterOrDigit(c),
+        if (value.IsBmp) output.Append((char)value.Value);
+        else output.Append(value.ToString());
+    }
+
+    private static bool IsMaskSlot(Rune slot) => slot.Value is '9' or 'A' or '*';
+
+    private static bool MaskSlotAccepts(Rune slot, Rune input) => slot.Value switch
+    {
+        '9' => Rune.IsDigit(input),
+        'A' => Rune.IsLetter(input),
+        '*' => Rune.IsLetterOrDigit(input),
         _ => false
     };
-    private static bool MaskAcceptsAny(char c, string mask)
-    {
-        foreach (var m in mask) if (MaskSlotAccepts(m, c)) return true;
-        return false;
-    }
+
     private static bool MaskIsAllDigits(string mask)
     {
         if (string.IsNullOrEmpty(mask)) return false;

@@ -188,11 +188,12 @@ public partial class OmniHtmlEditor
 
     private async Task CommitAsync()
     {
+        // Consume only this edit. Input can arrive while ValueChanged is awaiting the parent.
+        _dirty = false;
         if ((Value ?? "") != _html)
         {
             await SetValueAsync(_html);
         }
-        _dirty = false;
     }
 
     private async Task OnSourceChangedAsync(ChangeEventArgs e)

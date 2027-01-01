@@ -5,7 +5,7 @@
 
 <textarea @ref="_input"
           class="@RootCss"
-          aria-invalid="@(IsInvalid ? "true" : null)"
+          aria-invalid="@(_renderedInvalid == true ? "true" : null)"
           aria-required="@(Required ? "true" : null)"
           id="@InputId"
           style="@Style"

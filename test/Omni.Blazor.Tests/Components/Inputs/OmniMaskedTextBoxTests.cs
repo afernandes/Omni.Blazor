@@ -112,4 +112,17 @@ public class OmniMaskedTextBoxTests : TestContextBase
 
         Assert.Equal("m1", cut.Find("input").GetAttribute("data-testid"));
     }
+
+    [Theory]
+    [InlineData("C\u0327A\u0301B1234", "ÇÁB-1234", "ÇÁB1234")]
+    [InlineData("𐐀AB1234", "𐐀AB-1234", "𐐀AB1234")]
+    public void Input_UnicodeLetters_PreservesNormalizedSlots(string text, string display, string clean)
+    {
+        string? current = null;
+        var cut = Render<OmniMaskedTextBox>(p => p.Add(c => c.Mask, "AAA-9999")
+            .Add(c => c.ValueChanged, value => current = value));
+        cut.Find("input").Input(text);
+        Assert.Equal(clean, current);
+        Assert.Equal(display, cut.Find("input").GetAttribute("value"));
+    }
 }

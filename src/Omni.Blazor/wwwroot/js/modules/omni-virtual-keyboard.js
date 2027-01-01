@@ -441,10 +441,15 @@ export function mountVirtualKeyboard(root) {
     attributeFilter: ['disabled', 'readonly', 'inputmode', 'data-placement', 'data-vk-suppress', 'data-vk-repeat', 'type', 'inert', 'data-vk-ignore']
   });
   syncModes();
+  // Keep prerendered keys out of hit testing until all handlers are attached.
+  panel.inert = false;
+  panel.removeAttribute('aria-busy');
   activate(document.activeElement);
   return {
     dispose() {
       stopRepeat();
+      panel.inert = true;
+      panel.setAttribute('aria-busy', 'true');
       observer.disconnect();
       for (const [el, mode] of originalModes) restoreMode(el, mode);
       originalModes.clear();

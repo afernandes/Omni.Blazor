@@ -35,6 +35,10 @@ public sealed class HtmlEditorPasteBrowserTests(BrowserFixture fixture)
         await Expect(editor).Not.ToContainTextAsync("outside");
         await Expect(editor.Locator("[data-custom]")).ToHaveCountAsync(0);
         await Expect(editor.Locator("strong,b").Filter(new() { HasText = "OmniPaste" }).First).ToBeAttachedAsync();
+        await page.Keyboard.PressAsync("Control+z");
+        await Expect(editor).Not.ToContainTextAsync("OmniPaste");
+        await page.Keyboard.PressAsync("Control+Shift+z");
+        await Expect(editor).ToContainTextAsync("OmniPaste");
         await Expect(page.Locator(".omni-he-select").First).ToHaveAttributeAsync("aria-label",
             (await page.Locator(".omni-he-select").First.GetAttributeAsync("title"))!);
     }

@@ -5,7 +5,7 @@
 
 @if (HasGroupAffix)
 {
-    <div class="@GroupCss" style="@Style" @attributes="Attributes">
+    <div class="@GroupCss" style="@Style" @attributes="@(SplatOnWrapper ? Attributes : null)">
         @if (!string.IsNullOrEmpty(LeadingIcon))
         {
             <span class="omni-input-group-ico"><OmniIcon Name="@LeadingIcon" Size="ComponentSize.Sm" /></span>
@@ -17,6 +17,7 @@
                     class="omni-input-group-ico omni-input-group-ico-right omni-input-clear"
                     tabindex="-1"
                     aria-label="@Texts.Clear"
+                    @onmousedown:preventDefault
                     @onclick="ClearAsync">
                 <OmniIcon Name="x" Size="ComponentSize.Sm" />
             </button>

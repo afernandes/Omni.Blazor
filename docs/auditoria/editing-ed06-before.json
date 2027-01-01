@@ -1,0 +1,39 @@
+{
+  "chromium": "160.0.8195.19",
+  "keyboard": {
+    "blocked_until_ready": false,
+    "value": "a"
+  },
+  "textbox": {
+    "same_node": false,
+    "focus": false,
+    "value": "a"
+  },
+  "mask": "CA",
+  "editor": {
+    "restored": "",
+    "focusPreserved": false
+  },
+  "axe": {
+    "virtual-keyboard": {
+      "version": "4.10.3",
+      "violations": [],
+      "review": []
+    },
+    "textbox": {
+      "version": "4.10.3",
+      "violations": [],
+      "review": []
+    },
+    "masked": {
+      "version": "4.10.3",
+      "violations": [],
+      "review": []
+    },
+    "html-editor": {
+      "version": "4.10.3",
+      "violations": [],
+      "review": []
+    }
+  }
+}
