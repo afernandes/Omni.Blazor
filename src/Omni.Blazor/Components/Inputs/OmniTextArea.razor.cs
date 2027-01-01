@@ -14,11 +14,24 @@ public partial class OmniTextArea
 
     private ElementReference _input;
 
-    private string RootCss => CssBuilder.Default("omni-input")
-        .AddClass("omni-textarea")
-        .AddClass("omni-invalid", IsInvalid)
-        .AddClass(Class)
-        .Build();
+    private bool? _renderedInvalid;
+
+    private protected override bool ShouldRenderValidation()
+        => GetType() != typeof(OmniTextArea) || _renderedInvalid != IsInvalid;
+
+    private string RootCss
+    {
+        get
+        {
+            var invalid = IsInvalid;
+            _renderedInvalid = invalid;
+            return CssBuilder.Default("omni-input")
+                .AddClass("omni-textarea")
+                .AddClass("omni-invalid", invalid)
+                .AddClass(Class)
+                .Build();
+        }
+    }
 
     /// <summary>Moves focus to the native editor after the component has rendered.</summary>
     public ValueTask FocusAsync() => _input.FocusAsync();

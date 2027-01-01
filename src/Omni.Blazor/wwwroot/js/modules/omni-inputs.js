@@ -78,10 +78,11 @@ function listenCommittedInput(el, format) {
   }
   function formatWithMask(value, mask) {
     if (!mask) return value;
-    var chars = [];
-    for (var i = 0; i < value.length; i++) {
-      if (maskAcceptsAny(value[i], mask)) chars.push(value[i]);
+    const chars = [];
+    for (const c of value.normalize('NFC')) {
+      if (maskAcceptsAny(c, mask)) chars.push(c);
     }
+    if (/[\uD800-\uDBFF]/.test(mask)) mask = Array.from(mask);
     var out = '';
     var count = 0;
     for (var i = 0; i < mask.length; i++) {
@@ -206,7 +207,8 @@ function listenCommittedInput(el, format) {
     function paste(event) {
       if (el.disabled || el.readOnly || !el.dataset.omniMask || event.defaultPrevented) return;
       const text = event.clipboardData?.getData('text/plain');
-      if (!text || el.maxLength < 0 || text.length + el.value.length - (el.selectionEnd - el.selectionStart) <= el.maxLength) return;
+      if (!text || (el.maxLength >= 0 &&
+          text.length + el.value.length - (el.selectionEnd - el.selectionStart) <= el.maxLength)) return;
       // Native maxlength truncates decorated clipboard text before input fires.
       event.preventDefault();
       const init = { bubbles: true, inputType: 'insertFromPaste', data: text };
@@ -225,14 +227,18 @@ function listenCommittedInput(el, format) {
       if (!backward && event.inputType !== 'deleteContentForward') return;
 
       const caret = el.selectionStart;
-      let index = backward ? caret - 1 : caret;
-      if (isMaskSlot(mask[index])) return;
+      const offset = Array.from(el.value.slice(0, caret)).length;
+      const slots = Array.from(mask);
+      let index = backward ? offset - 1 : offset;
+      if (isMaskSlot(slots[index])) return;
       // Removing a separator alone would simply restore it and trap the caret.
-      while (index >= 0 && index < el.value.length && !isMaskSlot(mask[index]))
+      const chars = Array.from(el.value);
+      while (index >= 0 && index < chars.length && !isMaskSlot(slots[index]))
         index += backward ? -1 : 1;
-      if (index < 0 || index >= el.value.length) return;
+      if (index < 0 || index >= chars.length) return;
       event.preventDefault();
-      el.setRangeText('', Math.min(index, caret), Math.max(index + 1, caret), 'start');
+      const start = chars.slice(0, index).join('').length;
+      el.setRangeText('', Math.min(start, caret), Math.max(start + chars[index].length, caret), 'start');
       el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: event.inputType }));
     }
 
