@@ -45,4 +45,19 @@ public sealed class FluentSchemaBrowserTests(BrowserFixture fixture)
 
         Assert.Empty(errors);
     }
+
+    [Fact]
+    public async Task Render_MonthOverflow_ProvidesVisibleMinimumTarget()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/scheduler");
+        var more = page.Locator(".omni-scheduler-mv-cell.omni-today .omni-scheduler-mv-more").First;
+        await more.ScrollIntoViewIfNeededAsync();
+        var bounds = await more.BoundingBoxAsync();
+        Assert.NotNull(bounds);
+        Assert.True(bounds.Width >= 24 && bounds.Height >= 24, $"Target {bounds.Width} x {bounds.Height}");
+        await Assertions.Expect(more).ToBeInViewportAsync(new() { Ratio = 0.99f });
+        await more.ClickAsync(new() { Trial = true });
+    }
 }
