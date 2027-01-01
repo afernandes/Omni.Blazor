@@ -16,6 +16,7 @@
                 LoadingTemplate="@LoadingTemplate" EmptyTemplate="@EmptyTemplate" ErrorTemplate="@ErrorTemplate"
                 GroupSelector="@(GroupSelector is null ? null : GroupOf)"
                 ItemTemplate="@ProjectedItem" GroupHeaderTemplate="@GroupHeaderTemplate" ChipTemplate="@ProjectedKey"
+                aria-invalid="@(TrackInvalid<OmniMultiLookup<TItem, TValue>>(HasValidationTemplate) ? "true" : null)"
                 TextSelector="Label" InputId="@InputId" Placeholder="@Placeholder"
                 aria-label="@(AriaLabel ?? Name)" Disabled="@(Disabled || CascadePending)" ReadOnly="@ReadOnly"
                 Required="@Required" Searchable="@Searchable" SearchOptions="@ProjectedSearch"

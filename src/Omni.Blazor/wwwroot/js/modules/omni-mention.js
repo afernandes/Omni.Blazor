@@ -20,7 +20,7 @@ export function createMention(input, receiver) {
   }, { signal: controller.signal });
   input.addEventListener('compositionend', () => notify('OnMentionTextChanged', input.value, input.selectionStart), { signal: controller.signal });
   input.addEventListener('keydown', event => {
-    if (input.getAttribute('aria-expanded') !== 'true' || input.value !== input.getAttribute('data-omni-mention-query')
+    if (!input.hasAttribute('aria-controls') || input.value !== input.getAttribute('data-omni-mention-query')
       || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
     if (['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) {
       event.preventDefault();

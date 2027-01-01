@@ -4,12 +4,13 @@
 
 @* Form-bound hierarchical selection with typed checked values and parent and child propagation. *@
 @{
+    var invalid = TrackInvalid<OmniTreeSelect<TValue>>(ChildContent is not null);
     RenderFragment content = @<text>
         <OmniTree @key="_generation" Class="@RootCss" Style="@Style" @attributes="Attributes"
                   id="@(InputId ?? Attributes?.GetValueOrDefault("id"))"
                   aria-label="@(Attributes?.GetValueOrDefault("aria-label") ?? Name)"
                   aria-required="@(Required ? "true" : null)"
-                  aria-invalid="@(IsInvalid ? "true" : null)"
+                  aria-invalid="@(invalid ? "true" : null)"
                   aria-disabled="@(Disabled ? "true" : null)"
                   aria-readonly="@(ReadOnly ? "true" : null)"
                   inert="@(Disabled || ReadOnly)"
@@ -44,6 +45,7 @@
                  Open="@(_open && !Disabled && !ReadOnly)" OpenChanged="Toggle">
         <Trigger>
             <button type="button" class="omni-input omni-select-trigger" disabled="@(Disabled || ReadOnly)"
+                    aria-invalid="@(invalid ? "true" : null)"
                     aria-haspopup="tree" aria-expanded="@(_open && !Disabled && !ReadOnly ? "true" : "false")">
                 @(Attributes?.GetValueOrDefault("aria-label") ?? Name)
                 @string.Format(FormattingCulture, Texts.DataGridFormSelectedCount, Value?.Count() ?? 0)

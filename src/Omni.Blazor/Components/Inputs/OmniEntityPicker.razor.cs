@@ -482,4 +482,9 @@ public partial class OmniEntityPicker<TItem, TKey>
 
     /// <summary>Application actions such as creating or editing a record.</summary>
     [Parameter] public RenderFragment? PanelActions { get; set; }
+
+    private bool HasValidationTemplate =>
+        Columns is not null ||
+        LoadingTemplate is not null ||
+        PanelActions is not null;
 }

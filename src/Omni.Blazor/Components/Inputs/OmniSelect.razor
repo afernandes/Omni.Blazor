@@ -11,7 +11,7 @@
 @{ var selectedText = SelectedText; }
 <div class="@RootCss" style="@Style" data-omni-scid="@_id" @attributes="Attributes">
     <button @ref="_trigger" type="button"
-            aria-invalid="@(TrackInvalid<OmniSelect<TValue>>(HasValidationTemplate) ? "true" : null)"
+            aria-invalid="@(TrackInvalid<OmniSelect<TValue>>(HasValidationTemplate) ? "true" : Attributes?.GetValueOrDefault("aria-invalid"))"
             aria-required="@(Required ? "true" : null)"
             id="@InputId"
             class="omni-input omni-select-trigger"

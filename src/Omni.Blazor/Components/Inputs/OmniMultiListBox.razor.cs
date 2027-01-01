@@ -179,4 +179,9 @@ public partial class OmniMultiListBox<TValue> : IAsyncDisposable
         }
         StateHasChanged();
     }
+
+    private bool HasValidationTemplate =>
+        GroupHeaderTemplate is not null ||
+        ItemTemplate is not null ||
+        LabelTemplate is not null;
 }

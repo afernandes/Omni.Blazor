@@ -27,7 +27,7 @@
     var activeIndex = !Disabled && (uint)_focusedIndex < (uint)count ? _focusedIndex : -1;
 }
 <div @ref="_choiceRoot" id="@InputId" class="@RootCss" style="@RootStyle"
-     aria-invalid="@(IsInvalid ? "true" : null)"
+     aria-invalid="@(TrackInvalid<OmniMultiListBox<TValue>>(HasValidationTemplate) ? "true" : null)"
      aria-required="@(Required ? "true" : null)"
      role="listbox"
      aria-multiselectable="true"

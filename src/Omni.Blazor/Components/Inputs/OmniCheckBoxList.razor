@@ -15,7 +15,8 @@
                            Items="@(new[] { "Cheddar", "Bacon", "Cebola caramelizada" })"
                            @bind-Value="adicionais" /> *@
 
-<div class="@RootCss" style="@Style" role="group" aria-label="@AriaLabel" @attributes="Attributes">
+<div class="@RootCss" style="@Style" role="group"
+     aria-invalid="@(TrackInvalid<OmniCheckBoxList<TValue>>(ChildContent is not null) ? "true" : null)" aria-label="@AriaLabel" @attributes="Attributes">
     @if (Items is not null)
     {
         var inputIdAssigned = false;

@@ -1,4 +1,5 @@
 using System.Text;
+using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
 
 namespace Omni.Blazor.BrowserTests;
@@ -87,10 +88,19 @@ public sealed class AuditEvolutionBrowserTests(BrowserFixture fixture)
         await page.GotoAsync(fixture.BaseUrl + "/showcase/mention-input");
         await BrowserFixture.WaitForNavigationFocusAsync(page);
         var input = page.Locator(".omni-mention-input textarea");
+        await Assertions.Expect(input).ToHaveRoleAsync(AriaRole.Textbox);
+        Assert.Null(await input.GetAttributeAsync("aria-controls"));
         await input.FillAsync("Olá @An");
         await Assertions.Expect(page.Locator(".omni-mention-input [role=option]")).ToHaveCountAsync(1);
+        var choices = page.Locator(".omni-mention-input [role=listbox]");
+        Assert.Equal(await choices.GetAttributeAsync("id"), await input.GetAttributeAsync("aria-controls"));
+        var report = await page.Locator(".omni-mention-input").RunAxe();
+        Assert.Empty(report.Violations.Select(rule => rule.Id));
         await input.PressAsync("Enter");
         await Assertions.Expect(input).ToHaveValueAsync("Olá @Ana ");
+        // JS replaces the text before Blazor removes the suggestion list.
+        await Assertions.Expect(choices).ToHaveCountAsync(0);
+        Assert.Null(await input.GetAttributeAsync("aria-controls"));
         await Assertions.Expect(page.Locator("li").Filter(new() { HasTextString = "Ana — user-ana" })).ToHaveCountAsync(1);
         await input.FillAsync("Texto alterado");
         await Assertions.Expect(page.Locator("li").Filter(new() { HasTextString = "user-ana" })).ToHaveCountAsync(0);
