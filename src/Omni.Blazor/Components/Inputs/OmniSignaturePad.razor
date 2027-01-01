@@ -14,6 +14,7 @@
             @ref="_canvas"
             class="omni-signature-pad-canvas"
             style="height: @(Height)px"
+            aria-invalid="@(TrackInvalid<OmniSignaturePad>() ? "true" : null)"
             aria-label="@EffectiveAriaLabel"
             tabindex="@(Disabled ? -1 : 0)">
     </canvas>

@@ -6,7 +6,7 @@
 <div class="@RootCss" style="@Style" @attributes="Attributes">
     <textarea @ref="_input" id="@EffectiveInputId" rows="@Rows" maxlength="@MaxLength" value="@_text" data-omni-mention-query="@_text"
               placeholder="@Placeholder" disabled="@Disabled" readonly="@(ReadOnly || !_ready)"
-              aria-invalid="@(TrackInvalid<OmniMentionInput>() ? "true" : null)"
+              aria-invalid="@(TrackInvalid<OmniMentionInput>() ? "true" : Attributes?.GetValueOrDefault("aria-invalid"))"
               aria-label="@(AriaLabel ?? Texts.MentionSuggestions)" aria-autocomplete="list" aria-haspopup="listbox"
               aria-controls="@(_items.Count > 0 ? ListId : null)" aria-activedescendant="@(_items.Count > 0 ? ListId + "-" + _highlighted : null)"></textarea>
     @if (_loading) { <span role="status">@Texts.Loading</span> }

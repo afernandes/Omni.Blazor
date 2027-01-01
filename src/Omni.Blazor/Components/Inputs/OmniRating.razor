@@ -14,6 +14,7 @@
 
 <div id="@InputId" class="@RootCss" style="@Style"
      role="@(ReadOnly ? "img" : "slider")"
+     aria-invalid="@(TrackInvalid<OmniRating>() ? "true" : null)"
      aria-valuemin="@(ReadOnly ? null : "0")"
      aria-valuemax="@(ReadOnly ? null : Max.ToString(CultureInfo.InvariantCulture))"
      aria-valuenow="@(ReadOnly ? null : F(Value))"

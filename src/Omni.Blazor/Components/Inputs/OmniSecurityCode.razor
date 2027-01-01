@@ -16,11 +16,13 @@
     Usage:  <OmniSecurityCode @bind-Value="code" Count="6" Type="SecurityCodeType.Numeric" />
 *@
 
+@{ var invalid = TrackInvalid<OmniSecurityCode>(); }
 <div class="@RootCss" style="@($"--omni-seccode-gap:{Gap};{Style}")" @attributes="Attributes" @ref="_container">
     @for (int i = 0; i < Count; i++)
     {
         var n = i + 1;
         <input id="@(i == 0 ? InputId : null)"
+               aria-invalid="@(invalid ? "true" : null)"
                class="omni-seccode-input" type="@InputType" maxlength="1"
                inputmode="@(Type == SecurityCodeType.Numeric ? "numeric" : null)"
                autocomplete="one-time-code" disabled="@Disabled" readonly="@ReadOnly"

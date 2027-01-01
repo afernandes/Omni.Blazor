@@ -13,9 +13,15 @@ def main():
     parser.add_argument("site", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("axe", type=Path)
-    parser.add_argument("--extended", action="store_true", help="Audit ED13–ED18 examples")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--remaining", action="store_true", help="Audit ED19–ED24 examples")
+    group.add_argument("--extended", action="store_true", help="Audit ED13–ED18 examples")
     args = parser.parse_args()
-    if args.extended:
+    if args.remaining:
+        routes = ("recurrence-editor", "qty-stepper", "slider-rating", "checkbox-switch-radio",
+                  "security-code", "taginput", "prompt-input", "signature-pad", "virtual-keyboard",
+                  "html-editor", "data-form")
+    elif args.extended:
         routes = ("label-link", "selection-extras", "select", "entity-picker", "colorpicker", "mention-input")
     else:
         routes = ("numeric", "textbox", "checkbox-switch-radio", "select",

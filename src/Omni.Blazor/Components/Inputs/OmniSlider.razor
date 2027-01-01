@@ -19,6 +19,7 @@
       • aria-orientation
       • Foco visível, suporte completo a teclado *@
 
+@{ var invalid = TrackInvalid<OmniSlider>(); }
 <div @ref="_trackEl"
      id="@Id"
      class="@RootCss"
@@ -65,6 +66,7 @@
          style="@ThumbStyle(_currentStart)"
          tabindex="@(Disabled ? -1 : 0)"
          role="slider"
+         aria-invalid="@(invalid ? "true" : null)"
          aria-orientation="horizontal"
          aria-valuemin="@F(Min)"
          aria-valuemax="@F(Max)"
@@ -86,6 +88,7 @@
              style="@ThumbStyle(_currentEnd)"
              tabindex="@(Disabled ? -1 : 0)"
              role="slider"
+             aria-invalid="@(invalid ? "true" : null)"
              aria-orientation="horizontal"
              aria-valuemin="@F(Min)"
              aria-valuemax="@F(Max)"

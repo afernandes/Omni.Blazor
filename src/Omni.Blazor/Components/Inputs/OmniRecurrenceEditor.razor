@@ -3,7 +3,8 @@
 @using Omni.Blazor.Utilities
 @* Civil-time recurrence editor with a localized schedule preview and optional CRON exchange. *@
 
-<div class="@RootCss" style="@Style" @attributes="Attributes">
+<div class="@RootCss" style="@Style" role="group"
+     aria-invalid="@(TrackInvalid<OmniRecurrenceEditor>() ? "true" : null)" @attributes="Attributes">
     <fieldset disabled="@Locked">
         <legend>@Texts.RecurrenceFrequency</legend>
         <div class="omni-recurrence-fields">
