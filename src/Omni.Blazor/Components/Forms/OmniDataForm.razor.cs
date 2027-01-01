@@ -346,6 +346,21 @@ public partial class OmniDataForm<
         if (field is null)
             throw new ArgumentException($"DataForm field '{propertyPath}' was not found.", nameof(propertyPath));
 
+        if (!field.IsVisible(_currentModel))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            SupersedeFieldValidation(propertyPath);
+            var hidden = field.GetFieldIdentifier(_currentModel);
+            if (ReferenceEquals(_fieldValidationContext, context) && _fieldValidationStore is { } store
+                && store[hidden].Any())
+            {
+                store.Clear(hidden);
+                context.NotifyValidationStateChanged();
+            }
+            var messages = context.GetValidationMessages(hidden).Distinct(StringComparer.Ordinal).ToArray();
+            return new(propertyPath, messages.Length == 0 ? DataFormValidationStatus.Valid : DataFormValidationStatus.Invalid, messages);
+        }
+
         FieldValidationOperation operation = new(cancellationToken);
         FieldValidationOperation? previous;
         lock (_validationSync)
@@ -525,6 +540,9 @@ public partial class OmniDataForm<
     {
         lock (_validationSync) return _fieldValidationOperations.ContainsKey(propertyPath);
     }
+
+    internal bool IsExplicitFieldValidation(FieldIdentifier field)
+        => _form?.IsExplicitFieldValidation(field) == true;
 
     private void OnEditContextFieldChanged(object? sender, FieldChangedEventArgs args)
     {
