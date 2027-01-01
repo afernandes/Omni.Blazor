@@ -262,10 +262,9 @@ public partial class OmniForm<
             {
                 context.Validate();
             }
-            else if (_syncStore is { } syncStore)
+            else
             {
-                syncStore.Clear();
-                Validation?.Invoke(context, syncStore);
+                RunSynchronousValidation(context);
             }
 
             token.ThrowIfCancellationRequested();
@@ -387,6 +386,28 @@ public partial class OmniForm<
         catch when (IsDisposed)
         {
             // The renderer was released while reporting the original failure.
+        }
+    }
+
+    private void RunSynchronousValidation(EditContext context)
+    {
+        _syncStore?.Clear();
+        if (Validation is null) return;
+
+        var store = _syncStore = new ValidationMessageStore(context);
+        try
+        {
+            Validation(context, store);
+        }
+        catch
+        {
+            store.Clear();
+            throw;
+        }
+        finally
+        {
+            // A nested pass or a context replacement may have detached this store.
+            if (!ReferenceEquals(store, _syncStore)) store.Clear();
         }
     }
 }
