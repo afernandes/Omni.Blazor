@@ -32,4 +32,30 @@ public partial class OmniTimePicker
         var newH = am ? Time.Hour - 12 : Time.Hour + 12;
         return EmitAsync(WithUnits(Math.Clamp(newH, 0, 23), Time.Minute, Time.Second));
     }
+
+    private bool _disposed;
+    private long _editVersion;
+
+    private async Task EmitAsync(TimeOnly newTime)
+    {
+        if (_disposed || newTime == Time) return;
+        var version = ++_editVersion;
+        var context = _editContext;
+        var field = _fieldId;
+        var bound = _hasFieldId;
+        Time = newTime;
+        if (TimeChanged.HasDelegate) await TimeChanged.InvokeAsync(newTime);
+
+        if (!_disposed && version == _editVersion && Time == newTime &&
+            bound && _hasFieldId && field.Equals(_fieldId) && ReferenceEquals(context, _editContext))
+        {
+            context?.NotifyFieldChanged(field);
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        FormRegistry?.UnregisterComponent(this);
+    }
 }

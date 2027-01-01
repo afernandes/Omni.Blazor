@@ -122,15 +122,6 @@
         }
     }
 
-    private async Task EmitAsync(TimeOnly newTime)
-    {
-        if (newTime == Time) return;
-        Time = newTime;
-        if (TimeChanged.HasDelegate) await TimeChanged.InvokeAsync(newTime);
-        // Notifica EditContext (sibling validators reagem).
-        if (_hasFieldId) _editContext?.NotifyFieldChanged(_fieldId);
-    }
-
     // ── IOmniFormComponent — descoberta por validators irmãos ──
     /// <summary>Expression pra integração com EditContext + validators irmãos.</summary>
     [Parameter] public Expression<Func<TimeOnly>>? TimeExpression { get; set; }
@@ -185,6 +176,4 @@
             FormRegistry?.RegisterComponent(this);
         }
     }
-
-    public void Dispose() => FormRegistry?.UnregisterComponent(this);
 }
