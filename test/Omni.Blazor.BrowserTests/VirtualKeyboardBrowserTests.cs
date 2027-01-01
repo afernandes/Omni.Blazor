@@ -189,6 +189,7 @@ public sealed class VirtualKeyboardBrowserTests(BrowserFixture fixture)
         Assert.True(await rows.EvaluateAllAsync<bool>(
             "rows => rows[5].getBoundingClientRect().left >= rows[0].getBoundingClientRect().right"));
         await rows.Nth(5).Locator("button").First.ClickAsync();
+        await Expect(field).ToHaveValueAsync("1");
         await page.GetByRole(AriaRole.Combobox, new() { Name = "Layout", Exact = true }).ClickAsync();
         await page.GetByRole(AriaRole.Option, new() { Name = "Azerty", Exact = true }).ClickAsync();
         await Expect(rows).ToHaveCountAsync(5);

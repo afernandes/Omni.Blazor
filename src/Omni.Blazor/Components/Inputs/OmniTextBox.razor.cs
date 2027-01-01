@@ -41,9 +41,10 @@ public partial class OmniTextBox
     private string? DisplayValue => _draft ?? Value;
     private int CharCount => DisplayValue?.Length ?? 0;
     private bool ShowClearButton => Clearable && !Disabled && !ReadOnly && !string.IsNullOrEmpty(DisplayValue);
-    private bool HasGroupAffix => !string.IsNullOrEmpty(LeadingIcon)
-                                  || !string.IsNullOrEmpty(TrailingIcon)
-                                  || ShowClearButton || (Clearable && !Immediate);
+    // Keep the input in the same subtree when the first character reveals the clear action.
+    private bool HasGroupAffix => HasIcon || Clearable;
+    private bool HasIcon => !string.IsNullOrEmpty(LeadingIcon) || !string.IsNullOrEmpty(TrailingIcon);
+    private bool SplatOnWrapper => HasIcon || (Clearable && !Immediate);
 
     // When the textbox renders without any affix, the <input> itself is the
     // consumer-visible root — so Class is appended here. When wrapped in the
@@ -71,7 +72,7 @@ public partial class OmniTextBox
         {
             // Pad left when there's a leading icon; pad right when there's any trailing affix.
             var hasLeading = !string.IsNullOrEmpty(LeadingIcon);
-            var hasTrailing = !string.IsNullOrEmpty(TrailingIcon) || ShowClearButton || (Clearable && !Immediate);
+            var hasTrailing = !string.IsNullOrEmpty(TrailingIcon) || Clearable;
             return CssBuilder.Default("omni-input-group")
                 .AddClass("omni-input-group-right", !hasLeading && hasTrailing)
                 .AddClass(Class)
@@ -94,7 +95,7 @@ public partial class OmniTextBox
     {
         get
         {
-            IReadOnlyDictionary<string, object>? splat = HasGroupAffix ? null : Attributes;
+            IReadOnlyDictionary<string, object>? splat = SplatOnWrapper ? null : Attributes;
             if (InputAttributes is null || InputAttributes.Count == 0) return splat;
             if (splat is null || splat.Count == 0) return InputAttributes;
 
@@ -164,6 +165,7 @@ public partial class OmniTextBox
 
     private Task ClearAsync()
     {
+        if (Disabled || ReadOnly) return Task.CompletedTask;
         _draft = null;
         return SetValueAsync(null);
     }

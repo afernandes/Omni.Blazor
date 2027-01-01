@@ -260,4 +260,16 @@ public class OmniTextBoxTests : TestContextBase
 
         Assert.True(firstCancelled.Task.IsCompleted);
     }
+
+    [Fact]
+    public void Input_ClearableWithoutIcons_KeepsAccessibleNameOnInput()
+    {
+        var cut = Render<OmniTextBox>(p => p.Add(c => c.Clearable, true)
+            .AddUnmatched("aria-label", "Search").AddUnmatched("id", "search"));
+        cut.Find("input").Input("A");
+        Assert.Equal("Search", cut.Find("input#search").GetAttribute("aria-label"));
+        Assert.Single(cut.FindAll("#search"));
+        cut.Find(".omni-input-clear").Click();
+        Assert.Equal("Search", cut.Find("input#search").GetAttribute("aria-label"));
+    }
 }
