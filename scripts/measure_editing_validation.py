@@ -13,13 +13,18 @@ def main():
     parser.add_argument("site", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("axe", type=Path)
+    parser.add_argument("--extended", action="store_true", help="Audit ED13–ED18 examples")
     args = parser.parse_args()
+    if args.extended:
+        routes = ("label-link", "selection-extras", "select", "entity-picker", "colorpicker", "mention-input")
+    else:
+        routes = ("numeric", "textbox", "checkbox-switch-radio", "select",
+                  "selection-extras", "datepicker", "form-validation")
     axe = args.axe.resolve(strict=True)
     with sync_playwright() as pw, serve(args.site) as url:
         browser = pw.chromium.launch()
         results = {"chromium": browser.version, "axe": {}}
-        for route in ("numeric", "textbox", "checkbox-switch-radio", "select",
-                      "selection-extras", "datepicker", "form-validation"):
+        for route in routes:
             page = open_page(browser, url, route)
             try:
                 page.add_script_tag(path=str(axe))
