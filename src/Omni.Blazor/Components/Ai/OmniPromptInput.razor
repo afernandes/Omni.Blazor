@@ -4,6 +4,7 @@
 
 @* AI prompt composer — multiline input bound to Value, with a character counter, Ctrl/Cmd+Enter to send (plain Enter inserts a newline), a send button, and an Actions slot for extras like voice dictation. *@
 
+@{ var invalid = TrackInvalid<OmniPromptInput>(Actions is not null); }
 <div class="@RootCss" style="@Style" @attributes="Attributes">
     @if (MentionItemsProvider is not null)
     {
@@ -11,12 +12,14 @@
             <OmniMentionInput Value="@Value" ValueChanged="@(value => SetValueAsync(value))" Rows="@Rows"
                               Placeholder="@Placeholder" MaxLength="@(MaxLength ?? 32_000)"
                               Disabled="@Disabled" ReadOnly="@ReadOnly" AriaLabel="@(AriaLabel ?? Placeholder)"
+                              aria-invalid="@(invalid ? "true" : null)"
                               ItemsProvider="@MentionItemsProvider" MentionsChanged="@MentionsChanged" />
         </div>
     }
     else
     {
     <textarea id="@InputId"
+              aria-invalid="@(invalid ? "true" : null)"
               class="omni-prompt-input-field"
               rows="@Rows"
               placeholder="@Placeholder"

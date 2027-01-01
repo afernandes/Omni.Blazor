@@ -15,6 +15,7 @@
     URLs stripped).
 *@
 
+@{ var invalid = TrackInvalid<OmniHtmlEditor>(ChildContent is not null); }
 <div class="@RootCss" style="@($"{RootStyle}{Style}")" @attributes="Attributes">
     @if (ShowToolbar)
     {
@@ -35,11 +36,13 @@
     @if (_mode == HtmlEditorMode.Source)
     {
         <textarea id="@InputId" class="omni-he-source" spellcheck="false" disabled="@Disabled"
+                  aria-invalid="@(invalid ? "true" : null)"
                   readonly="@ReadOnly" value="@_html" @onchange="OnSourceChangedAsync"></textarea>
     }
 
     <div id="@(_mode == HtmlEditorMode.Design ? InputId : null)"
          class="omni-he-content" @ref="_contentRef" data-shortcuts="@string.Join(' ', _shortcuts.Keys)" contenteditable="@(CanEdit.ToString().ToLowerInvariant())" aria-busy="@((!_created).ToString().ToLowerInvariant())"
+         aria-invalid="@(invalid && _mode == HtmlEditorMode.Design ? "true" : null)"
          hidden="@(_mode != HtmlEditorMode.Design)" @onblur="OnBlurAsync"></div>
 </div>
 

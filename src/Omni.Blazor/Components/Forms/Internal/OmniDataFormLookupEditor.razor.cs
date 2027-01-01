@@ -42,6 +42,9 @@ public partial class OmniDataFormLookupEditor<TModel, TItem, TValue>
     private OmniItemsProvider<DataFormLookupOption<TValue>>? EffectiveProvider => _provider;
     private DataFormLookupDefinition<TModel, TItem, TValue> TypedDefinition
         => (DataFormLookupDefinition<TModel, TItem, TValue>)LookupDefinition;
+    private bool HasValidationTemplate => TypedDefinition.EmptyTemplate is not null ||
+        TypedDefinition.LoadingTemplate is not null || TypedDefinition.ErrorTemplate is not null;
+
     private string EffectiveEmptyText => TypedDefinition.EmptyText ?? Texts.NoOptions;
     private string EffectiveLoadingText => TypedDefinition.LoadingText ?? Texts.Loading;
     private string EffectiveLoadErrorText => TypedDefinition.LoadErrorText ?? Texts.LoadOptionsError;

@@ -14,7 +14,8 @@
       • Max (int?, opcional)     — limite superior; desabilita + quando atingido
       • Size (ComponentSize)     — Sm / Md (default) / Lg
 *@
-<div id="@InputId" class="@RootCss" style="@Style" @attributes="Attributes">
+<div id="@InputId" class="@RootCss" style="@Style" role="group"
+     aria-invalid="@(TrackInvalid<OmniQtyStepper>() ? "true" : null)" @attributes="Attributes">
     <button type="button"
             @onclick="Decrement"
             disabled="@CanDecrement"

@@ -17,6 +17,7 @@
 
 <CascadingValue Value="this">
     <div id="@InputId" class="@RootCss" style="@Style" role="radiogroup"
+         aria-invalid="@(TrackInvalid<OmniRadioGroup<TValue>>(ChildContent is not null) ? "true" : null)"
          aria-readonly="@(ReadOnly ? "true" : null)" aria-disabled="@(Disabled ? "true" : null)"
          tabindex="@(ReadOnly && !Disabled && Value is null ? "0" : null)" @attributes="Attributes">
         @ChildContent

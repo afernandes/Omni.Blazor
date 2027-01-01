@@ -66,6 +66,7 @@
                name="@Name"
                autocomplete="off"
                role="combobox"
+               aria-invalid="@(TrackInvalid<OmniTagInput>() ? "true" : null)"
                aria-expanded="@(_open && _filtered.Count > 0 ? "true" : "false")"
                aria-controls="@(_open && _filtered.Count > 0 ? $"{Id}-panel" : null)"
                aria-activedescendant="@(_open && _highlighted >= 0 && _highlighted < _filtered.Count ? $"{Id}-option-{_highlighted}" : null)"
