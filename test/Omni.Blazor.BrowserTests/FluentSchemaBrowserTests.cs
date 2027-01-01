@@ -52,6 +52,7 @@ public sealed class FluentSchemaBrowserTests(BrowserFixture fixture)
         await using var context = await fixture.CreateContextAsync();
         var page = await BrowserFixture.NewPageAsync(context);
         await page.GotoAsync($"{fixture.BaseUrl}/showcase/scheduler");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
         var more = page.Locator(".omni-scheduler-mv-cell.omni-today .omni-scheduler-mv-more").First;
         await more.ScrollIntoViewIfNeededAsync();
         var bounds = await more.BoundingBoxAsync();
