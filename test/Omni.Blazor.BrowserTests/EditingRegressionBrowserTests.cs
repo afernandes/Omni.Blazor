@@ -1,3 +1,4 @@
+using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -134,5 +135,18 @@ public sealed class EditingRegressionBrowserTests(BrowserFixture fixture)
             }
             """);
         Assert.Equal([true, true, true], result);
+    }
+
+    [Fact]
+    public async Task Render_FormValidationExamples_PreservesHeadingOrder()
+    {
+        await using var context = await fixture.CreateContextAsync();
+        var page = await BrowserFixture.NewPageAsync(context);
+        await page.GotoAsync($"{fixture.BaseUrl}/showcase/form-validation");
+        await BrowserFixture.WaitForNavigationFocusAsync(page);
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "DataAnnotations no Model", Level = 2 }))
+            .ToBeVisibleAsync();
+        var result = await page.RunAxe();
+        Assert.DoesNotContain(result.Violations, rule => rule.Id == "heading-order");
     }
 }

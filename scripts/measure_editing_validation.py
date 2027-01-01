@@ -1,0 +1,35 @@
+"""Run axe on the published editing examples using the local WASM host."""
+import argparse
+import json
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+from measure_navigation import open_page, serve
+from measure_navigation_depth import audit
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("site", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("axe", type=Path)
+    args = parser.parse_args()
+    axe = args.axe.resolve(strict=True)
+    with sync_playwright() as pw, serve(args.site) as url:
+        browser = pw.chromium.launch()
+        results = {"chromium": browser.version, "axe": {}}
+        for route in ("numeric", "textbox", "checkbox-switch-radio", "select",
+                      "selection-extras", "datepicker", "form-validation"):
+            page = open_page(browser, url, route)
+            try:
+                page.add_script_tag(path=str(axe))
+                page.evaluate("document.fonts.ready.then(() => true)")
+                results["axe"][route] = audit(page)
+            finally:
+                page.close()
+        browser.close()
+    args.output.write_bytes((json.dumps(results, indent=2) + "\n").encode())
+
+
+if __name__ == "__main__":
+    main()
