@@ -151,6 +151,34 @@ public sealed class DataGridFormMutationResult<TItem> where TItem : class
     public static DataGridFormMutationResult<TItem> Deleted()
         => new(DataGridFormMutationStatus.Success, null, null, null, null, null);
 
+    internal IReadOnlyDictionary<string, string[]>? FieldErrors { get; private init; }
+
+    /// <summary>
+    /// Creates a server validation failure keyed by schema property paths. Unknown paths and
+    /// empty keys remain visible in the operation error list. Messages are copied on receipt.
+    /// </summary>
+    public static DataGridFormMutationResult<TItem> ValidationFailedForFields(
+        IReadOnlyDictionary<string, string[]> errors,
+        string? message = null)
+    {
+        ArgumentNullException.ThrowIfNull(errors);
+        var fields = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (path, messages) in errors)
+        {
+            if (messages is null) continue;
+            var values = messages.Where(static value => !string.IsNullOrWhiteSpace(value)).ToArray();
+            if (values.Length == 0) continue;
+            fields[path] = fields.TryGetValue(path, out var previous) ? [.. previous, .. values] : values;
+        }
+        if (fields.Count == 0)
+            throw new ArgumentException("At least one validation error is required.", nameof(errors));
+        return new(DataGridFormMutationStatus.ValidationFailed, null, null, message,
+            fields.Values.SelectMany(static values => values).ToArray(), null)
+        {
+            FieldErrors = fields
+        };
+    }
+
     /// <summary>Creates a domain validation failure.</summary>
     public static DataGridFormMutationResult<TItem> ValidationFailed(
         IEnumerable<string> errors,

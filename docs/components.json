@@ -14882,6 +14882,20 @@
           "summary": "Shows OmniValidationSummary above the fields. Default true."
         },
         {
+          "name": "SnapshotFactory",
+          "kind": "parameter",
+          "type": "Func<TModel, TModel>",
+          "required": false,
+          "summary": "Optional detached copy strategy for Snapshot and ResetAsync. The default snapshot is shallow."
+        },
+        {
+          "name": "SnapshotRestorer",
+          "kind": "parameter",
+          "type": "Action<TModel, TModel>",
+          "required": false,
+          "summary": "Restores a fresh copy into the live model when SnapshotFactory is configured."
+        },
+        {
           "name": "SubmitText",
           "kind": "parameter",
           "type": "string",
@@ -15270,14 +15284,14 @@
           "kind": "parameter",
           "type": "Func<TModel, TModel>",
           "required": false,
-          "summary": "Optional AOT-safe deep-clone strategy used by Snapshot. Without it, OmniForm captures a shallow snapshot of writable public properties."
+          "summary": "Optional AOT-safe deep-clone strategy invoked at capture and on every restore. Return a detached copy of the supplied model, including its mutable children. Without it, OmniForm captures a shallow snapshot of writable public properties."
         },
         {
           "name": "SnapshotRestorer",
           "kind": "parameter",
           "type": "Action<TModel, TModel>",
           "required": false,
-          "summary": "Optional restore strategy paired with SnapshotFactory. It receives the current model first and the captured snapshot second."
+          "summary": "Optional restore strategy paired with SnapshotFactory. It receives the current model first and a fresh copy of the captured snapshot second."
         },
         {
           "name": "Validation",
@@ -32896,6 +32910,12 @@
           "kind": "method",
           "signature": "static DataGridFormMutationResult<TItem> ValidationFailed(IEnumerable<string> errors, string message)",
           "summary": "Creates a domain validation failure."
+        },
+        {
+          "name": "ValidationFailedForFields",
+          "kind": "method",
+          "signature": "static DataGridFormMutationResult<TItem> ValidationFailedForFields(IReadOnlyDictionary<string, string[]> errors, string message)",
+          "summary": "Creates a server validation failure keyed by schema property paths. Unknown paths and empty keys remain visible in the operation error list. Messages are copied on receipt."
         }
       ]
     },

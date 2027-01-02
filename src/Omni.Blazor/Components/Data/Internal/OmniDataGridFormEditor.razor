@@ -29,7 +29,7 @@
                       @ref="_form"
                       Model="@Draft"
                       Schema="@Schema"
-                      Disabled="@Disabled"
+                      Disabled="@(Disabled || Saving)"
                       Submitting="@Saving"
                       RenderFormElement="@RenderFormElement"
                       ShowSubmitButton="false"
@@ -109,29 +109,4 @@
 
     private Task SubmitAsync() => _form?.SubmitAsync() ?? Task.CompletedTask;
     private Task CancelAsync() => Saving ? Task.CompletedTask : OnCancel.InvokeAsync();
-
-    protected override void OnAfterRender(bool firstRender)
-    {
-        EditContext? context = _form?.CurrentEditContext;
-        if (ReferenceEquals(context, _subscribedContext)) return;
-        if (_subscribedContext is not null)
-            _subscribedContext.OnFieldChanged -= OnFieldChanged;
-        _subscribedContext = context;
-        if (_subscribedContext is not null)
-            _subscribedContext.OnFieldChanged += OnFieldChanged;
-    }
-
-    private void OnFieldChanged(object? sender, FieldChangedEventArgs args)
-        => ObserveTask(DirtyChanged.InvokeAsync(IsModified), "OmniDataGridFormEditor.DirtyChanged");
-
-    /// <summary>Releases the EditContext event subscription.</summary>
-    public void Dispose()
-    {
-        if (_subscribedContext is not null)
-        {
-            _subscribedContext.OnFieldChanged -= OnFieldChanged;
-            _subscribedContext = null;
-        }
-        GC.SuppressFinalize(this);
-    }
 }

@@ -58,6 +58,15 @@ public sealed class EntityMutationResult<TItem> where TItem : class
 {
     private static readonly IReadOnlyList<string> NoErrors = Array.Empty<string>();
 
+    internal IReadOnlyDictionary<string, string[]>? FieldErrors { get; private init; }
+
+    internal static EntityMutationResult<TItem> FieldValidationFailed(
+        IReadOnlyDictionary<string, string[]> fields, IReadOnlyList<string> errors, string? message)
+        => new(EntityMutationStatus.ValidationFailed, null, null, message, errors, null, false)
+        {
+            FieldErrors = fields
+        };
+
     private EntityMutationResult(
         EntityMutationStatus status,
         TItem? item,

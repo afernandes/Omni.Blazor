@@ -1930,6 +1930,8 @@ Parameters:
 - `ShowDiagnostics`: bool — Shows schema diagnostics in the rendered form. Intended for development. Default false.
 - `ShowSubmitButton`: bool — Shows the built-in submit button when Actions is null. Default true.
 - `ShowValidationSummary`: bool — Shows OmniValidationSummary above the fields. Default true.
+- `SnapshotFactory`: Func<TModel, TModel> — Optional detached copy strategy for Snapshot and ResetAsync. The default snapshot is shallow.
+- `SnapshotRestorer`: Action<TModel, TModel> — Restores a fresh copy into the live model when SnapshotFactory is configured.
 - `SubmitText`: string — Text displayed by the built-in submit button. Null uses the localized OmniTexts value.
 - `Submitting`: bool — Displays the loading state on the built-in submit button.
 - `Validation`: Action<EditContext, ValidationMessageStore> — Synchronous cross-field validation delegated to the underlying OmniForm.
@@ -1991,8 +1993,8 @@ Parameters:
 - `IsTouched`: bool — Fired the first time a field changes; stays true until reset. Bound parameter — write a backing field with @bind-IsTouched.
 - `Model`: TModel — Model instance edited by the form. Supply either Model or EditContext, never both.
 - `RenderFormElement`: bool — Renders the semantic HTML form element. Disable only when composing an embedded subform inside another form. Default true.
-- `SnapshotFactory`: Func<TModel, TModel> — Optional AOT-safe deep-clone strategy used by Snapshot. Without it, OmniForm captures a shallow snapshot of writable public properties.
-- `SnapshotRestorer`: Action<TModel, TModel> — Optional restore strategy paired with SnapshotFactory. It receives the current model first and the captured snapshot second.
+- `SnapshotFactory`: Func<TModel, TModel> — Optional AOT-safe deep-clone strategy invoked at capture and on every restore. Return a detached copy of the supplied model, including its mutable children. Without it, OmniForm captures a shallow snapshot of writable public properties.
+- `SnapshotRestorer`: Action<TModel, TModel> — Optional restore strategy paired with SnapshotFactory. It receives the current model first and a fresh copy of the captured snapshot second.
 - `Validation`: Action<EditContext, ValidationMessageStore> — Synchronous custom validation. Invoked on submit and on every field change (subject to ValidationDelay). Add messages to ValidationMessageStore directly, keyed by FieldIdentifier.
 - `ValidationAsync`: Func<EditContext, ValidationMessageStore, Task> — Async custom validation — typically a server round-trip. Runs in the same lifecycle as Validation but awaited. On submit it is awaited fully before deciding valid/invalid; during field-change debounce, it runs on the trailing edge.
 - `ValidationAsyncWithCancellation`: Func<EditContext, ValidationMessageStore, CancellationToken, Task> — Preferred cancellable async validation callback. It receives a token that is cancelled when a newer validation supersedes the current pass or when the form is disposed.
@@ -4118,6 +4120,7 @@ _class · source: src/Omni.Blazor/Models/DataGridFormModels.cs_
 - `bool Succeeded` — Whether persistence completed successfully.
 - `static DataGridFormMutationResult<TItem> Success(TItem item)` — Creates a successful create or update result with its authoritative item.
 - `static DataGridFormMutationResult<TItem> ValidationFailed(IEnumerable<string> errors, string message)` — Creates a domain validation failure.
+- `static DataGridFormMutationResult<TItem> ValidationFailedForFields(IReadOnlyDictionary<string, string[]> errors, string message)` — Creates a server validation failure keyed by schema property paths. Unknown paths and empty keys remain visible in the operation error list. Messages are copied on receipt.
 
 ### DataGridFormMutationStatus
 Outcome of a provider mutation, including expected domain and concurrency failures.
