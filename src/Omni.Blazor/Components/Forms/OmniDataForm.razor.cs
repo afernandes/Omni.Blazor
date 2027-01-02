@@ -43,6 +43,7 @@ public partial class OmniDataForm<
     private readonly object _validationSync = new();
     private readonly Dictionary<string, FieldValidationOperation> _fieldValidationOperations = new(StringComparer.Ordinal);
     private readonly HashSet<string> _pendingFieldStateNotifications = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FieldIdentifier> _nestedValidationFields = new(StringComparer.Ordinal);
     private ValidationMessageStore? _fieldValidationStore;
     private EditContext? _fieldValidationContext;
     private EditContext? _subscribedEditContext;
@@ -62,6 +63,7 @@ public partial class OmniDataForm<
     {
         base.OnAfterRender(firstRender);
         EditContext? context = CurrentEditContext;
+        if (context is not null) ReleaseReplacedFields(context);
         if (ReferenceEquals(context, _subscribedEditContext)) return;
         if (_subscribedEditContext is not null)
         {
@@ -379,6 +381,12 @@ public partial class OmniDataForm<
             await InvokeAsync(() =>
             {
                 EnsureFieldValidationStore(context);
+                if (!ReferenceEquals(identifier.Model, model))
+                {
+                    if (_nestedValidationFields.TryGetValue(propertyPath, out var prior) && !prior.Equals(identifier))
+                        _fieldValidationStore!.Clear(prior);
+                    _nestedValidationFields[propertyPath] = identifier;
+                }
                 _fieldValidationStore!.Clear(identifier);
 
                 // DataAnnotationsValidator and any application-defined EditContext
@@ -416,6 +424,11 @@ public partial class OmniDataForm<
                         return;
                 }
 
+                if (!identifier.Equals(field.GetFieldIdentifier(model)))
+                {
+                    SupersedeFieldValidation(propertyPath);
+                    return;
+                }
                 EnsureFieldValidationStore(context);
                 _fieldValidationStore!.Clear(identifier);
                 foreach (string error in schemaErrors) _fieldValidationStore.Add(identifier, error);
@@ -492,6 +505,11 @@ public partial class OmniDataForm<
         var context = CurrentEditContext;
         await ScrollManager.ScrollIntoViewAsync(selector, behavior, ScrollBlock.Center);
         if (Volatile.Read(ref _disposeState) != 0 || !ReferenceEquals(context, CurrentEditContext)) return false;
+        if (_currentModel is null || Disabled || !_allResolvedFields.Contains(field)
+            || !field.IsVisible(_currentModel) || field.Metadata.IsDisabled(_currentModel)) return false;
+        if (behavior == ScrollBehavior.Instant && (ReadOnly || field.Metadata.IsReadOnly(_currentModel)
+            || context is null || !context.GetValidationMessages(field.GetFieldIdentifier(_currentModel)).Any()))
+            return false;
         await FocusManager.FocusAsync(field.EditorId, preventScroll: behavior != ScrollBehavior.Instant);
         return true;
     }
@@ -653,7 +671,8 @@ public partial class OmniDataForm<
         FieldIdentifier originalIdentifier)
     {
         Queue<string> pending = new();
-        HashSet<string> invalidated = new(StringComparer.Ordinal);
+        // A dependency cycle must not clear the field that started this edit.
+        HashSet<string> invalidated = new(StringComparer.Ordinal) { changedPath };
         List<(DataFormResolvedField<TModel> Field, object? Value)> resetFields = [];
         pending.Enqueue(changedPath);
 
@@ -734,8 +753,36 @@ public partial class OmniDataForm<
         _fieldValidationContext?.NotifyValidationStateChanged();
     }
 
+    private FieldIdentifier TrackValidationField(DataFormResolvedField<TModel> field, TModel model)
+    {
+        var identifier = field.GetFieldIdentifier(model);
+        if (!ReferenceEquals(identifier.Model, model))
+            _nestedValidationFields[field.Metadata.Property] = identifier;
+        return identifier;
+    }
+
+    private void ReleaseReplacedFields(EditContext context)
+    {
+        if (_nestedValidationFields.Count == 0 || _currentModel is null) return;
+        bool changed = false;
+        foreach (var field in _allResolvedFields)
+        {
+            string path = field.Metadata.Property;
+            if (!_nestedValidationFields.TryGetValue(path, out var prior)
+                || prior.Equals(field.GetFieldIdentifier(_currentModel))) continue;
+            _nestedValidationFields.Remove(path);
+            _touchedFields.Remove(path);
+            changed |= _fieldValidationStore?[prior].Any() == true;
+            _fieldValidationStore?.Clear(prior);
+            SupersedeFieldValidation(path);
+            _form?.InvalidateFieldValidation(prior);
+        }
+        if (changed) context.NotifyValidationStateChanged();
+    }
+
     private void DetachFieldValidationStore()
     {
+        _nestedValidationFields.Clear();
         _fieldValidationStore?.Clear();
         _fieldValidationContext?.NotifyValidationStateChanged();
         _fieldValidationStore = null;
@@ -1039,7 +1086,7 @@ public partial class OmniDataForm<
                 if (HasRequiredValue(value)) continue;
 
                 store.Add(
-                    field.GetFieldIdentifier(model),
+                    TrackValidationField(field, model),
                     field.Metadata.RequiredError ?? Texts.Required);
             }
 
@@ -1052,7 +1099,7 @@ public partial class OmniDataForm<
                     if (!validator.IsSynchronous) continue;
                     string? error = validator.Validate(model, value);
                     if (!string.IsNullOrWhiteSpace(error))
-                        store.Add(field.GetFieldIdentifier(model), error);
+                        store.Add(TrackValidationField(field, model), error);
                 }
             }
 
@@ -1073,6 +1120,7 @@ public partial class OmniDataForm<
             foreach (DataFormResolvedField<TModel> field in _allResolvedFields)
             {
                 if (!field.IsVisible(model) || field.Metadata.Validators.Count == 0) continue;
+                var identifier = TrackValidationField(field, model);
                 object? value = field.GetValue(model);
                 foreach (IDataFormFieldValidator<TModel> validator in field.Metadata.Validators)
                 {
@@ -1080,8 +1128,13 @@ public partial class OmniDataForm<
                     cancellationToken.ThrowIfCancellationRequested();
                     string? error = await validator.ValidateAsync(model, value, cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
+                    if (!identifier.Equals(field.GetFieldIdentifier(model)))
+                    {
+                        _form?.InvalidateFieldValidation(identifier);
+                        return;
+                    }
                     if (!string.IsNullOrWhiteSpace(error))
-                        store.Add(field.GetFieldIdentifier(model), error);
+                        store.Add(identifier, error);
                 }
             }
         }
@@ -1156,7 +1209,7 @@ public partial class OmniDataForm<
                 {
                     result.Add(new DataFormValidationSummaryEntry(
                         key++,
-                        resolvedField.Metadata.Property,
+                        Disabled || resolvedField.Metadata.IsDisabled(model) ? null : resolvedField.Metadata.Property,
                         message));
                     assignedMessages.TryGetValue(message, out int count);
                     assignedMessages[message] = count + 1;

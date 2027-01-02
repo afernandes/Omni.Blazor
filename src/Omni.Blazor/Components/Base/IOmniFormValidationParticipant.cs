@@ -17,6 +17,7 @@ internal interface IOmniFormValidationParticipant
 /// <summary>Owns the lifetime of asynchronous validation participants.</summary>
 internal interface IOmniFormValidationParticipantRegistry
 {
+    void InvalidateFieldValidation(FieldIdentifier field);
     void RegisterValidationParticipant(IOmniFormValidationParticipant participant);
     void UnregisterValidationParticipant(IOmniFormValidationParticipant participant);
 }

@@ -95,6 +95,11 @@ public sealed class DataFormBrowserTests(BrowserFixture fixture)
         ILocator summaryLink = form.Locator(".omni-data-form-validation-link").First;
         await summaryLink.WaitForAsync();
         await Assertions.Expect(form.Locator("input[name='Nome']")).ToHaveAttributeAsync("aria-invalid", "true");
+        var summary = form.Locator(".omni-data-form-validation-summary[role=alert]");
+        await Assertions.Expect(summary).ToHaveAttributeAsync("aria-atomic", "true");
+        await summaryLink.FocusAsync();
+        await summaryLink.PressAsync("Enter");
+        await Assertions.Expect(form.Locator("input[name='Nome']")).ToBeFocusedAsync();
         await summaryLink.ClickAsync();
         await page.WaitForFunctionAsync(
             "expected => document.activeElement?.id === expected",

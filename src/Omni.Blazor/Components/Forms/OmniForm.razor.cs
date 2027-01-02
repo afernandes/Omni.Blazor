@@ -341,6 +341,19 @@ public partial class OmniForm<
         }
     }
 
+    void IOmniFormValidationParticipantRegistry.InvalidateFieldValidation(FieldIdentifier field)
+        => InvalidateFieldValidation(field);
+
+    internal void InvalidateFieldValidation(FieldIdentifier field)
+    {
+        // A structural edit can arrive through parameters without a field-change event.
+        bool notify = _syncStore?[field].Any() == true || _asyncStore?[field].Any() == true;
+        _syncStore?.Clear(field);
+        _asyncStore?.Clear(field);
+        CancelPendingValidation();
+        if (notify) _ctx?.NotifyValidationStateChanged();
+    }
+
     private void CancelPendingValidation()
     {
         var debounce = Interlocked.Exchange(ref _debounceCts, null);
@@ -351,6 +364,9 @@ public partial class OmniForm<
             if (_submission is { IsInvokingCallback: false }) _submission = null;
             validation = _validationCts;
             _validationCts = null;
+            // A validator may add messages before its first await. Do not expose
+            // those partial results during the next edit's debounce interval.
+            if (validation is not null) _asyncStore?.Clear();
         }
         CancelSafely(debounce);
         CancelSafely(validation);

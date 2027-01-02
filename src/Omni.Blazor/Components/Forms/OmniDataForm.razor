@@ -27,7 +27,7 @@
             {
                 @if (ValidationSummaryEntries is { Count: > 0 } summaryEntries)
                 {
-                    <div class="omni-alert omni-alert-danger omni-data-form-validation-summary" role="alert" aria-live="polite">
+                    <div class="omni-alert omni-alert-danger omni-data-form-validation-summary" role="alert" aria-live="polite" aria-atomic="true">
                         <div class="omni-alert-ico"><OmniIcon Name="alert-triangle" Size="ComponentSize.Sm" /></div>
                         <div class="omni-alert-body">
                             @if (!string.IsNullOrEmpty(ValidationSummaryTitle ?? Texts.DataFormValidationSummary))
