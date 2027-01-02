@@ -246,8 +246,7 @@ else if (_ctx is not null)
 
         if (!ReferenceEquals(previous?.Model, next.Model))
         {
-            _typedSnapshot = null;
-            _propertySnapshot = null;
+            ClearSnapshot();
         }
 
         _ctx = next;
@@ -277,7 +276,7 @@ else if (_ctx is not null)
 
     private void OnFieldChangedTouched(object? sender, FieldChangedEventArgs e)
     {
-        if (IsTouched) return;
+        if (IsTouched || IsExplicitFieldValidation(e.FieldIdentifier)) return;
         IsTouched = true;
         if (IsTouchedChanged.HasDelegate)
             TaskObserver.Observe(
@@ -419,6 +418,7 @@ else if (_ctx is not null)
         _asyncStore?.Clear();
         _components.Clear();
         lock (_validationSync) _validationParticipants.Clear();
+        ClearSnapshot();
         _ctx = null;
         _ownedContext = null;
         _ownedModel = null;

@@ -46,9 +46,12 @@ public partial class OmniForm<
     private int _disposeState;
     private PropertySnapshot[]? _propertySnapshot;
     private TModel? _typedSnapshot;
+    private Func<TModel, TModel>? _snapshotCopy;
+    private HashSet<string>? _modifiedAtCapture;
 
     /// <summary>
-    /// Optional AOT-safe deep-clone strategy used by <see cref="Snapshot"/>.
+    /// Optional AOT-safe deep-clone strategy invoked at capture and on every restore.
+    /// Return a detached copy of the supplied model, including its mutable children.
     /// Without it, OmniForm captures a shallow snapshot of writable public properties.
     /// </summary>
     [Parameter]
@@ -56,7 +59,7 @@ public partial class OmniForm<
 
     /// <summary>
     /// Optional restore strategy paired with <see cref="SnapshotFactory"/>.
-    /// It receives the current model first and the captured snapshot second.
+    /// It receives the current model first and a fresh copy of the captured snapshot second.
     /// </summary>
     [Parameter]
     public Action<TModel, TModel>? SnapshotRestorer { get; set; }
@@ -67,15 +70,16 @@ public partial class OmniForm<
         TModel? model = CurrentModel;
         if (model is null)
         {
-            _propertySnapshot = null;
-            _typedSnapshot = null;
+            ClearSnapshot();
             return;
         }
 
         if (SnapshotFactory is not null)
         {
-            TModel snapshot = SnapshotFactory(model)
-                ?? throw new InvalidOperationException("SnapshotFactory returned null.");
+            var copy = SnapshotFactory;
+            TModel snapshot = CopySnapshot(copy, model);
+            _modifiedAtCapture = CaptureModifiedProperties(model);
+            _snapshotCopy = copy;
             _typedSnapshot = snapshot;
             _propertySnapshot = null;
             return;
@@ -87,8 +91,59 @@ public partial class OmniForm<
             PropertyInfo property = SnapshotProperties[index];
             snapshotValues[index] = new PropertySnapshot(property, property.GetValue(model));
         }
+        _modifiedAtCapture = CaptureModifiedProperties(model);
         _propertySnapshot = snapshotValues;
         _typedSnapshot = null;
+        _snapshotCopy = null;
+    }
+
+    private static TModel CopySnapshot(Func<TModel, TModel> copy, TModel source)
+    {
+        TModel result = copy(source) ?? throw new InvalidOperationException("SnapshotFactory returned null.");
+        if (ReferenceEquals(source, result))
+            throw new InvalidOperationException("SnapshotFactory must return a detached copy.");
+        return result;
+    }
+
+    private HashSet<string>? CaptureModifiedProperties(TModel model)
+    {
+        if (_ctx is not { } context || !context.IsModified()) return null;
+
+        // Even an empty set here means that nested or external fields were already dirty.
+        var modified = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var property in SnapshotProperties)
+        {
+            if (context.IsModified(new FieldIdentifier(model, property.Name)))
+                modified.Add(property.Name);
+        }
+        return modified;
+    }
+
+    private void RestoreModificationState(TModel model)
+    {
+        if (_ctx is not { } context || !context.IsModified()) return;
+        if (_typedSnapshot is not null && _modifiedAtCapture is null)
+        {
+            context.MarkAsUnmodified();
+            return;
+        }
+
+        foreach (var property in SnapshotProperties)
+        {
+            if (_modifiedAtCapture?.Contains(property.Name) == true) continue;
+            // A shallow snapshot cannot undo in-place changes to mutable references.
+            if (_typedSnapshot is null && !property.PropertyType.IsValueType && property.PropertyType != typeof(string))
+                continue;
+            context.MarkAsUnmodified(new FieldIdentifier(model, property.Name));
+        }
+    }
+
+    private void ClearSnapshot()
+    {
+        _snapshotCopy = null;
+        _typedSnapshot = null;
+        _propertySnapshot = null;
+        _modifiedAtCapture = null;
     }
 
     /// <summary>Restores the current model in place so existing bindings keep the same reference.</summary>
@@ -98,18 +153,21 @@ public partial class OmniForm<
         if (model is null || (_typedSnapshot is null && _propertySnapshot is null)) return;
 
         CancelPendingValidation();
-        _syncStore?.Clear();
-        _asyncStore?.Clear();
         if (_typedSnapshot is not null)
         {
-            if (SnapshotRestorer is not null) SnapshotRestorer(model, _typedSnapshot);
-            else CopyProperties(_typedSnapshot, model);
-            _ctx?.NotifyValidationStateChanged();
-            return;
+            // Never hand the saved graph to live bindings, even through a custom restorer.
+            TModel copy = CopySnapshot(_snapshotCopy!, _typedSnapshot);
+            if (SnapshotRestorer is not null) SnapshotRestorer(model, copy);
+            else CopyProperties(copy, model);
+        }
+        else
+        {
+            ApplySnapshot(model, _propertySnapshot!);
         }
 
-        if (_propertySnapshot is null) return;
-        ApplySnapshot(model, _propertySnapshot);
+        _syncStore?.Clear();
+        _asyncStore?.Clear();
+        RestoreModificationState(model);
         _ctx?.NotifyValidationStateChanged();
     }
 
@@ -329,6 +387,7 @@ public partial class OmniForm<
     {
         if (IsDisposed || !ReferenceEquals(context, _ctx)) return;
 
+        bool wasModified = context.IsModified(field);
         var previous = _explicitValidationField;
         _explicitValidationField = field;
         try
@@ -338,6 +397,7 @@ public partial class OmniForm<
         finally
         {
             _explicitValidationField = previous;
+            if (!wasModified) context.MarkAsUnmodified(field);
         }
     }
 
