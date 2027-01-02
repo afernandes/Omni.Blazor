@@ -251,7 +251,13 @@ public sealed class DataGridFormBrowserTests(BrowserFixture fixture, ITestOutput
         editor = provider.GetByRole(AriaRole.Dialog, new() { Name = "Novo cliente" });
         await editor.GetByRole(AriaRole.Textbox, new() { Name = "Nome" }).FillAsync("Alice Provider");
         await editor.GetByRole(AriaRole.Button, new() { Name = "Salvar", Exact = true }).ClickAsync();
-        await provider.GetByText("Já existe um cliente com este nome.", new() { Exact = true }).WaitForAsync();
+        var rejected = editor.GetByRole(AriaRole.Textbox, new() { Name = "Nome" });
+        await Assertions.Expect(editor.Locator(".omni-data-form-validation-link"))
+            .ToHaveTextAsync("Já existe um cliente com este nome.");
+        await Assertions.Expect(rejected).ToHaveAttributeAsync("aria-invalid", "true");
+        await Assertions.Expect(rejected).ToBeFocusedAsync();
+        await rejected.FillAsync("Alice corrigida");
+        await Assertions.Expect(editor.Locator(".omni-data-form-validation-link")).ToHaveCountAsync(0);
         await editor.GetByRole(AriaRole.Button, new() { Name = "Cancelar", Exact = true }).ClickAsync();
         ILocator discard = provider.GetByRole(AriaRole.Alertdialog, new() { Name = "Descartar alterações?" });
         await discard.GetByRole(AriaRole.Button, new() { Name = "Descartar alterações", Exact = true }).ClickAsync();

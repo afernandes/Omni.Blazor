@@ -616,7 +616,8 @@ public partial class OmniDataGridForm<
 
     private async Task SaveEditorAsync(EditContext context)
     {
-        if (WriteBlocked || _saving || _draft is null || _editorOperation is null) return;
+        if (WriteBlocked || _saving || _discardConfirmationOpen || _draft is null || _editorOperation is null
+            || !ReferenceEquals(context.Model, _draft)) return;
         TItem draft = _draft;
         DataGridFormOperation operation = _editorOperation.Value;
         if (operation == DataGridFormOperation.Create)
@@ -1396,6 +1397,7 @@ public partial class OmniDataGridForm<
 
     private Task DiscardEditorAsync()
     {
+        if (_saving || !_discardConfirmationOpen) return Task.CompletedTask;
         _discardConfirmationOpen = false;
         CloseEditor();
         return Task.CompletedTask;
@@ -1663,7 +1665,7 @@ public partial class OmniDataGridForm<
                 EntityMutationStatus.Forbidden => DataGridFormMutationResult<TItem>.Forbidden(result.Message),
                 _ => DataGridFormMutationResult<TItem>.Failure(result.Message, result.Exception)
             };
-        await ReportFailureAsync(operation, item, key, legacyResult, actionId, affectedCount);
+        await ReportFailureAsync(operation, item, key, legacyResult, actionId, affectedCount, result.FieldErrors);
     }
 
     private async Task ReportFailureAsync(
@@ -1672,7 +1674,8 @@ public partial class OmniDataGridForm<
         TKey? key,
         DataGridFormMutationResult<TItem> result,
         string? actionId = null,
-        int affectedCount = 1)
+        int affectedCount = 1,
+        IReadOnlyDictionary<string, string[]>? fieldErrors = null)
     {
         if (Volatile.Read(ref _disposeState) != 0) return;
         string message = result.Message ?? (result.Status switch
@@ -1697,6 +1700,15 @@ public partial class OmniDataGridForm<
             actionId,
             affectedCount);
         _operationFailure = failure;
+        if (ShowOperationErrors && result.Status == DataGridFormMutationStatus.ValidationFailed
+            && fieldErrors is not null && item is not null && ReferenceEquals(item, _draft)
+            && operation == _editorOperation && _editor is not null)
+        {
+            var remaining = _editor.ShowServerErrors(item, fieldErrors);
+            if (OperationErrorTemplate is null && remaining is not null)
+                _operationFailure = remaining.Length == 0 && string.IsNullOrWhiteSpace(result.Message)
+                    ? null : failure with { Errors = remaining };
+        }
         if (OperationFailed.HasDelegate)
             await OperationFailed.InvokeAsync(failure);
     }
@@ -1839,6 +1851,8 @@ public partial class OmniDataGridForm<
             {
                 DataGridFormMutationStatus.Success when result.Item is not null => EntityMutationResult<TItem>.Success(result.Item),
                 DataGridFormMutationStatus.Success => EntityMutationResult<TItem>.Deleted(),
+                DataGridFormMutationStatus.ValidationFailed when result.FieldErrors is { } fields =>
+                    EntityMutationResult<TItem>.FieldValidationFailed(fields, result.Errors, result.Message),
                 DataGridFormMutationStatus.ValidationFailed => EntityMutationResult<TItem>.ValidationFailed(
                     result.Errors.Count == 0 ? [result.Message ?? "Validation failed."] : result.Errors,
                     result.Message),

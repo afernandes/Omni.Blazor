@@ -231,6 +231,14 @@ public partial class OmniDataForm<
     [Parameter]
     public EventCallback<bool> IsTouchedChanged { get; set; }
 
+    /// <summary>Optional detached copy strategy for Snapshot and ResetAsync. The default snapshot is shallow.</summary>
+    [Parameter]
+    public Func<TModel, TModel>? SnapshotFactory { get; set; }
+
+    /// <summary>Restores a fresh copy into the live model when SnapshotFactory is configured.</summary>
+    [Parameter]
+    public Action<TModel, TModel>? SnapshotRestorer { get; set; }
+
     /// <summary>Whether the underlying form currently has no validation messages.</summary>
     public bool IsValid => _form?.IsValid ?? false;
 
@@ -557,6 +565,16 @@ public partial class OmniDataForm<
     private bool IsFieldValidating(string propertyPath)
     {
         lock (_validationSync) return _fieldValidationOperations.ContainsKey(propertyPath);
+    }
+
+    internal IEnumerable<(string Path, FieldIdentifier Field)> VisibleValidationFields()
+    {
+        if (_currentModel is not { } model) yield break;
+        foreach (var field in _allResolvedFields)
+        {
+            if (field.IsVisible(model))
+                yield return (field.Metadata.Property, field.GetFieldIdentifier(model));
+        }
     }
 
     internal bool IsExplicitFieldValidation(FieldIdentifier field)

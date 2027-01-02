@@ -12,6 +12,8 @@
     <OmniForm TModel="TModel"
               Model="@Model"
               EditContext="@EditContext"
+              SnapshotFactory="@SnapshotFactory"
+              SnapshotRestorer="@SnapshotRestorer"
               OnValidSubmit="@HandleValidSubmitAsync"
               OnInvalidSubmit="@HandleInvalidSubmitAsync"
               AddDataAnnotationsValidator="@AddDataAnnotationsValidator"
