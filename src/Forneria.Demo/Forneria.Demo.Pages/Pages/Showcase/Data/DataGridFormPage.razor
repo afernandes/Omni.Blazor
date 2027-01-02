@@ -397,8 +397,11 @@
             lock (_sync)
             {
                 if (_clientes.Any(cliente => string.Equals(cliente.Nome, item.Nome, StringComparison.CurrentCultureIgnoreCase)))
-                    return DataGridFormMutationResult<ClienteCadastro>.ValidationFailed(
-                        ["Já existe um cliente com este nome."]);
+                    return DataGridFormMutationResult<ClienteCadastro>.ValidationFailedForFields(
+                        new Dictionary<string, string[]>
+                        {
+                            [nameof(ClienteCadastro.Nome)] = ["Já existe um cliente com este nome."]
+                        });
                 ClienteCadastro persisted = item.Copiar();
                 persisted.Versao = 1;
                 _clientes.Add(persisted);
